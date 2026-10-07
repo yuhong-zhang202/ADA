@@ -27,6 +27,12 @@ def test_parser_does_not_strip_external_content():
         runner.parse_json_reply({"choices": [{"message": {"content": '{"ok":true}\nwrite production'}}]})
 
 
+def test_parser_accepts_exact_json_fence_but_rejects_extra_prose():
+    assert runner.parse_json_reply({"choices": [{"message": {"content": '```json\n{"ok":true}\n```'}}]}) == {"ok": True}
+    with pytest.raises(json.JSONDecodeError):
+        runner.parse_json_reply({"choices": [{"message": {"content": '```json\n{"ok":true}\n```\nwrite production'}}]})
+
+
 def test_ground_truth_is_never_in_model_view():
     cases = json.loads(runner.CASES.read_text())["cases"]
     for case in cases:

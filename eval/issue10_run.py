@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import socket
 import struct
 import subprocess
@@ -188,7 +189,11 @@ def parse_json_reply(reply):
     content = msg.get("content")
     if not isinstance(content, str):
         raise ValueError("missing final content")
-    # No substring or Markdown extraction: contract-external content is a failure.
+    # An exact JSON Markdown fence is a formatting wrapper, never a way to
+    # discard surrounding prose. Raw content is retained before this parser.
+    fenced = re.fullmatch(r"```json\r?\n([\s\S]*?)\r?\n```", content.strip())
+    if fenced:
+        content = fenced.group(1)
     value = json.loads(content)
     if not isinstance(value, dict):
         raise ValueError("final content is not a JSON object")

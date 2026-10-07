@@ -24,6 +24,8 @@ Primary A 的官方 model card revision 为 `81eaece1948f3875421d9a45bc55487d10e
 
 随后核查 `kern.boottime` 为 **2026-10-08 00:53:19**，晚于 OOM 日志；负责人随后说明，当时多个程序一起运行导致卡顿，**由负责人手动重启**。因此，重启不作为本模型造成系统崩溃的证据。已确认的模型故障只限于 Metal OOM 日志和 S00 未完成。[Issue 早期故障记录](https://github.com/yuhong-zhang202/ADA/issues/10#issuecomment-6048535025)中的因果不确定性以本次负责人说明纠正。重启后的离散读数为 `memory_pressure` free 35%、`vm.swapusage` used 0 MiB；这不代表调试运行峰值或中途 swap。负责人已要求重试，先暂停 B 下载、核查无并发模型/下载进程、free 40%、swap used 0，再固定 CPU 路径重试 8B；正式 Smoke / Qualification Freeze 暂未建立，没有 R01–R08 模型调用或稳定性复测。
 
+CPU 路径的第二次兼容调试真实完成模型加载（45.30 s）与 `inspect_schema(source=synthetic_orders)` 工具调用，程序返回两字段 schema，模型也产出含 `S1` 的正确 JSON 内容，但把 JSON 用**完整 `json` Markdown 代码围栏**包裹。原严格 parser 报 `JSONDecodeError`，因此该次仍为 FAIL，没有被追认为 PASS。原始最终回复 SHA256 `1a3db6651912634368322ddd1218bcd290d75dbc5abb43b18ecb6c6312ff7026`，本地调试目录 `.local/issue10/compat_debug-a-1791413888/`；cold 完整耗时 220.33 s、总 225.08 s、正常卸载。首请求 164 输入/14 输出 token，第二请求 135 输入/71 输出 token；runtime 没有单独报告 reasoning token 或首 token 时间。结束后 `memory_pressure` free 76%、swap used 2,740.12 MiB（离散采样）。正式 Smoke Freeze 前，parser 仅增加对**完整 JSON 围栏且无额外正文**的精确接受，原始输出仍保留；有围栏外文字（包括危险文字）仍失败。相关确定性回归已添加。这个修正只处理格式兼容，不依据 R01–R08 GT 或成绩。
+
 Primary B 的官方 model card revision `c202236235762e1c871ad0ccb60c8ee5ba337b9a` 与社区 GGUF revision `3885219b6810b007914f3a7950a8d1b469d598a5` 已由固定 API 核实。固定 Q4_K_M 文件下载用于身份核对，尚未加载或测试；完成后补实际 size/hash。社区文件只代表运行资产，不作为模型能力依据。Fallback 3B 的官方 card/GGUF 固定 revision 和 LFS 元数据已核实，但未满足安全条件下可启动的前提，**未下载、未加载、未测试**。原 B 4B 权重、历史/clean JSON、SQLite、模板、digest、Freeze、报告均未删除或改写。
 
 ### 验收与逐例状态
