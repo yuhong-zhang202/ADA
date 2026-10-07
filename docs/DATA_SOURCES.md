@@ -19,6 +19,7 @@
 - **解除理由／使用依据（2026-10-07）：** 负责人补充限定本地读取安排，不代替第三方版权。实际直接读取[官网](https://wbsg-uni-mannheim.github.io/MaDI-Bench/)的公开下载与评估用途说明，Artifacts per Task明确列出源表、目标schema、gold schema mapping；[固定版本README](https://github.com/wbsg-uni-mannheim/MaDI-Bench/blob/655faa751536b0c33150f681adc1a305c570a114/README.md)“What is in the repository”及schema matching评分章节对应到`use cases/companies/base/input/`具体文件。来源元数据保留DBpedia署名与CC BY-SA3.0声明；未发现与本次必要文件限定本地配对解析冲突的条款、额外同意／费用或访问限制。此判断只覆盖本次操作，不认定全部资产可商用。
 - **实际读取：** 下载前本机约21GiB可用，所选四文件合计1,183,503字节；仅存`.local/data/madi-bench/companies-base/`。10,085条源记录、9列、9个目标schema属性；gold共有21项对应，其中所选源的9项全部在源列／目标属性中存在，目标数据集一致，找到非空记录与gold对应，配对通过。未输出原记录、字段对应正文或答案；未下载其他来源／测试集、全量数据或完整评测流水线。
 - **复现：** `.venv/bin/python testbed/madi_bench/inspect_pair.py .local/data/madi-bench/companies-base --download`；至少64MiB剩余空间才下载，核对固定文件长度及Git blob，再报告SHA-256、计数和布尔校验。不覆盖已有数据、不删除文件。来源URL固定为上述提交的`use%20cases/companies/base/input/`，下表给出后缀。
+- **写入恢复：** 必要文件先写同目录独立暂存，flush／fsync并校验长度与Git blob后以原子硬链接发布，已有目标（含并发创建）不覆盖。中断或摘要错误不发布正式文件，下一次可重试；成功和失败暂存均保留在受控本地目录，不自动清理。已有正式文件不符合校验则明确停止，不能静默修复／覆盖。
 
 | 文件后缀 | 字节 | SHA-256 |
 | --- | --- | --- |

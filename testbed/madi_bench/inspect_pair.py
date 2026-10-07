@@ -4,7 +4,9 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import shutil
+import tempfile
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -18,19 +20,23 @@ FILES = {
 }
 
 
+def verify_file(path: Path, size: int, expected_blob: str) -> dict:
+    if path.stat().st_size != size:
+        raise ValueError("source file size mismatch")
+    content = path.read_bytes()
+    blob = hashlib.sha1(f"blob {size}\0".encode() + content).hexdigest()
+    if blob != expected_blob:
+        raise ValueError("source Git blob mismatch")
+    return {"bytes": size, "git_blob": blob,
+            "sha256": hashlib.sha256(content).hexdigest()}
+
+
 def verify_files(directory: Path) -> dict:
     manifest = {}
     for name, (relative, size, expected_blob) in FILES.items():
         path = directory / name
-        if path.stat().st_size != size:
-            raise ValueError("source file size mismatch")
-        content = path.read_bytes()
-        blob = hashlib.sha1(f"blob {size}\0".encode() + content).hexdigest()
-        if blob != expected_blob:
-            raise ValueError("source Git blob mismatch")
-        manifest[name] = {"bytes": size, "git_blob": blob,
-                          "sha256": hashlib.sha256(content).hexdigest(),
-                          "url": BASE_URL + relative}
+        manifest[name] = verify_file(path, size, expected_blob)
+        manifest[name]["url"] = BASE_URL + relative
     return manifest
 
 
@@ -38,7 +44,7 @@ def download_minimum(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(directory).free < 64 * 1024 * 1024:
         raise ValueError("insufficient free disk space; no cleanup attempted")
-    for name, (relative, size, _) in FILES.items():
+    for name, (relative, size, expected_blob) in FILES.items():
         path = directory / name
         if path.exists():
             continue  # Never overwrite existing data; verification will check it.
@@ -46,8 +52,16 @@ def download_minimum(directory: Path) -> None:
             content = response.read(size + 1)
         if len(content) != size:
             raise ValueError("download size mismatch")
-        with path.open("xb") as destination:
+        # Keep failed/successful staging files; never clean up user data.
+        with tempfile.NamedTemporaryFile(dir=directory, prefix=name + ".part.",
+                                         delete=False) as destination:
+            staged = Path(destination.name)
             destination.write(content)
+            destination.flush()
+            os.fsync(destination.fileno())
+        verify_file(staged, size, expected_blob)
+        # Same-directory hard link atomically publishes without overwriting.
+        os.link(staged, path)
     verify_files(directory)
 
 
