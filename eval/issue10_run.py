@@ -17,6 +17,7 @@ import threading
 import time
 import uuid
 from urllib import request
+from urllib.error import URLError
 
 from eval.evaluators.llm_qualification import model_view, score, validate_cases, validate_schema, schema
 
@@ -394,10 +395,13 @@ def qualification(candidate, freeze_path, repeat):
                     item["status"] = "FAILED"
                     item["error"] = f"{type(e).__name__}: {e}"
                     item["last_raw"] = LAST_RAW
+                    item["stop_batch"] = isinstance(e, (TimeoutError, ConnectionError, URLError))
                 item["wall_s"] = time.monotonic() - start
                 item["resources_after"] = resource(process.pid)
                 results.append(item)
                 (run / "summary.json").write_text(json.dumps({"candidate": candidate, "repeat": repeat, "load_s": load_s, "runtime_models": models, "results": results}, ensure_ascii=False, indent=2))
+                if item.get("stop_batch"):
+                    break
         finally:
             if process:
                 process.terminate(); process.wait(timeout=15)
