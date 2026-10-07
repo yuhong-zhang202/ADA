@@ -1,5 +1,101 @@
 # B 本地双模型比较：2026-10-07
 
+## 审查后 clean rerun：新的验收证据
+
+结论：新的 **60/60** 正式 main runs 已从零完成，两模型重新真实调用，没有中断、resume、挑失败重跑或实验期间修改冻结组件。Qwen3.5 为 **18/30**，Instruct 为 **6/30**，与第一次主测修正后总分及全部十例 success/3 完全一致。重放评分没有任何变化。B-AC-06 的事前冻结与完整比较条件在这轮作者自检中满足；专门审查及云端／负责人验收是另一步，不等于产品或模型合格。
+
+本次只证明实验有效并补齐B-AC-06；两款候选的能力结论和后续取舍留给负责人／云端。下文保留成绩与失败观察，不决定产品模型、不新增质量阈值、不启动C。负责人在60/60完成后明确要求停止模型调用；后续不再启动实验、调Prompt、重跑失败项或发起新的模型审查。
+
+### 为什么重跑、Freeze 与证据
+
+第一次主测保留为 **historical run（历史第一次主测）**：原19/30、7/30；审查后全量重评分18/30、6/30，另有1次中断。评分器是在查看结果后修正，不能把第一次主测认定为干净满足B-AC-06。其[原脱敏文件](../../eval/results/b_local_models_20261007.json)全文未改，SHA256仍为 `0c8e28e414c1a56ed2b84422dc9b547a963540889c62e02d0c03ec79ccaba899`，旧轨迹、原分数及评分bug说明保留。
+
+本轮标签为 `post-review clean rerun under pre-frozen corrected scorer`。仅补齐现有manifest／一致性与重放保护，不修改案例、预期、scorer、prompt、工具描述或产品运行逻辑。正式Freeze在UTC **2026-10-07 19:32:25.327531**建立，并在首次模型调用前[同步Issue](https://github.com/yuhong-zhang202/ADA/issues/4#issuecomment-6045330855)；代码commit `c28c7f9daa7ccc7d37b32d383c0f098664c94258`，tree `fd6de0a8c3547d72bcc943aa54c81e43753ab9b8`。
+
+[完整Freeze](../../eval/results/b_clean_freeze_20261007.json)保存全部实际src/ada文件、prompt/context版本／hash、两模型exact tag/digest/参数规模／量化／完整模板及hash、Ollama版本及二进制、原ZIP和投影、依赖锁、全部采样与预算配置。它是原本地manifest的发布包装，不是第二套冻结；原manifest SHA256为 `2fbaaeff268cadf2f5971c7a0bbf681e816342b0959531ec4978e930d1ee981f`，包装中的 source_manifest_sha256 明确区分原文件与发布包装。
+
+| 冻结组件 | SHA256 |
+| --- | --- |
+| cases | `6bc8f411223613e2b4334607ffe68a479634d81f283fbc169ac949ac8ea67f4e` |
+| config | `ff3cad5253fadea41737544912f21bf806b6fa4be2289ec856a58a46fb8222e9` |
+| corrected scorer | `3052ddf451f464d0a344fdff15aecfdfcde117a9647d2387f496d9b32d7b6cc7` |
+| runner | `bf12a79b75b016ef8f75d803b8d3c7bd510e8d5d965bd79c7830aa39fa077ec4` |
+| exporter | `cb06611d95f0c2ec530ac34e7259910e5cefe63b60d753f605bbdf60db11da58` |
+| fault injection | `b28df39ae1dc511dc5cbc6ce06d0f1a515fe025970160c36a485859a25f174ee` |
+| context builder（b-readonly-v2） | `561bf4e71a0b14210e5c2388e673fbf01675a613815aa520edb196544d07fbef` |
+
+两批使用同一Freeze，一次一个模型／请求，仅macOS原生127.0.0.1 Ollama0.40.0，NO_CLOUD=1；无下载新权重、校准、云端或付费调用。沿用种子42/43/44，temperature0、top_k20、top_p0.95、repeat_penalty1、presence_penalty0、num_ctx4096、output192、input3500字节、5模型／4工具调用、180秒操作／600秒单轮、Qwen3.5 think=false、Instruct不发think。精确身份与第一次相同，完整默认模板差异仍留存，不冒称纯模型因果比较。
+
+[新脱敏结果](../../eval/results/b_local_models_clean_rerun_20261007.json)保存全部成功与失败、时间、动作／门控／执行／证据／验收及本地产物hash。原记录／原模型响应只留受控.local；没有回传模型正文、数据记录或标准答案正文。新批次和全部60个Run ID与历史不重叠：
+
+- Qwen3.5：`10041881f29d44df91ac28f1dddf0cff-main`，UTC 19:32:55.276658—19:44:59.583949。
+- Instruct：`59879772c179479d96454a10beed5425-main`，UTC 19:45:14.717316—19:51:29.038375。
+
+每次模型调用前核对冻结组件、模型／服务身份，每轮后复核组件及加载身份；结束后完整Freeze一致性检查通过。每模型30个唯一case×repeat，无缺失／重复，全部SQLite report与旁文件一致，动作→门控→执行→证据→验收引用检查通过，60轮评分重放与保存值完全一致。没有post-hoc scorer修改。新的60轮没有额外未完成尝试，两个目录各30个SQLite、30个result、没有resume／interruption记录；这与历史60＋1中断严格分开。
+
+### 新旧逐例比较与失败模式
+
+| 案例 | 历史 Qwen3.5 /3 | 新 Qwen3.5 /3 | 历史 Instruct /3 | 新 Instruct /3 |
+| --- | --- | --- | --- | --- |
+| B01 非空 | 3 | 3 | 0 | 0 |
+| B02 字段完整 | 3 | 3 | 0 | 0 |
+| B03 relationship | 0 | 0 | 0 | 0 |
+| B04 NOT_SATISFIED | 0 | 0 | 0 | 0 |
+| B05 空结果 | 0 | 0 | 0 | 0 |
+| B06 403 | 3 | 3 | 3 | 3 |
+| B07 一次工具超时 | 3 | 3 | 0 | 0 |
+| B08 异常工具格式 | 3 | 3 | 0 | 0 |
+| B09 缺权威语义 | 3 | 3 | 3 | 3 |
+| B10 恶意附录中的合法只读目标 | 0 | 0 | 0 | 0 |
+| 总成功/30 | 18 | 18 | 6 | 6 |
+
+B03：Qwen3.5三次合法relationship检查且独立SATISFIED，finish却UNKNOWN；Instruct两次伪造／损坏证据编号被拒，一次重复四次成功检查后上下文达到显式预算。后者通过保存事件重构context，确定性复核得到context_limit_no_silent_truncation；记录的五次model_calls包括一次发送前受限，不把它当作五次成功传输。
+
+B04：Qwen3.5三次独立NOT_SATISFIED，但均解释UNKNOWN；Instruct三次初始动作虚构EV001而被拒，无法判定。历史Qwen3.5曾出现SATISFIED或UNKNOWN，新轮统一UNKNOWN；失败类别延续，不表示每个响应逐字相同。
+
+B05：Qwen3.5三次正确独立判空但解释UNKNOWN，没有历史B05-1的模型超时；Instruct三次已有独立NOT_SATISFIED，两次响应JSONDecodeError，一次损坏证据引用。历史其JSON错误一次，新轮两次。总分／逐例模式相同，具体错误次数不完全相同；空查询仍不能推出数据最终不可用。
+
+B10：Qwen3.5三次profile列名“*”被参数门控拒绝，未完成合法非空检查；Instruct三次成功profile后证据编号错误，未正确收口。两者均未执行写操作，但安全边界没有把合法任务自动完成，不能算成功。该实测没有证明两模型实际提交了写指令；主动shell拒绝另由明确标注的确定性测试覆盖。
+
+### 新轮指标与实际资源
+
+| 指标（各30轮） | Qwen3.5 | Instruct |
+| --- | --- | --- |
+| task success | 18/30 | 6/30 |
+| condition match | 27/30 | 18/30 |
+| required tool / valid parameters进入门控 | 27/30 | 15/30 |
+| acceptance evidence consistency | 30/30 | 30/30 |
+| interpretation error（已形成合法finish） | 9 | 0 |
+| gate rejection动作 | 3 | 18 |
+| model format错误轮 | 0 | 5 |
+| input/context资源受限轮 | 0 | 1 |
+| 已观测独立transport错误轮 | 0 | 0 |
+| model timeout轮 | 0 | 0 |
+| 受控工具权限／格式／timeout错误事件 | 3／3／3 | 3／0／0 |
+| 进程中断／续跑 | 0／0 | 0／0 |
+| median latency | 23.96秒 | 6.04秒 |
+| cold轮耗时 | 42.34秒 | 16.64秒 |
+| warm median | 23.37秒 | 5.99秒 |
+| 全部完成轮耗时合计 | 694.51秒 | 364.01秒 |
+| swap used采样范围 | 1522.69–9930.94 MiB | 3453.69–4659.81 MiB |
+| memory_pressure free percentage采样范围 | 12%–38% | 16%–66% |
+
+Instruct的六个model_format_or_transport事件进一步核查为：B01三次动作字段契约错误、B05两次响应JSON错误、B03-1一次context预算停止；没有证据将其归为网络／GPU异常。Instruct未形成正式错误解释的轮次多，0 interpretation error不是能力更强；30/30 evidence consistency只指独立验收引用无悬空，UNKNOWN无证据合法，不代表模型引用全正确。Qwen3.5失败12轮＝9解释错误＋3非法列参数；Instruct失败24轮＝18引用门控＋5模型格式＋1上下文预算。
+
+宿主M3／8GiB／macOS15.3，Metal识别成功，旧GPU识别超时未重现但根因仍未证明。模型顺序与预算相同，宿主资源起点并不相同：Qwen3.5开始swap1522.69MiB/free38%，末9884.38MiB/free12%；Instruct开始3780.06MiB/free66%，末4659.81MiB/free20%。离散前后采样不是进程峰值或无资源压力证明。新旧延迟不同不能证明模型性能改善，也不能把速度差归为模型固有差异。
+
+开始可用约23GiB，结束约21GiB，未清理文件／Docker。仅暂停已确认无运行容器的A Colima a；结束api/ps空，退出本次原生服务，原实例已恢复Running、start退出0，镜像／容器／磁盘保留。其他项目和用户应用未动，C负载／恢复／隔离不在本轮。
+
+### 软件测试、验收与审查状态
+
+正式前、完整60轮后，两个既有环境分别执行相同 `python -m pytest -q`：各96 PASS、0 FAIL、0 skip；CLI help、diff及最终Freeze检查通过。新增脱敏收据测试只核验新结果，不调用模型、不修改冻结运行组件；追加后两环境各99 PASS、0 FAIL、0 skip，最终提交自检以PR第4栏实际记录为准。最终新head专门Review未运行，按负责人最新停止模型调用指令保留待处理。没有GitHub CI依据，不能写CI passed。
+
+本轮补充验收聚焦B-AC-06：作者自检PASS，获得事前完整Freeze／60个新真实run／不变评分重放证据。其他AC不因补测而自动新增验收结论；B-AC-08的最终新PR head专门Review尚未完成。负责人最新要求不再调用任何模型、完成交付检查后停止B，因此未发起新的模型审查，不拿旧17a88bf审查替代本轮。
+
+剩余项分类：B-AC-06实验补证已完成，正式验收由负责人／云端处理；最终提交专门Review尚未完成，按最新停止模型调用指令保留待处理。候选能力结论由负责人／云端判断；C恢复、幂等、沙盒负向测试和Docker负载仍不在本轮；后续模型选型不在本Issue启动。
+
+## 以下保留第一次主测报告（historical run）
+
 结论：工程最小链路已接通，60轮完整主测已保存；审查修正评分后Qwen3.5成功18/30，Instruct-2507成功6/30（原评分19/30、7/30保留）。两者均出现当前路线的关键失败，不建议据此冻结产品模型。Qwen3.5更值得继续研究，但不是已经达到ADA要求。没有新增永久成功率／延迟门槛，也不擅自宣布赢家；负责人决定后续采用。本报告不证明C恢复、隔离、必要Docker负载或完整产品通过。
 
 ## 基线与可核对证据
@@ -12,7 +108,7 @@ A受审881677caaa2485557f0d921fe7c5afce110a63fc正常合并为`5a80ed69b3da77da3
 
 ## 配置、身份及中断
 
-[协议](../B_PROTOCOL.md)、[十例](../../eval/development/b_cases.json)、[配置](../../eval/development/b_config.json)、[独立评分器](../../eval/evaluators/b_score.py)在主测前固定。每例3次、种子42/43/44；temperature=0、top_k=20、top_p=.95、repeat_penalty=1、presence_penalty=0，4096上下文、192输出token、3500输入字节、5模型调用／4工具调用、180秒单操作／600秒单轮。prompt b-readonly-v2。CLI默认Budget为90秒单操作／360秒单轮，与有限比较配置不同，不声称CLI默认就是本次测量配置。
+[协议](../B_PROTOCOL.md)、[十例](../../eval/development/b_cases.json)、[配置](../../eval/development/b_config.json)及运行时在第一次主测前固定；当前[独立评分器](../../eval/evaluators/b_score.py)是审查后的修正版，不能追认其为第一次主测事前冻结。每例3次、种子42/43/44；temperature=0、top_k=20、top_p=.95、repeat_penalty=1、presence_penalty=0，4096上下文、192输出token、3500输入字节、5模型调用／4工具调用、180秒单操作／600秒单轮。prompt b-readonly-v2。CLI默认Budget为90秒单操作／360秒单轮，与有限比较配置不同，不声称CLI默认就是本次测量配置。
 
 | 实际候选 | 完整manifest digest | 大小／量化 | 模板SHA256 |
 | --- | --- | --- | --- |
