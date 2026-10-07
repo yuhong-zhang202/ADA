@@ -1,0 +1,35 @@
+# 官方数据入口：Issue #3 A
+
+只做最小获取／解析，不开展智能体评估。基准脚本位于`testbed/`，标准答案只能留在评估侧；`src/ada/`没有导入它们。原始数据、模型与日志不提交Git，下载目录为`.local/data/`。
+
+## Enterprise-Bench：核心数据已实际读取
+
+- 作者仓库：[devrev/enterprise-bench](https://github.com/devrev/enterprise-bench)，固定提交`c921345cb64f8045d70f79a3f99717008d68f366`；核对原始README、数据结构说明及根[Apache-2.0 LICENSE](https://github.com/devrev/enterprise-bench/blob/c921345cb64f8045d70f79a3f99717008d68f366/LICENSE)。不以相似名称的数据集替代。
+- 文件：[artifacts/data.zip](https://github.com/devrev/enterprise-bench/blob/c921345cb64f8045d70f79a3f99717008d68f366/artifacts/data.zip)，Git blob `8c12908af7b283589a8eb3ac0bdc00b3cc74edaa`；3,084,199字节，SHA-256 `24d6d134067ffc763c953fab8ec28022c98bb4da11aa0e4456798d7f9bb656bc`。
+- `sh scripts/get_enterprise_data.sh`获取后校验并在ZIP内解析，不解压、不改源数据。实际79个归档成员、展开总量33,417,412字节，12份JSON均是对象列表；42个账户、32,768条工单，全部工单的`account_id`可对应账户。此为数据读取证据，不是ADA调查结果或评估得分。
+- 完整上游环境要求Docker分配8GB，并包含评估服务／云模型费用。8GB整机不能等同于可分配8GB容器内存，因此A采用Issue允许的核心数据读取路径，不启动全服务或付费judge，不声称完整上游环境通过。
+- 原始版权和许可证随原项目保留；本PR不重新发布数据或标准答案。
+
+## MaDI-Bench：限定本地配对读取完成，非统一开放许可
+
+- 作者仓库：[wbsg-uni-mannheim/MaDI-Bench](https://github.com/wbsg-uni-mannheim/MaDI-Bench)，核对提交`655faa751536b0c33150f681adc1a305c570a114`，上游Python包版本0.2.0。已核对README、pyproject和递归树；未找到覆盖基准整体及标准答案的根许可证。第三方组件的LICENSE不覆盖这些资产。
+- [DBpedia源元数据](https://github.com/wbsg-uni-mannheim/MaDI-Bench/blob/655faa751536b0c33150f681adc1a305c570a114/use%20cases/companies/base/input/data/dbpedia_metadata.json)标注该源子集CC BY-SA 3.0，但不能据此认定`sm_mapping_gold.json`或其他GT获相同授权。公开可读不是重新使用／分发许可证明。
+- **原阻塞记录：** 初次未定位覆盖整体／标准答案的许可证，暂停获取；负责人说明没有额外许可。这个历史记录保留，不把根LICENSE缺失本身当作全部资源不可用的结论。
+- **解除理由／使用依据（2026-10-07）：** 负责人补充限定本地读取安排，不代替第三方版权。实际直接读取[官网](https://wbsg-uni-mannheim.github.io/MaDI-Bench/)的公开下载与评估用途说明，Artifacts per Task明确列出源表、目标schema、gold schema mapping；[固定版本README](https://github.com/wbsg-uni-mannheim/MaDI-Bench/blob/655faa751536b0c33150f681adc1a305c570a114/README.md)“What is in the repository”及schema matching评分章节对应到`use cases/companies/base/input/`具体文件。来源元数据保留DBpedia署名与CC BY-SA3.0声明；未发现与本次必要文件限定本地配对解析冲突的条款、额外同意／费用或访问限制。此判断只覆盖本次操作，不认定全部资产可商用。
+- **实际读取：** 下载前本机约21GiB可用，所选四文件合计1,183,503字节；仅存`.local/data/madi-bench/companies-base/`。10,085条源记录、9列、9个目标schema属性；gold共有21项对应，其中所选源的9项全部在源列／目标属性中存在，目标数据集一致，找到非空记录与gold对应，配对通过。未输出原记录、字段对应正文或答案；未下载其他来源／测试集、全量数据或完整评测流水线。
+- **复现：** `.venv/bin/python testbed/madi_bench/inspect_pair.py .local/data/madi-bench/companies-base --download`；至少64MiB剩余空间才下载，核对固定文件长度及Git blob，再报告SHA-256、计数和布尔校验。不覆盖已有数据、不删除文件。来源URL固定为上述提交的`use%20cases/companies/base/input/`，下表给出后缀。
+
+| 文件后缀 | 字节 | SHA-256 |
+| --- | --- | --- |
+| `data/dbpedia.csv` | 1171597 | `c3e154fdd068d939b1724b57b4b2cd84b157a977a532646004a206cd2b418a37` |
+| `data/dbpedia_metadata.json` | 2917 | `beb102f80e8f592f47b300590a23049f3f888ea7d384193e87b0e828a747e9cf` |
+| `schemamatching/target_schema.json` | 4333 | `2b198a554bab5d2f72fcf6e5972d3855e9ac47bd1ae88ccacebbb1a6c5601e81` |
+| `schemamatching/sm_mapping_gold.json` | 4656 | `e43ee4bdc6bbcbd60edee930d3e8847477d8892fd51d78d90311a8eb4df7ca01` |
+
+**权利边界：** 依据官方基准下载及评估说明，完成限定的本地配对读取；未确认覆盖全部资产的统一开放许可，未开展再分发或商业使用。不用于训练／微调、公开演示数据包或商业服务，不上传原始数据／标准答案；DBpedia、PyDI及组件许可不扩展到全部人工标注。明确冲突、额外同意／费用／绕过限制或具体第三方权利／隐私／来源争议出现时，只暂停受影响文件／操作并请求必要澄清，不擅自联系作者。这不是“许可证检查全部通过”或“负责人授予第三方版权”。
+
+## BPI Challenge 2019：官方页面可访问，未下载
+
+- 作者入口：[4TU官方DOI](https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1)；实际跳转到[版本1页面](https://data.4tu.nl/articles/_/12715853/1)，2026-10-07 HTTP200，页面标题BPI Challenge 2019、作者Boudewijn van Dongen、Version 1、CC BY4.0。
+- 官方元数据给出下载入口`https://data.4tu.nl/ndownloader/items/35ed7122-966a-484e-a0e1-749b64e3366d/versions/1`；页面同时提示存储维护期间上传／下载暂不可用。仅证明数据介绍页和官方入口存在，不证明实际下载可用。
+- A不下载完整数据集、不做跨域流程。不声称取得文件或已算文件哈希；维护恢复后若后续任务需要下载，须重新核实。

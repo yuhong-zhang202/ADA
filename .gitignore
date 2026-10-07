@@ -27,3 +27,13 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Controlled local development assets (never upload)
+.local/
+.workspaces/
+*.sqlite
+*.sqlite3
+*.db
+*.gguf
+*.safetensors
+*.log
