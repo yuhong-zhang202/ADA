@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import json
+import pytest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +18,7 @@ def test_receipt_complete_consistent_and_replayable():
     assert len(receipt["models"]) == 2
     changes = []
     for model in receipt["models"]:
+        assert model["metadata"]["cases_sha256"] == hashlib.sha256((ROOT/"eval/development/b_cases.json").read_bytes()).hexdigest()
         assert len(model["runs"]) == 30
         assert {(r["case"],r["repeat"]) for r in model["runs"]} == {(c,r) for c in cases for r in (1,2,3)}
         assert model["rescore"]["scorer_sha256"] == hashlib.sha256((ROOT/"eval/evaluators/b_score.py").read_bytes()).hexdigest()
@@ -45,3 +47,18 @@ def test_receipt_contains_metadata_not_raw_response_content():
         elif isinstance(node,list):
             for child in node: visit(child)
     visit(value)
+
+
+def test_export_rejects_changed_expectations_before_loading_scorer(tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("changed_case_export", ROOT/"scripts/summarize_b_comparison.py")
+    exporter = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(exporter)
+    monkeypatch.setattr(exporter,"__file__",str(tmp_path/"scripts/summarize_b_comparison.py"))
+    cases = tmp_path/"eval/development/b_cases.json"
+    cases.parent.mkdir(parents=True)
+    cases.write_text('{"cases":[]}')
+    batch = tmp_path/"batch"
+    batch.mkdir()
+    (batch/"summary.json").write_text('{"cases_sha256":"original_frozen_hash"}')
+    with pytest.raises(ValueError,match="frozen case definitions changed"):
+        exporter.summarize(batch)

@@ -16,10 +16,12 @@ def sha(path):
 def summarize(batch):
     summary = json.loads((batch / "summary.json").read_text())
     score_path = Path(__file__).resolve().parents[1] / "eval/evaluators/b_score.py"
+    cases_path = score_path.parents[1] / "development/b_cases.json"
+    if sha(cases_path) != summary["cases_sha256"]:
+        raise ValueError("frozen case definitions changed; refuse historical rescore")
     spec = importlib.util.spec_from_file_location("b_audit_score", score_path)
     scorer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scorer)
-    cases_path = score_path.parents[1] / "development/b_cases.json"
     cases = {case["id"]:case for case in json.loads(cases_path.read_text())["cases"]}
     rows = []
     for row in sorted(summary["runs"], key=lambda r: (r["case"], r["repeat"])):
