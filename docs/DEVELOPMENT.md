@@ -67,3 +67,26 @@ DOCKER_HOST=unix:///Users/yuhongzhang/.colima/a/docker.sock DOCKER_CONFIG="$PWD/
 ```
 
 实际Docker服务29.5.2（CLI29.7.2）、linux/arm64、1CPU、2,053,799,936字节内存。容器返回`aarch64`、用户65534、成功标记；退出0、非OOM；inspect核对64MiB、0.25CPU、32进程、无网络、只读根、无挂载、非特权。镜像与已退出容器保留，复测使用新的容器名称，不要求清理它们。只证明入口和本次配置，不证明C的负向沙盒安全测试、真实模型或整机负载已通过。
+
+## B实际运行记录（2026-10-07）
+
+A已验收合并，B在实际main `5a80ed69b3da77da3c5f574eb1b61679fb8ae717` 的独立分支执行。沿用两个既有3.12.13隔离环境，LangGraph1.2.14、pytest9.1.1；锁文件未变。最小只读图／程序门控／SQLite证据／独立验收与CLI接通；当前非完整产品。
+
+```sh
+# 已有原生二进制与本地权重，按需启动；没有自启动或云端兜底
+OLLAMA_HOST=127.0.0.1:11434 OLLAMA_MODELS="$PWD/.local/models" OLLAMA_NO_CLOUD=1 OLLAMA_NOPRUNE=1 OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_CONTEXT_LENGTH=4096 .local/bin/ollama-v0.40.0/ollama serve
+# 主测实际顺序执行，前一个结束／卸载后才启动后一个；不要作为自动重跑命令
+.venv/bin/python scripts/compare_local_models.py qwen3.5:4b-q4_K_M
+.venv/bin/python scripts/compare_local_models.py qwen3:4b-instruct-2507-q4_K_M
+# 软件自检，不调用真实模型
+.venv/bin/python -m pytest -q
+.local/reinstall-venv/bin/python -m pytest -q
+.venv/bin/python -m ada.cli --help
+git diff --check
+```
+
+Qwen3.5实际首批中断后仅续跑未完成项，冻结运行时、案例和配置核对一致，原20轮和孤立事件不改。当前审查修正脚本不自动恢复缺完整评估侧身份的旧批次；两批已结束，不需要再次续跑。主测60轮之外还有一次未完成尝试。原评分19/30和7/30；修正任意错误误算成功后对全60轨迹重算18/30和6/30，保留原分数及全部失败，未更改模型输入或新增模型试验。
+
+追加审查回归、脱敏证据及导出案例哈希保护检查后，两环境各78通过、0失败、0跳过；CLI help退出0，diff检查无错误。真实M3/8GiB Metal识别成功，旧GPU超时未重现但历史原因未证明。性能受宿主swap／中断前后压力变化影响，不做纯模型速度结论；完整[报告](reports/local_model_comparison.md)及[逐例证据](../eval/results/b_local_models_20261007.json)。
+
+比较结束确认api/ps无模型后退出本次Ollama进程；仅临时暂停的原Colima a已恢复Running，start退出0，既有容器／镜像／数据盘保留。DNS端口53占用转发警告没有阻止start，不擅自处理其他服务。本次未新增C负载／隔离测试，B待专门复查与云端／负责人验收，PR #7不合并、#4不关闭、C不启动。

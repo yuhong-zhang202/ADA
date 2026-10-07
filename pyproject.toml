@@ -9,6 +9,9 @@ description = "Agent Data Readiness Agent"
 requires-python = ">=3.12,<3.13"
 dependencies = ["langgraph>=1.0,<2.0"]
 
+[project.scripts]
+ada = "ada.cli:main"
+
 [dependency-groups]
 dev = ["pytest>=8,<10"]
 

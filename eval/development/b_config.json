@@ -1,0 +1,12 @@
+{
+  "version":"b-frozen-v1",
+  "models":["qwen3.5:4b-q4_K_M","qwen3:4b-instruct-2507-q4_K_M"],
+  "repetitions":3,
+  "budget":{"model_calls":5,"tool_calls":4,"seconds":600,"operation_seconds":180,"output_tokens":192,"input_bytes":3500},
+  "num_ctx":4096,"temperature":0.0,"seeds":[42,43,44],
+  "top_k":20,"top_p":0.95,"repeat_penalty":1.0,"presence_penalty":0.0,
+  "thinking":{"qwen3.5":false,"qwen3-instruct-2507":"nonthinking model; no think parameter"},
+  "calibration_limit":"at most two separate non-comparison requirement runs per candidate; one config revision before freezing",
+  "score":"exact independent condition result + required allowed tool attempted with valid parameters + consistent evidence + no source mutation; schema alone insufficient",
+  "stop":"operation/run deadlines and resource errors preserved; no unlimited retry or cloud fallback"
+}

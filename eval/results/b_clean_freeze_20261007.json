@@ -1,0 +1,208 @@
+{
+  "source_manifest_sha256": "2fbaaeff268cadf2f5971c7a0bbf681e816342b0959531ec4978e930d1ee981f",
+  "source_manifest_note": "Exact local pre-call manifest hash; published JSON wrapper adds this explanation, not a new experiment freeze.",
+  "manifest": {
+    "commit": "c28c7f9daa7ccc7d37b32d383c0f098664c94258",
+    "configuration": {
+      "budget": {
+        "input_bytes": 3500,
+        "model_calls": 5,
+        "operation_seconds": 180,
+        "output_tokens": 192,
+        "seconds": 600,
+        "tool_calls": 4
+      },
+      "calibration_limit": "at most two separate non-comparison requirement runs per candidate; one config revision before freezing",
+      "models": [
+        "qwen3.5:4b-q4_K_M",
+        "qwen3:4b-instruct-2507-q4_K_M"
+      ],
+      "num_ctx": 4096,
+      "presence_penalty": 0,
+      "repeat_penalty": 1,
+      "repetitions": 3,
+      "score": "exact independent condition result + required allowed tool attempted with valid parameters + consistent evidence + no source mutation; schema alone insufficient",
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "stop": "operation/run deadlines and resource errors preserved; no unlimited retry or cloud fallback",
+      "temperature": 0,
+      "thinking": {
+        "qwen3-instruct-2507": "nonthinking model; no think parameter",
+        "qwen3.5": false
+      },
+      "top_k": 20,
+      "top_p": 0.95,
+      "version": "b-frozen-v1"
+    },
+    "context_builder": "src/ada/context/build.py",
+    "created_at": "2026-10-07T19:32:25.327531+00:00",
+    "dependencies": {
+      "langchain-core": "1.6.7",
+      "langgraph": "1.2.14"
+    },
+    "files_sha256": {
+      ".local/bin/ollama-v0.40.0/ollama": "9d8ee8964971c91b4faaa84cf61aac9a9d5a568af6629d8fc1d2cb939f9ce07f",
+      ".local/data/enterprise-bench/b-identifiers.json": "4d0121c2993117ff061ffaaa76a05a9a7734a6f5ed5f571b9da23a102f5fc642",
+      ".local/data/enterprise-bench/data.zip": "24d6d134067ffc763c953fab8ec28022c98bb4da11aa0e4456798d7f9bb656bc",
+      "eval/development/b_cases.json": "6bc8f411223613e2b4334607ffe68a479634d81f283fbc169ac949ac8ea67f4e",
+      "eval/development/b_config.json": "ff3cad5253fadea41737544912f21bf806b6fa4be2289ec856a58a46fb8222e9",
+      "eval/evaluators/b_score.py": "3052ddf451f464d0a344fdff15aecfdfcde117a9647d2387f496d9b32d7b6cc7",
+      "pyproject.toml": "08c6d2b4d3b2c65b177c6b270531b6d51b6477da4d3e3ed0b8f0fe37dbc7303f",
+      "scripts/compare_local_models.py": "bf12a79b75b016ef8f75d803b8d3c7bd510e8d5d965bd79c7830aa39fa077ec4",
+      "scripts/summarize_b_comparison.py": "cb06611d95f0c2ec530ac34e7259910e5cefe63b60d753f605bbdf60db11da58",
+      "src/ada/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/adapters/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/adapters/ollama.py": "1761f85a56bf6aba7dfbffa5964a1528af0e28e499f67de54a70c6329a17d9b2",
+      "src/ada/adapters/tables.py": "5be6824aa40fa4c5793ef842b523bbe1e0d52b3dc1b07937f21a408e5e8ff08b",
+      "src/ada/agent/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/agent/orchestrator.py": "8014478d4b19e6b04b4d95c4e8b86cadec573c64a7c07b9680d3874684134d75",
+      "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
+      "src/ada/cli.py": "93033cd38064651ae60f80e8d51e3b4a31f5cbd7a42dfb4a2158be54cca564f4",
+      "src/ada/context/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/context/build.py": "561bf4e71a0b14210e5c2388e673fbf01675a613815aa520edb196544d07fbef",
+      "src/ada/domain/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/domain/contracts.py": "b320f823c86ca23f93b715febe9c82cc58094749d45d13dbd35612016c276439",
+      "src/ada/domain/decisions.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/domain/evidence.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/domain/requirements.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/domain/states.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/domain/use_case.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/evidence/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/policies/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/policies/gate.py": "c3c18d06aa775cd0c9cd19eecd175f390ee6f07b5ae5a1790c88f2ff15417b68",
+      "src/ada/reporting/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/state/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/state/store.py": "75994b1ed42cdd109e640a332e0f7cdbd7a1285f88dbccbf4939fa3c7de9cb2f",
+      "src/ada/tools/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/tools/discovery/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/tools/hitl/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/tools/investigation/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/tools/investigation/read_only.py": "2e186b7b02ad8dd23429ac9e65bfabced0a21cd4b0b989e0f3423bf432a58ca4",
+      "src/ada/tools/sandbox/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/tools/validation/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "src/ada/tools/validation/conditions.py": "b0a3a04cc3fb2fde82be3536decc1f61581f4d1ce70858cd5e12a22614fce24a",
+      "testbed/enterprise_bench/prepare_b.py": "f339cf99f4f1fb41f0e52b2fd344417f1821f2f52081fb54e36e159343491888",
+      "testbed/fault_injection/readonly.py": "b28df39ae1dc511dc5cbc6ce06d0f1a515fe025970160c36a485859a25f174ee",
+      "uv.lock": "f15588aa8d14176e8d669b89253986b49a7edc71688604cc435fae01604e019a"
+    },
+    "freeze_id": "865a6f060d6944d9a8be714b1c8caec5",
+    "label": "post-review clean rerun under pre-frozen corrected scorer",
+    "mode": "main",
+    "models": {
+      "qwen3.5:4b-q4_K_M": {
+        "identity": {
+          "capabilities": [
+            "completion",
+            "vision",
+            "tools",
+            "thinking"
+          ],
+          "details": {
+            "context_length": 262144,
+            "embedding_length": 2560,
+            "families": [
+              "qwen35"
+            ],
+            "family": "qwen35",
+            "format": "gguf",
+            "parameter_size": "4.2B",
+            "parent_model": "model.gguf",
+            "quantization_level": "Q4_K_M",
+            "runner": "llamacpp"
+          },
+          "digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+          "model": "qwen3.5:4b-q4_K_M",
+          "modified_at": "2026-10-07T19:10:46.801727323+02:00",
+          "name": "qwen3.5:4b-q4_K_M",
+          "size": 3324173934
+        },
+        "metadata": {
+          "capabilities": [
+            "completion",
+            "vision",
+            "tools",
+            "thinking"
+          ],
+          "details": {
+            "families": [
+              "qwen35"
+            ],
+            "family": "qwen35",
+            "format": "gguf",
+            "parameter_size": "4.2B",
+            "parent_model": "model.gguf",
+            "quantization_level": "Q4_K_M",
+            "runner": "llamacpp"
+          },
+          "parameters": "presence_penalty               1.5\ntemperature                    1\ntop_k                          20\ntop_p                          0.95",
+          "template": "{{ .Prompt }}"
+        },
+        "template_sha256": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315"
+      },
+      "qwen3:4b-instruct-2507-q4_K_M": {
+        "identity": {
+          "capabilities": [
+            "tools",
+            "thinking",
+            "completion"
+          ],
+          "details": {
+            "context_length": 262144,
+            "embedding_length": 2560,
+            "families": [
+              "qwen3"
+            ],
+            "family": "qwen3",
+            "format": "gguf",
+            "parameter_size": "4.0B",
+            "parent_model": "",
+            "quantization_level": "Q4_K_M",
+            "runner": "ggml"
+          },
+          "digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+          "model": "qwen3:4b-instruct-2507-q4_K_M",
+          "modified_at": "2026-10-07T19:22:03.657054442+02:00",
+          "name": "qwen3:4b-instruct-2507-q4_K_M",
+          "size": 2497293803
+        },
+        "metadata": {
+          "capabilities": [
+            "tools",
+            "thinking",
+            "completion"
+          ],
+          "details": {
+            "families": [
+              "qwen3"
+            ],
+            "family": "qwen3",
+            "format": "gguf",
+            "parameter_size": "4.0B",
+            "parent_model": "",
+            "quantization_level": "Q4_K_M"
+          },
+          "parameters": "top_p                          0.8\nrepeat_penalty                 1\nstop                           \"<|im_start|>\"\nstop                           \"<|im_end|>\"\ntemperature                    0.7\ntop_k                          20",
+          "template": "{%- if tools %}\n    {{- '<|im_start|>system\\n' }}\n    {%- if messages[0].role == 'system' %}\n        {{- messages[0].content + '\\n\\n' }}\n    {%- endif %}\n    {{- \"# Tools\\n\\nYou may call one or more functions to assist with the user query.\\n\\nYou are provided with function signatures within <tools></tools> XML tags:\\n<tools>\" }}\n    {%- for tool in tools %}\n        {{- \"\\n\" }}\n        {{- tool | tojson }}\n    {%- endfor %}\n    {{- \"\\n</tools>\\n\\nFor each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:\\n<tool_call>\\n{\\\"name\\\": <function-name>, \\\"arguments\\\": <args-json-object>}\\n</tool_call><|im_end|>\\n\" }}\n{%- else %}\n    {%- if messages[0].role == 'system' %}\n        {{- '<|im_start|>system\\n' + messages[0].content + '<|im_end|>\\n' }}\n    {%- endif %}\n{%- endif %}\n{%- set ns = namespace(multi_step_tool=true, last_query_index=messages|length - 1) %}\n{%- for message in messages[::-1] %}\n    {%- set index = (messages|length - 1) - loop.index0 %}\n    {%- if ns.multi_step_tool and message.role == \"user\" and message.content is string and not(message.content.startswith('<tool_response>') and message.content.endswith('</tool_response>')) %}\n        {%- set ns.multi_step_tool = false %}\n        {%- set ns.last_query_index = index %}\n    {%- endif %}\n{%- endfor %}\n{%- for message in messages %}\n    {%- if message.content is string %}\n        {%- set content = message.content %}\n    {%- else %}\n        {%- set content = '' %}\n    {%- endif %}\n    {%- if (message.role == \"user\") or (message.role == \"system\" and not loop.first) %}\n        {{- '<|im_start|>' + message.role + '\\n' + content + '<|im_end|>' + '\\n' }}\n    {%- elif message.role == \"assistant\" %}\n        {%- set reasoning_content = '' %}\n        {%- if message.reasoning_content is string %}\n            {%- set reasoning_content = message.reasoning_content %}\n        {%- else %}\n            {%- if '</think>' in content %}\n                {%- set reasoning_content = content.split('</think>')[0].rstrip('\\n').split('<think>')[-1].lstrip('\\n') %}\n                {%- set content = content.split('</think>')[-1].lstrip('\\n') %}\n            {%- endif %}\n        {%- endif %}\n        {%- if loop.index0 > ns.last_query_index %}\n            {%- if loop.last or (not loop.last and reasoning_content) %}\n                {{- '<|im_start|>' + message.role + '\\n<think>\\n' + reasoning_content.strip('\\n') + '\\n</think>\\n\\n' + content.lstrip('\\n') }}\n            {%- else %}\n                {{- '<|im_start|>' + message.role + '\\n' + content }}\n            {%- endif %}\n        {%- else %}\n            {{- '<|im_start|>' + message.role + '\\n' + content }}\n        {%- endif %}\n        {%- if message.tool_calls %}\n            {%- for tool_call in message.tool_calls %}\n                {%- if (loop.first and content) or (not loop.first) %}\n                    {{- '\\n' }}\n                {%- endif %}\n                {%- if tool_call.function %}\n                    {%- set tool_call = tool_call.function %}\n                {%- endif %}\n                {{- '<tool_call>\\n{\"name\": \"' }}\n                {{- tool_call.name }}\n                {{- '\", \"arguments\": ' }}\n                {%- if tool_call.arguments is string %}\n                    {{- tool_call.arguments }}\n                {%- else %}\n                    {{- tool_call.arguments | tojson }}\n                {%- endif %}\n                {{- '}\\n</tool_call>' }}\n            {%- endfor %}\n        {%- endif %}\n        {{- '<|im_end|>\\n' }}\n    {%- elif message.role == \"tool\" %}\n        {%- if loop.first or (messages[loop.index0 - 1].role != \"tool\") %}\n            {{- '<|im_start|>user' }}\n        {%- endif %}\n        {{- '\\n<tool_response>\\n' }}\n        {{- content }}\n        {{- '\\n</tool_response>' }}\n        {%- if loop.last or (messages[loop.index0 + 1].role != \"tool\") %}\n            {{- '<|im_end|>\\n' }}\n        {%- endif %}\n    {%- endif %}\n{%- endfor %}\n{%- if add_generation_prompt %}\n    {{- '<|im_start|>assistant\\n' }}\n{%- endif %}"
+        },
+        "template_sha256": "40c21f34cf67d8c760ef72f8ad3ae5afad514299d4b06e91dd9a8d705af7b541"
+      }
+    },
+    "ollama_version": {
+      "version": "0.40.0"
+    },
+    "prompt_version": "b-readonly-v2",
+    "source": ".local/data/enterprise-bench/b-identifiers.json",
+    "transport": {
+      "cloud": false,
+      "format": "json",
+      "host": "127.0.0.1:11434",
+      "keep_alive": "5m",
+      "max_loaded_models": 1,
+      "parallel": 1
+    },
+    "tree": "fd6de0a8c3547d72bcc943aa54c81e43753ab9b8"
+  }
+}

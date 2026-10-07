@@ -35,3 +35,9 @@
 - 作者入口：[4TU官方DOI](https://doi.org/10.4121/uuid:d06aff4b-79f0-45e6-8ec8-e19730c248f1)；实际跳转到[版本1页面](https://data.4tu.nl/articles/_/12715853/1)，2026-10-07 HTTP200，页面标题BPI Challenge 2019、作者Boudewijn van Dongen、Version 1、CC BY4.0。
 - 官方元数据给出下载入口`https://data.4tu.nl/ndownloader/items/35ed7122-966a-484e-a0e1-749b64e3366d/versions/1`；页面同时提示存储维护期间上传／下载暂不可用。仅证明数据介绍页和官方入口存在，不证明实际下载可用。
 - A不下载完整数据集、不做跨域流程。不声称取得文件或已算文件哈希；维护恢复后若后续任务需要下载，须重新核实。
+
+## B组限定使用记录（2026-10-07）
+
+本次B沿用A已核实的Enterprise固定ZIP，仅在本地投影account_id连接标识：accounts 42条、tickets 32,768条。原ZIP SHA256 `24d6d134067ffc763c953fab8ec28022c98bb4da11aa0e4456798d7f9bb656bc`；投影SHA256 `4d0121c2993117ff061ffaaa76a05a9a7734a6f5ed5f571b9da23a102f5fc642`。prepare_b.py仅新建输出、不覆盖原文件；主测受控缺值／空表另存，仅统计结果进入模型。不是完整基准评测，不使用Enterprise业务标准答案训练／提示模型。
+
+两模型官方权重仅.local；Git仅保存模型身份、哈希、统计轨迹与[比较报告](reports/local_model_comparison.md)。MaDI本次B不新增下载或模型使用，A的限定本地配对读取声明及统一许可未明确等限制保持，不扩大为商用、再分发或云端权限。
