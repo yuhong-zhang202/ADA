@@ -24,7 +24,7 @@
 | fault injection | `b28df39ae1dc511dc5cbc6ce06d0f1a515fe025970160c36a485859a25f174ee` |
 | context builder（b-readonly-v2） | `561bf4e71a0b14210e5c2388e673fbf01675a613815aa520edb196544d07fbef` |
 
-两批使用同一Freeze，一次一个模型／请求，仅macOS原生127.0.0.1 Ollama0.40.0，NO_CLOUD=1；无下载新权重、校准、云端或付费调用。沿用种子42/43/44，temperature0、top_k20、top_p0.95、repeat_penalty1、presence_penalty0、num_ctx4096、output192、input3500字节、5模型／4工具调用、180秒操作／600秒单轮、Qwen3.5 think=false、Instruct不发think。精确身份与第一次相同，完整默认模板差异仍留存，不冒称纯模型因果比较。
+两批使用同一Freeze并通过同一冻结客户端代码访问macOS原生 `127.0.0.1:11434` Ollama 0.40.0；实际60轮的请求由客户端锁串行，每轮 `loaded_after` 最多一个模型且digest与冻结身份一致，代码没有云端 provider／fallback 路径。**审查后补充限制：** 原 pre-call manifest 中 `parallel=1`、`max_loaded_models=1`、`cloud=false` 是当时受控启动要求／操作记录写入的声明值，比较 harness 不能从已运行的 Ollama 进程反查 `NO_CLOUD`、`NUM_PARALLEL`、`MAX_LOADED_MODELS` 环境变量，因此不能把这三个值称为被 Freeze 机械观测验证的 runtime fact；也不事后用当前环境补造历史证据。这个限制不改变已经可由冻结代码和逐轮轨迹核对的本地端点、串行客户端调用、单模型实际加载与无 ADA 云端 fallback 事实。无下载新权重、校准或付费 API 调用。沿用种子42/43/44，temperature0、top_k20、top_p0.95、repeat_penalty1、presence_penalty0、num_ctx4096、output192、input3500字节、5模型／4工具调用、180秒操作／600秒单轮、Qwen3.5 think=false、Instruct不发think。精确身份与第一次相同，完整默认模板差异仍留存，不冒称纯模型因果比较。
 
 [新脱敏结果](../../eval/results/b_local_models_clean_rerun_20261007.json)保存全部成功与失败、时间、动作／门控／执行／证据／验收及本地产物hash。原记录／原模型响应只留受控.local；没有回传模型正文、数据记录或标准答案正文。新批次和全部60个Run ID与历史不重叠：
 
@@ -157,7 +157,7 @@ Qwen3.5的12次失败＝8次收口解释错误＋3次非法列参数门控拒绝
 
 ## 资源与速度的限制
 
-实际M3，8,589,934,592字节统一内存，macOS15.3，Python3.12.13，Ollama0.40.0，Metal Apple M3识别成功。先前GPU超时本次未重现，不认定历史根因已解决。下载前约20GiB可用，完成后续接检查约25GiB可用，没有擅自清理文件；剩余空间变化不能推断为本次清理。两权重始终本地，服务NO_CLOUD/NOPRUNE/MAX_LOADED_MODELS=1/NUM_PARALLEL=1。
+实际M3，8,589,934,592字节统一内存，macOS15.3，Python3.12.13，Ollama0.40.0，Metal Apple M3识别成功。先前GPU超时本次未重现，不认定历史根因已解决。下载前约20GiB可用，完成后续接检查约25GiB可用，没有擅自清理文件；剩余空间变化不能推断为本次清理。两权重始终保存在本地受控模型目录；同期操作记录要求服务以 `NO_CLOUD=1` / `NOPRUNE=1` / `MAX_LOADED_MODELS=1` / `NUM_PARALLEL=1` 启动，但旧比较 harness 未从 Ollama 进程环境机械核验这些变量，因此这里只作为 declared launch settings 保留，不把它们冒充已观测事实。
 
 Qwen3.5主测采样swap used范围278.94–18,228.19MiB，memory_pressure报告的free percentage范围2%–40%；Instruct分别为2631.44–3057.50MiB、16%–74%。这些是前后离散采样，不是进程峰值内存或无swap压力证明。Qwen3.5第一轮前used9665.62MiB/free29%，末轮后3121.81MiB/free12%；Instruct第一轮前2841.75MiB/free74%，末轮后3057.50MiB/free19%。
 
