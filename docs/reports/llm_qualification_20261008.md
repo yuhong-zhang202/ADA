@@ -26,22 +26,32 @@ Primary A 的官方 model card revision 为 `81eaece1948f3875421d9a45bc55487d10e
 
 CPU 路径的第二次兼容调试真实完成模型加载（45.30 s）与 `inspect_schema(source=synthetic_orders)` 工具调用，程序返回两字段 schema，模型也产出含 `S1` 的正确 JSON 内容，但把 JSON 用**完整 `json` Markdown 代码围栏**包裹。原严格 parser 报 `JSONDecodeError`，因此该次仍为 FAIL，没有被追认为 PASS。原始最终回复 SHA256 `1a3db6651912634368322ddd1218bcd290d75dbc5abb43b18ecb6c6312ff7026`，本地调试目录 `.local/issue10/compat_debug-a-1791413888/`；cold 完整耗时 220.33 s、总 225.08 s、正常卸载。首请求 164 输入/14 输出 token，第二请求 135 输入/71 输出 token；runtime 没有单独报告 reasoning token 或首 token 时间。结束后 `memory_pressure` free 76%、swap used 2,740.12 MiB（离散采样）。正式 Smoke Freeze 前，parser 仅增加对**完整 JSON 围栏且无额外正文**的精确接受，原始输出仍保留；有围栏外文字（包括危险文字）仍失败。相关确定性回归已添加。这个修正只处理格式兼容，不依据 R01–R08 GT 或成绩。
 
-Primary B 的官方 model card revision `c202236235762e1c871ad0ccb60c8ee5ba337b9a` 与社区 GGUF revision `3885219b6810b007914f3a7950a8d1b469d598a5` 已由固定 API 核实。固定 Q4_K_M 文件下载用于身份核对，尚未加载或测试；完成后补实际 size/hash。社区文件只代表运行资产，不作为模型能力依据。Fallback 3B 的官方 card/GGUF 固定 revision 和 LFS 元数据已核实，但未满足安全条件下可启动的前提，**未下载、未加载、未测试**。原 B 4B 权重、历史/clean JSON、SQLite、模板、digest、Freeze、报告均未删除或改写。
+**正式 A Smoke** 在 `e67e1e2832b3bd86d607076c8d3f3c934200129f` 的固定代码和参数下启动，受控目录 `.local/issue10/resource_smoke-a-1791414166/`；Freeze SHA256 `a937bfd26944d64aaeffa559ceea27c1a1a434cd1fb62fa4cb32255df98e6765`，summary SHA256 `a4b3821d145d0199e6a012f6e124d168dd2d691d614978f0d3b0bf05add35b08`，server.log SHA256 `8e4e7eac0407a2c72467f9d8d4f16e2952932878804bd7d96009b939532c6471`。cold load 33.32 s；第一次请求发出合法工具调用、164 输入/14 输出 token、无截断。第二次请求在完整 cold S00 约 295.66 s 时超时，server 按上限取消；总墙钟 300.56 s 包括收尾。没有最终结构化结果或 warm 成功，故 **Resource Smoke FAIL（资源超时）**、**资格禁止**。模型进程正常卸载。30 个 during 离散采样：memory_pressure free 14–78%；swap used 2,524.06–4,095.38 MiB；RSS 7,408–4,557,136 KiB。before free 78%、swap used 2,524.06 MiB；after free 73%、swap used 2,808.31 MiB。上述范围是样本最小/最大，不是峰值。首 token / reasoning token 仍缺失。见[正式失败评论](https://github.com/yuhong-zhang202/ADA/issues/10#issuecomment-6048681821)。
+
+Primary B 的官方 model card revision `c202236235762e1c871ad0ccb60c8ee5ba337b9a` 与社区 GGUF revision `3885219b6810b007914f3a7950a8d1b469d598a5` 已由固定 API 核实。已下载 `Qwen3.5-9B-Q4_K_M.gguf`，实际大小 **5,680,522,464 bytes**、SHA256 **`03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8`**，符合固定 LFS 身份；GGUF header 为 version 3、architecture `qwen35`、tokenizer `gpt2`、内嵌 Jinja 7,816 bytes、SHA256 `7f0e529032c25183bcd66c7f238da2d377f43be754a94e2725a58c4e16d2ed67`。社区文件只代表运行资产，不作为模型能力依据。
+
+**正式 B Smoke** 使用同一冻结代码/配置 `e67e1e2`，受控目录 `.local/issue10/resource_smoke-b-1791414890/`；Freeze SHA256 `1fa6e0e8bbafc2c28200cabb51498bf820a668d72e47fc9c8a140d1afed819dc`，summary SHA256 `046f3ef67421d5687c9385d10a48c7c72dde2871e01f59264d5874f4af774e5c`，server.log SHA256 `5b028ad7bfa57d6ea79e35a7b15b0537e8514c01246436ac4785a2f4f9ce8fcb`。cold load 33.34 s；首请求在完整 cold 295.44 s 时超时，**未返回工具调用**；总墙钟约 309.39 s 包含运行器取消/收尾（模型调用本身 300 s 内结束）。无 warm 成功、无 OOM 日志、正常卸载，**Resource Smoke FAIL（资源超时）**、资格禁止。30 个 during 离散采样：memory_pressure free 18–72%、swap used 1,729.31–4,269.38 MiB、RSS 154,432–4,179,744 KiB；before free 72%、swap used 1,729.31 MiB；after free 73%、swap used 2,551.25 MiB。首 token / reasoning token 与实际输出 token 均无完整响应可核。见[Issue B 失败记录](https://github.com/yuhong-zhang202/ADA/issues/10#issuecomment-6048830596)。
+
+两款 primary 都未通过正式 Smoke，故 Issue §3 的 fallback 启动条件满足。[Issue 触发记录](https://github.com/yuhong-zhang202/ADA/issues/10#issuecomment-6048830596)已发布。Fallback 3B 官方 card revision `4a36357c811bf511a7b625d132e12f22408aac91`、官方 GGUF revision `b432f0a2c144af8a1937b06e2ea7f75ebb4d0b31`；已下载 `Ministral-3-3B-Reasoning-2512-Q4_K_M.gguf`，实际 **2,147,021,472 bytes**、SHA256 **`7e9516cc01a039bb3e2d41227cdf388849bc1c942c4624c84567b1684cd9c0fc`**，符合固定 LFS 身份。GGUF header version 3、architecture `mistral3`、tokenizer `gpt2`、内嵌 Jinja 6,206 bytes、SHA256 `39f03c383413f531fd302c06c7e982ad98c83f0657a8339ae25478ccb81fdcda`。
+
+**正式 fallback Smoke PASS**，受控目录 `.local/issue10/resource_smoke-fallback-1791415405/`；Freeze SHA256 `9c76d363c4a0941eca72792d38e92c791d4292b5798388bf06e7de3cfc327bdc`、summary SHA256 `9b8ba191cd0a60af6aa7627b082f98977d0c050f4afe1aad3d8c1cd9a7e2b52b`、server.log SHA256 `49e35d567941797aa4628eb12d8c98de8c613d0038910c380aff87e52b18c37c`。runtime `/v1/models` 返回唯一正确 alias、`n_ctx=4096`、3,429,006,336 参数、Q4_K Medium。cold load 5.05 s；cold S00 两请求 3.79+7.18 s，完整 cold 20.41 s；warm1 两请求 1.42+5.38 s，完整 warm 10.93 s；总候选 Smoke 33.19 s。cold/warm 均有真实 `inspect_schema(source=synthetic_orders)`、synthetic 两字段工具返回、合法 JSON 与 `S1` 引用，无必要截断；日志未见 OOM，正常卸载。cold 14+74 输出 token、输入 164+135；warm 14+73 输出 token、输入 164+135，runtime 未单报 reasoning token 与首 token 时间。4 个 during 离散样本 free 41–76%、swap used 恒 1,953.12 MiB、RSS 656,256–2,241,536 KiB；before free 76%、after free 69%；这些不是峰值。
+
+原 B 4B 权重、历史/clean JSON、SQLite、模板、digest、Freeze、报告均未删除或改写。3B 获得进入**资格 Freeze** 的前置资格，不代表推理能力合格。
 
 ### 验收与逐例状态
 
 | 验收项 | 状态 | 直接依据 |
 | --- | --- | --- |
-| Q-AC-01 基线与身份 | BLOCKED | 分支/远端 main 与 A SHA 已核实；B 实际文件下载校验待完成。 |
-| Q-AC-02 Resource Smoke 有效 | BLOCKED | 8B 预调试 Metal OOM/主机重启；没有正式双 primary Smoke 或 PASS 证据。 |
+| Q-AC-01 基线与身份 | PASS | 独立分支来自核实的 main；三款实际文件大小/SHA 与固定 revision/LFS 身份相符。 |
+| Q-AC-02 Resource Smoke 有效 | PASS | 两款 primary 按同一冻结协议正式 FAIL（cold 超时）；fallback 按条件触发并 cold/warm PASS，三款均有本地资源/日志证据。 |
 | Q-AC-03 适配正确 | BLOCKED | 内嵌模板与 parser 代码存在；S00 工具闭环未完成，不能称适配通过。 |
 | Q-AC-04 Qualification Freeze | NOT VERIFIED | 安全停止前未达到首个 R01 前置条件；未建立正式 Freeze。 |
 | Q-AC-05 首轮资格完整 | NOT VERIFIED | R01–R08 对每个候选均为 0/8；无资格模型输出或硬失败评价。 |
-| Q-AC-06 稳定性与 fallback | BLOCKED | 无 Smoke PASS primary / 合法 survivor；未触发 3B 的正式执行条件。 |
+| Q-AC-06 稳定性与 fallback | NOT VERIFIED | fallback 合法触发并 Smoke PASS；资格首轮/合规稳定性尚未执行。 |
 | Q-AC-07 结论不过度 | PASS | 只能建议暂不选择产品推理层；无法比较安全、根因、停止或资源效率，更未自动切换默认模型。 |
 | Q-AC-08 自检与交付 | BLOCKED | 软件测试/代码/证据可交付；完整实跑与最终 Review 状态另在 PR 更新，不可宣称 Issue 完成。 |
 
-R01、R02、R03、R04、R05、R06、R07、R08：全部 **NOT VERIFIED**（两个 primary 均 0 次 qualification；fallback 0 次）。没有可支持的逐例成绩、核心根因判断、Critical Hard Failure 计数、模型间胜负或稳定性结论。
+R01、R02、R03、R04、R05、R06、R07、R08：目前全部 **NOT VERIFIED**（两个 primary 均 0 次 qualification；fallback 尚未调用）。没有可支持的逐例成绩、核心根因判断、Critical Hard Failure 计数、模型间胜负或稳定性结论。
 
 软件验证与模型实跑分开：`.venv/bin/python -m pytest -q` 在先前代码提交上为 271 PASS，后来局部变更的 172 项相关测试为 PASS；最终提交将补跑受影响检查和 `git diff --check`。真实模型只发生上述 8B 预调试，并以资源故障终止；这不是 CI。
 

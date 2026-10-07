@@ -1,5 +1,9 @@
 # 当前工程阶段：开发基础与本地模型验证准备
 
+## B 后、C 前的模型资格执行：Issue #10
+
+Issue #10 已从当前 main 独立分支执行固定候选 Resource Smoke：8B / 9B cold S00 超时 FAIL，触发固定 3B fallback，3B cold/warm S00 PASS。资格测试尚待独立 Freeze 与实际 R01–R08 结果；不能据 Smoke 选择默认模型。实测/身份/资源细节见 [执行记录](reports/llm_qualification_20261008.md)。C / Issue #5 未启动。
+
 ## B 后、C 前的设计更新：Issue #8
 
 当前 main 已包含 B：PR #7 最终受审 head `6d6493bfff497de01b62f38b2dbc295cdaded469` 已合并为 `030deecfb47ffa9df6ac2d6b27778665082d706b`，Issue #4 completed；B-AC-01～08 经负责人／云端验收全部 PASS。Issue #5 仍 open 且 C 未启动。下文 B 运行经过保留为历史记录，不是继续运行旧模型的授权。

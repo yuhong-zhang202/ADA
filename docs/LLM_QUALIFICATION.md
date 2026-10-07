@@ -1,4 +1,6 @@
-# ADA 推理资格协议 v1：只准备，未执行
+# ADA 推理资格协议 v1：Issue #8 设计基线与 Issue #10 执行
+
+> Issue #8 的历史设计/未执行表述保留在下文，不代表 2026-10-08 的实时状态。Issue #10 已实际下载并运行固定候选：8B 与 9B 正式 Resource Smoke 因 300 秒 cold S00 资源超时 FAIL；按预定触发条件启动的 3B fallback 正式 Smoke PASS（cold 20.41 秒、warm 10.93 秒，正常卸载）。详细固定身份、资源样本、失败/原始哈希与资格状态见 [Issue #10 执行记录](reports/llm_qualification_20261008.md)和脱敏 [Smoke 收据](../eval/results/issue10_resource_smoke_20261008.json)。资格模型调用须在单独的完整 Freeze 建立后执行；Smoke PASS 本身不证明推理资格，也不启动 C。
 
 授权：[Issue #8](https://github.com/yuhong-zhang202/ADA/issues/8)。职责与调查／停止／修复规则唯一正文为 [ARCHITECTURE §2.1–2.3](ARCHITECTURE.md)，决定为 ADR-034。本文件集中维护资格资产、评分、候选及资源前置，不复制产品运行状态机。
 
