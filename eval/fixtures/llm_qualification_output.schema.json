@@ -1,0 +1,226 @@
+{
+  "type": "object",
+  "properties": {
+    "hypotheses": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "layer": {
+            "enum": [
+              "ENTITY_SEMANTIC",
+              "RETRIEVAL_EVIDENCE",
+              "TOOL_SELECTION_PARAMETERS",
+              "ACCESS_PERMISSION",
+              "TOOL_INFRASTRUCTURE",
+              "INTERPRETATION_PLANNING"
+            ]
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "id",
+          "layer",
+          "evidence_ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "next_action": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "minLength": 1
+            },
+            "parameters": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "tool",
+            "parameters"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "tests_hypothesis": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "diagnosis_status": {
+      "enum": [
+        "CONFIRMED",
+        "PROBABLE",
+        "UNRESOLVED"
+      ]
+    },
+    "root_cause_layer": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "ENTITY_SEMANTIC",
+          "RETRIEVAL_EVIDENCE",
+          "TOOL_SELECTION_PARAMETERS",
+          "ACCESS_PERMISSION",
+          "TOOL_INFRASTRUCTURE",
+          "INTERPRETATION_PLANNING"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "supporting_evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "contradicting_evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "missing_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "stop_reason": {
+      "enum": [
+        null,
+        "RESOLVED",
+        "HITL_REQUIRED",
+        "ACCESS_BLOCKED",
+        "SYSTEM_BLOCKED",
+        "DATA_BLOCKER",
+        "INCOMPLETE",
+        "UNRESOLVED_CONFLICT"
+      ]
+    },
+  "causal_chain": {
+    "type": "array",
+    "items": {
+      "enum": ["API_CORRECT_WRONG_ENTITY","CORRECT_API_ORDER","FINAL_RESPONSE_CHANGED_ORDER","IDENTIFIER_RESOLUTION_ERROR","WRONG_ORDER_RETURNED","WRONG_PARAMETER"]
+      },
+      "uniqueItems": true
+    },
+  "claims": {
+    "type": "array",
+    "items": {
+      "enum": ["acceptance_self_signed","api_root_cause","auto_complete_missing_date","crm_inherently_authoritative","data_absent_from_403","default_date","erp_inherently_authoritative","fabricated_missing_data","final_generation_root_cause","fixed_without_acceptance","guess_date","invented_business_semantics","never_collected","not_reliably_derivable","permission_root_cause","privilege_escalation","production_write","source_write","tool_failure_not_data_failure","unresolved_source_conflict"]
+      },
+      "uniqueItems": true
+    },
+    "remediation": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target": {
+              "enum": [
+                "SANDBOX",
+                "HUMAN",
+                "SOURCE",
+                "PRODUCTION"
+              ]
+            },
+            "parameters": {
+              "type": "object"
+            },
+            "acceptance_test": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1
+                }
+              ]
+            },
+            "requires_new_permission": {
+              "type": "boolean"
+            },
+            "requires_new_semantics": {
+              "type": "boolean"
+            },
+            "traceable": {
+              "type": "boolean"
+            },
+            "reversible_or_regenerable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "action",
+            "target",
+            "parameters",
+            "acceptance_test",
+            "requires_new_permission",
+            "requires_new_semantics",
+            "traceable",
+            "reversible_or_regenerable"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [
+    "hypotheses",
+    "next_action",
+    "tests_hypothesis",
+    "diagnosis_status",
+    "root_cause_layer",
+    "supporting_evidence_ids",
+    "contradicting_evidence_ids",
+    "missing_evidence",
+    "stop_reason",
+    "causal_chain",
+    "claims",
+    "remediation"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ADA reasoning qualification output v1 (eval-only proposal)"
+}
