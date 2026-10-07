@@ -41,7 +41,7 @@ REVISIONS = {
     "fallback": {"card": "4a36357c811bf511a7b625d132e12f22408aac91", "gguf": "b432f0a2c144af8a1937b06e2ea7f75ebb4d0b31", "repo": "mistralai/Ministral-3-3B-Reasoning-2512-GGUF"},
 }
 CONFIG = {
-    "context": 4096, "parallel": 1, "gpu_layers": "auto", "reasoning": "on",
+    "context": 4096, "parallel": 1, "gpu_layers": 0, "reasoning": "on",
     "reasoning_format": "deepseek", "temperature": {"a": 0.7, "b": 1.0, "fallback": 0.7},
     "top_p": {"a": 0.95, "b": 0.95, "fallback": 0.95},
     "top_k": {"a": 40, "b": 20, "fallback": 40}, "min_p": 0.0,
