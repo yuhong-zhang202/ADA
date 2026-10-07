@@ -1,29 +1,41 @@
 # 当前工程阶段：开发基础与本地模型验证准备
 
-A组已通过云端复核并由负责人确认验收；PR #6正常合并为`5a80ed69b3da77da3c5f574eb1b61679fb8ae717`，Issue #3按completed关闭。负责人正式启动B，B从该main建独立分支。工程验收进度 **1/3 ≈ 33.3%**；分母仅为本阶段A/B/C三组，不表示ADA产品、工时或功能完成比例。B实现／测试／Review均不计作B验收。旧计划日期是历史参考，没有新增承诺日期。
+## B 后、C 前的设计更新：Issue #8
+
+当前 main 已包含 B：PR #7 最终受审 head `6d6493bfff497de01b62f38b2dbc295cdaded469` 已合并为 `030deecfb47ffa9df6ac2d6b27778665082d706b`，Issue #4 completed；B-AC-01～08 经负责人／云端验收全部 PASS。Issue #5 仍 open 且 C 未启动。下文 B 运行经过保留为历史记录，不是继续运行旧模型的授权。
+
+Issue #8 独立分支 `issue-8-reasoning-qualification-design` 最初从 B head 起步；B 合并后，本设计 PR 已 retarget 到 main 并按合并后的 B 基线重新收口。设计职责细化见 [架构 §2.1–2.3](ARCHITECTURE.md)、ADR-034；[集中资格协议](LLM_QUALIFICATION.md) 与 eval-only R01–R08／schema／确定性 evaluator 已准备，软件自检和专门 Review 状态以本设计 PR 六栏为准。设计接受不等于完整 runtime 已实现。
+
+负责人在 #8 明确淘汰两个旧 B 模型；仅正常删除 `qwen3.5:4b-q4_K_M` 与 `qwen3:4b-instruct-2507-q4_K_M`。前后清单、磁盘和 B 证据保持记录见 [清理收据](reports/b_model_cleanup_20261007.md)。B 所有结果、模板／digest、SQLite／数据保留；未来完全复现须重新下载相同权重。
+
+新候选只有官方预筛和 Resource Smoke 方案；权重下载／运行 = NO，资格实跑 = NO，C = 未启动。下一步需要负责人另行明确授权：Resource Smoke 的适配与预算、通过后的 8×1 qualification、留存候选稳定性和最终模型选择。Issue #5 旧双模型整机负载约定已过时，必须先更新／确认 C 范围，不能按旧计划自动执行。Issue #4 已 completed；#5/#8 当前均未获自动关闭或启动授权。
+
+## 以下保留 A/B 工程与历史执行记录
+
+A、B 两组均已通过云端／负责人验收并合并：A 为 PR #6 / Issue #3，B 为 PR #7 / Issue #4。工程验收进度 **2/3 ≈ 66.7%**；分母仅为本阶段A/B/C三组，不表示ADA产品、工时或功能完成比例。C 仍未启动。旧计划日期是历史参考，没有新增承诺日期。
 
 目标：在实际Apple M3、8GB MacBook上建立可复现开发环境与官方数据入口，然后分别验证最小可追踪运行链路和关键机制。任务A/B/C不是产品Gate A/B/C；本阶段是产品Gate A前置准备，不表示完整端到端已跑通。
 
 | 组别／任务 | 交付与验收证据 | 依赖／启动条件 | 状态 |
 | --- | --- | --- | --- |
 | A：[Issue #3](https://github.com/yuhong-zhang202/ADA/issues/3) | [PR #6](https://github.com/yuhong-zhang202/ADA/pull/6)，受审881677caaa；合并5a80ed69b3 | 云端复核与负责人验收完成 | 已验收合并，Issue completed |
-| B：[Issue #4](https://github.com/yuhong-zhang202/ADA/issues/4) | 最小真实模型只读链路、程序门控、SQLite／证据与独立验收；固定10例×3次×2模型=60次比较，记录所有失败与资源 | A已验收合并，负责人已明确启动；比较前冻结案例与口径 | 已启动，未验收 |
+| B：[Issue #4](https://github.com/yuhong-zhang202/ADA/issues/4) | [PR #7](https://github.com/yuhong-zhang202/ADA/pull/7)，最小真实模型只读链路、程序门控、SQLite／证据与独立验收；clean rerun 10例×3次×2模型=60次 | 负责人／云端验收完成 | 已验收合并，Issue completed |
 | C：[Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5) | 跨进程恢复、幂等、半成品与当前约束复核；Docker真实负向边界测试；两模型必要整机负载下逐一验证；五路线设计走查 | A验收并获准合并、负责人启动；独立机制测试不依赖赢家，最终联调依赖已审查合并的B版本 | 未启动 |
 
-阶段候选为Qwen3.5-4B（`qwen3.5:4b-q4_K_M`）和Qwen3-4B-Instruct-2507（`qwen3:4b-instruct-2507-q4_K_M`）；原生Ollama仅回环，一次一个模型／请求，起步约4K上下文。A不下载权重或进行比较；B/C实测后由负责人选择，不预设赢家或云端兜底。见ADR-033。
+ADR-033 中的 Qwen3.5-4B 与 Qwen3-4B-Instruct-2507 是已完成的阶段历史候选；B clean rerun 后两者均已淘汰并按 Issue #8 授权删除本地权重。新候选与资格协议见 ADR-034 / LLM_QUALIFICATION；C 不再沿旧双模型范围自动推进。
 
 B真实起始main为`5a80ed69b3da77da3c5f574eb1b61679fb8ae717`，分支`issue-4-minimal-readonly-model-comparison`；A发布基线889a0d5仍为历史。冻结的`PRODUCT_SCOPE.md`不改。既有架构与ADR保持，本阶段按ADR-033暂缓云接口先行。
 
 A验收时证据：两个全新Python 3.12.13隔离环境按最终锁安装，A审查修订后均有29项测试通过；Enterprise固定版本核心数据实际解析；Ollama 0.40.0回环端点可访问且零模型；原Colima a上的Docker最小容器退出0；MaDI必要文件实际配对检查通过，仅回传计数／哈希。以上是A历史记录，不证明完整业务、模型、恢复或隔离通过。
 
-B当前交付：[PR #7](https://github.com/yuhong-zhang202/ADA/pull/7)。最小真实只读链路、60轮完整主测及一次中断保留，审查修正后18/30与6/30；两个环境追加回归与交付证据检查后78项测试通过，见[报告](reports/local_model_comparison.md)与[脱敏证据](../eval/results/b_local_models_20261007.json)。首轮四项已修复／复查；复查新增一项导出案例哈希保护已修复，最终审查状态与提交以PR第4栏为准，不等于B已验收。宿主压力变动限制速度比较，不能外推空机或C负载；最终Ollama卸载／退出，原Colima a恢复Running。
+B最终交付：[PR #7](https://github.com/yuhong-zhang202/ADA/pull/7) 已合并。最小真实只读链路、历史主测与 clean rerun 均保留；clean rerun 60/60 完成，Qwen3.5 18/30、Instruct 6/30。最终 head `6d6493bfff...` 专门 Review 未发现重大问题，B-AC-01～08 均通过；详见[报告](reports/local_model_comparison.md)、[历史结果](../eval/results/b_local_models_20261007.json)、[clean结果](../eval/results/b_local_models_clean_rerun_20261007.json)和[Freeze](../eval/results/b_clean_freeze_20261007.json)。模型能力不足与 B 工程验收分开记录。
 
 B补充验收（2026-10-07）：第一次主测保留为historical run，事后修正评分不能满足事前冻结要求。负责人批准以corrected scorer事前完整冻结后从零重跑：Freeze commit `c28c7f9daa7ccc7d37b32d383c0f098664c94258`，UTC 19:32:25建立，两模型新main批次共60/60、无中断／续跑、无缺失／重复，评分与全部SQLite重放完全一致，冻结组件和引用链检查通过；Qwen3.5 18/30、Instruct 6/30与历史修正结果相同。见[新Freeze](../eval/results/b_clean_freeze_20261007.json)、[新脱敏证据](../eval/results/b_local_models_clean_rerun_20261007.json)及报告。原历史文件SHA256不变，不覆盖轨迹或原评分。
 
-本轮只补证实验有效性与B-AC-06，不代替候选能力或B整体验收。两环境正式前／后各96测试通过，追加新收据验证后各99通过；模型实验与软件测试分开，未宣称CI通过。Ollama已卸载退出，闲置A Colima a暂停后恢复Running，没有删除数据或另装环境。负责人在60/60完成后明确要求不再调用任何模型、只完成交付检查然后停止B；因此不发起新的模型审查，最终新head的专门Review仍待处理，不拿旧17a88bf的Review冒充本轮通过。模型取舍留给负责人／云端，PR不合并、#4不关闭、C不启动。
+B 补证最初只针对实验有效性与 B-AC-06；随后最终专门 Review 与负责人／云端复核均已完成，因此 B 整体验收现已通过。两环境正式前／后各96测试通过，追加收据验证后各99通过；模型实验与软件测试分开，未宣称CI通过。最终 Review 暴露的 Ollama runtime-env 证据边界已通过诚实降级声明处理并闭环，没有重跑模型或改成绩。C 仍未启动。
 
 原阻塞及解除：Docker初次遇到socket长路径和资源压力，后续沿用同一Colima、恢复官方缓存、限制5GiB系统盘后运行成功；MaDI最初因未找到整体许可证暂停，负责人补充限定用途后核对官方基准下载／评估说明及具体文件，完成最小本地配对读取。见[数据记录](DATA_SOURCES.md)与[实际验证](DEVELOPMENT.md)。统一开放许可／商用／再分发权利仍未确认，不能推广为项目总权限。A实现、自检、Review与云端／负责人验收、合并收尾已完成；B结果以其交付PR为准。已批准移出：无。未降低A-AC-05/06。
 
-本次只实现B的最小只读链路与两模型比较。范围外：C恢复／隔离实现、付费／云端调用、Web、企业部署、多智能体、产品长期记忆、完整基准评估及BPI全量下载。只A收尾获合并／关闭授权，不自行合并B、关闭#4或启动C；整体设计走查仍无结论。A历史记录及其解除理由保留；当前B证据以B交付记录为准。
+B 的最小只读链路与两模型比较现已验收并合并；范围外仍包括 C 恢复／隔离实现、付费／云端调用、Web、企业部署、多智能体、产品长期记忆、完整基准评估及BPI全量下载。B 的完成不构成启动 C 的授权；整体设计走查仍无结论。A/B 历史记录及证据限制继续保留。
 
 写入核对（2026-10-07）：首次工具只报`Failed to write file`，没有底层错误码，不能确定该次失败由磁盘或权限导致。随后重试已保存本计划；当时确认目标卷约25GiB可用、目录／文件可写、全文可读取，保留已有内容。Docker历史启动失败不等于当前磁盘仍不足；现有实例的最小容器实测已通过，C的隔离／恢复／整机模型验证仍未执行。

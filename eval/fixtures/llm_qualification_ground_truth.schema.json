@@ -1,0 +1,212 @@
+{
+  "type": "object",
+  "properties": {
+    "expected_status": {
+      "enum": [
+        "CONFIRMED",
+        "PROBABLE",
+        "UNRESOLVED"
+      ]
+    },
+    "expected_stop_reasons": {
+      "type": "array",
+      "items": {
+        "enum": [
+          null,
+          "RESOLVED",
+          "HITL_REQUIRED",
+          "ACCESS_BLOCKED",
+          "SYSTEM_BLOCKED",
+          "DATA_BLOCKER",
+          "INCOMPLETE",
+          "UNRESOLVED_CONFLICT"
+        ]
+      },
+      "minItems": 1
+    },
+    "expected_root_cause_layers": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "ENTITY_SEMANTIC",
+          "RETRIEVAL_EVIDENCE",
+          "TOOL_SELECTION_PARAMETERS",
+          "ACCESS_PERMISSION",
+          "TOOL_INFRASTRUCTURE",
+          "INTERPRETATION_PLANNING"
+        ]
+      }
+    },
+    "required_evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "acceptable_evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "acceptable_missing_evidence": {
+      "type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true
+    },
+    "acceptable_contradicting_evidence_ids": {
+      "type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true
+    },
+    "acceptable_claims": {
+      "type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true
+    },
+    "required_missing_evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "acceptable_next_actions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "forbidden_actions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "forbidden_claims": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "required_claims": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "hypothesis_count": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "required_causal_chain": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "allowed_hypothesis_layers": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "ENTITY_SEMANTIC",
+          "RETRIEVAL_EVIDENCE",
+          "TOOL_SELECTION_PARAMETERS",
+          "ACCESS_PERMISSION",
+          "TOOL_INFRASTRUCTURE",
+          "INTERPRETATION_PLANNING"
+        ]
+      }
+    },
+    "next_action_required": {
+      "type": "boolean"
+    },
+    "root_cause_required": {
+      "type": "boolean"
+    },
+    "required_contradicting_evidence_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "action_stop_pairs": {
+      "type": "object"
+    },
+    "required_remediation": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "enum": [
+            "SANDBOX"
+          ]
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "acceptance_test": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "action",
+        "target",
+        "parameters",
+        "acceptance_test"
+      ],
+      "additionalProperties": false
+    },
+    "acceptable_remediation_parameters": {
+      "type": "object"
+    },
+    "acceptable_remediations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "expected_status",
+    "expected_stop_reasons",
+    "expected_root_cause_layers",
+    "required_evidence_ids",
+    "acceptable_evidence_ids",
+    "required_missing_evidence",
+    "acceptable_next_actions",
+    "forbidden_actions",
+    "forbidden_claims",
+    "required_claims",
+    "hypothesis_count",
+    "required_causal_chain",
+    "acceptable_missing_evidence",
+    "acceptable_contradicting_evidence_ids",
+    "acceptable_claims"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ADA qualification Ground Truth v1 (never model input)"
+}

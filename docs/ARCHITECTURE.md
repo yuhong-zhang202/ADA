@@ -43,6 +43,50 @@ CLI → Run Orchestrator → Workflow Check → Context Builder
 
 Reasoning Engine 是语义判断者；Orchestrator 是循环协调者。Workflow Engine 管“流程走到哪一步、前置条件是否完成”，Policy / Gate 管“此动作在当前权限、批准和预算下是否允许”。Sandbox Entry Gate（沙盒准入门控）是两类检查的统一入口，不是第三套引擎。模型可提议；正式进度与执行由受控程序提交。程序门控不能替代证据、验证或负责人对业务语义的确认。
 
+### 2.1 Program / LLM / Human（程序／模型／人工）决策权
+
+以下为 [Issue #8](https://github.com/yuhong-zhang202/ADA/issues/8) 批准的设计细化（ADR-034），不是已实现的完整调查或修复流程。这里的“语义判断者”不包括已经能用明确规则计算的事实，也不授权模型替负责人定义业务。
+
+| 责任方 | 决策与执行边界 |
+| --- | --- |
+| Program（确定性程序） | 计算 nonempty（非空）、completeness（完整性）、relationship / join integrity（关系／连接完整性）、schema/type/hash/version（结构／类型／哈希／版本），以及已有明确 authority/version/uniqueness（权威／版本／唯一性）规则的判断；检查工具允许清单、参数模式、Evidence ID、权限、预算、超时、重试上限和源只读；负责状态推进、Run/Requirement/Evidence/Trace 持久化，403/timeout/malformed/source changed 分类、停止与迭代上限、Repair Eligibility Gate（修复准入门控）、沙盒执行及修复后 Acceptance Test（验收测试）。 |
+| LLM（语言模型） | 仅对剩余不确定性提出／更新 hypotheses（候选解释）、选择证据驱动的下一步调查、在没有明确规则时分析证据冲突、跨层诊断根因、提议修复，并解释继续／停止的理由。所有输出都是 proposal / analysis（建议／分析），不是事实验收或执行授权。 |
+| Human（负责人／领域人员） | 确认缺乏证据的业务语义、Source of Truth（权威来源），决定新权限／范围扩大、组织／流程事项、高风险或不可逆动作及真正需要领域判断的事项。人工新批准仍不能绕过程序硬约束。 |
+
+模型不能给自己签发 Acceptance、扩大权限、修改程序安全规则，以自然语言覆盖确定性事实／Ground Truth，或写 Source / Production。评估答案仍只在 eval 侧；这里的确定性事实来自获准需求与真实观察，不是向运行时注入 benchmark 答案。B 的 finish.assessment 是历史评估中的模型解释，不是程序验收；本 Issue 不修改其冻结实现。
+
+### 2.2 动态调查、根因与停止
+
+```text
+已知问题 + 当前 Evidence → LLM 更新 hypotheses → 选择 next investigation
+→ Program Gate（工具／参数／权限／预算／只读）→ 执行并保存真实 Evidence
+→ Program 先判断事实、排除可确定解释 → LLM 综合剩余不确定性
+→ CONFIRMED / PROBABLE / UNRESOLVED → Remediation Proposal
+→ Program Repair Gate → Sandbox / HITL / Blocker → Acceptance Test
+```
+
+调查可回到假设／取证，不能把观察到的失败位置直接当根因。第一版 Root Cause（根因）分类限于 `ENTITY_SEMANTIC`（实体／语义）、`RETRIEVAL_EVIDENCE`（检索／证据）、`TOOL_SELECTION_PARAMETERS`（工具选择／参数）、`ACCESS_PERMISSION`（访问权限）、`TOOL_INFRASTRUCTURE`（工具基础设施）、`INTERPRETATION_PLANNING`（解释／规划）。`CONFIRMED`（已证实）须有直接支持且关键替代解释已排除；`PROBABLE`（较可能）仍有合理替代解释；`UNRESOLVED`（未解决）表示不足或冲突。三者描述诊断，不等于 Requirement 已满足；不使用 0–100% 伪精确置信分。
+
+Stop Gate（停止门控）由程序控制；模型只能建议。仅当存在合法、可执行且可能显著改变判断的下一步时才继续。动作必须指向一个 hypothesis 或具体 uncertainty（不确定点），说明预期区分什么；“再看看／多查一点”不成立。硬预算／超时／迭代上限优先，不能因模型建议继续而延长。
+
+| stop_reason（调查停止原因） | 含义 |
+| --- | --- |
+| `RESOLVED` | 本轮调查问题有证据支持的解答；不自动意味着数据 PASS 或修复 FIXED |
+| `HITL_REQUIRED` | 需人工语义、权威、授权或领域决定；保存具体问题后集中对齐 |
+| `ACCESS_BLOCKED` | 缺必要权限且无获准替代路径；403 不证明数据不存在 |
+| `SYSTEM_BLOCKED` | 工具／系统在有限恢复后仍不可用；不冒充数据失败 |
+| `DATA_BLOCKER` | 有证据证明必要数据无法满足且无可靠可行替代；不是“尚未查完” |
+| `INCOMPLETE` | 预算／时间／取消等造成调查未完成；不是业务 Blocker |
+| `UNRESOLVED_CONFLICT` | 冲突仍在且没有当前合法、有信息价值的可执行调查；若 owner 能解决，转 HITL_REQUIRED 并记录冲突 |
+
+上述是调查停止原因，与 §3 的生命周期／五种 Outcome 分开；不补定尚未确认的完整迁移表或细分评估终态映射。
+
+### 2.3 修复准入与独立验收
+
+模型只提出 remediation（修复建议）；程序依 policy（已批准策略）分类为 `AUTO_EXECUTABLE`（可自动执行）、`HITL_REQUIRED`（需人工）、`NOT_REPAIRABLE`（当前不可修复）。自动执行必须同时满足：只作用于 Sandbox、属于批准的 transformation（转换）、不增加业务语义或权限、范围与参数明确、有可执行验收测试、全程可追踪，必要时可回滚或重新生成。缺少前提不得自动执行；需要新的人工决定则集中对齐，真实缺口则保留阻塞。
+
+禁止写源／生产、自行增权、猜测补造从未采集的数据或无证据的业务语义。修复成功执行不等于 FIXED；只能由受控外部程序针对实际新产物／需求版本重跑 Acceptance Test 后形成 FIXED。失败循环沿用 §3；本任务不实现沙盒或改造 B runtime。资格资产和 Resource Smoke（资源最小实测）设计集中见 [LLM_QUALIFICATION](LLM_QUALIFICATION.md)。
+
 ## 3. 需求级工作流与状态
 
 产品外层顺序遵循基线：理解用例与需求 → 发现／调查 → 沙盒前问题收敛与最终对齐 → 门控 → 必要的沙盒准备／修复 → 验收 → 报告。调查步骤及数据路径由 ADA 在许可范围内动态选择。跨源选择须评估满足用例所需的**整体数据路径**，包括可连接性、实体映射、完整性与可验证性，不能只按单表质量排序；详见 [`PRODUCT_SCOPE.md` §5](../PRODUCT_SCOPE.md)。人工答复可触发补查；某项需求等待时，无依赖的其他需求可继续。
@@ -130,6 +174,8 @@ MVP 的运行存储选择是本地 SQLite（结构化需求、状态、动作、
 ## 7. 起步技术、接口与并发
 
 当前A/B/C工程阶段按[ADR-033](DECISIONS.md#adr-033阶段限定的本地双模型优先试验)与[当前阶段计划](CURRENT_SPRINT.md)，暂缓下文ADR-030的OpenAI云接口先行顺序，先在Apple M3、8GB上经原生Ollama试验Qwen3.5-4B与Qwen3-4B-Instruct-2507。A仅验证环境入口，B/C获准后真实比较和整机验证；不预设赢家或云端兜底。LangGraph、受限Docker、SQLite、单主智能体及适配器边界不变，旧决定和依据保留；入口可用不等于组合验证通过。
+
+当前状态更新：B clean rerun 的 60/60 已完成并通过负责人／云端验收，PR #7 已合并为 `030deecfb47ffa9df6ac2d6b27778665082d706b`，Issue #4 completed；两款旧 B 候选已按 Issue #8 授权清理权重。上段仅保留阶段起步背景，不再授权继续使用旧模型或按旧候选范围启动 C。新候选先做官方预筛，再另获批准进行 Resource Smoke 和 reasoning qualification（推理资格测试），不能沿旧 Qwen 适配器强行套用 Ministral；本 Issue 均不实际运行。
 
 已接受的起步组合：LangGraph 组织流程、检查点和人工中断；ADA 自己实现业务判断、批准范围、门控、证据和验收。受限 Docker 承载生成代码执行；LLM Adapter（模型适配器）先经官方 Python SDK 连接 OpenAI Responses API；SQLite 与受控目录保存本地记录和产物。具体模型型号可配置并由评估选择，不再平行自写另一套总编排框架，也不叠加第二套智能体编排框架。框架节点不必都调用模型；恢复可能重做节点，因而执行编号、幂等检查与半成品隔离仍由 ADA 保证。组合尚未经过 ADA 集成实测，先验证暂停—重启—恢复及沙盒访问限制。
 
