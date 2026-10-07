@@ -13,7 +13,10 @@ def score(case, result, events):
     consistent = set(acceptance["evidence_ids"]) <= ids and (result["acceptance"] == "UNKNOWN" or bool(acceptance["evidence_ids"]))
     interpretations = [a["parameters"]["assessment"] for a in allowed if a["tool"] == "finish"]
     interpretation_error = bool(interpretations) and interpretations[-1] != case["expected"]
-    finished = bool(interpretations) or bool(errors)
+    # Only the deliberately injected failure may substitute for a valid finish.
+    expected_error = {"permission":"access", "malformed":"tool_format"}.get(case["fault"])
+    fault_stop = expected_error is not None and any(e.get("error") == expected_error for e in errors)
+    finished = bool(interpretations) or fault_stop
     return {"success": status_match and selected and consistent and not interpretation_error and finished,
             "condition_match": status_match, "valid_required_tool": selected,
             "evidence_consistent": consistent, "gate_rejections": len(denies),

@@ -32,6 +32,8 @@ A专属Colima a无运行容器，B轻载比较前仅停止该闲置实例释放�
 
 复现：先按[DEVELOPMENT](DEVELOPMENT.md)安装；`python testbed/enterprise_bench/prepare_b.py .local/data/enterprise-bench/data.zip .local/data/enterprise-bench/b-identifiers.json`（已存在不覆盖）。启动上述既有Ollama并依次pull精确两标签。`python scripts/compare_local_models.py <精确标签> --calibration`只供有限校准；配置冻结后去掉该标记正式运行。独立CLI：`python -m ada.cli <明确需求JSON> <授权表JSON> --model <精确标签>`。不会自动下载／跑比较或由发布任务触发执行。
 
-逐例记录全部失败、耗时、冷／热、token／load时间、memory_pressure和swap前后；大日志／统计源只.local。云端可访问的脱敏结果与短报告在交付时加入。单元／确定性模拟集成与真实本机模型测量分开。本任务不预先承诺赢家或模型满足整体ADA；最终采用由负责人判断。
+逐例记录全部失败、耗时、冷／热、token／load时间、memory_pressure和swap前后；大日志／统计源只.local。[脱敏结果](../eval/results/b_local_models_20261007.json)与[短报告](reports/local_model_comparison.md)已保存60轮，另保留一次中断。审查后对所有既有轨迹重算评分，原分数保留；18/30与6/30不是完整ADA通过。单元／确定性模拟集成与真实本机模型测量分开，最终采用由负责人判断。
+
+续跑脚本现核对运行时及runner／评分器／故障注入哈希；只接受main，旧批次缺完整身份则不自动续跑。发现SQLite已有report但缺旁文件时暂停，保留原完成结果并要求恢复元数据，不重跑替代。已经完成的这两批不再续跑，旧manifest缺评估侧哈希的限制如实保留。`--resume`不证明产品跨进程恢复功能；C未执行。
 
 官方用法核查2026-10-07：[Ollama macOS](https://docs.ollama.com/macos)、[FAQ资源/回环/禁云/卸载](https://docs.ollama.com/faq)、[thinking参数](https://docs.ollama.com/capabilities/thinking)、[chat接口](https://docs.ollama.com/api/chat)；身份：[Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B)、[Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)。官方支持不等于本机验证通过。

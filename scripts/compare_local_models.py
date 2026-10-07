@@ -61,6 +61,8 @@ def main():
                "source_sha256": hashlib.sha256(args.source.read_bytes()).hexdigest(),
                "identity": identity, "ollama_version": adapter.request("version", {}),
                "runtime_sha256": {str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted((ROOT/"src/ada").rglob("*.py"))},
+               "comparison_sha256": {p:hashlib.sha256((ROOT/p).read_bytes()).hexdigest() for p in
+                   ("scripts/compare_local_models.py", "testbed/fault_injection/readonly.py", "eval/evaluators/b_score.py")},
                "metadata": {k: metadata.get(k) for k in ("details", "template", "parameters", "capabilities")},
                "mode": "calibration" if args.calibration else "main", "runs": []}
     if args.resume:
@@ -69,7 +71,11 @@ def main():
         # Preserve every completed failure; resume is not selective retry.
         batch = args.resume.resolve()
         original = json.loads((batch / "manifest.json").read_text())
-        for key in ("model", "config_sha256", "cases_sha256", "source_sha256", "runtime_sha256", "metadata", "ollama_version"):
+        if original.get("mode") != "main":
+            raise ValueError("only main manifests may resume")
+        for key in ("model", "config_sha256", "cases_sha256", "source_sha256", "runtime_sha256", "comparison_sha256", "metadata", "ollama_version"):
+            if key not in original:
+                raise ValueError("legacy manifest lacks full freeze identity; no automatic resume")
             if original[key] != summary[key]:
                 raise ValueError("frozen batch mismatch: " + key)
         if original["identity"]["digest"] != identity["digest"] or (batch / "summary.json").exists():
@@ -90,6 +96,9 @@ def main():
             with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as connection:
                 events = [{"id":id, "kind":kind, "payload":json.loads(payload)}
                           for id,kind,payload in connection.execute("SELECT id,kind,payload FROM events ORDER BY rowid")]
+            if any(e["kind"] == "report" for e in events):
+                # It is already a completed trial, even without the sidecar. Never replace it.
+                raise ValueError("completed SQLite report lacks sidecar; preserve and recover its metadata before resume: " + database.parent.name)
             interruptions.append({"run_id":database.parent.name, "status":"interrupted_without_final_result", "events":events})
         audit = {"completed_preserved":len(completed), "interruptions":interruptions,
                  "reason":"process and native service absent on continuation; original streams preserved; unfinished trials only", "restart_cold":True}

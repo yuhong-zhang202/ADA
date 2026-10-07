@@ -20,6 +20,8 @@ MaDI限定本地配对读取：`.venv/bin/python testbed/madi_bench/inspect_pair
 
 ## B：最小只读运行链路
 
+工程最小链路与两模型60轮主测已记录，审查修正后成功18/30与6/30，未宣布模型合格或B验收；见[比较报告](docs/reports/local_model_comparison.md)。
+
 A已经验收并经PR #6合并；当前B尚待自身审查／验收，不是完整ADA。实际起始main为`5a80ed69b3da77da3c5f574eb1b61679fb8ae717`。安装后可使用`ada`或`python -m ada.cli`，输入显式需求JSON及获准表JSON；例如`python -m ada.cli requirement.json source.json --model qwen3.5:4b-q4_K_M`。不会自动下载、调用云端或访问评估答案。
 
 任务上下文→本地模型动作建议→程序门控→schema/profile/relationship只读统计→SQLite与证据文件→独立条件检查→结构化输出。条件不满足保留问题、不直接判最终BLOCKED；模型对结果的assessment不签发验收。没有任意SQL／shell、源写入、沙盒修复或C恢复实现。

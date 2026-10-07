@@ -14,7 +14,9 @@ A组已通过云端复核并由负责人确认验收；PR #6正常合并为`5a80
 
 B真实起始main为`5a80ed69b3da77da3c5f574eb1b61679fb8ae717`，分支`issue-4-minimal-readonly-model-comparison`；A发布基线889a0d5仍为历史。冻结的`PRODUCT_SCOPE.md`不改。既有架构与ADR保持，本阶段按ADR-033暂缓云接口先行。
 
-当前证据：两个全新Python 3.12.13隔离环境按最终锁安装，审查修订后均有29项测试通过；Enterprise固定版本核心数据实际解析；Ollama 0.40.0回环端点可访问且零模型；原Colima a上的Docker最小容器退出0；MaDI必要文件实际配对检查通过，仅回传计数／哈希。以上不证明业务链路、模型效果、恢复或隔离通过。
+A验收时证据：两个全新Python 3.12.13隔离环境按最终锁安装，A审查修订后均有29项测试通过；Enterprise固定版本核心数据实际解析；Ollama 0.40.0回环端点可访问且零模型；原Colima a上的Docker最小容器退出0；MaDI必要文件实际配对检查通过，仅回传计数／哈希。以上是A历史记录，不证明完整业务、模型、恢复或隔离通过。
+
+B当前交付：[PR #7](https://github.com/yuhong-zhang202/ADA/pull/7)。最小真实只读链路、60轮完整主测及一次中断保留，审查修正后18/30与6/30；两个环境追加回归与交付证据检查后77项测试通过，见[报告](reports/local_model_comparison.md)与[脱敏证据](../eval/results/b_local_models_20261007.json)。首轮专门Review已完成并提出四项，修复／重算后待受影响部分复查；不等于B已验收。宿主压力变动限制速度比较，不能外推空机或C负载；最终Ollama卸载／退出，原Colima a恢复Running。
 
 原阻塞及解除：Docker初次遇到socket长路径和资源压力，后续沿用同一Colima、恢复官方缓存、限制5GiB系统盘后运行成功；MaDI最初因未找到整体许可证暂停，负责人补充限定用途后核对官方基准下载／评估说明及具体文件，完成最小本地配对读取。见[数据记录](DATA_SOURCES.md)与[实际验证](DEVELOPMENT.md)。统一开放许可／商用／再分发权利仍未确认，不能推广为项目总权限。A实现、自检、Review与云端／负责人验收、合并收尾已完成；B结果以其交付PR为准。已批准移出：无。未降低A-AC-05/06。
 
