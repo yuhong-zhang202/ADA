@@ -1,12 +1,19 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools==68.2.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ada"
 version = "0.1.0"
 description = "Agent Data Readiness Agent"
-requires-python = ">=3.11"
+requires-python = ">=3.12,<3.13"
+dependencies = ["langgraph>=1.0,<2.0"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
