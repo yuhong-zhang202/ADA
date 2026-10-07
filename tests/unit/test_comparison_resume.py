@@ -19,7 +19,7 @@ def harness(tmp_path, monkeypatch):
     (tmp_path / "eval/development").mkdir(parents=True)
     (tmp_path / "src/ada").mkdir(parents=True)
     (tmp_path / "src/ada/__init__.py").write_text("")
-    for file in ("scripts/compare_local_models.py", "testbed/fault_injection/readonly.py", "eval/evaluators/b_score.py"):
+    for file in module.COMPONENTS:
         target = tmp_path / file
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text("# simulated frozen harness component")
@@ -58,7 +58,7 @@ def harness(tmp_path, monkeypatch):
     manifest = {"model":model,"config_sha256":sha(kp),"cases_sha256":sha(cp),"source_sha256":sha(source),
                 "runtime_sha256":{"src/ada/__init__.py":sha(tmp_path/"src/ada/__init__.py")},
                 "comparison_sha256":{file:sha(tmp_path/file) for file in
-                    ("scripts/compare_local_models.py", "testbed/fault_injection/readonly.py", "eval/evaluators/b_score.py")},
+                    module.COMPONENTS},
                 "identity":{"digest":"fixture"},"metadata":dict.fromkeys(("details","template","parameters","capabilities")),
                 "ollama_version":{"version":"fixture"},"mode":"main","runs":[]}
     (batch/"manifest.json").write_text(json.dumps(manifest))
@@ -81,7 +81,7 @@ def test_resume_preserves_completed_failure_and_orphan(harness):
     assert (batch/"runs/orphan/state.sqlite").exists()
 
 
-@pytest.mark.parametrize("change", ["runtime", "identity", "completed", "duplicate", "mode", "runner", "scorer", "faults", "report", "legacy"])
+@pytest.mark.parametrize("change", ["runtime", "identity", "completed", "duplicate", "mode", "runner", "scorer", "faults", "exporter", "report", "legacy", "freeze"])
 def test_resume_refuses_changed_or_ambiguous_batch(harness, change):
     module,batch,completed,calls,_ = harness
     if change == "runtime":
@@ -97,13 +97,14 @@ def test_resume_refuses_changed_or_ambiguous_batch(harness, change):
     elif change == "report":
         with sqlite3.connect(batch/"runs/orphan/state.sqlite") as connection:
             connection.execute("INSERT INTO events VALUES ('report','report','{}')")
-    elif change in {"mode", "legacy"}:
+    elif change in {"mode", "legacy", "freeze"}:
         manifest = json.loads((batch/"manifest.json").read_text())
         if change == "mode": manifest["mode"] = "calibration"
-        else: manifest.pop("comparison_sha256")
+        elif change == "legacy": manifest.pop("comparison_sha256")
+        else: manifest["freeze_sha256"] = "changed"
         (batch/"manifest.json").write_text(json.dumps(manifest))
     else:
-        path = {"runner":"scripts/compare_local_models.py", "scorer":"eval/evaluators/b_score.py", "faults":"testbed/fault_injection/readonly.py"}[change]
+        path = {"runner":"scripts/compare_local_models.py", "scorer":"eval/evaluators/b_score.py", "faults":"testbed/fault_injection/readonly.py", "exporter":"scripts/summarize_b_comparison.py"}[change]
         (module.ROOT/path).write_text("# changed")
     with pytest.raises(ValueError):
         module.main()

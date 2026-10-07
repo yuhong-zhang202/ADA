@@ -19,6 +19,20 @@ def summarize(batch):
     cases_path = score_path.parents[1] / "development/b_cases.json"
     if sha(cases_path) != summary["cases_sha256"]:
         raise ValueError("frozen case definitions changed; refuse historical rescore")
+    freeze = summary.get("freeze")
+    if freeze:
+        root = score_path.parents[2]
+        for name, digest in freeze["files_sha256"].items():
+            if not name.startswith(".local/") and sha(root / name) != digest:
+                raise ValueError("clean rerun frozen component changed: " + name)
+        manifest = json.loads((batch / "manifest.json").read_text())
+        if manifest.get("freeze") != freeze or manifest.get("freeze_sha256") != summary["freeze_sha256"]:
+            raise ValueError("clean rerun manifest identity mismatch")
+        expected = {(c["id"], repeat) for c in json.loads(cases_path.read_text())["cases"]
+                    for repeat in range(1, freeze["configuration"]["repetitions"] + 1)}
+        pairs = [(r["case"], r["repeat"]) for r in summary["runs"]]
+        if len(pairs) != len(expected) or set(pairs) != expected:
+            raise ValueError("clean rerun has missing or duplicate trials")
     spec = importlib.util.spec_from_file_location("b_audit_score", score_path)
     scorer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scorer)
@@ -39,6 +53,25 @@ def summarize(batch):
         denies = [e["payload"]["reason"] for e in events if e["kind"] == "gate" and not e["payload"]["allowed"]]
         original_score = row["score"]
         row = {**row,"score":scorer.score(cases[row["case"]], result, events)}
+        if freeze:
+            if row["score"] != original_score or row.get("freeze_sha256") != summary["freeze_sha256"]:
+                raise ValueError("clean replay differs from pre-frozen recorded score")
+            reports = [e["payload"] for e in events if e["kind"] == "report"]
+            if reports != [result]:
+                raise ValueError("clean run SQLite report differs from sidecar")
+            ids = {e["id"]: e for e in events}
+            if result["acceptance_id"] not in ids:
+                raise ValueError("missing acceptance reference")
+            for e in events:
+                p = e["payload"]
+                required = {"gate": {"action_id": "action"},
+                            "execution": {"action_id": "action", "gate_id": "gate"},
+                            "evidence": {"execution_id": "execution"}}.get(e["kind"], {})
+                for key, kind in required.items():
+                    if p.get(key) not in ids or ids[p[key]]["kind"] != kind:
+                        raise ValueError("broken clean run reference")
+                if e["kind"] == "acceptance" and any(ref not in ids or ids[ref]["kind"] != "evidence" for ref in p["evidence_ids"]):
+                    raise ValueError("broken clean acceptance evidence reference")
         category = ("interpretation" if row["score"]["interpretation_error"] else
                     "model_response_or_context" if errors else
                     "gate_parameters_or_reference" if denies else
@@ -80,7 +113,8 @@ def summarize(batch):
                "by_case":bycase}
     return {"metadata":meta,"metrics":metrics,"resume_audits":audits,
             "rescore":{"scorer_sha256":sha(score_path),"cases_sha256":sha(cases_path),
-                       "reason":"review correction: only matching injected tool errors may substitute for finish; replay all stored events, no new model calls"},"runs":rows}
+                       "reason":"verification replay of pre-frozen corrected scorer; no score changes" if freeze else
+                       "review correction: only matching injected tool errors may substitute for finish; replay all stored events, no new model calls"},"runs":rows}
 
 
 def main():
