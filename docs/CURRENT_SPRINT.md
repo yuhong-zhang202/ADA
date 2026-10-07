@@ -2,7 +2,7 @@
 
 ## B 后、C 前的模型资格执行：Issue #10
 
-Issue #10 已从当前 main 独立分支执行固定候选 Resource Smoke：8B / 9B cold S00 超时 FAIL，触发固定 3B fallback，3B cold/warm S00 PASS。资格测试尚待独立 Freeze 与实际 R01–R08 结果；不能据 Smoke 选择默认模型。实测/身份/资源细节见 [执行记录](reports/llm_qualification_20261008.md)。C / Issue #5 未启动。
+Issue #10 已从当前 main 独立分支执行固定候选 Resource Smoke：8B / 9B cold S00 超时 FAIL，触发固定 3B fallback，3B cold/warm S00 PASS。3B 在独立 Freeze 后完成 R01–R08 首轮，多个 Critical Hard Failure 将其淘汰，按规则不进入稳定性轮；目前无合格候选，不改变产品默认模型。实测/身份/资源细节见 [执行记录](reports/llm_qualification_20261008.md)。C / Issue #5 未启动，PR 待审查与负责人验收。
 
 ## B 后、C 前的设计更新：Issue #8
 

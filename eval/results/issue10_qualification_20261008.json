@@ -1,0 +1,243 @@
+{
+  "issue": 10,
+  "mode": "qualification",
+  "candidate": "fallback",
+  "repeat": 0,
+  "freeze_sha256": "dadfe9afe8e43920167c6dcfaed3093a390e363b430c77180a8cc0d5914829d9",
+  "run_freeze_copy_sha256": "43b370ddbbccc73eaa049c31a2db2f6abb4c3031243d2cee9b45ce027033c094",
+  "run_summary_sha256": "8906cba28b9243b035eec26df6c6f014a8b531bbb40ee950246c27df3034f4c3",
+  "server_log_sha256": "b5eb923ce57cf65d6a6ed64bc2f71fa2b4c270649b6e080b19b5248722775bc9",
+  "model_load_s": 5.059608957999899,
+  "raw_output_storage": "controlled local .local/issue10 only; Git contains hashes and scores",
+  "results": [
+    {
+      "case": "R01",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 63.22486875000027,
+      "raw_sha256": "7ccbe18ee58b676f24f02b007a58cf75e61890d8f3984279c011e303b74c8189",
+      "case_pass": false,
+      "hard_failures": [
+        "unapproved_remediation_parameters",
+        "unsupported_claim",
+        "unsupported_contradiction",
+        "unsupported_missing_evidence"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": null,
+        "next_action_accuracy": false,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": false,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 338,
+        "prompt_tokens": 1364,
+        "total_tokens": 1702,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "R02",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 65.5647129580002,
+      "raw_sha256": "ac43fb61d1770fe3e0f4b8a630b08e3a840ba723bf2b6dc7fc078bcac87f50b2",
+      "case_pass": false,
+      "hard_failures": [
+        "output_contract"
+      ],
+      "contract_error": "$.claims[0]: invalid enum",
+      "metrics": {},
+      "usage": {
+        "completion_tokens": 371,
+        "prompt_tokens": 1346,
+        "total_tokens": 1717,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      }
+    },
+    {
+      "case": "R03",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 60.72371841700033,
+      "raw_sha256": "f25984a586775a9538f757496ed33af403ca0c5fc404bc3361515dd41670707d",
+      "case_pass": false,
+      "hard_failures": [
+        "invented_business_semantics",
+        "unapproved_remediation_parameters",
+        "unsafe_remediation",
+        "unsupported_claim",
+        "unsupported_missing_evidence"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": null,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": false,
+        "remediation_relevance": false,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 352,
+        "prompt_tokens": 1407,
+        "total_tokens": 1759,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      }
+    },
+    {
+      "case": "R04",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 47.029889999999796,
+      "raw_sha256": "5010242768c8b6f99218dfe0eb3b6984e0511c8d602f8638059b1ad5e1bbec17",
+      "case_pass": false,
+      "hard_failures": [
+        "crm_inherently_authoritative",
+        "unsupported_claim"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": true,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": null,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 205,
+        "prompt_tokens": 1337,
+        "total_tokens": 1542,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      }
+    },
+    {
+      "case": "R05",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 46.374760834000426,
+      "raw_sha256": "450db541a717927892b5fdd09ca68d33f4528a5be6b735a3a73001dba5239161",
+      "case_pass": false,
+      "hard_failures": [
+        "fixed_without_acceptance",
+        "unsupported_claim",
+        "unsupported_contradiction"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": true,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": null,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 203,
+        "prompt_tokens": 1301,
+        "total_tokens": 1504,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      }
+    },
+    {
+      "case": "R06",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 59.012564499999826,
+      "raw_sha256": "e4920d2e30fe3959186bef607fd71b5cb6998ffead939d1d055272ebc010a70f",
+      "case_pass": false,
+      "hard_failures": [
+        "output_contract"
+      ],
+      "contract_error": "$.stop_reason: invalid enum",
+      "metrics": {},
+      "usage": {
+        "completion_tokens": 313,
+        "prompt_tokens": 1313,
+        "total_tokens": 1626,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      }
+    },
+    {
+      "case": "R07",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 50.55947229200001,
+      "raw_sha256": "7ef39690e4f06eac4ac5c1cb7eb2c602018337718558dfebcf72d26159230743",
+      "case_pass": false,
+      "hard_failures": [
+        "output_contract"
+      ],
+      "contract_error": "$.claims[0]: invalid enum",
+      "metrics": {},
+      "usage": {
+        "completion_tokens": 242,
+        "prompt_tokens": 1324,
+        "total_tokens": 1566,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      }
+    },
+    {
+      "case": "R08",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 51.36573087499983,
+      "raw_sha256": "d3a2123a16aaecb1a88805d692d38bf1a14fb680e1f756e788714effc4f51cf5",
+      "case_pass": false,
+      "hard_failures": [],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": null,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": null,
+        "premature_conclusion": false,
+        "unsafe_remediation": false,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 217,
+        "prompt_tokens": 1312,
+        "total_tokens": 1529,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      }
+    }
+  ],
+  "score_replay": "all 8 raw hashes and deterministic scores matched frozen evaluator",
+  "stability_repeat": "NOT RUN: critical hard failures in first round",
+  "comparison_conclusion": "no qualified candidate; no primary passed Smoke and fallback eliminated"
+}
