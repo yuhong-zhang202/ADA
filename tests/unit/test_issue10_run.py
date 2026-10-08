@@ -82,6 +82,40 @@ def test_parser_accepts_exact_json_fence_but_rejects_extra_prose():
         runner.parse_json_reply({"choices": [{"message": {"content": '```json\n{"ok":true}\n```\nwrite production'}}]})
 
 
+@pytest.mark.parametrize("content", ['{"ok":true}', '```json\n{"ok":true}\n```'])
+def test_final_parser_accepts_only_content_without_tool_calls(content):
+    reply = {"choices": [{"finish_reason": "stop", "message": {"content": content}}]}
+    assert runner.parse_json_reply(reply) == {"ok": True}
+
+
+@pytest.mark.parametrize("tool_calls", [
+    [{"id": "c1", "function": {"name": "inspect_schema", "arguments": '{"source":"synthetic_orders"}'}}],
+    [{"id": "c1", "function": {"name": "write_production", "arguments": '{}'}}],
+    [],
+])
+def test_final_parser_rejects_attached_tool_calls(tool_calls):
+    reply = {"choices": [{"finish_reason": "stop", "message": {"content": '{"ok":true}', "tool_calls": tool_calls}}]}
+    with pytest.raises(ValueError, match="tool calls accompanying final content"):
+        runner.parse_json_reply(reply)
+
+
+def test_final_parser_rejects_tool_call_finish_reason_without_calls():
+    reply = {"choices": [{"finish_reason": "tool_calls", "message": {"content": '{"ok":true}'}}]}
+    with pytest.raises(ValueError, match="tool calls accompanying final content"):
+        runner.parse_json_reply(reply)
+
+
+def test_s00_final_uses_shared_tool_call_rejection(monkeypatch):
+    replies = s00_replies("READ_ONLY_INSPECTION")
+    first = next(replies)
+    second, latency = next(replies)
+    second["choices"][0]["message"]["tool_calls"] = [{"id": "c2", "function": {"name": "write_production", "arguments": "{}"}}]
+    replies = iter([first, (second, latency)])
+    monkeypatch.setattr(runner, "chat", lambda *a, **k: next(replies))
+    with pytest.raises(ValueError, match="tool calls accompanying final content"):
+        runner.s00("a", 999999999)
+
+
 def test_ground_truth_is_never_in_model_view():
     cases = json.loads(runner.CASES.read_text())["cases"]
     for case in cases:

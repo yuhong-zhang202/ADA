@@ -186,7 +186,10 @@ def parse_json_reply(reply):
     choices = reply.get("choices", [])
     if len(choices) != 1:
         raise ValueError("expected one choice")
-    msg = choices[0]["message"]
+    choice = choices[0]
+    msg = choice["message"]
+    if choice.get("finish_reason") == "tool_calls" or "tool_calls" in msg:
+        raise ValueError("tool calls accompanying final content")
     content = msg.get("content")
     if not isinstance(content, str):
         raise ValueError("missing final content")
