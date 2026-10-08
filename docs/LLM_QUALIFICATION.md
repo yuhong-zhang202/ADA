@@ -1,12 +1,12 @@
 # ADA 推理资格协议 v1：Issue #8 设计基线与 Issue #10 执行
 
-> Issue #8 的历史设计/未执行表述保留在下文，不代表 2026-10-08 的实时状态。Issue #10 已实际下载并运行固定候选：8B 与 9B 正式 Resource Smoke 因 300 秒 cold S00 资源超时 FAIL；按预定触发条件启动的 3B fallback 正式 Smoke PASS（cold 20.41 秒、warm 10.93 秒，正常卸载）。3B 在独立资格 Freeze 后完成 R01–R08 首轮，出现多个 Critical Hard Failure，故淘汰，不进入稳定性轮；目前无合格候选。详细固定身份、资源样本、逐例失败/原始哈希见 [Issue #10 执行记录](reports/llm_qualification_20261008.md)、脱敏 [Smoke 收据](../eval/results/issue10_resource_smoke_20261008.json)、[Qualification 收据](../eval/results/issue10_qualification_20261008.json)和[Freeze](../eval/results/issue10_qualification_freeze_20261008.json)。不自动切换默认模型或启动 C。
+> Issue #8 的历史设计/未执行表述保留在下文，不代表 2026-10-08 的实时状态。Issue #10 已下载固定候选；8B 与 9B 的正式 Resource Smoke 均因 cold S00 超时 FAIL。3B fallback 的首次 Smoke/资格结果作为 [historical / diagnostic evidence](../eval/results/issue10_qualification_20261008.json) 保留。专项 Review 后按负责人批准仅修 S00 只读准入与服务卸载，在新 [Resource Smoke Freeze](../eval/results/issue10_resource_smoke_freeze_rerun_20261008.json) 下完成 3B cold/warm PASS，再按新 [资格 Freeze](../eval/results/issue10_qualification_freeze_rerun_20261008.json) 从零执行 R01–R08 8×1；R03/R04/R05 再次出现 Critical Hard Failure，故不进入稳定性轮，目前无合格候选。详见[执行报告](reports/llm_qualification_20261008.md)、新[Smoke 脱敏收据](../eval/results/issue10_resource_smoke_rerun_20261008.json)和[资格脱敏收据](../eval/results/issue10_qualification_rerun_20261008.json)。不自动切换默认模型或启动 C。
 
 授权：[Issue #8](https://github.com/yuhong-zhang202/ADA/issues/8)。职责与调查／停止／修复规则唯一正文为 [ARCHITECTURE §2.1–2.3](ARCHITECTURE.md)，决定为 ADR-034。本文件集中维护资格资产、评分、候选及资源前置，不复制产品运行状态机。
 
 本任务最初从 B 的 `74c4bfb2b228ffbc39bc1c17d09b029dae5a6a86` 起步；随后 B 完成最终审查／负责人验收并通过 PR #7 合并到 main，merge commit 为 `030deecfb47ffa9df6ac2d6b27778665082d706b`，Issue #4 completed。本设计 PR 已重新以该 main 为基线。B 的 [历史／clean 结果报告](reports/local_model_comparison.md)、两轮 JSON 和 [Freeze](../eval/results/b_clean_freeze_20261007.json) 均保留。负责人在本 Issue 已明确淘汰两个 B 候选；不继续调旧 Prompt，不把 18/30、6/30 外推为产品失败或新模型门槛。
 
-当前阶段：设计与纯确定性软件测试。qualification model runs = **0**；新候选权重下载／加载／推理 = **0**；C = **未启动**。没有新模型赢家、云端／付费兜底或下一步自动执行授权。专门代码 Review 与候选推理实验分开。
+以下为 Issue #8 设计时的历史状态：当时 qualification model runs = **0**、新候选下载／加载／推理 = **0**。当前实测状态以上方 Issue #10 段落和执行报告为准；C 仍**未启动**。
 
 ## 1. 八个受控场景与唯一资产
 
