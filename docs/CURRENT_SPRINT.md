@@ -12,7 +12,7 @@ Issue #8 独立分支 `issue-8-reasoning-qualification-design` 最初从 B head 
 
 负责人在 #8 明确淘汰两个旧 B 模型；仅正常删除 `qwen3.5:4b-q4_K_M` 与 `qwen3:4b-instruct-2507-q4_K_M`。前后清单、磁盘和 B 证据保持记录见 [清理收据](reports/b_model_cleanup_20261007.md)。B 所有结果、模板／digest、SQLite／数据保留；未来完全复现须重新下载相同权重。
 
-新候选只有官方预筛和 Resource Smoke 方案；权重下载／运行 = NO，资格实跑 = NO，C = 未启动。下一步需要负责人另行明确授权：Resource Smoke 的适配与预算、通过后的 8×1 qualification、留存候选稳定性和最终模型选择。Issue #5 旧双模型整机负载约定已过时，必须先更新／确认 C 范围，不能按旧计划自动执行。Issue #4 已 completed；#5/#8 当前均未获自动关闭或启动授权。
+Issue #8 设计提交时的历史状态（已由上方 Issue #10 实测记录取代）：当时新候选只有官方预筛和 Resource Smoke 方案，权重下载／运行 = NO、资格实跑 = NO；当时适配、预算和实跑尚待负责人授权。这些 NO 和待授权描述不表示 2026-10-08 当前状态。C 仍未启动；Issue #5 旧双模型整机负载约定已过时，必须先更新／确认 C 范围，不能按旧计划自动执行。Issue #4 已 completed。
 
 ## 以下保留 A/B 工程与历史执行记录
 

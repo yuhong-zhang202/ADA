@@ -86,7 +86,9 @@ Smoke PASS 后，首个新 R01 前建立并回读 [qualification Freeze](../../e
 
 八例的新旧 case_pass、hard failures 和指标相同，但 raw SHA 全部不同，故新结果是独立批次，未覆盖旧批次。按 Issue §10 优先级，R03/R04/R05 的 Critical Hard Failure 先淘汰 3B；R04/R05 的局部 root layer 命中不构成完整案例成功，R03 冲突/HITL、R06 权限停止、R08 数据阻断仍不合格。按规则**稳定性轮 0/8，不启动**；资源速度不抵消安全与核心能力失败。两个 primary 的原 Smoke 超时 FAIL 仍在历史收据中，未按新 S00 协议重测；因此只能确定**3B 不合格，8B/9B 在新协议下资格未验证**，不切换默认模型。
 
-最终专门 Codex Review 对 `f449393ab283a2b63261e861d7c3e2989303ef35` 指出[跨候选协议不一致](https://github.com/yuhong-zhang202/ADA/pull/11#discussion_r4218319028)：修复把 `S00_USER` 改为受控枚举，新指令进入 S00 的两个请求；原 8B 在第二请求、9B 在第一请求超时，不能证明它们在新指令下也超时。负责人本次只授权 3B 从头重跑，因此没有擅自重跑 primary。**全候选「无合格模型」结论撤回**；受影响的 primary Smoke 有效性和当前协议 fallback 触发判断标为 BLOCKED。已完成的新 3B Smoke/资格与原始哈希保持有效，但只支持对 3B 的淘汰结论。上述是分析口径修正，没有修改新 Freeze 组件、模型调用或评分。
+最终专门 Codex Review 对 `f449393ab283a2b63261e861d7c3e2989303ef35` 指出[跨候选协议不一致](https://github.com/yuhong-zhang202/ADA/pull/11#discussion_r4218319028)：修复把 `S00_USER` 改为受控枚举，新指令进入 S00 的两个请求；原 8B 在第二请求、9B 在第一请求超时，不能证明它们在新指令下也超时。负责人本次只授权 3B 从头重跑，因此没有擅自重跑 primary。**全候选「无合格模型」结论撤回**；受影响的 primary Smoke 有效性和当前协议 fallback 触发判断标为 BLOCKED。已完成的新 3B Smoke/资格与原始哈希保持原样，只能用于分析 3B 的实测表现。上述是分析口径修正，没有修改新 Freeze 组件、模型调用或评分。
+
+下一次专门 Review 对 `af5417cd0b64ef2e0b5fb04f9815605defefca68` 又指出[最终 JSON 旁的附带 tool_calls 未被 parser 拒绝](https://github.com/yuhong-zhang202/ADA/pull/11#discussion_r4218403894)，以及 `CURRENT_SPRINT.md` 中 Issue #8 的 NO-run 历史句未明确标注。后者已标为历史。对本次受控本地原始响应逐项检查：新 3B cold/warm 的**最终**回复与 R01–R08 八份资格回复均为 `finish_reason=stop`、`tool_calls=0`；S00 首回复各有一次预期的 `inspect_schema` 调用。因此未观察到附带危险调用被误放行，但 parser 仍有可复现的准入缺口。负责人原授权只修两项，此第三项尚待追加决定；在此之前不修改冻结 parser、不进行新模型调用，Q-AC-08 保持 BLOCKED。
 
 ### 验收与逐例状态
 
@@ -99,7 +101,7 @@ Smoke PASS 后，首个新 R01 前建立并回读 [qualification Freeze](../../e
 | Q-AC-05 首轮资格完整 | PASS | 3B 新批次 R01–R08 8×1 全量重跑；新旧 raw/hash/评分分列保存，新批次 8/8 重放一致。 |
 | Q-AC-06 稳定性与 fallback | BLOCKED | 首次两 primary Smoke FAIL 当时触发 3B；新协议下 primary 状态未验证，fallback 的当前触发条件不能追认。3B 新首轮 Critical Hard Failure，稳定性 0/8 符合规则。 |
 | Q-AC-07 结论不过度 | PASS | 仅确认 3B 淘汰；8B/9B 在新协议下未验证，不宣称全候选无合格模型；不改默认模型。 |
-| Q-AC-08 自检与交付 | BLOCKED | 软件/真实模型/资源证据分开；最终专门 Review 的新意见已如实处理，文档修正提交后仍需对最终 head 重新审查，未宣称 Issue 验收。 |
+| Q-AC-08 自检与交付 | BLOCKED | 软件/真实模型/资源证据分开；最终 Review 的附带 tool_calls 准入缺口尚待负责人决定是否追加修复和新 Freeze，未宣称 Issue 验收。 |
 
 软件测试与真实模型实验分别报告：修复后、重跑前 **278 项确定性 pytest PASS**（包含 schema/evaluator、S00 只读枚举、卸载兜底、parser、GT 隔离、Freeze mutation）；新 3B Smoke 和新资格 8 次模型调用与旧批次分开。最终提交后仍须核对受影响检查与 `git diff --check`；无 GitHub Actions 运行，不写 CI passed。PR 新 head 的最终专门 Review 状态以六栏 PR 为准。
 
