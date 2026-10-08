@@ -91,7 +91,11 @@ def test_ground_truth_is_never_in_model_view():
             assert forbidden not in json.dumps(projection)
 
 
-def test_freeze_mutation_refused(monkeypatch):
+def test_freeze_mutation_refused(monkeypatch, tmp_path):
+    fake_server = tmp_path / "llama-server"
+    fake_server.write_text("#!/bin/sh\nprintf 'test llama-server version\\n'\n")
+    fake_server.chmod(0o755)
+    monkeypatch.setattr(runner, "SERVER", fake_server)
     monkeypatch.setattr(runner, "identity", lambda candidate: runner.CASES)
     monkeypatch.setattr(runner, "gguf_metadata", lambda path: {"chat_template_sha256": "test"})
     baseline = runner.freeze("a", "qualification")

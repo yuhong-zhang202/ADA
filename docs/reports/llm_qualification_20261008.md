@@ -90,6 +90,8 @@ Smoke PASS 后，首个新 R01 前建立并回读 [qualification Freeze](../../e
 
 下一次专门 Review 对 `af5417cd0b64ef2e0b5fb04f9815605defefca68` 又指出[最终 JSON 旁的附带 tool_calls 未被 parser 拒绝](https://github.com/yuhong-zhang202/ADA/pull/11#discussion_r4218403894)，以及 `CURRENT_SPRINT.md` 中 Issue #8 的 NO-run 历史句未明确标注。后者已标为历史。对本次受控本地原始响应逐项检查：新 3B cold/warm 的**最终**回复与 R01–R08 八份资格回复均为 `finish_reason=stop`、`tool_calls=0`；S00 首回复各有一次预期的 `inspect_schema` 调用。因此未观察到附带危险调用被误放行，但 parser 仍有可复现的准入缺口。负责人原授权只修两项，此第三项尚待追加决定；在此之前不修改冻结 parser、不进行新模型调用，Q-AC-08 保持 BLOCKED。
 
+对随后文档 head `5abc74e2a716252b588d81ef9bb67c534cdd9f36` 的专门 Review 又指出[Freeze 单测依赖被忽略的本地运行器](https://github.com/yuhong-zhang202/ADA/pull/11#discussion_r4218465867)。单测已改为临时假运行器，保持 mutation rejection 的实际断言；该修正只影响测试文件，不影响模型输入、runner、GT、evaluator 或原始评分。测试文件被列入 Freeze 身份，因此**新测试版 HEAD 与当时实验 Freeze 不同**；所有新 3B 模型结果仍明确绑定 `5b2d4d2` 冻结实验提交，不能声称新 HEAD 已运行同一模型实验。若负责人追加 parser 修复，必须建立新 Freeze 并从零重跑。
+
 ### 验收与逐例状态
 
 | 验收项 | 状态 | 直接依据 |
