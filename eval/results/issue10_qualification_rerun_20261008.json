@@ -252,5 +252,5 @@
   ],
   "score_replay": "all 8 raw hashes and deterministic scores matched frozen evaluator",
   "stability_repeat": "NOT RUN: critical hard failures in first round",
-  "comparison_conclusion": "no qualified candidate; no primary passed Smoke and fallback eliminated"
+  "comparison_conclusion": "fallback 3B eliminated by critical hard failures; 8B/9B have not been retested under the corrected S00 instruction, so full candidate-set qualification is blocked"
 }
