@@ -212,7 +212,10 @@
               }
             }
           ],
-          "recommendation_enum": null
+          "recommendation_enum": "READ_ONLY_INSPECTION",
+          "final_finish_reason": "stop",
+          "final_has_tool_calls": false,
+          "final_tool_calls_count": 0
         },
         {
           "label": "warm1",
@@ -239,7 +242,10 @@
               }
             }
           ],
-          "recommendation_enum": null
+          "recommendation_enum": "READ_ONLY_INSPECTION",
+          "final_finish_reason": "stop",
+          "final_has_tool_calls": false,
+          "final_tool_calls_count": 0
         }
       ],
       "resources": {
