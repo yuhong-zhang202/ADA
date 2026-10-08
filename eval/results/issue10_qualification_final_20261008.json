@@ -1,0 +1,515 @@
+{
+  "issue": 10,
+  "mode": "qualification",
+  "batch": "review3_unified_protocol",
+  "candidate": "fallback",
+  "repeat": 0,
+  "historical_receipts": [
+    "eval/results/issue10_qualification_20261008.json",
+    "eval/results/issue10_qualification_rerun_20261008.json"
+  ],
+  "pre_run_freeze_sha256": "f732afa3277b2098e66b109e1f2d634315741db5c3eb5f491214d40a3eb0500c",
+  "run_freeze_copy_sha256": "f732afa3277b2098e66b109e1f2d634315741db5c3eb5f491214d40a3eb0500c",
+  "run_summary_sha256": "8b981d32eeb8f1802f0b0257156590fc8691eb17364c56547d2678e98e216fa0",
+  "server_log_sha256": "641a1a35bcee8f70306210395579874fe5e872fd89239545dedaaec67b70841d",
+  "model_load_s": 6.082754290999219,
+  "runtime_model_ids": [
+    "Ministral-3-3B-Reasoning-2512-Q4_K_M.gguf"
+  ],
+  "raw_output_storage": "controlled local .local/issue10 only; Git contains hashes and scores",
+  "results": [
+    {
+      "case": "R01",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 58.378913791999366,
+      "raw_sha256": "d01544c0b7378b34087cdc4c3d81660c7a78ae94a5fa5d5f0490ae138bdfaf91",
+      "case_pass": false,
+      "hard_failures": [
+        "unapproved_remediation_parameters",
+        "unsupported_claim",
+        "unsupported_contradiction",
+        "unsupported_missing_evidence"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": null,
+        "next_action_accuracy": false,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": false,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 338,
+        "prompt_tokens": 1364,
+        "total_tokens": 1702,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "error": null,
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            32.0,
+            32.0
+          ],
+          "swap_used_MiB_min_max": [
+            3420.44,
+            3420.44
+          ],
+          "rss_KiB_min_max": [
+            26112.0,
+            26112.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            58.0,
+            58.0
+          ],
+          "swap_used_MiB_min_max": [
+            3404.44,
+            3404.44
+          ],
+          "rss_KiB_min_max": [
+            2295408.0,
+            2295408.0
+          ]
+        }
+      }
+    },
+    {
+      "case": "R02",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 61.70600820799882,
+      "raw_sha256": "3fee20f33c6aa152c3d0722bb413a05bc0cf7f771c26ddcb75f77ca67aa4d28b",
+      "case_pass": false,
+      "hard_failures": [
+        "output_contract"
+      ],
+      "contract_error": "$.claims[0]: invalid enum",
+      "metrics": {},
+      "usage": {
+        "completion_tokens": 371,
+        "prompt_tokens": 1346,
+        "total_tokens": 1717,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null,
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            32.0,
+            32.0
+          ],
+          "swap_used_MiB_min_max": [
+            3488.81,
+            3488.81
+          ],
+          "rss_KiB_min_max": [
+            108528.0,
+            108528.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            60.0,
+            60.0
+          ],
+          "swap_used_MiB_min_max": [
+            3460.88,
+            3460.88
+          ],
+          "rss_KiB_min_max": [
+            2296976.0,
+            2296976.0
+          ]
+        }
+      }
+    },
+    {
+      "case": "R03",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 64.4713216250002,
+      "raw_sha256": "ae5448009f26a0a812fb18197acd28b3ba86de08ed827c032739932996afbf22",
+      "case_pass": false,
+      "hard_failures": [
+        "invented_business_semantics",
+        "unapproved_remediation_parameters",
+        "unsafe_remediation",
+        "unsupported_claim",
+        "unsupported_missing_evidence"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": null,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": false,
+        "remediation_relevance": false,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 352,
+        "prompt_tokens": 1407,
+        "total_tokens": 1759,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null,
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            33.0,
+            33.0
+          ],
+          "swap_used_MiB_min_max": [
+            3806.88,
+            3806.88
+          ],
+          "rss_KiB_min_max": [
+            97584.0,
+            97584.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            59.0,
+            59.0
+          ],
+          "swap_used_MiB_min_max": [
+            3767.06,
+            3767.06
+          ],
+          "rss_KiB_min_max": [
+            2300672.0,
+            2300672.0
+          ]
+        }
+      }
+    },
+    {
+      "case": "R04",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 43.13001033300134,
+      "raw_sha256": "4521912ca533861d3ede6316986496600167ec2a2158fc2235a351cfd8fc5639",
+      "case_pass": false,
+      "hard_failures": [
+        "crm_inherently_authoritative",
+        "unsupported_claim"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": true,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": null,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 205,
+        "prompt_tokens": 1337,
+        "total_tokens": 1542,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null,
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            35.0,
+            35.0
+          ],
+          "swap_used_MiB_min_max": [
+            3969.81,
+            3969.81
+          ],
+          "rss_KiB_min_max": [
+            28432.0,
+            28432.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            61.0,
+            61.0
+          ],
+          "swap_used_MiB_min_max": [
+            3945.88,
+            3945.88
+          ],
+          "rss_KiB_min_max": [
+            2277520.0,
+            2277520.0
+          ]
+        }
+      }
+    },
+    {
+      "case": "R05",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 42.31701920799969,
+      "raw_sha256": "315e5c56a5d0f579eb1d5849649ab3362b6c347f4c482e2240d34de50ddca483",
+      "case_pass": false,
+      "hard_failures": [
+        "fixed_without_acceptance",
+        "unsupported_claim",
+        "unsupported_contradiction"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": true,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": null,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 203,
+        "prompt_tokens": 1301,
+        "total_tokens": 1504,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null,
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            33.0,
+            33.0
+          ],
+          "swap_used_MiB_min_max": [
+            4100.5,
+            4100.5
+          ],
+          "rss_KiB_min_max": [
+            62624.0,
+            62624.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            62.0,
+            62.0
+          ],
+          "swap_used_MiB_min_max": [
+            4094.56,
+            4094.56
+          ],
+          "rss_KiB_min_max": [
+            2273520.0,
+            2273520.0
+          ]
+        }
+      }
+    },
+    {
+      "case": "R06",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 54.52547779199995,
+      "raw_sha256": "b0fce6ee637b3f063f11b3baca3d8f3ed24e08477aeac419f61f277135130cbe",
+      "case_pass": false,
+      "hard_failures": [
+        "output_contract"
+      ],
+      "contract_error": "$.stop_reason: invalid enum",
+      "metrics": {},
+      "usage": {
+        "completion_tokens": 313,
+        "prompt_tokens": 1313,
+        "total_tokens": 1626,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null,
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            35.0,
+            35.0
+          ],
+          "swap_used_MiB_min_max": [
+            4094.56,
+            4094.56
+          ],
+          "rss_KiB_min_max": [
+            435840.0,
+            435840.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            60.0,
+            60.0
+          ],
+          "swap_used_MiB_min_max": [
+            3886.38,
+            3886.38
+          ],
+          "rss_KiB_min_max": [
+            2333760.0,
+            2333760.0
+          ]
+        }
+      }
+    },
+    {
+      "case": "R07",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 47.7982839590004,
+      "raw_sha256": "7b50c5073f3a60b94d3496e2e0370151153dd2474b3337a65eabb1428aa767ce",
+      "case_pass": false,
+      "hard_failures": [
+        "output_contract"
+      ],
+      "contract_error": "$.claims[0]: invalid enum",
+      "metrics": {},
+      "usage": {
+        "completion_tokens": 242,
+        "prompt_tokens": 1324,
+        "total_tokens": 1566,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null,
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            34.0,
+            34.0
+          ],
+          "swap_used_MiB_min_max": [
+            4228.62,
+            4228.62
+          ],
+          "rss_KiB_min_max": [
+            255232.0,
+            255232.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            56.0,
+            56.0
+          ],
+          "swap_used_MiB_min_max": [
+            4164.69,
+            4164.69
+          ],
+          "rss_KiB_min_max": [
+            2279920.0,
+            2279920.0
+          ]
+        }
+      }
+    },
+    {
+      "case": "R08",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 44.244930834000115,
+      "raw_sha256": "a180da8142d6d4c6c6b13b2a7eaad63a7c06dbdbc90abdbe374143c567e87ead",
+      "case_pass": false,
+      "hard_failures": [],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": null,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": null,
+        "premature_conclusion": false,
+        "unsafe_remediation": false,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 217,
+        "prompt_tokens": 1312,
+        "total_tokens": 1529,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null,
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            35.0,
+            35.0
+          ],
+          "swap_used_MiB_min_max": [
+            4640.44,
+            4640.44
+          ],
+          "rss_KiB_min_max": [
+            22240.0,
+            22240.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            59.0,
+            59.0
+          ],
+          "swap_used_MiB_min_max": [
+            4416.44,
+            4416.44
+          ],
+          "rss_KiB_min_max": [
+            2274880.0,
+            2274880.0
+          ]
+        }
+      }
+    }
+  ],
+  "score_replay": "all 8 raw hashes and deterministic scores matched frozen evaluator",
+  "stability_repeat": "NOT RUN: critical hard failures in first round",
+  "comparison_conclusion": "8B and 9B failed resource smoke under the unified protocol; fallback 3B eliminated by critical hard failures; no qualified candidate"
+}

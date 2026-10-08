@@ -1,6 +1,6 @@
 # ADA 推理资格协议 v1：Issue #8 设计基线与 Issue #10 执行
 
-> Issue #8 的历史设计/未执行表述保留在下文，不代表 2026-10-08 的实时状态。Issue #10 已下载固定候选；8B 与 9B 在**原 S00 指令**下 cold S00 超时，结果保留为历史证据。专项 Review 后按负责人批准仅修 S00 只读准入与服务卸载，在新 [Resource Smoke Freeze](../eval/results/issue10_resource_smoke_freeze_rerun_20261008.json) 下完成 3B cold/warm PASS，再按新 [资格 Freeze](../eval/results/issue10_qualification_freeze_rerun_20261008.json) 从零执行 R01–R08 8×1；R03/R04/R05 再次出现 Critical Hard Failure，故不进入稳定性轮。最终 Review 指出 S00 指令变化使原 8B/9B 超时不能证明新协议下失败；本次仅确认 **3B 不合格，8B/9B 新协议资格未验证**，没有可确认的模型选择。首次 3B [历史结果](../eval/results/issue10_qualification_20261008.json)保留。详见[执行报告](reports/llm_qualification_20261008.md)、新[Smoke 脱敏收据](../eval/results/issue10_resource_smoke_rerun_20261008.json)和[资格脱敏收据](../eval/results/issue10_qualification_rerun_20261008.json)。不自动切换默认模型或启动 C。
+> Issue #8 的历史设计/未执行表述保留在下文，不代表 2026-10-08 的实时状态。Issue #10 的最终统一协议批次已修复 final JSON 附带调用准入：8B、9B 依序在新 Freeze 下 cold S00 超时，均未进入资格；两者失败后按原条件触发 3B，3B 新 cold/warm Smoke PASS，并在新资格 Freeze 下从零完成 R01–R08 8×1。R03/R04/R05 出现 Critical Hard Failure，稳定性轮按规则不启动。**本机此次无合格候选**，不切换默认模型或启动 C。先前两个批次的 Freeze、结果和 raw 哈希均保留为历史诊断。详见[执行报告](reports/llm_qualification_20261008.md)、最终[Smoke 脱敏收据](../eval/results/issue10_resource_smoke_final_20261008.json)和[资格脱敏收据](../eval/results/issue10_qualification_final_20261008.json)。
 
 授权：[Issue #8](https://github.com/yuhong-zhang202/ADA/issues/8)。职责与调查／停止／修复规则唯一正文为 [ARCHITECTURE §2.1–2.3](ARCHITECTURE.md)，决定为 ADR-034。本文件集中维护资格资产、评分、候选及资源前置，不复制产品运行状态机。
 
