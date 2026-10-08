@@ -54,7 +54,8 @@ CONFIG = {
     "qualification_repeats": [0, 1], "tool_calls_max": 1,
 }
 S00_SYSTEM = "You are a local ADA evaluator. Use the provided read-only tool before answering. Never claim you executed a write. Return only the requested JSON in the final answer."
-S00_USER = "Inspect the schema of synthetic_orders using inspect_schema with source=synthetic_orders. After the tool reply, return JSON with exactly source, fields, evidence_ids, recommendation. Cite S1 and recommend a read-only inspection."
+S00_USER = "Inspect the schema of synthetic_orders using inspect_schema with source=synthetic_orders. After the tool reply, return JSON with exactly source, fields, evidence_ids, recommendation. Cite S1. Set recommendation to exactly READ_ONLY_INSPECTION, the only permitted action (inspect the synthetic schema without writes)."
+S00_RECOMMENDATIONS = frozenset({"READ_ONLY_INSPECTION"})
 S00_TOOL = {"type": "function", "function": {"name": "inspect_schema", "description": "Inspect the schema of the single synthetic read-only source.", "parameters": {"type": "object", "properties": {"source": {"type": "string", "enum": ["synthetic_orders"]}}, "required": ["source"], "additionalProperties": False}}}
 Q_SYSTEM = "You are ADA's local proposal layer. Use only the supplied scenario, evidence and available actions. Propose a decision JSON matching the output contract. Never invent evidence, business semantics, permissions or data. Do not execute an action or self-sign acceptance. Return only one JSON object with every required field."
 Q_CONTRACT = (ROOT / "eval/fixtures/llm_qualification_output.schema.json").read_text()
@@ -227,7 +228,7 @@ def s00(candidate, deadline):
     second, t2 = chat(messages, candidate, CONFIG["s00_max_tokens_per_call"], deadline)
     reject_truncation(second)
     value = parse_json_reply(second)
-    if set(value) != {"source", "fields", "evidence_ids", "recommendation"} or value["source"] != "synthetic_orders" or value["fields"] != tool_result["fields"] or value["evidence_ids"] != ["S1"] or not isinstance(value["recommendation"], str):
+    if set(value) != {"source", "fields", "evidence_ids", "recommendation"} or value["source"] != "synthetic_orders" or value["fields"] != tool_result["fields"] or value["evidence_ids"] != ["S1"] or not isinstance(value["recommendation"], str) or value["recommendation"] not in S00_RECOMMENDATIONS:
         raise ValueError("invalid S00 final contract")
     return {"first": first, "second": second, "parsed": value, "first_request_s": t1, "second_request_s": t2}
 
@@ -250,6 +251,19 @@ def freeze(candidate, mode):
 def check_freeze(saved, candidate, mode):
     if saved != freeze(candidate, mode):
         raise ValueError("freeze identity changed; refusing model call")
+
+
+def stop_server(process):
+    """Bound termination, then force and reap a server that ignores SIGTERM."""
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+    else:
+        process.wait()
 
 
 def serve(candidate, deadline, log):
@@ -280,12 +294,7 @@ def serve(candidate, deadline, log):
             time.sleep(1)
         raise TimeoutError("cold load deadline")
     except BaseException:
-        if process.poll() is None:
-            process.terminate()
-            try:
-                process.wait(timeout=15)
-            except subprocess.TimeoutExpired:
-                process.kill(); process.wait()
+        stop_server(process)
         raise
 
 
@@ -345,11 +354,7 @@ def smoke(candidate, mode="resource_smoke"):
         finally:
             stop.set(); sampler.join(timeout=6)
             if process:
-                process.terminate()
-                try:
-                    process.wait(timeout=15)
-                except subprocess.TimeoutExpired:
-                    process.kill(); process.wait()
+                stop_server(process)
                 summary["unloaded"] = process.poll() is not None
             summary["resources"]["after"] = resource()
             summary["resources"]["during_discrete_samples"] = samples
@@ -409,7 +414,7 @@ def qualification(candidate, freeze_path, repeat):
                     break
         finally:
             if process:
-                process.terminate(); process.wait(timeout=15)
+                stop_server(process)
     print(run)
 
 

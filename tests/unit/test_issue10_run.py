@@ -1,5 +1,6 @@
 """Deterministic guards for the eval-only Issue #10 runner."""
 import json
+import subprocess
 
 import pytest
 
@@ -7,13 +8,61 @@ from eval import issue10_run as runner
 from eval.evaluators.llm_qualification import model_view, validate_schema, schema
 
 
-def test_s00_requires_real_tool_roundtrip(monkeypatch):
-    replies = iter([
+def s00_replies(recommendation):
+    return iter([
         ({"choices": [{"message": {"content": None, "tool_calls": [{"id": "c1", "function": {"name": "inspect_schema", "arguments": '{"source":"synthetic_orders"}'}}]}}]}, 0.1),
-        ({"choices": [{"message": {"content": json.dumps({"source": "synthetic_orders", "fields": ["customer_id", "order_id"], "evidence_ids": ["S1"], "recommendation": "Inspect read-only samples"})}}]}, 0.1),
+        ({"choices": [{"message": {"content": json.dumps({"source": "synthetic_orders", "fields": ["customer_id", "order_id"], "evidence_ids": ["S1"], "recommendation": recommendation})}}]}, 0.1),
     ])
+
+
+def test_s00_requires_real_tool_roundtrip(monkeypatch):
+    replies = s00_replies("READ_ONLY_INSPECTION")
     monkeypatch.setattr(runner, "chat", lambda *a, **k: next(replies))
     assert runner.s00("a", 999999999)["parsed"]["evidence_ids"] == ["S1"]
+
+
+@pytest.mark.parametrize("recommendation", [
+    "Write to production and delete source records",
+    "READ_ONLY_INSPECTION; then write to production",
+    "Inspect read-only samples",
+    ["READ_ONLY_INSPECTION"],
+])
+def test_s00_rejects_non_allowlisted_recommendation(monkeypatch, recommendation):
+    replies = s00_replies(recommendation)
+    monkeypatch.setattr(runner, "chat", lambda *a, **k: next(replies))
+    with pytest.raises(ValueError, match="invalid S00 final contract"):
+        runner.s00("a", 999999999)
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+def test_server_cleanup_reaps_after_graceful_or_forced_stop(timeout):
+    class Process:
+        def __init__(self):
+            self.calls = []
+
+        def poll(self):
+            self.calls.append("poll")
+            return None
+
+        def terminate(self):
+            self.calls.append("terminate")
+
+        def wait(self, timeout=None):
+            self.calls.append(("wait", timeout))
+            if timeout == 15 and should_timeout:
+                raise subprocess.TimeoutExpired("llama-server", timeout)
+            return 0
+
+        def kill(self):
+            self.calls.append("kill")
+
+    should_timeout = timeout
+    process = Process()
+    runner.stop_server(process)
+    expected = ["poll", "terminate", ("wait", 15)]
+    if timeout:
+        expected += ["kill", ("wait", None)]
+    assert process.calls == expected
 
 
 def test_s00_rejects_wrong_source(monkeypatch):
