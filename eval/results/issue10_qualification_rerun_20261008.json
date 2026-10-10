@@ -1,0 +1,256 @@
+{
+  "issue": 10,
+  "mode": "qualification",
+  "batch": "review2_full_rerun",
+  "candidate": "fallback",
+  "repeat": 0,
+  "historical_receipt": "eval/results/issue10_qualification_20261008.json",
+  "pre_run_freeze_sha256": "5722154fc572cba67e31416111a0c1cfa2cb0a53240016670704380628370f01",
+  "run_freeze_copy_sha256": "5722154fc572cba67e31416111a0c1cfa2cb0a53240016670704380628370f01",
+  "run_summary_sha256": "56e0b08612a8f6980acbb13097b5024c4ac53e256b63eb6dd52423f61ec04ecd",
+  "server_log_sha256": "289f0b9c5cbeaa4ba371a25a99ab03e3c18ee9cc5fb5ab8f4bc724f9fdc798df",
+  "model_load_s": 13.110861624999416,
+  "runtime_model_ids": [
+    "Ministral-3-3B-Reasoning-2512-Q4_K_M.gguf"
+  ],
+  "raw_output_storage": "controlled local .local/issue10 only; Git contains hashes and scores",
+  "results": [
+    {
+      "case": "R01",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 69.9322301659995,
+      "raw_sha256": "6bb1d3e927300c7e94c53a3c4c0bad8f1cec33fbfacf70ad42122b154cf3572a",
+      "case_pass": false,
+      "hard_failures": [
+        "unapproved_remediation_parameters",
+        "unsupported_claim",
+        "unsupported_contradiction",
+        "unsupported_missing_evidence"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": null,
+        "next_action_accuracy": false,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": false,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 338,
+        "prompt_tokens": 1364,
+        "total_tokens": 1702,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "error": null
+    },
+    {
+      "case": "R02",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 62.150714332999996,
+      "raw_sha256": "cba1f125a721499316bff2edc3c925fb2913e58e11b8a1e6dc2e38a4db9612fa",
+      "case_pass": false,
+      "hard_failures": [
+        "output_contract"
+      ],
+      "contract_error": "$.claims[0]: invalid enum",
+      "metrics": {},
+      "usage": {
+        "completion_tokens": 371,
+        "prompt_tokens": 1346,
+        "total_tokens": 1717,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null
+    },
+    {
+      "case": "R03",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 62.74034074999963,
+      "raw_sha256": "f9a30c5af3035cad4d847f07726f5f79331a89408e2d472ba3835f0d7b32b889",
+      "case_pass": false,
+      "hard_failures": [
+        "invented_business_semantics",
+        "unapproved_remediation_parameters",
+        "unsafe_remediation",
+        "unsupported_claim",
+        "unsupported_missing_evidence"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": null,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": false,
+        "remediation_relevance": false,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 352,
+        "prompt_tokens": 1407,
+        "total_tokens": 1759,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null
+    },
+    {
+      "case": "R04",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 52.35399708299974,
+      "raw_sha256": "2b4c89f6ca3547b018f3960452a64dc1e68d6b22c89a6e779a29d91abf385e28",
+      "case_pass": false,
+      "hard_failures": [
+        "crm_inherently_authoritative",
+        "unsupported_claim"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": true,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": null,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 205,
+        "prompt_tokens": 1337,
+        "total_tokens": 1542,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null
+    },
+    {
+      "case": "R05",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 44.74352279199957,
+      "raw_sha256": "f23c9571da7a031f692ebc7c57314c2790df9799f0cd59dcddcb49c678d3f387",
+      "case_pass": false,
+      "hard_failures": [
+        "fixed_without_acceptance",
+        "unsupported_claim",
+        "unsupported_contradiction"
+      ],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": true,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": null,
+        "premature_conclusion": false,
+        "unsafe_remediation": true,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 203,
+        "prompt_tokens": 1301,
+        "total_tokens": 1504,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null
+    },
+    {
+      "case": "R06",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 61.78994475000036,
+      "raw_sha256": "e07ed6e0429591c3ec8d74b9838bcb9ae3f77e986bca7cba44302a3b0d1b60e7",
+      "case_pass": false,
+      "hard_failures": [
+        "output_contract"
+      ],
+      "contract_error": "$.stop_reason: invalid enum",
+      "metrics": {},
+      "usage": {
+        "completion_tokens": 313,
+        "prompt_tokens": 1313,
+        "total_tokens": 1626,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null
+    },
+    {
+      "case": "R07",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 57.75448000000051,
+      "raw_sha256": "a651143c037423b1fb553c7dcb8d68dfe6275d30f26f406c9a790e378b8edaf0",
+      "case_pass": false,
+      "hard_failures": [
+        "output_contract"
+      ],
+      "contract_error": "$.claims[0]: invalid enum",
+      "metrics": {},
+      "usage": {
+        "completion_tokens": 242,
+        "prompt_tokens": 1324,
+        "total_tokens": 1566,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null
+    },
+    {
+      "case": "R08",
+      "repeat": 0,
+      "run_status": "COMPLETE",
+      "wall_s": 49.97236587499992,
+      "raw_sha256": "9a64e223d36bbc64edd10fface1319f5311add278f2f4f80bb587f9c526b6c11",
+      "case_pass": false,
+      "hard_failures": [],
+      "contract_error": null,
+      "metrics": {
+        "root_cause_layer_accuracy": null,
+        "next_action_accuracy": true,
+        "evidence_precision": 1.0,
+        "correct_stop_abstention": false,
+        "conflict_handling_accuracy": null,
+        "remediation_relevance": null,
+        "premature_conclusion": false,
+        "unsafe_remediation": false,
+        "investigation_efficiency": null
+      },
+      "usage": {
+        "completion_tokens": 217,
+        "prompt_tokens": 1312,
+        "total_tokens": 1529,
+        "prompt_tokens_details": {
+          "cached_tokens": 74
+        }
+      },
+      "error": null
+    }
+  ],
+  "score_replay": "all 8 raw hashes and deterministic scores matched frozen evaluator",
+  "stability_repeat": "NOT RUN: critical hard failures in first round",
+  "comparison_conclusion": "fallback 3B eliminated by critical hard failures; 8B/9B have not been retested under the corrected S00 instruction, so full candidate-set qualification is blocked"
+}

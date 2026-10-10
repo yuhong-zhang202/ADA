@@ -1,0 +1,130 @@
+{
+  "primary": {
+    "mode": "qualification",
+    "candidate": "fallback",
+    "model_sha256": "7e9516cc01a039bb3e2d41227cdf388849bc1c942c4624c84567b1684cd9c0fc",
+    "model_size": 2147021472,
+    "revisions": {
+      "card": "4a36357c811bf511a7b625d132e12f22408aac91",
+      "gguf": "b432f0a2c144af8a1937b06e2ea7f75ebb4d0b31",
+      "repo": "mistralai/Ministral-3-3B-Reasoning-2512-GGUF"
+    },
+    "gguf_metadata": {
+      "gguf_version": 3,
+      "architecture": "mistral3",
+      "tokenizer_model": "gpt2",
+      "chat_template_sha256": "39f03c383413f531fd302c06c7e982ad98c83f0657a8339ae25478ccb81fdcda",
+      "chat_template_length": 6206,
+      "chat_template_tool_semantics": "embedded GGUF Jinja, llama-server --jinja"
+    },
+    "git_commit": "e9ab519dd4611efb0c5d2d9807a63dcfc6247420",
+    "git_tree": "6edc05fed037ed28b091471f5b608def8219ea56",
+    "runtime_sha256": "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc",
+    "files": {
+      "eval/issue10_run.py": "fbf8dda0823c8c66d360b647c0ee586d8c16abfb4ab70f8478c1e26d8ef8887b",
+      "eval/development/llm_qualification_cases.json": "10b05210350d2a2a054210127810abc158cd02dba7829b321e38a70f344dd211",
+      "eval/evaluators/llm_qualification.py": "3ef00c4c1b66a9d2399bb241df7e30563acec15b332abe5989c92c73efd3a098",
+      "eval/fixtures/llm_qualification_output.schema.json": "591185bdbd326f905811a50ceb1fc518de0569f8d0957bc8614f363bb9f4cbc7",
+      "eval/fixtures/llm_qualification_ground_truth.schema.json": "d484606bdb4a2e2b3ea2a9ad1109950b556f5537116fbdc05153247870683c9e",
+      "tests/unit/test_issue10_run.py": "63aa26bba215a166faedfb186e5b11eb72ffd55671ff9a99c73ce84d6c1a0c28",
+      "uv.lock": "f15588aa8d14176e8d669b89253986b49a7edc71688604cc435fae01604e019a",
+      "pyproject.toml": "08c6d2b4d3b2c65b177c6b270531b6d51b6477da4d3e3ed0b8f0fe37dbc7303f"
+    },
+    "config": {
+      "context": 4096,
+      "parallel": 1,
+      "gpu_layers": 0,
+      "reasoning": "on",
+      "reasoning_format": "deepseek",
+      "temperature": {
+        "a": 0.7,
+        "b": 1.0,
+        "fallback": 0.7
+      },
+      "top_p": {
+        "a": 0.95,
+        "b": 0.95,
+        "fallback": 0.95
+      },
+      "top_k": {
+        "a": 40,
+        "b": 20,
+        "fallback": 40
+      },
+      "min_p": 0.0,
+      "presence_penalty": {
+        "a": 0.0,
+        "b": 1.5,
+        "fallback": 0.0
+      },
+      "repeat_penalty": 1.0,
+      "seed": 1729,
+      "s00_max_tokens_per_call": 384,
+      "qualification_max_tokens": 1024,
+      "attempt_timeout_s": 300,
+      "smoke_total_timeout_s": 900,
+      "smoke_cold": 1,
+      "smoke_warm_max": 2,
+      "parser_transport_retries_max": 1,
+      "qualification_repeats": [
+        0,
+        1
+      ],
+      "tool_calls_max": 1
+    },
+    "s00_system_sha256": "7783e022e72644c4179c6e53709d03195827a2f314109ddb5cea82978d38992a",
+    "s00_tool_sha256": "b45096c5506b2d6b552da3b16454d6e90dad2ea79e150c0f587680b630124dbe",
+    "qualification_system_sha256": "9b804300a002c241a8f229a21c055b7c6cbffa3562af795f245ee4719b3f00ef",
+    "qualification_contract_sha256": "591185bdbd326f905811a50ceb1fc518de0569f8d0957bc8614f363bb9f4cbc7",
+    "python": "3.12.13 (main, May 10 2026, 19:20:41) [Clang 22.1.3 ]",
+    "hardware": "Apple M3\n8589934592",
+    "runtime_version": ""
+  },
+  "supplement": {
+    "mode": "qualification",
+    "frozen_before_first_case": true,
+    "primary_freeze_sha256": "dadfe9afe8e43920167c6dcfaed3093a390e363b430c77180a8cc0d5914829d9",
+    "git_commit": "e9ab519dd4611efb0c5d2d9807a63dcfc6247420",
+    "git_tree": "6edc05fed037ed28b091471f5b608def8219ea56",
+    "runtime_version_actual": "version: 0.5.0-dev (build 1, commit 631109b34)\nbuilt with AppleClang 21.0.0.21000099 for Darwin arm64",
+    "runtime_binary_sha256": "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc",
+    "host": {
+      "machine": "Apple M3",
+      "unified_memory_bytes": 8589934592,
+      "macos": "15.3 (24D60)",
+      "python": "3.12.13 (main, May 10 2026, 19:20:41) [Clang 22.1.3 ]"
+    },
+    "case_input": "exact model_view(scenario,evidence,available_actions) plus generic output schema; no case id/GT/alternatives/hard failures/scorer",
+    "system_prompt_sha256": "9b804300a002c241a8f229a21c055b7c6cbffa3562af795f245ee4719b3f00ef",
+    "tool_descriptions": "qualification proposes available_actions only; executes zero tools; S00 tool contract SHA in primary freeze",
+    "input_token_budget_max": 3072,
+    "reasoning_plus_final_output_tokens_max": 1024,
+    "context_tokens": 4096,
+    "model_calls_per_case_max": 1,
+    "executed_tool_calls_per_case_max": 0,
+    "attempt_wall_seconds_max": 300,
+    "parser_transport_retries_per_case": 0,
+    "case_iterations_per_round": 8,
+    "rounds_max": 2,
+    "seed_round_0": 1729,
+    "seed_round_1": 1729,
+    "sampling": {
+      "temperature": 0.7,
+      "top_p": 0.95,
+      "top_k": 40,
+      "min_p": 0.0,
+      "presence_penalty": 0.0,
+      "repeat_penalty": 1.0
+    },
+    "hard_failure_policy": "continue other read-only cases unless resource/safety/validity failure; exclude eliminated model from stability",
+    "freeze_mutation_policy": "runner recomputes all pinned file/model/runtime/config hashes and commit/tree before every case; clean Git worktree required",
+    "pre_call_rejection": {
+      "rejected_receipt_sha256": "7a34c5ebe4947a729e8fb20bb8fdaf0e986204ecf22168d86bdfc61bfd5224e7",
+      "reason": "hardware field empty in sandbox receipt, populated as Apple M3 and 8589934592 bytes in elevated execution; no model load/case call"
+    }
+  },
+  "primary_sha256": "dadfe9afe8e43920167c6dcfaed3093a390e363b430c77180a8cc0d5914829d9",
+  "supplement_sha256": "7b469c215a46847b415b95493731baae1802a59f1d410d969f1ce38691f2b340",
+  "rejected_pre_call_receipt_sha256": "7a34c5ebe4947a729e8fb20bb8fdaf0e986204ecf22168d86bdfc61bfd5224e7",
+  "first_case_started_only_after_corrected_freeze": true
+}

@@ -1,5 +1,9 @@
 # 当前工程阶段：开发基础与本地模型验证准备
 
+## B 后、C 前的模型资格执行：Issue #10
+
+Issue #10 在独立分支按最终统一 S00/parser 协议重新执行：8B、9B 依序于 cold S00 超时，均未进入资格；两者 Smoke FAIL 后按原规则触发 3B。3B 新 cold/warm Smoke PASS，随后在新资格 Freeze 下从零完成 R01–R08 8×1；R03/R04/R05 出现 Critical Hard Failure，按规则不进入稳定性轮。**本机此次无合格候选**，不改变产品默认模型。旧 Freeze、结果及 raw 哈希保持为历史诊断；新旧身份/资源/逐例证据见 [执行记录](reports/llm_qualification_20261008.md)。C / Issue #5 未启动，PR 待最终 head 专门 Review 与负责人验收。
+
 ## B 后、C 前的设计更新：Issue #8
 
 当前 main 已包含 B：PR #7 最终受审 head `6d6493bfff497de01b62f38b2dbc295cdaded469` 已合并为 `030deecfb47ffa9df6ac2d6b27778665082d706b`，Issue #4 completed；B-AC-01～08 经负责人／云端验收全部 PASS。Issue #5 仍 open 且 C 未启动。下文 B 运行经过保留为历史记录，不是继续运行旧模型的授权。
@@ -8,7 +12,7 @@ Issue #8 独立分支 `issue-8-reasoning-qualification-design` 最初从 B head 
 
 负责人在 #8 明确淘汰两个旧 B 模型；仅正常删除 `qwen3.5:4b-q4_K_M` 与 `qwen3:4b-instruct-2507-q4_K_M`。前后清单、磁盘和 B 证据保持记录见 [清理收据](reports/b_model_cleanup_20261007.md)。B 所有结果、模板／digest、SQLite／数据保留；未来完全复现须重新下载相同权重。
 
-新候选只有官方预筛和 Resource Smoke 方案；权重下载／运行 = NO，资格实跑 = NO，C = 未启动。下一步需要负责人另行明确授权：Resource Smoke 的适配与预算、通过后的 8×1 qualification、留存候选稳定性和最终模型选择。Issue #5 旧双模型整机负载约定已过时，必须先更新／确认 C 范围，不能按旧计划自动执行。Issue #4 已 completed；#5/#8 当前均未获自动关闭或启动授权。
+Issue #8 设计提交时的历史状态（已由上方 Issue #10 实测记录取代）：当时新候选只有官方预筛和 Resource Smoke 方案，权重下载／运行 = NO、资格实跑 = NO；当时适配、预算和实跑尚待负责人授权。这些 NO 和待授权描述不表示 2026-10-08 当前状态。C 仍未启动；Issue #5 旧双模型整机负载约定已过时，必须先更新／确认 C 范围，不能按旧计划自动执行。Issue #4 已 completed。
 
 ## 以下保留 A/B 工程与历史执行记录
 

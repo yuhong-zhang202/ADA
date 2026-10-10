@@ -1,0 +1,246 @@
+{
+  "issue": 10,
+  "mode": "resource_smoke",
+  "protocol_commit": "e67e1e2832b3bd86d607076c8d3f3c934200129f",
+  "measurement_note": "before/during/after are discrete samples, not peaks; first-token and separate reasoning tokens unavailable from non-streaming runtime",
+  "candidates": {
+    "primary_a": {
+      "status": "FAIL",
+      "cold_load_s": 33.32098174999999,
+      "cold_complete_s": 295.664415375,
+      "total_wall_s": 300.55585795800005,
+      "unloaded": true,
+      "runtime_model_ids": [
+        "Ministral-3-8B-Reasoning-2512-Q4_K_M.gguf"
+      ],
+      "freeze_sha256": "a937bfd26944d64aaeffa559ceea27c1a1a434cd1fb62fa4cb32255df98e6765",
+      "summary_sha256": "a4b3821d145d0199e6a012f6e124d168dd2d691d614978f0d3b0bf05add35b08",
+      "server_log_sha256": "8e4e7eac0407a2c72467f9d8d4f16e2952932878804bd7d96009b939532c6471",
+      "attempts": [
+        {
+          "label": "cold",
+          "status": "FAIL",
+          "error": "TimeoutError: timed out",
+          "wall_s": 262.343433625,
+          "raw_sha256": null,
+          "last_raw_sha256": "2a36aa273b1cf88fd87a04a754d335bb80351021e7688e87561e13a52065d764",
+          "usage": null
+        }
+      ],
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            78,
+            78
+          ],
+          "swap_used_MiB_min_max": [
+            2524.06,
+            2524.06
+          ],
+          "rss_KiB_min_max": null
+        },
+        "during": {
+          "sample_count": 30,
+          "free_percent_min_max": [
+            14,
+            78
+          ],
+          "swap_used_MiB_min_max": [
+            2524.06,
+            4095.38
+          ],
+          "rss_KiB_min_max": [
+            7408,
+            4557136
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            73,
+            73
+          ],
+          "swap_used_MiB_min_max": [
+            2808.31,
+            2808.31
+          ],
+          "rss_KiB_min_max": null
+        }
+      }
+    },
+    "primary_b": {
+      "status": "FAIL",
+      "cold_load_s": 33.34359370899983,
+      "cold_complete_s": 295.44069116699984,
+      "total_wall_s": 309.394554041,
+      "unloaded": true,
+      "runtime_model_ids": [
+        "Qwen3.5-9B-Q4_K_M.gguf"
+      ],
+      "freeze_sha256": "1fa6e0e8bbafc2c28200cabb51498bf820a668d72e47fc9c8a140d1afed819dc",
+      "summary_sha256": "046f3ef67421d5687c9385d10a48c7c72dde2871e01f59264d5874f4af774e5c",
+      "server_log_sha256": "5b028ad7bfa57d6ea79e35a7b15b0537e8514c01246436ac4785a2f4f9ce8fcb",
+      "attempts": [
+        {
+          "label": "cold",
+          "status": "FAIL",
+          "error": "TimeoutError: timed out",
+          "wall_s": 262.097097458,
+          "raw_sha256": null,
+          "last_raw_sha256": null,
+          "usage": null
+        }
+      ],
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            72,
+            72
+          ],
+          "swap_used_MiB_min_max": [
+            1729.31,
+            1729.31
+          ],
+          "rss_KiB_min_max": null
+        },
+        "during": {
+          "sample_count": 30,
+          "free_percent_min_max": [
+            18,
+            72
+          ],
+          "swap_used_MiB_min_max": [
+            1729.31,
+            4269.38
+          ],
+          "rss_KiB_min_max": [
+            154432,
+            4179744
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            73,
+            73
+          ],
+          "swap_used_MiB_min_max": [
+            2551.25,
+            2551.25
+          ],
+          "rss_KiB_min_max": null
+        }
+      }
+    },
+    "fallback": {
+      "status": "PASS",
+      "cold_load_s": 5.053768458999912,
+      "cold_complete_s": 20.412765333999914,
+      "total_wall_s": 33.18724558300005,
+      "unloaded": true,
+      "runtime_model_ids": [
+        "Ministral-3-3B-Reasoning-2512-Q4_K_M.gguf"
+      ],
+      "freeze_sha256": "9c76d363c4a0941eca72792d38e92c791d4292b5798388bf06e7de3cfc327bdc",
+      "summary_sha256": "9b8ba191cd0a60af6aa7627b082f98977d0c050f4afe1aad3d8c1cd9a7e2b52b",
+      "server_log_sha256": "49e35d567941797aa4628eb12d8c98de8c613d0038910c380aff87e52b18c37c",
+      "attempts": [
+        {
+          "label": "cold",
+          "status": "PASS",
+          "error": null,
+          "wall_s": 15.358996875000003,
+          "raw_sha256": "0995d833baaeadf177901e719ba20042a8d166266b98d73dc606031d3fa4b218",
+          "last_raw_sha256": null,
+          "usage": [
+            {
+              "completion_tokens": 14,
+              "prompt_tokens": 164,
+              "total_tokens": 178,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            {
+              "completion_tokens": 74,
+              "prompt_tokens": 135,
+              "total_tokens": 209,
+              "prompt_tokens_details": {
+                "cached_tokens": 38
+              }
+            }
+          ]
+        },
+        {
+          "label": "warm1",
+          "status": "PASS",
+          "error": null,
+          "wall_s": 10.933565332999933,
+          "raw_sha256": "bbed45dba7f65070bfccd1691719d33a0dc9a6bc50f2a7876108c9e503639ed7",
+          "last_raw_sha256": null,
+          "usage": [
+            {
+              "completion_tokens": 14,
+              "prompt_tokens": 164,
+              "total_tokens": 178,
+              "prompt_tokens_details": {
+                "cached_tokens": 163
+              }
+            },
+            {
+              "completion_tokens": 73,
+              "prompt_tokens": 135,
+              "total_tokens": 208,
+              "prompt_tokens_details": {
+                "cached_tokens": 134
+              }
+            }
+          ]
+        }
+      ],
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            76,
+            76
+          ],
+          "swap_used_MiB_min_max": [
+            1953.12,
+            1953.12
+          ],
+          "rss_KiB_min_max": null
+        },
+        "during": {
+          "sample_count": 4,
+          "free_percent_min_max": [
+            41,
+            76
+          ],
+          "swap_used_MiB_min_max": [
+            1953.12,
+            1953.12
+          ],
+          "rss_KiB_min_max": [
+            656256,
+            2241536
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            69,
+            69
+          ],
+          "swap_used_MiB_min_max": [
+            1953.12,
+            1953.12
+          ],
+          "rss_KiB_min_max": null
+        }
+      }
+    }
+  }
+}

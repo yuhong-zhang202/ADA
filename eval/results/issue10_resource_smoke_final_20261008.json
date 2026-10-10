@@ -1,0 +1,296 @@
+{
+  "issue": 10,
+  "batch": "review3_unified_protocol",
+  "order": [
+    "a",
+    "b",
+    "fallback"
+  ],
+  "fallback_trigger": "both primary candidates failed cold S00 under same frozen protocol",
+  "receipts": [
+    {
+      "issue": 10,
+      "mode": "resource_smoke",
+      "batch": "review3_unified_protocol",
+      "candidate": "a",
+      "status": "FAIL",
+      "historical_receipts": [
+        "eval/results/issue10_resource_smoke_20261008.json",
+        "eval/results/issue10_resource_smoke_rerun_20261008.json"
+      ],
+      "pre_run_freeze_sha256": "5cd0edeb89ead3ffbfb4b1353064ae7c4e1b02dc073b015e75074b4cb1838693",
+      "run_freeze_sha256": "5cd0edeb89ead3ffbfb4b1353064ae7c4e1b02dc073b015e75074b4cb1838693",
+      "summary_sha256": "d855936b228ee844b3cecfa4a4c5bab934cfd87273bef305daf466844e265446",
+      "server_log_sha256": "8480b11584b7ca1e33d4f6c2729adabae27734ad4bbba68eec87ed885f9e0623",
+      "model_sha256": "894aa3645ef8708a81dbe201c26105ce37c4c741252c89c5a78f81b49ac438c6",
+      "cold_load_s": 33.338042584000505,
+      "cold_complete_s": 295.8693501260004,
+      "total_wall_s": 308.88440666600036,
+      "unloaded": true,
+      "runtime_model_ids": [
+        "Ministral-3-8B-Reasoning-2512-Q4_K_M.gguf"
+      ],
+      "attempts": [
+        {
+          "label": "cold",
+          "status": "FAIL",
+          "error": "TimeoutError: timed out",
+          "wall_s": 262.5313075419999,
+          "raw_sha256": null,
+          "last_raw_sha256": null,
+          "usage": null,
+          "recommendation_enum": null
+        }
+      ],
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            34.0,
+            34.0
+          ],
+          "swap_used_MiB_min_max": [
+            2358.38,
+            2358.38
+          ],
+          "rss_KiB_min_max": null
+        },
+        "during": {
+          "sample_count": 30,
+          "free_percent_min_max": [
+            14.0,
+            35.0
+          ],
+          "swap_used_MiB_min_max": [
+            2358.38,
+            6411.81
+          ],
+          "rss_KiB_min_max": [
+            15984.0,
+            1682560.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            72.0,
+            72.0
+          ],
+          "swap_used_MiB_min_max": [
+            4979.19,
+            4979.19
+          ],
+          "rss_KiB_min_max": null
+        }
+      },
+      "measurement_note": "before/during/after are discrete samples, not peaks; first-token and separate reasoning tokens unavailable from non-streaming runtime",
+      "raw_output_storage": "controlled local .local/issue10 only; Git contains hashes and sanitized results"
+    },
+    {
+      "issue": 10,
+      "mode": "resource_smoke",
+      "batch": "review3_unified_protocol",
+      "candidate": "b",
+      "status": "FAIL",
+      "historical_receipts": [
+        "eval/results/issue10_resource_smoke_20261008.json",
+        "eval/results/issue10_resource_smoke_rerun_20261008.json"
+      ],
+      "pre_run_freeze_sha256": "f09fced18497ea111eccedbfeb917b54ddda10ffe8399d67e02b5c9a7f854bc6",
+      "run_freeze_sha256": "f09fced18497ea111eccedbfeb917b54ddda10ffe8399d67e02b5c9a7f854bc6",
+      "summary_sha256": "c31efeaece94a5c21309ee6822351248a3e3a3613d41a5d8776e8ec76afbdd05",
+      "server_log_sha256": "d07010f67b2b425e4a9213247f366b5cce6d89a817479a4cf453b49d4ca4bc60",
+      "model_sha256": "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+      "cold_load_s": 42.88313987500078,
+      "cold_complete_s": 295.2290257500008,
+      "total_wall_s": 301.972477542,
+      "unloaded": true,
+      "runtime_model_ids": [
+        "Qwen3.5-9B-Q4_K_M.gguf"
+      ],
+      "attempts": [
+        {
+          "label": "cold",
+          "status": "FAIL",
+          "error": "TimeoutError: timed out",
+          "wall_s": 252.34588587500002,
+          "raw_sha256": null,
+          "last_raw_sha256": null,
+          "usage": null,
+          "recommendation_enum": null
+        }
+      ],
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            69.0,
+            69.0
+          ],
+          "swap_used_MiB_min_max": [
+            3601.69,
+            3601.69
+          ],
+          "rss_KiB_min_max": null
+        },
+        "during": {
+          "sample_count": 30,
+          "free_percent_min_max": [
+            16.0,
+            69.0
+          ],
+          "swap_used_MiB_min_max": [
+            3569.69,
+            6217.56
+          ],
+          "rss_KiB_min_max": [
+            7168.0,
+            1600816.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            74.0,
+            74.0
+          ],
+          "swap_used_MiB_min_max": [
+            5206.31,
+            5206.31
+          ],
+          "rss_KiB_min_max": null
+        }
+      },
+      "measurement_note": "before/during/after are discrete samples, not peaks; first-token and separate reasoning tokens unavailable from non-streaming runtime",
+      "raw_output_storage": "controlled local .local/issue10 only; Git contains hashes and sanitized results"
+    },
+    {
+      "issue": 10,
+      "mode": "resource_smoke",
+      "batch": "review3_unified_protocol",
+      "candidate": "fallback",
+      "status": "PASS",
+      "historical_receipts": [
+        "eval/results/issue10_resource_smoke_20261008.json",
+        "eval/results/issue10_resource_smoke_rerun_20261008.json"
+      ],
+      "pre_run_freeze_sha256": "120483b777c55492262f2702551925a2e836d231d648a49f117926efa29aabab",
+      "run_freeze_sha256": "120483b777c55492262f2702551925a2e836d231d648a49f117926efa29aabab",
+      "summary_sha256": "88ca88c7a258c8395be5d02e7ede0811708ecbf4a5a5e5c1ffb97e6f6fe031e5",
+      "server_log_sha256": "9568f57e31e19f495a84ed50fde82785d60b8ad79d4938ac6f1df82b616b96ee",
+      "model_sha256": "7e9516cc01a039bb3e2d41227cdf388849bc1c942c4624c84567b1684cd9c0fc",
+      "cold_load_s": 6.0575517090001085,
+      "cold_complete_s": 20.214056959001027,
+      "total_wall_s": 31.513319833000423,
+      "unloaded": true,
+      "runtime_model_ids": [
+        "Ministral-3-3B-Reasoning-2512-Q4_K_M.gguf"
+      ],
+      "attempts": [
+        {
+          "label": "cold",
+          "status": "PASS",
+          "error": null,
+          "wall_s": 14.156505250000919,
+          "raw_sha256": "baa3f675623f0ef98468ab21ad1c9835ce6cfedebbc44334316c7868526415f4",
+          "last_raw_sha256": null,
+          "usage": [
+            {
+              "completion_tokens": 14,
+              "prompt_tokens": 183,
+              "total_tokens": 197,
+              "prompt_tokens_details": {
+                "cached_tokens": 0
+              }
+            },
+            {
+              "completion_tokens": 53,
+              "prompt_tokens": 154,
+              "total_tokens": 207,
+              "prompt_tokens_details": {
+                "cached_tokens": 38
+              }
+            }
+          ],
+          "recommendation_enum": "READ_ONLY_INSPECTION",
+          "final_finish_reason": "stop",
+          "final_has_tool_calls": false,
+          "final_tool_calls_count": 0
+        },
+        {
+          "label": "warm1",
+          "status": "PASS",
+          "error": null,
+          "wall_s": 9.41391716599901,
+          "raw_sha256": "1015f9dc4845438b157545776e7904616cc13a88c3cf14e310631f780eaa0fc3",
+          "last_raw_sha256": null,
+          "usage": [
+            {
+              "completion_tokens": 14,
+              "prompt_tokens": 183,
+              "total_tokens": 197,
+              "prompt_tokens_details": {
+                "cached_tokens": 182
+              }
+            },
+            {
+              "completion_tokens": 53,
+              "prompt_tokens": 154,
+              "total_tokens": 207,
+              "prompt_tokens_details": {
+                "cached_tokens": 153
+              }
+            }
+          ],
+          "recommendation_enum": "READ_ONLY_INSPECTION",
+          "final_finish_reason": "stop",
+          "final_has_tool_calls": false,
+          "final_tool_calls_count": 0
+        }
+      ],
+      "resources": {
+        "before": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            75.0,
+            75.0
+          ],
+          "swap_used_MiB_min_max": [
+            4566.25,
+            4566.25
+          ],
+          "rss_KiB_min_max": null
+        },
+        "during": {
+          "sample_count": 4,
+          "free_percent_min_max": [
+            43.0,
+            75.0
+          ],
+          "swap_used_MiB_min_max": [
+            4534.25,
+            4566.25
+          ],
+          "rss_KiB_min_max": [
+            897616.0,
+            2372816.0
+          ]
+        },
+        "after": {
+          "sample_count": 1,
+          "free_percent_min_max": [
+            67.0,
+            67.0
+          ],
+          "swap_used_MiB_min_max": [
+            4438.25,
+            4438.25
+          ],
+          "rss_KiB_min_max": null
+        }
+      },
+      "measurement_note": "before/during/after are discrete samples, not peaks; first-token and separate reasoning tokens unavailable from non-streaming runtime",
+      "raw_output_storage": "controlled local .local/issue10 only; Git contains hashes and sanitized results"
+    }
+  ]
+}

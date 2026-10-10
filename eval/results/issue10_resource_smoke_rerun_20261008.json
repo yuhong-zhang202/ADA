@@ -1,0 +1,119 @@
+{
+  "issue": 10,
+  "mode": "resource_smoke",
+  "batch": "review2_full_rerun",
+  "candidate": "fallback",
+  "status": "PASS",
+  "historical_receipt": "eval/results/issue10_resource_smoke_20261008.json",
+  "pre_run_freeze_sha256": "b2d223925d66f75921e8d8941c71b120612a6ef60ffd3f196a4eb6eaa9d8eb89",
+  "run_freeze_sha256": "b2d223925d66f75921e8d8941c71b120612a6ef60ffd3f196a4eb6eaa9d8eb89",
+  "summary_sha256": "5d48389c4502db5030ef3c07d0370a9580d2663de4726f35a7afd0af6465ce3c",
+  "server_log_sha256": "3e298756bbefd7a7acf3f51f2985e2761b186123bdd378f0147419aef17d132c",
+  "model_sha256": "7e9516cc01a039bb3e2d41227cdf388849bc1c942c4624c84567b1684cd9c0fc",
+  "cold_load_s": 15.129837790999773,
+  "cold_complete_s": 30.141062040999714,
+  "total_wall_s": 43.88755316700008,
+  "unloaded": true,
+  "runtime_model_ids": [
+    "Ministral-3-3B-Reasoning-2512-Q4_K_M.gguf"
+  ],
+  "attempts": [
+    {
+      "label": "cold",
+      "status": "PASS",
+      "error": null,
+      "wall_s": 15.011224249999941,
+      "raw_sha256": "db7a2ea3f8e12ff4844bc4be46bfbea81fdf5b5d41c9e74856e4390e41412c8d",
+      "last_raw_sha256": null,
+      "usage": [
+        {
+          "completion_tokens": 14,
+          "prompt_tokens": 183,
+          "total_tokens": 197,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        {
+          "completion_tokens": 53,
+          "prompt_tokens": 154,
+          "total_tokens": 207,
+          "prompt_tokens_details": {
+            "cached_tokens": 38
+          }
+        }
+      ],
+      "recommendation_enum": "READ_ONLY_INSPECTION"
+    },
+    {
+      "label": "warm1",
+      "status": "PASS",
+      "error": null,
+      "wall_s": 11.629775999999765,
+      "raw_sha256": "e47dd9845f695c9c8da9b9dc637c945eacbd8635788b0b603926ed57f50796ba",
+      "last_raw_sha256": null,
+      "usage": [
+        {
+          "completion_tokens": 14,
+          "prompt_tokens": 183,
+          "total_tokens": 197,
+          "prompt_tokens_details": {
+            "cached_tokens": 182
+          }
+        },
+        {
+          "completion_tokens": 53,
+          "prompt_tokens": 154,
+          "total_tokens": 207,
+          "prompt_tokens_details": {
+            "cached_tokens": 153
+          }
+        }
+      ],
+      "recommendation_enum": "READ_ONLY_INSPECTION"
+    }
+  ],
+  "resources": {
+    "before": {
+      "sample_count": 1,
+      "free_percent_min_max": [
+        37.0,
+        37.0
+      ],
+      "swap_used_MiB_min_max": [
+        2806.25,
+        2806.25
+      ],
+      "rss_KiB_min_max": null
+    },
+    "during": {
+      "sample_count": 5,
+      "free_percent_min_max": [
+        33.0,
+        62.0
+      ],
+      "swap_used_MiB_min_max": [
+        2806.25,
+        4678.5
+      ],
+      "rss_KiB_min_max": [
+        35696.0,
+        2195840.0
+      ]
+    },
+    "after": {
+      "sample_count": 1,
+      "free_percent_min_max": [
+        60.0,
+        60.0
+      ],
+      "swap_used_MiB_min_max": [
+        4638.5,
+        4638.5
+      ],
+      "rss_KiB_min_max": null
+    }
+  },
+  "measurement_note": "before/during/after are discrete samples, not peaks; first-token and separate reasoning tokens unavailable from non-streaming runtime",
+  "raw_output_storage": "controlled local .local/issue10 only; Git contains hashes and sanitized results"
+}

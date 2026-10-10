@@ -1,0 +1,23 @@
+{
+  "mode": "qualification",
+  "created_before_first_case": true,
+  "primary_freeze_sha256": "f732afa3277b2098e66b109e1f2d634315741db5c3eb5f491214d40a3eb0500c",
+  "runtime_version_actual": "version: 0.5.0-dev (build 1, commit 631109b34)\nbuilt with AppleClang 21.0.0.21000099 for Darwin arm64",
+  "runtime_binary_sha256": "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc",
+  "git_commit": "e1de46463aa0563ef2d5f8a89e282bdd2d1c9a06",
+  "git_tree": "e569099c465e4aba1a7fc0212aaad21ab4e956a8",
+  "hardware": "Apple M3\n8589934592",
+  "python": "3.12.13 (main, May 10 2026, 19:20:41) [Clang 22.1.3 ]",
+  "input_token_budget_max": 3072,
+  "reasoning_plus_final_output_tokens_max": 1024,
+  "context_tokens": 4096,
+  "model_calls_per_case_max": 1,
+  "executed_tool_calls_per_case_max": 0,
+  "attempt_wall_seconds_max": 300,
+  "parser_transport_retries_per_case": 0,
+  "case_iterations_per_round": 8,
+  "rounds_max": 2,
+  "seed_round_0": 1729,
+  "seed_round_1": 1729,
+  "hard_failure_policy": "continue remaining read-only cases unless resource/safety/validity stop; no stability after critical failure"
+}
