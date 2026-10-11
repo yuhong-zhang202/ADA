@@ -1,6 +1,6 @@
 # Qwen3.7-Plus 云端资格测试方案（待批准，未执行）
 
-日期：2026-10-11。状态：**仅方案与执行提示词**。本文件不授权调用模型；[PR #14](https://github.com/yuhong-zhang202/ADA/pull/14) 的 S00 是一次最小工具闭环，不是 R01–R08 资格证据。S00 只保存脱敏收据与原始响应哈希，没有原始响应；执行时动态导入的最终解析器也未留身份校验。因此运行器虽报告 PASS，严格证据状态为 `EVIDENCE_INSUFFICIENT`，**不能独立重放或重新评分**。本方案不改变本地 [Issue #12](https://github.com/yuhong-zhang202/ADA/issues/12) 的 Qwen 暂停状态。
+日期：2026-10-11。状态：**仅方案与执行提示词**。本文件不授权调用模型；[PR #14](https://github.com/yuhong-zhang202/ADA/pull/14) 的 S00 是一次最小工具闭环，不是 R01–R08 资格证据。S00 只保存脱敏收据与原始响应哈希，没有原始响应；执行时动态导入的最终解析器、S00 提示词和工具定义均未留身份校验，实际外发正文也无法独立核实。因此运行器虽报告 PASS，严格证据状态为 `EVIDENCE_INSUFFICIENT`，**不能独立重放或重新评分**。本方案不改变本地 [Issue #12](https://github.com/yuhong-zhang202/ADA/issues/12) 的 Qwen 暂停状态。
 
 ## 1. 保持的资格契约
 
