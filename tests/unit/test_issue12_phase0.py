@@ -155,6 +155,29 @@ def test_manifest_binds_baseline_summary_and_raw(tmp_path):
         phase0.write_manifest(tmp_path)
 
 
+@pytest.mark.parametrize("missing", ["free_percent", "swap_used_mib"])
+def test_unavailable_resource_baseline_writes_manifest_without_loading(monkeypatch, tmp_path, missing):
+    model = tmp_path / "model.gguf"
+    model.write_bytes(b"test")
+    server = tmp_path / "llama-server"
+    server.write_bytes(b"test server")
+    monkeypatch.setattr(phase0, "SERVER", server)
+    monkeypatch.setattr(phase0, "OUT", tmp_path / "raw")
+    monkeypatch.setattr(phase0, "identity", lambda candidate: (model, {"architecture": "qwen3"}))
+    baseline = {"utc": "test", "free_percent": 50, "swap_used_mib": 1000.0, "rss_kib": None}
+    baseline[missing] = None
+    monkeypatch.setattr(phase0, "host_sample", lambda pid=None: baseline)
+    monkeypatch.setattr(phase0.subprocess, "Popen", lambda *args, **kwargs: pytest.fail("model loaded"))
+
+    result = phase0.run("qwen")
+    assert result["status"] == "BLOCKED"
+    assert result["error"] == "resource baseline unavailable"
+    run_dir, = (tmp_path / "raw").iterdir()
+    manifest = json.loads((run_dir / "manifest.json").read_text())
+    for name in ("baseline.json", "summary.json"):
+        assert manifest["files_sha256"][name] == phase0.sha(run_dir / name)
+
+
 def fake_phase0_process(monkeypatch, tmp_path):
     model = tmp_path / "model.gguf"
     model.write_bytes(b"test")

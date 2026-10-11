@@ -306,6 +306,7 @@ def run(candidate: str) -> dict:
     if baseline["free_percent"] is None or baseline_swap is None:
         summary["error"] = "resource baseline unavailable"
         (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+        write_manifest(run_dir)
         return summary
     abort = threading.Event()
     sampler_done = threading.Event()
