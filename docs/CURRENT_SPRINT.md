@@ -4,7 +4,7 @@
 
 [Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5) 保留原双本地 4B 联调要求为历史，负责人已授权本轮连续实施 C1 跨进程恢复、C2 受限 Docker 与外部验收、C4 五路径设计走查；C3 明确 **DEFERRED，旧 C-AC-06 不判 PASS**。正式起点为 `origin/main` `138e6999269303ca95df65b8730d227e48fa8729`，独立分支 `issue5-c1-c2-c4-20261012`；PR #17/#18/#20 仍未合并，实验代码未进入本轮运行时。暂定 `qwen3.7-plus-2026-05-26` 为受控 Development Model，仅是选型决定，本轮没有调用，也不是 Qualified Production Model。
 
-C1 已实现限定的 LangGraph＋SQLite 新进程合成恢复路径，17 个相关测试通过；独立收据记录 Run/Evidence／产物哈希与重复请求无重复影响。收据验证不签发 Requirement PASS。C2 使用既有 Colima `a` 与缓存 Alpine 镜像，六次受限容器尝试完成正反例、网络、资源／超时、路径／链接、异常清理、8 MiB 输出总量限制及容器外验收实测；C4 五路径设计走查已记录实现与缺口。细节见 [C1/C2 自检](reports/c1_c2_execution_20261012.md)和 [C4 走查](reports/c_workflow_walkthrough_20261012.md)。首轮专门 Review 的四项及第二轮的三项实质问题均已修复并复测；**最终 head 重审、云端复核与负责人验收尚待完成**。C 整体未验收，产品 Gate A 未启动。
+C1 已实现限定的 LangGraph＋SQLite 新进程合成恢复路径，17 个相关测试通过；独立收据记录 Run/Evidence／产物哈希与重复请求无重复影响。收据验证不签发 Requirement PASS。C2 使用既有 Colima `a` 与缓存 Alpine 镜像，六次受限容器尝试完成正反例、网络、资源／超时、路径／链接、异常清理、8 MiB 输出总量限制及容器外验收实测；C4 五路径设计走查已记录实现与缺口。细节见 [C1/C2 自检](reports/c1_c2_execution_20261012.md)和 [C4 走查](reports/c_workflow_walkthrough_20261012.md)。前三轮专门 Review 的八项实质问题均已修复并复测；**最终 head 重审、云端复核与负责人验收尚待完成**。C 整体未验收，产品 Gate A 未启动。
 
 下文 Issue #10/#8 章节与 A/B 历史中的“C 未启动”描述记录的是当时状态；本节和 C 行给出本轮当前状态。
 

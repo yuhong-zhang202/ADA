@@ -2,7 +2,6 @@
 import os
 import json
 import re
-import resource
 import stat
 import subprocess
 from dataclasses import dataclass
@@ -105,10 +104,12 @@ class SandboxRunner:
                 "--workdir", "/", "--entrypoint", "/bin/sh", self.image, "-c", shell_program]
             try:
                 with log.open("wb") as stream:
-                    def cap_log():
-                        resource.setrlimit(resource.RLIMIT_FSIZE, (64 * 1024, 64 * 1024))
-                    process = subprocess.run(command, env=self.environment, stdout=stream,
-                        stderr=subprocess.STDOUT, timeout=self.timeout_seconds, preexec_fn=cap_log)
+                    # A fixed shell wrapper sets the CLI file limit before exec.
+                    # Python preexec_fn is unsafe when this runner is called from a thread.
+                    limited = ["/bin/sh", "-c", 'ulimit -f 128; exec "$@"',
+                               "ada-docker-limit", *command]
+                    process = subprocess.run(limited, env=self.environment, stdout=stream,
+                        stderr=subprocess.STDOUT, timeout=self.timeout_seconds)
                 exit_code = process.returncode
             except subprocess.TimeoutExpired:
                 timed_out, exit_code = True, 124
