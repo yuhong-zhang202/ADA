@@ -61,5 +61,26 @@
     "read_only_recommendation": true,
     "no_final_tool_calls": true
   },
-  "cost_estimate_cny": 0.004976
+  "cost_estimate_cny": 0.004976,
+  "review_addendum_20261011": {
+    "scope": "offline provenance supplement; no new API request or response replay",
+    "actual_execution_command": "python /private/tmp/ada_cloud_s00_20261011.py",
+    "auditable_validator_copy": "eval/cloud_s00_run_20261011.py",
+    "validator_sha256": "8e12cec88e48f3854c632fd107c216457f96460d2ad4abd51cbf7fdf804a54a3",
+    "copy_byte_identical_to_retained_executed_script": true,
+    "json_schema_sha256_canonical": "887c4eea4abd25ea5d30dd762dea90d36eedcb5c879e65fe24d5fb3f62f02a74",
+    "frozen_s00_system_sha256": "7783e022e72644c4179c6e53709d03195827a2f314109ddb5cea82978d38992a",
+    "frozen_s00_user_sha256": "0bf2460e11c51a4e11d82666904bdc346eee4e5ea7370cdc5d7100b35ba9562c",
+    "frozen_s00_tool_sha256": "74a39f18d2d75b5a756e4f474821a32b2b1cbb2704810726dcb024f591042179",
+    "gate_attestation_from_runner_control_flow": {
+      "first_finish_reason_tool_calls": true,
+      "first_content_empty": true,
+      "exactly_one_allowed_function": true,
+      "exact_source_argument": true,
+      "final_finish_reason_stop": true,
+      "frozen_final_parser_accepted": true,
+      "exact_four_field_contract_accepted": true
+    },
+    "independent_raw_response_replay_possible": false
+  }
 }
