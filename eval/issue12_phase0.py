@@ -45,6 +45,7 @@ CONFIG = {
     "parallel": 1, "temperature": 0.6, "top_p": 0.95, "top_k": 20,
     "min_p": 0.0, "repeat_penalty": 1.0, "presence_penalty": 0.0,
     "seed": 1729, "attempt_s": 600, "candidate_s": 1800,
+    "cleanup_reserve_s": 60,
     "cold": 1, "warm_max": 1, "retry_max": 1, "sample_s": 5,
     "free_stop_percent": 15, "free_stop_consecutive": 2,
     "swap_delta_stop_mib": 2048,
@@ -60,6 +61,18 @@ def sha(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             h.update(block)
     return h.hexdigest()
+
+
+def write_manifest(run_dir: Path) -> str:
+    """Bind all original local evidence after the final summary is closed."""
+    target = run_dir / "manifest.json"
+    if target.exists():
+        raise FileExistsError(f"refusing to replace evidence manifest: {target}")
+    files = {p.name: sha(p) for p in sorted(run_dir.iterdir()) if p.is_file()}
+    manifest = {"issue": 12, "mode": "phase0_compat", "created_utc":
+                time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "files_sha256": files}
+    target.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+    return sha(target)
 
 
 def identity(candidate: str) -> tuple[Path, dict]:
@@ -134,7 +147,7 @@ def stop_server(process: subprocess.Popen) -> dict:
 def api(path: str, payload: dict | None, timeout: float) -> dict:
     data = json.dumps(payload).encode() if payload is not None else None
     req = request.Request(BASE + path, data=data, headers={"Content-Type": "application/json"})
-    with request.urlopen(req, timeout=max(0.1, timeout)) as response:
+    with request.urlopen(req, timeout=max(0.001, timeout)) as response:
         return json.load(response)
 
 
@@ -212,11 +225,35 @@ def send_chat(run: Path, label: str, step: str, messages: list[dict], tools: lis
     response_path = run / f"{label}-{step}-response.json"
     request_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2))
     started = time.monotonic()
-    try:
-        reply = api("/v1/chat/completions", payload, deadline - started)
-    except error.HTTPError as exc:
-        (run / f"{label}-{step}-http-error.txt").write_bytes(exc.read())
-        raise
+    # The HTTP worker is daemonized so a resource stop is observed promptly
+    # even when a non-streaming response remains blocked in urlopen.
+    outcome: dict = {}
+    done = threading.Event()
+    def worker() -> None:
+        try:
+            outcome["reply"] = api("/v1/chat/completions", payload, deadline - started)
+        except BaseException as exc:
+            outcome["error"] = exc
+        finally:
+            done.set()
+    threading.Thread(target=worker, daemon=True).start()
+    while not done.is_set():
+        if abort.is_set():
+            raise RuntimeError("resource stop during request")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("complete S00 attempt deadline")
+        done.wait(min(0.25, remaining))
+    if abort.is_set():
+        raise RuntimeError("resource stop during request")
+    if time.monotonic() > deadline:
+        raise TimeoutError("complete S00 attempt deadline")
+    if "error" in outcome:
+        exc = outcome["error"]
+        if isinstance(exc, error.HTTPError):
+            (run / f"{label}-{step}-http-error.txt").write_bytes(exc.read())
+        raise exc
+    reply = outcome["reply"]
     response_path.write_text(json.dumps(reply, ensure_ascii=False, indent=2))
     meta = {"request_sha256": sha(request_path), "response_sha256": sha(response_path),
             "wall_s": time.monotonic() - started, "usage": response_usage(reply)}
@@ -275,6 +312,15 @@ def run(candidate: str) -> dict:
     process: subprocess.Popen | None = None
     samples: list[dict] = []
     stop_reason: list[str] = []
+    cleanup_lock = threading.Lock()
+    cleanup_result: dict = {}
+    def cleanup() -> dict | None:
+        with cleanup_lock:
+            if process is None:
+                return None
+            if "result" not in cleanup_result:
+                cleanup_result["result"] = stop_server(process)
+            return cleanup_result["result"]
     def sampler() -> None:
         while not sampler_done.is_set():
             sample = host_sample(process.pid if process is not None else None)
@@ -283,12 +329,15 @@ def run(candidate: str) -> dict:
             if reason and not abort.is_set():
                 stop_reason.append(reason)
                 abort.set()
-                if process is not None and process.poll() is None:
-                    process.terminate()
+                if process is not None:
+                    try:
+                        cleanup()
+                    except BaseException as exc:
+                        cleanup_result["error"] = f"{type(exc).__name__}: {exc}"
             sampler_done.wait(CONFIG["sample_s"])
     thread = threading.Thread(target=sampler, daemon=True)
     start = time.monotonic()
-    total_deadline = start + CONFIG["candidate_s"]
+    total_deadline = start + CONFIG["candidate_s"] - CONFIG["cleanup_reserve_s"]
     thread.start()
     cmd = [str(SERVER), "--model", str(path), "--alias", candidate,
            "--host", "127.0.0.1", "--port", str(PORT),
@@ -303,28 +352,39 @@ def run(candidate: str) -> dict:
             if abort.is_set():
                 raise RuntimeError(f"resource stop before server start: {stop_reason[0]}")
             process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-            cold_deadline = min(start + CONFIG["attempt_s"], total_deadline)
-            while time.monotonic() < cold_deadline and not abort.is_set():
+            cold_deadline = min(start + CONFIG["attempt_s"] - CONFIG["cleanup_reserve_s"], total_deadline)
+            ready = False
+            while not abort.is_set():
+                remaining = cold_deadline - time.monotonic()
+                if remaining <= 0.001:
+                    break
                 if process.poll() is not None:
                     raise RuntimeError(f"runtime exited {process.returncode}; inspect local server.log")
                 try:
-                    health = api("/health", None, 2)
+                    health = api("/health", None, min(2, remaining))
                     if health.get("status") == "ok":
-                        models = api("/v1/models", None, 5)
+                        remaining = cold_deadline - time.monotonic()
+                        if remaining <= 0.001:
+                            break
+                        models = api("/v1/models", None, min(5, remaining))
                         if not any(x.get("id") == candidate for x in models.get("data", [])):
                             raise ValueError("runtime model alias mismatch")
                         summary["runtime_model_ids"] = [x.get("id") for x in models.get("data", [])]
                         summary["cold_load_s"] = time.monotonic() - start
+                        ready = True
                         break
                 except (OSError, error.URLError, TimeoutError):
                     pass
-                time.sleep(1)
-            else:
+                remaining = cold_deadline - time.monotonic()
+                if remaining > 0:
+                    time.sleep(min(1, remaining))
+            if not ready:
                 raise TimeoutError("cold load deadline or resource stop")
             for label in ("cold", "warm"):
                 if label == "warm" and summary["attempts"][0]["status"] != "PASS":
                     break
-                deadline = cold_deadline if label == "cold" else min(time.monotonic() + CONFIG["attempt_s"], total_deadline)
+                deadline = cold_deadline if label == "cold" else min(
+                    time.monotonic() + CONFIG["attempt_s"] - CONFIG["cleanup_reserve_s"], total_deadline)
                 item = {"label": label}
                 attempt_start = time.monotonic()
                 try:
@@ -345,13 +405,16 @@ def run(candidate: str) -> dict:
         summary["status"] = "FAIL"
     finally:
         sampler_done.set()
-        thread.join(timeout=CONFIG["sample_s"] + 5)
+        thread.join(timeout=CONFIG["cleanup_reserve_s"] + CONFIG["sample_s"] + 5)
         if process is not None:
             try:
-                summary["unload"] = stop_server(process)
+                summary["unload"] = cleanup()
             except BaseException as exc:
                 summary["unload_error"] = f"{type(exc).__name__}: {exc}"
                 summary["status"] = "FAIL"
+        if "error" in cleanup_result:
+            summary["unload_error"] = cleanup_result["error"]
+            summary["status"] = "FAIL"
         (run_dir / "samples.json").write_text(json.dumps(samples, ensure_ascii=False, indent=2))
         summary["samples_sha256"] = sha(run_dir / "samples.json")
         summary["server_log_sha256"] = sha(run_dir / "server.log") if (run_dir / "server.log").exists() else None
@@ -371,6 +434,7 @@ def run(candidate: str) -> dict:
         summary["measurement_note"] = "5-second discrete host samples, not continuous peaks; non-streaming API has no first-token latency"
         summary["first_token_latency"] = None
         (run_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
+        write_manifest(run_dir)
     return summary
 
 
