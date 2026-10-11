@@ -24,6 +24,7 @@ from eval.issue10_run import (
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = ROOT.parent / "ada-development/.local/bin/ollama-v0.40.0/llama-server"
+RUNTIME_SHA256 = "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc"
 MODELS = {
     "qwen": {
         "name": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
@@ -300,6 +301,9 @@ def run(candidate: str) -> dict:
     path, metadata = identity(candidate)
     if not SERVER.is_file():
         raise FileNotFoundError(f"approved native runtime missing: {SERVER}")
+    runtime_sha = sha(SERVER)
+    if runtime_sha != RUNTIME_SHA256:
+        raise ValueError(f"approved native runtime SHA256 mismatch: {runtime_sha}")
     with socket.socket() as probe:
         probe.settimeout(1)
         if probe.connect_ex(("127.0.0.1", PORT)) == 0:
@@ -312,7 +316,7 @@ def run(candidate: str) -> dict:
                "model": {"name": path.name, "size": path.stat().st_size,
                          "sha256": MODELS[candidate]["sha256"], "revision": MODELS[candidate]["revision"],
                          "gguf_metadata": metadata},
-               "runtime_sha256": sha(SERVER), "config": CONFIG,
+               "runtime_sha256": runtime_sha, "config": CONFIG,
                "baseline": {k: baseline[k] for k in ("utc", "free_percent", "swap_used_mib")},
                "attempts": [], "status": "BLOCKED"}
     (run_dir / "baseline.json").write_text(json.dumps(baseline, indent=2))

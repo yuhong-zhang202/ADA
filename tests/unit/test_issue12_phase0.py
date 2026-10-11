@@ -197,6 +197,7 @@ def test_unavailable_resource_baseline_writes_manifest_without_loading(monkeypat
     server = tmp_path / "llama-server"
     server.write_bytes(b"test server")
     monkeypatch.setattr(phase0, "SERVER", server)
+    monkeypatch.setattr(phase0, "RUNTIME_SHA256", phase0.sha(server))
     monkeypatch.setattr(phase0, "OUT", tmp_path / "raw")
     monkeypatch.setattr(phase0, "identity", lambda candidate: (model, {"architecture": "qwen3"}))
     baseline = {"utc": "test", "free_percent": 50, "swap_used_mib": 1000.0, "rss_kib": None}
@@ -219,6 +220,7 @@ def fake_phase0_process(monkeypatch, tmp_path):
     server = tmp_path / "llama-server"
     server.write_bytes(b"test server")
     monkeypatch.setattr(phase0, "SERVER", server)
+    monkeypatch.setattr(phase0, "RUNTIME_SHA256", phase0.sha(server))
     monkeypatch.setattr(phase0, "OUT", tmp_path / "raw")
     monkeypatch.setattr(phase0, "identity", lambda candidate: (model, {"architecture": "qwen3"}))
     class Process:
@@ -234,6 +236,21 @@ def fake_phase0_process(monkeypatch, tmp_path):
     process = Process()
     monkeypatch.setattr(phase0.subprocess, "Popen", lambda *args, **kwargs: process)
     return process
+
+
+def test_runtime_digest_mismatch_blocks_before_model_load(monkeypatch, tmp_path):
+    model = tmp_path / "model.gguf"
+    model.write_bytes(b"test")
+    server = tmp_path / "llama-server"
+    server.write_bytes(b"unapproved runtime")
+    monkeypatch.setattr(phase0, "SERVER", server)
+    monkeypatch.setattr(phase0, "OUT", tmp_path / "raw")
+    monkeypatch.setattr(phase0, "identity", lambda candidate: (model, {"architecture": "qwen3"}))
+    monkeypatch.setattr(phase0, "RUNTIME_SHA256", "0" * 64)
+    monkeypatch.setattr(phase0.subprocess, "Popen", lambda *args, **kwargs: pytest.fail("model loaded"))
+    with pytest.raises(ValueError, match="runtime SHA256 mismatch"):
+        phase0.run("qwen")
+    assert not (tmp_path / "raw").exists()
 
 
 def test_watchdog_reaps_server_while_http_is_blocked(monkeypatch, tmp_path):
