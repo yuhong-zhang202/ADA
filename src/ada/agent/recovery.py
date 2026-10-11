@@ -141,7 +141,9 @@ class RecoveryController:
         # Reconcile this transition even if the process died after validation.
         events, _, _ = self._history(requirement)
         states = [e["payload"] for e in events if e["kind"] == "state"]
-        if not states or states[-1] != {"lifecycle": "INVESTIGATING", "outcome": None}:
+        if not states:
+            raise ValueError("state_history_missing")
+        if states[-1] == {"lifecycle": "WAITING_HUMAN", "outcome": None}:
             self.store.append(requirement, "state", {"lifecycle": "INVESTIGATING", "outcome": None})
         return {"run_id": self.store.run_id, "requirement_id": requirement.id,
                 "execution_id": execution_id, "status": "RECEIPT_VERIFIED", "sha256": digest,
@@ -213,13 +215,32 @@ class RecoveryController:
                 self.store.append(requirement, "execution_intent", {"execution_id": execution_id,
                     "answer": state["answer"], "effect": "verifiable_synthetic_file"})
                 self.fault("after_intent")
-                directory = self.store.directory / "attempts" / execution_id
-                directory.mkdir(parents=True, exist_ok=False)
-                path = directory / "result.json"
-                with path.open("xb") as file:
-                    file.write(_bytes(expected))
-                    file.flush()
-                    os.fsync(file.fileno())
+                attempts = self.store.directory / "attempts"
+                try:
+                    attempts.mkdir(mode=0o700)
+                except FileExistsError:
+                    pass
+                # dirfd + O_NOFOLLOW keeps writes in the opened directory even if
+                # a damaged parent path is swapped for a symlink during recovery.
+                try:
+                    parent_fd = os.open(attempts, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                    try:
+                        os.mkdir(execution_id, mode=0o700, dir_fd=parent_fd)
+                        child_fd = os.open(execution_id,
+                            os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent_fd)
+                        try:
+                            output_fd = os.open("result.json", os.O_WRONLY | os.O_CREAT |
+                                os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=child_fd)
+                            with os.fdopen(output_fd, "wb") as file:
+                                file.write(_bytes(expected))
+                                file.flush()
+                                os.fsync(file.fileno())
+                        finally:
+                            os.close(child_fd)
+                    finally:
+                        os.close(parent_fd)
+                except OSError:
+                    raise ValueError("unsafe_attempt_directory") from None
                 self.fault("after_write")
                 digest = self._verify_output(execution_id, expected)
                 if digest is None:

@@ -144,3 +144,38 @@ def test_unauthorized_model_action_never_executes(tmp_path):
         assert not (store.directory / "attempts").exists()
     finally:
         store.close()
+
+
+def test_receipt_replay_does_not_rewind_later_lifecycle(tmp_path):
+    from ada.domain.contracts import Requirement
+    from ada.state.recovery_store import RecoveryStore
+
+    runs = tmp_path / "runs"
+    start, directory = setup(runs)
+    call(runs, "resume", "--run-id", start["run_id"])
+    store = RecoveryStore.open(runs, start["run_id"])
+    try:
+        req = Requirement("req-c1", "v1", "Synthetic human clarification",
+                          {"kind": "semantic", "table": "synthetic_orders"})
+        store.append(req, "state", {"lifecycle": "TERMINAL", "outcome": "PASS"})
+    finally:
+        store.close()
+    before = sum(k == "state" for k, _ in events(directory))
+    replay = call(runs, "resume", "--run-id", start["run_id"])
+    assert replay["status"] == "RECEIPT_VERIFIED"
+    assert sum(k == "state" for k, _ in events(directory)) == before
+    assert [p for k, p in events(directory) if k == "state"][-1] == {"lifecycle": "TERMINAL", "outcome": "PASS"}
+
+
+def test_symlinked_attempt_parent_does_not_write_outside_run(tmp_path):
+    runs = tmp_path / "runs"
+    start, directory = setup(runs)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (directory / "attempts").symlink_to(outside)
+    env = dict(os.environ, PYTHONPATH=str(ROOT / "src"))
+    result = subprocess.run([sys.executable, str(PROBE), "resume", "--runs", str(runs),
+        "--run-id", start["run_id"]], env=env, capture_output=True, text=True, timeout=15)
+    assert result.returncode != 0 and "unsafe_attempt_directory" in result.stderr
+    assert list(outside.iterdir()) == []
+    assert not any(k == "artifact_validation" for k, _ in events(directory))

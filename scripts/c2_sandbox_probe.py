@@ -98,7 +98,7 @@ def main():
         worker.join(timeout=8)
         assert not worker.is_alive() and observed["result"].timed_out
         noisy = runner.run(approved, "yes noisy")
-        assert noisy.exit_code != 0 or noisy.timed_out
+        assert noisy.exit_code != 0 and not noisy.timed_out, (noisy.exit_code, noisy.timed_out)
         assert not docker("ps", "-a", "--filter", "name=ada-c2-", "--format", "{{.ID}}")
         attempts = [positive, negative, network, malicious, observed["result"], noisy]
         assert len({r.attempt_id for r in attempts}) == 6
@@ -107,6 +107,7 @@ def main():
             "positive": "PASS", "source_readonly": "PASS", "host_resources": "PASS",
             "network": "PASS", "path_boundary": "PASS", "limits_and_timeout": "PASS",
             "abnormal_client_cleanup": "PASS", "aggregate_output_limit_mib": 8,
+            "noisy_exit_code": noisy.exit_code, "noisy_timed_out": noisy.timed_out,
             "external_acceptance": accepted,
             "source_sha256": source_hash, "isolated_attempts": True}, sort_keys=True))
 
