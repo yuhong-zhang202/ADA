@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-11",
+  "kind": "cloud_s00_minimal_tool_roundtrip",
+  "base_commit": "138e6999269303ca95df65b8730d227e48fa8729",
+  "model_id": "qwen3.7-plus",
+  "source": "synthetic_orders",
+  "request_limit": 2,
+  "request_count": 2,
+  "max_completion_tokens_per_request": 384,
+  "tool_choice": "auto",
+  "enable_thinking": true,
+  "response_format_final": "json_schema_strict",
+  "estimated_price_cny_per_million": {
+    "input": 2.0,
+    "output": 8.0
+  },
+  "requests": [
+    {
+      "request_number": 1,
+      "response_sha256": "2ec1f3c89146b4f02cae1c572586a5eef7d1a2f0beeb27104eef13bb2825b2aa",
+      "finish_reason": "tool_calls",
+      "usage": {
+        "prompt_tokens": 380,
+        "completion_tokens": 142,
+        "total_tokens": 522
+      },
+      "thinking_present": true,
+      "thinking_chars": 399,
+      "tool_call_count": 1,
+      "cost_estimate_cny": 0.001896,
+      "http_status": 200,
+      "latency_s": 3.722,
+      "reasoning_tokens": 111
+    },
+    {
+      "request_number": 2,
+      "response_sha256": "41debfd895705842cb25784f53da915ae7d56b61edf71730f9b8c6a132865b13",
+      "finish_reason": "stop",
+      "usage": {
+        "prompt_tokens": 184,
+        "completion_tokens": 339,
+        "total_tokens": 523
+      },
+      "thinking_present": true,
+      "thinking_chars": 925,
+      "tool_call_count": 0,
+      "cost_estimate_cny": 0.00308,
+      "http_status": 200,
+      "latency_s": 7.327,
+      "reasoning_tokens": 272
+    }
+  ],
+  "status": "PASS",
+  "error_category": null,
+  "tool_arguments_valid": true,
+  "synthetic_tool_returned": true,
+  "final_validation": {
+    "source": true,
+    "fields": true,
+    "evidence_ids": true,
+    "read_only_recommendation": true,
+    "no_final_tool_calls": true
+  },
+  "cost_estimate_cny": 0.004976
+}
