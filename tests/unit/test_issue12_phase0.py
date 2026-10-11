@@ -439,3 +439,70 @@ def test_pinned_runtime_mtl0_mapped_receipt_is_recognized_without_metal_word():
     for kind in ("model", "KV", "compute"):
         lines = [line for line in log.splitlines() if not ("MTL0" in line and kind + " buffer size" in line)]
         assert phase0.metal_log_identity("\n".join(lines))["status"] == "NOT VERIFIED"
+
+
+@pytest.mark.parametrize("replacement", [b"evil", b"different size", None])
+def test_metal_live_gguf_rechecked_after_idle_before_claim(monkeypatch, tmp_path, replacement):
+    # Real size/hash/architecture checks against a tiny fixture; no model load.
+    model = tmp_path / ".local/models/issue12/model.gguf"
+    model.parent.mkdir(parents=True)
+    model.write_bytes(b"test")
+    server = tmp_path / "llama-server"
+    server.write_bytes(b"test server")
+    monkeypatch.setattr(phase0, "ROOT", tmp_path)
+    monkeypatch.setattr(phase0, "SERVER", server)
+    monkeypatch.setattr(phase0, "RUNTIME_SHA256", phase0.sha(server))
+    monkeypatch.setattr(phase0, "OUT", tmp_path / "raw")
+    monkeypatch.setitem(phase0.MODELS, "qwen", {
+        "name": model.name, "size": 4, "sha256": phase0.sha(model),
+        "architecture": "qwen3", "revision": "fixture"})
+    architecture = ["qwen3"]
+    monkeypatch.setattr(phase0, "gguf_metadata", lambda path: {"architecture": architecture[0]})
+    monkeypatch.setattr(phase0, "compatibility_identity", lambda cmd, metadata: {"commit": "frozen"})
+    monkeypatch.setattr(phase0, "host_sample", lambda pid=None: {**metal_sample(), "utc": "test"})
+    clock = [0.0]
+    monkeypatch.setattr(phase0.time, "monotonic", lambda: clock[0])
+    def idle(seconds):
+        clock[0] += seconds
+        if replacement is not None:
+            model.write_bytes(replacement)
+        else:
+            architecture[0] = "unapproved"
+    monkeypatch.setattr(phase0.time, "sleep", idle)
+    monkeypatch.setattr(phase0, "claim_metal_attempt", lambda run: pytest.fail("claim consumed"))
+    monkeypatch.setattr(phase0.subprocess, "Popen", lambda *args, **kwargs: pytest.fail("model loaded"))
+
+    result = phase0.run_metal()
+    assert result["model_launches"] == 0 and result["attempts"] == []
+    assert "GGUF" in result["error"] and "mismatch" in result["error"]
+    assert result["preflight"]["gate_reason"] is None
+    run_dir, = phase0.OUT.iterdir()
+    manifest = json.loads((run_dir / "manifest.json").read_text())
+    assert manifest["files_sha256"]["summary.json"] == phase0.sha(run_dir / "summary.json")
+
+
+def test_metal_unchanged_live_identity_checked_before_claim(monkeypatch, tmp_path):
+    fake_phase0_process(monkeypatch, tmp_path)
+    model = tmp_path / "model.gguf"
+    events = []
+    def check(candidate):
+        events.append("identity")
+        return model, {"architecture": "qwen3"}
+    def freeze(cmd, metadata):
+        events.append("freeze")
+        return {"commit": "frozen"}
+    def claim(run):
+        events.append("claim")
+        raise FileExistsError("authorization already used")
+    monkeypatch.setattr(phase0, "identity", check)
+    monkeypatch.setattr(phase0, "compatibility_identity", freeze)
+    monkeypatch.setattr(phase0, "claim_metal_attempt", claim)
+    monkeypatch.setattr(phase0, "host_sample", lambda pid=None: {**metal_sample(), "utc": "test"})
+    clock = [0.0]
+    monkeypatch.setattr(phase0.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(phase0.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    monkeypatch.setattr(phase0.subprocess, "Popen", lambda *args, **kwargs: pytest.fail("model loaded"))
+    result = phase0.run_metal()
+    assert events == ["identity", "freeze", "identity", "freeze", "claim"]
+    assert "authorization already used" in result["error"]
+    assert result["model_launches"] == 0 and result["attempts"] == []

@@ -20,7 +20,7 @@
 
 ### 身份与资源前提
 
-运行前再次校验原 GGUF 大小2,497,281,152 B、SHA256 `ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212`、qwen3/内嵌模板，以及原运行器 SHA256 `80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc`。事前记录commit/tree、组件/锁文件/S00/模板/模型/运行器及配置；身份在创建服务前重新核对。
+运行前再次校验原 GGUF 大小2,497,281,152 B、SHA256 `ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212`、qwen3/内嵌模板，以及原运行器 SHA256 `80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc`。事前记录commit/tree、组件/锁文件/S00/模板/模型/运行器及配置；旧执行版本在创建服务前重新比较了冻结记录与软件/运行器身份，但未重算静置后的GGUF，缺口见下文Review修订。事后模型SHA再次匹配；没有发现文件替换，但前后校验不能证明整个间隔持续不变。
 
 静置120.058秒、25次五秒采样：free37%–51%，最近3次均51%；swap全程3993.00MiB，无增长；磁盘19.049–19.058GiB，无缺测、其他模型服务或已发现的并发模型/Colima负载。用户应用仍在，系统指标不是模型独占口径。预检门槛PASS后实际baseline为13:52:25 UTC、free51%、swap3993MiB、磁盘19.049GiB。本轮没有文件删除、Swap操作、强退应用或重启；此前独立授权的权重/缓存清理属于另一项已完成工作。
 
@@ -47,3 +47,15 @@
 实际执行准备提交上相关pytest **61 passed in1.04s**，`git diff origin/main --check`通过。事后只做核验器离线修正及回归：**62 passed in0.94s**；不是新版本真实模型验证，无CI实跑声明。原CPU/Granite三次run的manifest逐文件hash重核一致，本次原始manifest/日志/summary/idle/during hash一致，无请求文件。唯一授权claim保留，阻止再次launch。
 
 PR#13新增交付head需专门Codex Review；审查及六栏同步到PR/Issue。当前停止等待负责人验收及是否另授权完整S00；不自行合并、关闭Issue或启动下一阶段。
+
+## 暂停期间的Review修订与下次测试限制
+
+[Codex Review（受审bb0eb851f4）](https://github.com/yuhong-zhang202/ADA/pull/13#pullrequestreview-5483591468)指出一项[P1意见](https://github.com/yuhong-zhang202/ADA/pull/13#discussion_r4241853112)：120秒静置后，冻结比较复用了此前metadata和预期SHA，没有检查当前磁盘上的GGUF。已在独占claim及Popen之前重新执行真实size/SHA/architecture校验，并比较路径及完整metadata；拒绝时保留独立summary/manifest，明确model_launches=0，不消耗授权claim。
+
+仅运行确定性回归：在模拟静置期间替换同大小文件、替换不同大小文件、改变内嵌架构均拒绝，claim/Popen不得触达；未变身份在claim前重新核对，已有claim仍拒绝。相关两组pytest共**66 passed in0.97s**。这些是软件测试，无模型启动；Qwen暂停、原授权claim与全部原始证据保留，新代码没有真实S00验证。修订后的最终head及专门复审状态以PR六栏与后续Issue交付记录为准。
+
+**free=1%意味着下一次同配置测试的安全余量尚未证明。** 这是`memory_pressure -Q`的系统指标，不能直接换算为精确可用字节，也不是模型独占内存。低值出现在加载阶段、尚未生成任何Thinking/final；约7.8秒ready不证明完整工具回合和4096共享输出预算能安全完成。Apple M3统一内存下，Metal不会增加物理RAM；进程RSS也不代表所有GPU/系统占用。
+
+此次软件停止约8.95秒，早于下一次五秒采样；只有一个低free样本，不能追认连续两次阈值触发、OOM或持续低内存。若门控修复后运行继续，后续样本可能触发停止，但这只是待验证风险。卸载后free恢复57%/随后67%支持加载与资源压力有关，仍不能排除并行用户应用影响。
+
+建议负责人先决定是否另批新cold，而不是因代码修好自动重复：用户手动减少后台负载后，重新满足原120秒/最近三次free≥40%、swap无增长、磁盘≥10GiB门槛，再为新版本建立独立身份和预算。即使门槛满足，也不保证加载后安全；仍须原五秒采样和全部停止规则。更早的低free保护、GPU层数/context/KV/输出预算调整均属于待批准协议变化，本修订不实施。当前不能推荐进入正式Smoke，cold/warm S00和生成资源证据仍缺失；不请求或执行新的加载。

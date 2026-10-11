@@ -452,7 +452,7 @@ def run(candidate: str) -> dict:
                          "gguf_metadata": metadata},
                "runtime_sha256": runtime_sha, "config": CONFIG,
                "baseline": {k: baseline[k] for k in ("utc", "free_percent", "swap_used_mib")},
-               "attempts": [], "status": "BLOCKED"}
+               "attempts": [], "model_launches": 0, "status": "BLOCKED"}
     if preflight is not None:
         summary["preflight"] = preflight
         summary["compatibility_identity_sha256"] = sha(run_dir / "compatibility-identity.json")
@@ -522,6 +522,12 @@ def run(candidate: str) -> dict:
             if abort.is_set():
                 raise RuntimeError(f"resource stop before server start: {stop_reason[0]}")
             if is_metal():
+                # The idle window can outlive a file replacement. Re-read the
+                # pinned bytes and embedded metadata before consuming a claim;
+                # frozen/expected digests alone do not identify the live file.
+                live_path, live_metadata = identity(candidate)
+                if live_path != path or live_metadata != metadata:
+                    raise ValueError("live GGUF identity changed after preflight")
                 if compatibility_identity(cmd, metadata) != frozen:
                     raise ValueError("compatibility identity changed after preflight")
                 if abort.is_set():
