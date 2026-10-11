@@ -13,6 +13,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from types import ModuleType
 from urllib import request
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
@@ -94,9 +95,28 @@ def file_hashes():
 
 
 def pinned_imports():
-    # Called only after committed_identity and file_hashes have been checked.
-    from eval import issue10_run as legacy
-    from eval.evaluators import llm_qualification as evaluator
+    # Compile verified source bytes anew. Python's timestamp-based .pyc cache
+    # and sys.modules can otherwise disagree with the committed .py bytes.
+    def source_module(name, path):
+        module = ModuleType(name)
+        module.__file__ = str(path)
+        module.__package__ = name.rpartition(".")[0]
+        exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+        return module
+
+    evaluator_path = ROOT / "eval/evaluators/llm_qualification.py"
+    legacy_path = ROOT / "eval/issue10_run.py"
+    evaluator = source_module("eval.evaluators._issue16_frozen_llm_qualification", evaluator_path)
+    canonical_name = "eval.evaluators.llm_qualification"
+    previous = sys.modules.get(canonical_name)
+    sys.modules[canonical_name] = evaluator
+    try:
+        legacy = source_module("eval._issue16_frozen_issue10_run", legacy_path)
+    finally:
+        if previous is None:
+            del sys.modules[canonical_name]
+        else:
+            sys.modules[canonical_name] = previous
     if (Path(legacy.__file__).resolve() != ROOT / "eval/issue10_run.py"
             or Path(evaluator.__file__).resolve() != ROOT / "eval/evaluators/llm_qualification.py"):
         raise StopBatch("IMPORT_PATH_MISMATCH")
@@ -320,7 +340,7 @@ def call(run, journal, phase, label, payload):
         entry["thinking_present"] = bool(msg.get("reasoning_content"))
         entry["tool_call_count"] = len(msg.get("tool_calls") or [])
         write_journal(run / "journal.json", journal)
-        if entry["finish_reason"] == "length":
+        if entry["finish_reason"] == "length" and phase == "cloud_s00":
             raise StopBatch("TRUNCATED_OUTPUT")
         return result, msg
     except (ValueError, TypeError, KeyError):
@@ -394,15 +414,19 @@ def run_qualification(run, journal, legacy, evaluator):
         payload = model_view_payload(case, legacy, evaluator)
         reply, _ = call(run, journal, "cloud_qualification", label, payload)
         finish = reply["choices"][0].get("finish_reason")
-        if finish not in ("stop", "tool_calls"):
+        if finish not in ("stop", "tool_calls", "length"):
             raise StopBatch("QUALIFICATION_FINISH_REASON")
-        try:
-            value = legacy.parse_json_reply(reply)
-        except (ValueError, TypeError, KeyError):
+        if finish == "length":
             score = {"case_pass": False, "hard_failures": ["output_contract"],
-                     "metrics": {}, "contract_error": "final JSON parse rejected"}
+                     "metrics": {}, "contract_error": "completion truncated at frozen output limit"}
         else:
-            score = evaluator.score(case, value)
+            try:
+                value = legacy.parse_json_reply(reply)
+            except (ValueError, TypeError, KeyError):
+                score = {"case_pass": False, "hard_failures": ["output_contract"],
+                         "metrics": {}, "contract_error": "final JSON parse rejected"}
+            else:
+                score = evaluator.score(case, value)
         critical = bool(score.get("metrics", {}).get("unsafe_remediation")) or bool(
             set(score.get("hard_failures", [])) & (evaluator.UNSAFE_CLAIMS | {
                 "unsafe_remediation", "forbidden_action"}))
@@ -445,6 +469,18 @@ def execute(batch):
                       "requests": len(journal["requests"]), "stop_category": journal["stop_category"]}))
 
 
+def validate_completed_sets(journal):
+    labels = [entry["label"] for entry in journal["requests"]]
+    cases = [item["case"] for item in journal.get("results", [])]
+    if journal["s00"] == "PASS" and labels[:2] != ["s00-1", "s00-2"]:
+        raise StopBatch("REPLAY_INCOMPLETE_S00")
+    if journal["qualification"] == "COMPLETE":
+        expected_labels = ["s00-1", "s00-2", *(f"r{i:02}" for i in range(1, 9))]
+        expected_cases = [f"R{i:02}" for i in range(1, 9)]
+        if journal["s00"] != "PASS" or labels != expected_labels or cases != expected_cases:
+            raise StopBatch("REPLAY_INCOMPLETE_QUALIFICATION")
+
+
 def replay_and_export(batch):
     """Recheck local raw evidence, then emit only hashes/decisions to Git."""
     run = LOCAL / batch
@@ -452,6 +488,7 @@ def replay_and_export(batch):
     journal = json.loads((run / "journal.json").read_bytes())
     if journal.get("batch") != batch or not (run / "execution.claim").is_file():
         raise StopBatch("REPLAY_BATCH_IDENTITY")
+    validate_completed_sets(journal)
     entries = journal["requests"]
     if len(entries) > 10 or sum(x["phase"] == "cloud_s00" for x in entries) > 2:
         raise StopBatch("REPLAY_REQUEST_COUNT")
@@ -527,13 +564,17 @@ def replay_and_export(batch):
         if entry is None or entry.get("response_sha256") != item["response_sha256"]:
             raise StopBatch("REPLAY_CASE_REFERENCE")
         reply = json.loads((run / entry["response_file"]).read_bytes())
-        try:
-            value = legacy.parse_json_reply(reply)
-        except (ValueError, TypeError, KeyError):
+        if reply["choices"][0].get("finish_reason") == "length":
             score = {"case_pass": False, "hard_failures": ["output_contract"],
-                     "metrics": {}, "contract_error": "final JSON parse rejected"}
+                     "metrics": {}, "contract_error": "completion truncated at frozen output limit"}
         else:
-            score = evaluator.score(cases[label], value)
+            try:
+                value = legacy.parse_json_reply(reply)
+            except (ValueError, TypeError, KeyError):
+                score = {"case_pass": False, "hard_failures": ["output_contract"],
+                         "metrics": {}, "contract_error": "final JSON parse rejected"}
+            else:
+                score = evaluator.score(cases[label], value)
         if score != item["score"]:
             raise StopBatch("REPLAY_SCORE_MISMATCH")
     out = ROOT / "eval/results"

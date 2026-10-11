@@ -1,5 +1,7 @@
 """Offline Issue #16 safety and evidence regressions; no cloud calls."""
 import json
+import sys
+from types import ModuleType
 import pytest
 
 from eval import cloud_qualification as cloud
@@ -23,6 +25,18 @@ def test_qualification_projection_never_sends_answers_or_tools():
         for forbidden in ("ground_truth", "acceptable_alternatives", "hard_failures", "scorer"):
             assert forbidden not in cloud.canonical(payload).decode()
         assert case["id"] not in cloud.canonical(payload).decode()
+
+
+def test_pinned_imports_compile_source_even_with_poisoned_module_cache(monkeypatch):
+    fake = ModuleType("eval.evaluators.llm_qualification")
+    fake.model_view = lambda case: {"wrong": True}
+    monkeypatch.setitem(sys.modules, "eval.evaluators.llm_qualification", fake)
+    legacy, evaluator = cloud.pinned_imports()
+    assert evaluator is not fake
+    assert evaluator.model_view({"scenario": "x", "evidence": [], "available_actions": []}) == {
+        "scenario": "x", "evidence": [], "available_actions": []}
+    assert legacy.parse_json_reply({"choices": [{"message": {"content": "{}"}}]}) == {}
+    assert sys.modules["eval.evaluators.llm_qualification"] is fake
 
 
 def test_s00_rejects_wrong_tool_parameters_and_content():
@@ -176,6 +190,39 @@ def test_qualification_parse_failure_is_case_failure_without_tool_execution(monk
     assert saved["qualification"] == "COMPLETE"
     assert all(not r["score"]["case_pass"] and r["score"]["hard_failures"] == ["output_contract"]
                for r in saved["results"])
+
+
+def test_truncated_qualification_case_is_recorded_then_seven_more_run(monkeypatch, tmp_path):
+    legacy, evaluator = cloud.pinned_imports()
+    monkeypatch.setattr(cloud, "verify_freezes", lambda run: None)
+    labels = []
+    def fake_call(run, journal, phase, label, payload):
+        labels.append(label)
+        journal["requests"].append({"response_sha256": label})
+        finish = "length" if label == "r01" else "stop"
+        reply = {"choices": [{"finish_reason": finish, "message": {"content": "{"}}]}
+        return reply, reply["choices"][0]["message"]
+    monkeypatch.setattr(cloud, "call", fake_call)
+    cloud.run_qualification(tmp_path, {"requests": []}, legacy, evaluator)
+    journal = json.loads((tmp_path / "journal.json").read_text())
+    assert labels == [f"r{i:02}" for i in range(1, 9)]
+    assert journal["results"][0]["score"]["contract_error"] == "completion truncated at frozen output limit"
+    assert journal["qualification"] == "COMPLETE"
+
+
+def test_export_requires_exact_completed_sets():
+    complete = {"s00": "PASS", "qualification": "COMPLETE",
+                "requests": [{"label": x} for x in ["s00-1", "s00-2", *(f"r{i:02}" for i in range(1, 9))]],
+                "results": [{"case": f"R{i:02}"} for i in range(1, 9)]}
+    cloud.validate_completed_sets(complete)
+    for field, value in (("requests", complete["requests"][:-1]),
+                         ("results", complete["results"][:-1])):
+        broken = {**complete, field: value}
+        with pytest.raises(cloud.StopBatch, match="REPLAY_INCOMPLETE_QUALIFICATION"):
+            cloud.validate_completed_sets(broken)
+    with pytest.raises(cloud.StopBatch, match="REPLAY_INCOMPLETE_S00"):
+        cloud.validate_completed_sets({"s00": "PASS", "qualification": "NOT_STARTED",
+                                      "requests": [{"label": "s00-1"}], "results": []})
 
 
 def test_s00_full_two_call_gate_never_replays_reasoning(monkeypatch, tmp_path):
