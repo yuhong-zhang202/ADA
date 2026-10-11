@@ -303,3 +303,119 @@ def test_health_probe_uses_remaining_attempt_time(monkeypatch, tmp_path):
     assert result["attempts"] == []
     assert timeouts and max(timeouts) <= 0.1
     assert result["total_wall_s"] < 0.5
+
+
+def metal_sample(free=45, swap=1000, disk=20, **extra):
+    return {"free_percent": free, "swap_used_mib": swap, "disk_available_gib": disk,
+            "vm_stat": "valid", "processes": "valid", "other_model_processes": [],
+            "server_pid": None, "rss_kib": None, **extra}
+
+
+def metal_protocol(monkeypatch):
+    monkeypatch.setattr(phase0, "CONFIG", dict(phase0.METAL_CONFIG))
+
+
+def test_fixed_metal_cli_and_historical_cpu_entrypoint(monkeypatch, tmp_path):
+    old_command = phase0.server_command("qwen", tmp_path / "model.gguf")
+    assert old_command[old_command.index("--gpu-layers") + 1] == "0"
+    assert "--fit" not in old_command
+    metal_protocol(monkeypatch)
+    command = phase0.server_command("qwen", tmp_path / "model.gguf")
+    for flag, expected in [("--gpu-layers", "37"), ("--fit", "off"), ("--device", "MTL0"),
+                           ("--ctx-size", "8192"), ("--parallel", "1"),
+                           ("--cache-type-k", "f16"), ("--cache-type-v", "f16")]:
+        assert command[command.index(flag) + 1] == expected
+    assert phase0.CONFIG["output_tokens_total"] == 4096
+    assert phase0.CONFIG["retry_max"] == 0
+    assert phase0.CONFIG["candidate_s"] == 1200
+    assert "--no-context-shift" in command and "--offline" in command
+    with pytest.raises(ValueError, match="unapproved"):
+        phase0.server_command("granite", tmp_path / "model.gguf")
+
+
+@pytest.mark.parametrize("key,value", [("gpu_layers", 0), ("gpu_layers", "auto"),
+                                       ("fit", "on"), ("context", 4096), ("cache_type_k", "q8_0")])
+def test_metal_configuration_mutation_rejected(monkeypatch, tmp_path, key, value):
+    metal_protocol(monkeypatch)
+    monkeypatch.setitem(phase0.CONFIG, key, value)
+    with pytest.raises(ValueError, match="no automatic fallback"):
+        phase0.server_command("qwen", tmp_path / "model.gguf")
+
+
+def test_metal_preflight_requires_exact_resource_gate(monkeypatch):
+    metal_protocol(monkeypatch)
+    samples = [metal_sample() for _ in range(25)]
+    assert phase0.preflight_gate(samples, 120) is None
+    assert phase0.preflight_gate(samples, 119) == "idle_observation_incomplete"
+    samples[-3]["free_percent"] = 39
+    assert phase0.preflight_gate(samples, 120) == "last_three_free_below_40_percent"
+    samples[-3]["free_percent"] = 40
+    samples[-1]["disk_available_gib"] = 9.99
+    assert phase0.preflight_gate(samples, 120) == "preflight_disk_below_10_gib"
+    samples[-1]["disk_available_gib"] = 10
+    samples[-3]["swap_used_mib"] = 1001
+    samples[-2]["swap_used_mib"] = 1002
+    samples[-1]["swap_used_mib"] = 1003
+    assert phase0.preflight_gate(samples, 120) == "swap_growth_during_idle"
+
+
+def test_metal_disk_and_monitor_stop(monkeypatch):
+    metal_protocol(monkeypatch)
+    assert phase0.resource_stop([metal_sample(disk=8)], 1000) is None
+    assert phase0.resource_stop([metal_sample(disk=7.99)], 1000) == "disk_below_8_gib"
+    assert phase0.resource_stop([metal_sample(disk=None)], 1000) == "resource_measurement_unavailable"
+    assert phase0.resource_stop([metal_sample(server_pid=123)], 1000) == "resource_measurement_unavailable"
+    assert phase0.resource_stop([metal_sample(vm_stat="MISSING: probe failed")], 1000) == "resource_measurement_unavailable"
+    assert phase0.resource_stop([metal_sample(other_model_processes=["llama-server"])], 1000) == "other_model_service_present"
+
+
+def test_metal_runtime_proof_rejects_unknown_cpu_fallback_or_context():
+    log = "offloaded 37/37 layers to GPU\nMetal KV buffer size = 1152 MiB\nK (f16): 576 MiB, V (f16): 576 MiB\nn_ctx_slot = 8192"
+    assert phase0.metal_log_identity(log)["status"] == "VERIFIED"
+    for bad in ["", log.replace("37/37", "0/37"), log.replace("8192", "4096"),
+                log.replace("Metal", "CPU"), log.replace("K (f16)", "K (q8_0)")]:
+        assert phase0.metal_log_identity(bad)["status"] == "NOT VERIFIED"
+
+
+def test_metal_authorization_claim_never_overwrites(monkeypatch, tmp_path):
+    monkeypatch.setattr(phase0, "OUT", tmp_path)
+    phase0.claim_metal_attempt(tmp_path / "qwen-metal-new")
+    claim = tmp_path / f"qwen-metal-{phase0.METAL_AUTHORIZATION}.claim.json"
+    original = claim.read_bytes()
+    with pytest.raises(FileExistsError):
+        phase0.claim_metal_attempt(tmp_path / "qwen-metal-second")
+    assert claim.read_bytes() == original
+
+
+def test_metal_wrapper_restores_cpu_config_on_failure(monkeypatch):
+    original = phase0.CONFIG
+    def fail(candidate):
+        assert candidate == "qwen" and phase0.CONFIG == phase0.METAL_CONFIG
+        raise RuntimeError("stopped")
+    monkeypatch.setattr(phase0, "run", fail)
+    with pytest.raises(RuntimeError, match="stopped"):
+        phase0.run_metal()
+    assert phase0.CONFIG is original
+
+
+def test_failed_metal_preflight_never_loads_or_overwrites_cpu_evidence(monkeypatch, tmp_path):
+    fake_phase0_process(monkeypatch, tmp_path)
+    old = phase0.OUT / "qwen-cpu-historical"
+    old.mkdir(parents=True)
+    (old / "summary.json").write_text('historical')
+    monkeypatch.setattr(phase0, "compatibility_identity", lambda cmd, metadata: {"commit": "frozen"})
+    monkeypatch.setattr(phase0, "host_sample", lambda pid=None: {
+        **metal_sample(free=39), "utc": "test"})
+    clock = [0.0]
+    monkeypatch.setattr(phase0.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(phase0.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    monkeypatch.setattr(phase0.subprocess, "Popen", lambda *args, **kwargs: pytest.fail("model loaded"))
+    result = phase0.run_metal()
+    assert result["status"] == "BLOCKED"
+    assert result["error"] == "last_three_free_below_40_percent"
+    assert result["model_launches"] == 0 and result["attempts"] == []
+    new, = [p for p in phase0.OUT.iterdir() if p.name.startswith("qwen-metal-")]
+    assert (new / "manifest.json").is_file()
+    assert (new / "compatibility-identity.json").is_file()
+    assert (old / "summary.json").read_text() == 'historical'
+    assert not (phase0.OUT / f"qwen-metal-{phase0.METAL_AUTHORIZATION}.claim.json").exists()

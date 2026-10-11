@@ -8,6 +8,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import platform
 import re
 import socket
 import subprocess
@@ -54,6 +56,91 @@ CONFIG = {
 PORT = 18082
 BASE = f"http://127.0.0.1:{PORT}"
 OUT = ROOT / ".local/issue12"
+METAL_AUTHORIZATION = "6109596250"
+METAL_CONFIG = {**CONFIG, "mode": "phase0_metal_compat", "gpu_layers": 37,
+                "fit": "off", "device": "MTL0", "cache_type_k": "f16", "cache_type_v": "f16",
+                "candidate_s": 1200, "retry_max": 0, "idle_s": 120,
+                "preflight_disk_gib": 10, "disk_stop_gib": 8, "preflight_free_percent": 40}
+
+
+def is_metal() -> bool:
+    return CONFIG.get("mode") == "phase0_metal_compat"
+
+
+def server_command(candidate: str, path: Path) -> list[str]:
+    cmd = [str(SERVER), "--model", str(path), "--alias", candidate,
+           "--host", "127.0.0.1", "--port", str(PORT),
+           "--ctx-size", str(CONFIG["context"]), "--parallel", "1",
+           "--gpu-layers", str(CONFIG["gpu_layers"]), "--jinja", "--no-context-shift", "--no-webui",
+           "--reasoning", "on" if candidate == "qwen" else "off"]
+    if candidate == "qwen":
+        cmd += ["--reasoning-format", "deepseek"]
+    if is_metal():
+        if candidate != "qwen" or CONFIG != METAL_CONFIG:
+            raise ValueError("unapproved Metal configuration; no automatic fallback")
+        cmd += ["--fit", "off", "--device", "MTL0", "--cache-type-k", "f16",
+                "--cache-type-v", "f16", "--offline", "--verbosity", "5"]
+    return cmd
+
+
+def preflight_gate(samples: list[dict], elapsed_s: float) -> str | None:
+    if elapsed_s < 120 or len(samples) < 3:
+        return "idle_observation_incomplete"
+    for sample in samples:
+        if resource_stop([sample], None):
+            return "preflight_resource_or_measurement"
+        if sample["disk_available_gib"] < 10:
+            return "preflight_disk_below_10_gib"
+        if sample["other_model_processes"]:
+            return "other_model_service_present"
+    if any(s["free_percent"] < 40 for s in samples[-3:]):
+        return "last_three_free_below_40_percent"
+    swaps = [s["swap_used_mib"] for s in samples]
+    # Define sustained growth before observing results: three increasing
+    # consecutive samples, or a net increase over the entire idle window.
+    if swaps[-1] > swaps[0] or any(a < b < c for a, b, c in zip(swaps, swaps[1:], swaps[2:])):
+        return "swap_growth_during_idle"
+    return None
+
+
+def metal_log_identity(log: str) -> dict:
+    counts = re.findall(r"offloaded\s+(\d+)/(\d+)\s+layers to GPU", log)
+    contexts = re.findall(r"n_ctx(?:_slot)?\s*=\s*(\d+)", log)
+    verified = bool(counts) and all(x == ("37", "37") for x in counts)
+    verified = verified and bool(contexts) and all(x == "8192" for x in contexts)
+    verified = verified and "Metal" in log and "K (f16)" in log and "V (f16)" in log
+    evidence = [line for line in log.splitlines() if re.search(
+        r"offloaded|buffer size|K \(f16\)|V \(f16\)|n_ctx(?:_slot)?\s*=", line)]
+    return {"status": "VERIFIED" if verified else "NOT VERIFIED", "evidence_lines": evidence}
+
+
+def claim_metal_attempt(run_dir: Path) -> None:
+    # Exclusive creation binds this authorization to at most one real launch.
+    with (OUT / f"qwen-metal-{METAL_AUTHORIZATION}.claim.json").open("x") as stream:
+        json.dump({"authorization": METAL_AUTHORIZATION, "run_id": run_dir.name}, stream)
+
+
+def compatibility_identity(cmd: list[str], metadata: dict) -> dict:
+    def git(*args: str) -> str:
+        return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+    if git("status", "--porcelain"):
+        raise RuntimeError("commit preparation before Metal preflight")
+    components = ["eval/issue12_phase0.py", "eval/issue10_run.py",
+                  "tests/unit/test_issue12_phase0.py", "uv.lock"]
+    return {"mode": "phase0_metal_compat", "authorization": METAL_AUTHORIZATION,
+            "commit": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
+            "branch": git("branch", "--show-current"), "config": dict(CONFIG),
+            "model": MODELS["qwen"], "gguf_metadata": metadata,
+            "runtime_sha256": sha(SERVER), "server_args": cmd,
+            "components_sha256": {p: sha(ROOT / p) for p in components},
+            "s00_sha256": {k: hashlib.sha256(v.encode()).hexdigest() for k, v in {
+                "system": S00_SYSTEM, "user": S00_USER,
+                "tool": json.dumps(S00_TOOL, sort_keys=True)}.items()},
+            "python": platform.python_version(), "macos": platform.mac_ver()[0],
+            "machine": platform.machine(), "hardware_memory_bytes": 8589934592,
+            "runtime_environment_sha256": hashlib.sha256(json.dumps(
+                {k: v for k, v in os.environ.items() if k.startswith(("LLAMA_", "GGML_"))},
+                sort_keys=True).encode()).hexdigest()}
 
 
 def sha(path: Path) -> str:
@@ -96,6 +183,9 @@ def host_sample(pid: int | None = None) -> dict:
         "swap": ["sysctl", "vm.swapusage"],
         "vm_stat": ["vm_stat"],
     }
+    if is_metal():
+        commands["disk"] = ["df", "-k", str(ROOT)]
+        commands["processes"] = ["ps", "-axo", "pid,ppid,rss,comm"]
     if pid is not None:
         commands["rss"] = ["ps", "-o", "rss=", "-p", str(pid)]
     output = {"utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -115,6 +205,19 @@ def host_sample(pid: int | None = None) -> dict:
     output["swap_used_mib"] = float(swap.group(1)) if swap else None
     rss = output.get("rss", "")
     output["rss_kib"] = int(rss) if rss.isdigit() else None
+    if is_metal():
+        rows = output["disk"].splitlines()
+        try:
+            output["disk_available_gib"] = int(rows[-1].split()[3]) / 1048576
+        except (ValueError, IndexError):
+            output["disk_available_gib"] = None
+        output["server_pid"] = pid
+        output["other_model_processes"] = []
+        for row in output["processes"].splitlines()[1:]:
+            parts = row.strip().split(None, 3)
+            if len(parts) == 4 and parts[0].isdigit() and int(parts[0]) != pid and re.search(
+                r"(?:llama-server|ollama|mlx.*server)", parts[3], re.IGNORECASE):
+                output["other_model_processes"].append(row)
     return output
 
 
@@ -131,6 +234,15 @@ def resource_stop(samples: list[dict], baseline_swap: float | None) -> str | Non
         return "memory_free_limit"
     if latest["free_percent"] is None or latest["swap_used_mib"] is None:
         return "resource_measurement_unavailable"
+    if is_metal():
+        if (latest.get("disk_available_gib") is None
+            or any(latest.get(k, "MISSING:").startswith("MISSING:") for k in ("vm_stat", "processes"))
+            or (latest.get("server_pid") is not None and latest.get("rss_kib") is None)):
+            return "resource_measurement_unavailable"
+        if latest["disk_available_gib"] < 8:
+            return "disk_below_8_gib"
+        if latest["other_model_processes"]:
+            return "other_model_service_present"
     return None
 
 
@@ -309,20 +421,43 @@ def run(candidate: str) -> dict:
         if probe.connect_ex(("127.0.0.1", PORT)) == 0:
             raise RuntimeError("localhost port occupied; refusing ambiguous server")
     OUT.mkdir(parents=True, exist_ok=True)
-    run_dir = OUT / f"{candidate}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:8]}"
+    prefix = f"{candidate}-metal" if is_metal() else candidate
+    run_dir = OUT / f"{prefix}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:8]}"
     run_dir.mkdir()
+    cmd = server_command(candidate, path)
+    if is_metal():
+        frozen = compatibility_identity(cmd, metadata)
+        (run_dir / "compatibility-identity.json").write_text(json.dumps(frozen, indent=2))
     baseline = host_sample()
-    summary = {"issue": 12, "mode": "phase0_compat", "candidate": candidate,
+    preflight = None
+    if is_metal():
+        idle_started = time.monotonic()
+        idle_samples = [baseline]
+        while time.monotonic() - idle_started < 120:
+            target = idle_started + len(idle_samples) * CONFIG["sample_s"]
+            time.sleep(max(0, target - time.monotonic()))
+            idle_samples.append(host_sample())
+            (run_dir / "idle-samples.json").write_text(json.dumps(idle_samples, indent=2))
+        elapsed = time.monotonic() - idle_started
+        baseline = idle_samples[-1]
+        preflight = {"elapsed_s": elapsed, "sample_count": len(idle_samples),
+                     "gate_reason": preflight_gate(idle_samples, elapsed)}
+    summary = {"issue": 12, "mode": CONFIG.get("mode", "phase0_compat"), "candidate": candidate,
                "model": {"name": path.name, "size": path.stat().st_size,
                          "sha256": MODELS[candidate]["sha256"], "revision": MODELS[candidate]["revision"],
                          "gguf_metadata": metadata},
                "runtime_sha256": runtime_sha, "config": CONFIG,
                "baseline": {k: baseline[k] for k in ("utc", "free_percent", "swap_used_mib")},
                "attempts": [], "status": "BLOCKED"}
+    if preflight is not None:
+        summary["preflight"] = preflight
+        summary["compatibility_identity_sha256"] = sha(run_dir / "compatibility-identity.json")
     (run_dir / "baseline.json").write_text(json.dumps(baseline, indent=2))
     baseline_swap = baseline["swap_used_mib"]
-    if baseline["free_percent"] is None or baseline_swap is None:
-        summary["error"] = "resource baseline unavailable"
+    if baseline["free_percent"] is None or baseline_swap is None or (preflight and preflight["gate_reason"]):
+        summary["error"] = preflight["gate_reason"] if preflight and preflight["gate_reason"] else "resource baseline unavailable"
+        summary["total_wall_s"] = 0
+        summary["model_launches"] = 0
         (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
         write_manifest(run_dir)
         return summary
@@ -346,6 +481,12 @@ def run(candidate: str) -> dict:
             sample = host_sample(process.pid if process is not None else None)
             samples.append(sample)
             reason = resource_stop(samples, baseline_swap)
+            if is_metal() and process is not None:
+                log_text = (run_dir / "server.log").read_text(errors="replace")
+                if re.search(r"out of memory|Insufficient Memory|failed to allocate", log_text, re.IGNORECASE):
+                    reason = reason or "runtime_oom"
+                if process.poll() is not None:
+                    reason = reason or "runtime_exited"
             if reason and not abort.is_set():
                 stop_reason.append(reason)
                 abort.set()
@@ -355,23 +496,35 @@ def run(candidate: str) -> dict:
                     except BaseException as exc:
                         cleanup_result["error"] = f"{type(exc).__name__}: {exc}"
             sampler_done.wait(sample_wait_s(sample_started, time.monotonic()))
-    thread = threading.Thread(target=sampler, daemon=True)
+    def guarded_sampler() -> None:
+        try:
+            sampler()
+        except BaseException as exc:
+            stop_reason.append("monitor_failure")
+            abort.set()
+            cleanup_result["monitor_error"] = f"{type(exc).__name__}: {exc}"
+            if process is not None:
+                try:
+                    cleanup()
+                except BaseException as cleanup_exc:
+                    cleanup_result["error"] = f"{type(cleanup_exc).__name__}: {cleanup_exc}"
+    thread = threading.Thread(target=guarded_sampler if is_metal() else sampler, daemon=True)
     start = time.monotonic()
     total_deadline = start + CONFIG["candidate_s"] - CONFIG["cleanup_reserve_s"]
     thread.start()
-    cmd = [str(SERVER), "--model", str(path), "--alias", candidate,
-           "--host", "127.0.0.1", "--port", str(PORT),
-           "--ctx-size", str(CONFIG["context"]), "--parallel", "1",
-           "--gpu-layers", "0", "--jinja", "--no-context-shift", "--no-webui",
-           "--reasoning", "on" if candidate == "qwen" else "off"]
-    if candidate == "qwen":
-        cmd += ["--reasoning-format", "deepseek"]
     summary["server_args"] = cmd[3:]
     try:
         with (run_dir / "server.log").open("w") as log:
             if abort.is_set():
                 raise RuntimeError(f"resource stop before server start: {stop_reason[0]}")
+            if is_metal():
+                if compatibility_identity(cmd, metadata) != frozen:
+                    raise ValueError("compatibility identity changed after preflight")
+                if abort.is_set():
+                    raise RuntimeError("resource stop during identity recheck")
+                claim_metal_attempt(run_dir)
             process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            summary["model_launches"] = 1
             cold_deadline = min(start + CONFIG["attempt_s"] - CONFIG["cleanup_reserve_s"], total_deadline)
             ready = False
             while not abort.is_set():
@@ -391,6 +544,12 @@ def run(candidate: str) -> dict:
                             raise ValueError("runtime model alias mismatch")
                         summary["runtime_model_ids"] = [x.get("id") for x in models.get("data", [])]
                         summary["cold_load_s"] = time.monotonic() - start
+                        if is_metal():
+                            log.flush()
+                            proof = metal_log_identity((run_dir / "server.log").read_text(errors="replace"))
+                            summary["metal_runtime_identity"] = proof
+                            if proof["status"] != "VERIFIED":
+                                raise ValueError("PROTOCOL_BLOCKED: actual Metal offload/context/FP16 not verified")
                         ready = True
                         break
                 except (OSError, error.URLError, TimeoutError):
@@ -435,6 +594,9 @@ def run(candidate: str) -> dict:
         if "error" in cleanup_result:
             summary["unload_error"] = cleanup_result["error"]
             summary["status"] = "FAIL"
+        if "monitor_error" in cleanup_result:
+            summary["monitor_error"] = cleanup_result["monitor_error"]
+            summary["status"] = "FAIL"
         (run_dir / "samples.json").write_text(json.dumps(samples, ensure_ascii=False, indent=2))
         summary["samples_sha256"] = sha(run_dir / "samples.json")
         summary["server_log_sha256"] = sha(run_dir / "server.log") if (run_dir / "server.log").exists() else None
@@ -458,17 +620,30 @@ def run(candidate: str) -> dict:
     return summary
 
 
+def run_metal() -> dict:
+    """One process, one fixed Qwen protocol; retain the historical CPU entrypoint."""
+    global CONFIG
+    original = CONFIG
+    CONFIG = dict(METAL_CONFIG)
+    try:
+        return run("qwen")
+    finally:
+        CONFIG = original
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["inspect", "run"])
+    parser.add_argument("mode", choices=["inspect", "run", "run-metal"])
     parser.add_argument("candidate", choices=MODELS)
     args = parser.parse_args()
+    if args.mode == "run-metal" and args.candidate != "qwen":
+        parser.error("Metal authorization is Qwen-only")
     if args.mode == "inspect":
         path, metadata = identity(args.candidate)
         print(json.dumps({"path": str(path), "size": path.stat().st_size,
                           "sha256": MODELS[args.candidate]["sha256"], "metadata": metadata}, indent=2))
     else:
-        result = run(args.candidate)
+        result = run_metal() if args.mode == "run-metal" else run(args.candidate)
         print(json.dumps({k: result.get(k) for k in ("candidate", "status", "error", "resource_stop_reason", "attempts", "total_wall_s")}, ensure_ascii=False))
 
 
