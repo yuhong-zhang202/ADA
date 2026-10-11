@@ -41,12 +41,15 @@ def main():
     with sqlite3.connect(directory / "state.sqlite") as database:
         kinds = [row[0] for row in database.execute("SELECT kind FROM events ORDER BY rowid")]
     assert result == repeated and evidence_before == sha(evidence) and output_before == sha(output)
-    assert kinds.count("execution_intent") == kinds.count("acceptance") == kinds.count("model_call_started") == 1
+    assert kinds.count("execution_intent") == kinds.count("artifact_validation") == kinds.count("model_call_started") == 1
+    assert kinds.count("acceptance") == 0
     receipt = {"run_id": start["run_id"], "requirement_id": start["requirement_id"],
         "evidence_id": start["evidence_id"], "evidence_sha256": evidence_before,
         "artifact_sha256": output_before, "status": result["status"],
         "execution_intents": kinds.count("execution_intent"),
-        "acceptances": kinds.count("acceptance"), "model_calls": kinds.count("model_call_started"),
+        "artifact_validations": kinds.count("artifact_validation"),
+        "requirement_acceptances": kinds.count("acceptance"),
+        "model_calls": kinds.count("model_call_started"),
         "separate_processes": 3, "model": "deterministic-c1-v1"}
     (args.root / "receipt.json").write_text(json.dumps(receipt, sort_keys=True, indent=2))
     print(json.dumps(receipt, sort_keys=True))

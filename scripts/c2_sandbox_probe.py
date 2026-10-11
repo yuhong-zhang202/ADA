@@ -39,11 +39,13 @@ def main():
         source_hash = digest(approved)
         runner = SandboxRunner(root / "attempts", timeout_seconds=5)
 
-        positive = runner.run(approved, "cat /input/approved.json >/output/readback.json && "
+        positive = runner.run(approved, "df -h /output >/output/fs_size && "
+            "cat /input/approved.json >/output/readback.json && "
             "printf '%s' '{\"schema_version\":\"C2_SYNTHETIC_V1\",\"status\":\"prepared\"}' >/output/result.json")
         assert positive.exit_code == 0 and not positive.timed_out, positive.stdout
         accepted = accept_sandbox_result(positive)
         assert json.loads((positive.output_dir / "readback.json").read_text()) == json.loads(approved.read_text())
+        assert "8.0M" in (positive.output_dir / "fs_size").read_text()
         assert digest(approved) == source_hash
 
         negative = runner.run(approved,
@@ -78,7 +80,9 @@ def main():
         worker.start()
         ids = []
         for _ in range(25):
-            ids = docker("ps", "--filter", "name=ada-c2-", "--format", "{{.ID}}").splitlines()
+            listing = docker("ps", "--filter", "name=ada-c2-", "--format", "{{.ID}} {{.Names}}").splitlines()
+            ids = [line.split()[0] for line in listing if line.split()[1].startswith("ada-c2-")
+                   and not line.split()[1].startswith("ada-c2-holder-")]
             if ids:
                 break
             time.sleep(0.1)
@@ -93,13 +97,17 @@ def main():
         assert any(v["Name"] == "fsize" and v["Soft"] == 1048576 for v in host["Ulimits"])
         worker.join(timeout=8)
         assert not worker.is_alive() and observed["result"].timed_out
+        noisy = runner.run(approved, "yes noisy")
+        assert noisy.exit_code != 0 or noisy.timed_out
         assert not docker("ps", "-a", "--filter", "name=ada-c2-", "--format", "{{.ID}}")
-        attempts = [positive, negative, network, malicious, observed["result"]]
-        assert len({r.attempt_id for r in attempts}) == 5
+        attempts = [positive, negative, network, malicious, observed["result"], noisy]
+        assert len({r.attempt_id for r in attempts}) == 6
         assert digest(positive.output_dir / "result.json") == accepted["sha256"]
         print(json.dumps({"docker_image": runner.image, "attempts": len(attempts),
             "positive": "PASS", "source_readonly": "PASS", "host_resources": "PASS",
-            "network": "PASS", "path_boundary": "PASS", "limits_and_timeout": "PASS", "external_acceptance": accepted,
+            "network": "PASS", "path_boundary": "PASS", "limits_and_timeout": "PASS",
+            "abnormal_client_cleanup": "PASS", "aggregate_output_limit_mib": 8,
+            "external_acceptance": accepted,
             "source_sha256": source_hash, "isolated_attempts": True}, sort_keys=True))
 
 

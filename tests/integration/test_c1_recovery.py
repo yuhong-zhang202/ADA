@@ -44,7 +44,7 @@ def test_process_restart_and_idempotent_side_effect(tmp_path):
     old_evidence_hash = digest(evidence)
     result = call(runs, "resume", "--run-id", start["run_id"])
     artifact = directory / "attempts" / "continuation_1" / "result.json"
-    assert result["status"] == "SATISFIED"
+    assert result["status"] == "RECEIPT_VERIFIED" and result["requirement_outcome"] is None
     assert result["evidence_id"] == start["evidence_id"]
     assert result["sha256"] == digest(artifact)
     assert digest(evidence) == old_evidence_hash
@@ -54,7 +54,9 @@ def test_process_restart_and_idempotent_side_effect(tmp_path):
     rows = events(directory)
     assert sum(k == "execution_intent" for k, _ in rows) == 1
     assert sum(k == "model_call_started" for k, _ in rows) == 1
-    assert sum(k == "acceptance" for k, _ in rows) == 1
+    assert sum(k == "artifact_validation" for k, _ in rows) == 1
+    assert sum(k == "acceptance" for k, _ in rows) == 0
+    assert [p for k, p in rows if k == "state"][-1] == {"lifecycle": "INVESTIGATING", "outcome": None}
     assert next(p for k, p in rows if k == "human_wait")["evidence_id"] == start["evidence_id"]
 
 
@@ -73,7 +75,7 @@ def test_current_gate_rechecked_without_budget_reset(tmp_path, denied, reason):
 
 
 @pytest.mark.parametrize("stage,expected", [("after_intent", "UNCERTAIN"),
-    ("after_write", "SATISFIED")])
+    ("after_write", "RECEIPT_VERIFIED"), ("after_validation", "RECEIPT_VERIFIED")])
 def test_crash_does_not_repeat_uncertain_effect(tmp_path, stage, expected):
     runs = tmp_path / "runs"
     start, directory = setup(runs)
@@ -82,7 +84,10 @@ def test_crash_does_not_repeat_uncertain_effect(tmp_path, stage, expected):
     assert result["status"] == expected
     assert sum(k == "execution_intent" for k, _ in events(directory)) == 1
     assert sum(k == "model_call_started" for k, _ in events(directory)) == 1
-    assert sum(k == "acceptance" for k, _ in events(directory)) == (1 if expected == "SATISFIED" else 0)
+    assert sum(k == "artifact_validation" for k, _ in events(directory)) == (1 if expected == "RECEIPT_VERIFIED" else 0)
+    assert not any(k == "acceptance" for k, _ in events(directory))
+    if expected == "RECEIPT_VERIFIED":
+        assert [p for k, p in events(directory) if k == "state"][-1] == {"lifecycle": "INVESTIGATING", "outcome": None}
 
 
 @pytest.mark.parametrize("damage", ["evidence_missing", "manifest_mismatch", "partial_output", "output_missing"])
@@ -110,7 +115,7 @@ def test_incomplete_evidence_or_artifact_never_accepted(tmp_path, damage):
     else:
         result = call(runs, "resume", "--run-id", start["run_id"])
         assert result["status"] == "UNCERTAIN"
-    assert not any(k == "acceptance" for k, _ in events(directory))
+    assert not any(k in {"acceptance", "artifact_validation"} for k, _ in events(directory))
 
 
 def test_unauthorized_model_action_never_executes(tmp_path):

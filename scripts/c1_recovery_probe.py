@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--answer", default="confirmed")
     parser.add_argument("--execution-id", default="continuation_1")
     parser.add_argument("--deny", choices=("permission", "approval", "input", "requirement", "budget", "config"))
-    parser.add_argument("--fault", choices=("after_intent", "after_write"))
+    parser.add_argument("--fault", choices=("after_intent", "after_write", "after_validation"))
     args = parser.parse_args()
     req = requirement()
     store = RecoveryStore(args.runs) if args.mode == "start" else RecoveryStore.open(args.runs, args.run_id)

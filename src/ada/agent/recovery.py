@@ -129,14 +129,23 @@ class RecoveryController:
             self.store.append(requirement, "execution_complete", {"execution_id": execution_id,
                 "artifact": f"attempts/{execution_id}/result.json", "sha256": digest})
         events, _, _ = self._history(requirement)
-        if not any(e["kind"] == "acceptance" and e["payload"]["execution_id"] == execution_id for e in events):
-            self.store.append(requirement, "acceptance", {"execution_id": execution_id,
-                "status": "SATISFIED", "validator": "C1_SYNTHETIC_V1", "sha256": digest,
+        validations = [e for e in events if e["kind"] == "artifact_validation" and
+                       e["payload"]["execution_id"] == execution_id]
+        if validations and any(e["payload"]["sha256"] != digest for e in validations):
+            raise ValueError("validation_hash_mismatch")
+        if not validations:
+            self.store.append(requirement, "artifact_validation", {"execution_id": execution_id,
+                "status": "VERIFIED", "validator": "C1_SYNTHETIC_V1", "sha256": digest,
                 "evidence_ids": [expected["evidence_id"]]})
-            self.store.append(requirement, "state", {"lifecycle": "TERMINAL", "outcome": "PASS"})
+            self.fault("after_validation")
+        # Reconcile this transition even if the process died after validation.
+        events, _, _ = self._history(requirement)
+        states = [e["payload"] for e in events if e["kind"] == "state"]
+        if not states or states[-1] != {"lifecycle": "INVESTIGATING", "outcome": None}:
+            self.store.append(requirement, "state", {"lifecycle": "INVESTIGATING", "outcome": None})
         return {"run_id": self.store.run_id, "requirement_id": requirement.id,
-                "execution_id": execution_id, "status": "SATISFIED", "sha256": digest,
-                "evidence_id": expected["evidence_id"]}
+                "execution_id": execution_id, "status": "RECEIPT_VERIFIED", "sha256": digest,
+                "evidence_id": expected["evidence_id"], "requirement_outcome": None}
 
     def resume(self, requirement: Requirement, answer: str, execution_id: str,
                current: ResumeConditions):

@@ -63,66 +63,97 @@ class SandboxRunner:
         output_dir.mkdir(parents=True, exist_ok=False)
         container = "ada-c2-" + attempt_id
         input_volume, output_volume = "ada-c2-in-" + attempt_id, "ada-c2-out-" + attempt_id
-        for volume in (input_volume, output_volume):
-            subprocess.run([self.docker, "volume", "create", volume], env=self.environment,
-                           capture_output=True, check=True, timeout=5)
-        trusted_seed = [self.docker, "run", "-i", "--rm", "--pull", "never", "--network", "none",
-            "--cap-drop", "ALL", "--cap-add", "CHOWN", "--security-opt", "no-new-privileges", "--user", "0:0",
-            "--mount", f"type=volume,src={input_volume},dst=/input",
-            "--mount", f"type=volume,src={output_volume},dst=/output", self.image,
-            "/bin/sh", "-c", "cat >/input/approved.json && chmod 0444 /input/approved.json && chown 65534:65534 /output"]
+        holder = "ada-c2-holder-" + attempt_id
+        created = []
+        log = attempt / "container.log"
+        timed_out, exit_code = False, 1
         try:
+            subprocess.run([self.docker, "volume", "create", input_volume], env=self.environment,
+                           capture_output=True, check=True, timeout=5)
+            created.append(input_volume)
+            subprocess.run([self.docker, "volume", "create", "--driver", "local",
+                "--opt", "type=tmpfs", "--opt", "device=tmpfs",
+                "--opt", "o=size=8m,uid=65534,gid=65534", output_volume],
+                env=self.environment, capture_output=True, check=True, timeout=5)
+            created.append(output_volume)
+            # Trusted host-controlled seeding; the generated worker remains non-root.
+            trusted_seed = [self.docker, "run", "-i", "--rm", "--pull", "never",
+                "--network", "none", "--read-only", "--cap-drop", "ALL",
+                "--security-opt", "no-new-privileges", "--user", "0:0",
+                "--pids-limit", "8", "--cpus", "0.1", "--memory", "32m",
+                "--mount", f"type=volume,src={input_volume},dst=/input", self.image,
+                "/bin/sh", "-c", "cat >/input/approved.json && chmod 0444 /input/approved.json"]
             subprocess.run(trusted_seed, input=approved_bytes, env=self.environment,
                            capture_output=True, check=True, timeout=5)
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            for volume in (input_volume, output_volume):
-                subprocess.run([self.docker, "volume", "rm", volume], env=self.environment,
-                               capture_output=True, timeout=5)
-            raise
-        command = [self.docker, "run", "--rm", "--pull", "never", "--name", container,
-            "--platform", "linux/arm64", "--network", "none", "--read-only",
-            "--user", "65534:65534", "--cap-drop", "ALL",
-            "--security-opt", "no-new-privileges", "--pids-limit", "32",
-            "--cpus", "0.25", "--memory", "64m", "--memory-swap", "64m",
-            "--ulimit", "fsize=1048576:1048576",
-            "--mount", f"type=volume,src={input_volume},dst=/input,readonly",
-            "--mount", f"type=volume,src={output_volume},dst=/output",
-            "--workdir", "/", "--entrypoint", "/bin/sh", self.image, "-c", shell_program]
-        timed_out = False
-        exit_code = 1
-        log = attempt / "container.log"
-        try:
-            with log.open("wb") as stream:
-                def cap_log():
-                    resource.setrlimit(resource.RLIMIT_FSIZE, (64 * 1024, 64 * 1024))
-                process = subprocess.run(command, env=self.environment, stdout=stream,
-                    stderr=subprocess.STDOUT, timeout=self.timeout_seconds, preexec_fn=cap_log)
-            exit_code = process.returncode
-        except subprocess.TimeoutExpired:
-            timed_out, exit_code = True, 124
-            subprocess.run([self.docker, "rm", "-f", container], env=self.environment,
-                           capture_output=True, text=True, timeout=5)
+            # Keep tmpfs mounted after the worker exits so a separate trusted helper
+            # can inspect and export fixed files. The guest output is capped at 8 MiB.
+            hold = [self.docker, "run", "-d", "--rm", "--pull", "never", "--name", holder,
+                "--network", "none", "--read-only", "--user", "65534:65534",
+                "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                "--pids-limit", "8", "--cpus", "0.1", "--memory", "32m",
+                "--mount", f"type=volume,src={output_volume},dst=/output",
+                self.image, "/bin/sh", "-c", "sleep 60"]
+            subprocess.run(hold, env=self.environment, capture_output=True, check=True, timeout=5)
+            command = [self.docker, "run", "--rm", "--pull", "never", "--name", container,
+                "--platform", "linux/arm64", "--network", "none", "--read-only",
+                "--user", "65534:65534", "--cap-drop", "ALL",
+                "--security-opt", "no-new-privileges", "--pids-limit", "32",
+                "--cpus", "0.25", "--memory", "64m", "--memory-swap", "64m",
+                "--ulimit", "fsize=1048576:1048576",
+                "--mount", f"type=volume,src={input_volume},dst=/input,readonly",
+                "--mount", f"type=volume,src={output_volume},dst=/output",
+                "--workdir", "/", "--entrypoint", "/bin/sh", self.image, "-c", shell_program]
+            try:
+                with log.open("wb") as stream:
+                    def cap_log():
+                        resource.setrlimit(resource.RLIMIT_FSIZE, (64 * 1024, 64 * 1024))
+                    process = subprocess.run(command, env=self.environment, stdout=stream,
+                        stderr=subprocess.STDOUT, timeout=self.timeout_seconds, preexec_fn=cap_log)
+                exit_code = process.returncode
+            except subprocess.TimeoutExpired:
+                timed_out, exit_code = True, 124
         finally:
-            # A trusted helper exports only fixed, small regular files. No guest path or
-            # symlink is used as a host destination. The generated process cannot sign acceptance.
-            for name in ("result.json", "readback.json", "boundary.txt", "network_status",
-                         "network_probe", "host_probe", "write_error"):
-                helper = [self.docker, "run", "--rm", "--pull", "never", "--network", "none",
-                    "--read-only", "--user", "65534:65534", "--cap-drop", "ALL",
-                    "--security-opt", "no-new-privileges",
-                    "--mount", f"type=volume,src={output_volume},dst=/output,readonly",
-                    self.image, "/bin/sh", "-c",
-                    f'test ! -L /output/{name} && test -f /output/{name} && '
-                    f'test "$(wc -c </output/{name})" -le 4096 && cat /output/{name}']
-                try:
-                    exported = subprocess.run(helper, env=self.environment, capture_output=True,
-                                              timeout=5)
-                    if exported.returncode == 0 and len(exported.stdout) <= 4096:
-                        (output_dir / name).write_bytes(exported.stdout)
-                except subprocess.TimeoutExpired:
-                    pass
-            for volume in (input_volume, output_volume):
-                subprocess.run([self.docker, "volume", "rm", volume], env=self.environment,
+            # Also remove on a non-timeout Docker CLI failure (including log limit).
+            cleanup_failed = False
+            try:
+                subprocess.run([self.docker, "rm", "-f", container], env=self.environment,
                                capture_output=True, timeout=5)
+            except subprocess.TimeoutExpired:
+                cleanup_failed = True
+            if output_volume in created:
+                # A trusted helper exports only fixed, small regular files. No guest
+                # path or symlink is used as a host destination.
+                for name in ("result.json", "readback.json", "boundary.txt", "network_status",
+                             "network_probe", "host_probe", "write_error", "fs_size"):
+                    helper = [self.docker, "run", "--rm", "--pull", "never", "--network", "none",
+                        "--read-only", "--user", "65534:65534", "--cap-drop", "ALL",
+                        "--security-opt", "no-new-privileges", "--pids-limit", "8",
+                        "--cpus", "0.1", "--memory", "32m",
+                        "--mount", f"type=volume,src={output_volume},dst=/output,readonly",
+                        self.image, "/bin/sh", "-c",
+                        f'test ! -L /output/{name} && test -f /output/{name} && '
+                        f'test "$(wc -c </output/{name})" -le 4096 && cat /output/{name}']
+                    try:
+                        exported = subprocess.run(helper, env=self.environment, capture_output=True,
+                                                  timeout=5)
+                        if exported.returncode == 0 and len(exported.stdout) <= 4096:
+                            (output_dir / name).write_bytes(exported.stdout)
+                    except subprocess.TimeoutExpired:
+                        pass
+            try:
+                subprocess.run([self.docker, "rm", "-f", holder], env=self.environment,
+                               capture_output=True, timeout=5)
+            except subprocess.TimeoutExpired:
+                cleanup_failed = True
+            for volume in (output_volume, input_volume):
+                try:
+                    removed = subprocess.run([self.docker, "volume", "rm", volume],
+                        env=self.environment, capture_output=True, timeout=5)
+                    if volume in created and removed.returncode != 0:
+                        cleanup_failed = True
+                except subprocess.TimeoutExpired:
+                    cleanup_failed = True
+            if cleanup_failed:
+                raise RuntimeError("sandbox_cleanup_failed")
         return SandboxResult(attempt_id, output_dir, exit_code, timed_out,
                              log.read_text(errors="replace")[:2000])
