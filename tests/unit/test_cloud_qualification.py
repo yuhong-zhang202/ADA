@@ -1,4 +1,4 @@
-"""Offline Issue #16 safety and evidence regressions; no cloud calls."""
+"""Offline Issue #19 safety and evidence regressions; no cloud calls."""
 import json
 import sys
 from types import ModuleType
@@ -81,18 +81,21 @@ def test_s00_final_uses_shared_parser_and_exact_contract():
 
 def test_budget_phase_total_and_duplicate_limits():
     journal = {"requests": []}
-    assert cloud.budget_admit(journal, "cloud_s00") == 24_656
-    journal["requests"] = [{"phase": "cloud_s00", "reserved_micro_cny": 24_656}]
-    assert cloud.budget_admit(journal, "cloud_s00") == 24_656
-    journal["requests"].append({"phase": "cloud_s00", "reserved_micro_cny": 24_656})
+    assert cloud.MODEL == "qwen3.8-max-0902"
+    assert cloud.LIMITS == {"cloud_s00": 280_000, "cloud_qualification": 1_970_000, "total": 2_250_000}
+    assert cloud.budget_admit(journal, "cloud_s00") == 135_528
+    journal["requests"] = [{"phase": "cloud_s00", "reserved_micro_cny": 135_528}]
+    assert cloud.budget_admit(journal, "cloud_s00") == 135_528
+    journal["requests"].append({"phase": "cloud_s00", "reserved_micro_cny": 135_528})
     with pytest.raises(cloud.StopBatch, match="REQUEST_LIMIT"):
         cloud.budget_admit(journal, "cloud_s00")
-    assert cloud.budget_admit(journal, "cloud_qualification") == 49_232
-    journal["requests"].extend({"phase": "cloud_qualification", "reserved_micro_cny": 49_232}
+    assert cloud.budget_admit(journal, "cloud_qualification") == 246_120
+    journal["requests"].extend({"phase": "cloud_qualification", "reserved_micro_cny": 246_120}
                                 for _ in range(8))
     with pytest.raises(cloud.StopBatch, match="REQUEST_LIMIT"):
         cloud.budget_admit(journal, "cloud_qualification")
     assert len(journal["requests"]) == 10
+    assert sum(x["reserved_micro_cny"] for x in journal["requests"]) == 2_240_016
 
 
 def test_freeze_hash_mutation_rejected(tmp_path):
@@ -132,7 +135,7 @@ def test_request_is_persisted_once_without_authorization_header(monkeypatch, tmp
     assert (tmp_path / "s00-1.response.json").stat().st_mode & 0o777 == 0o600
     assert b"test-key-never-written" not in (tmp_path / "s00-1.request.json").read_bytes()
     assert b"test-key-never-written" not in (tmp_path / "journal.json").read_bytes()
-    assert journal["requests"][0]["charge_micro_cny"] == 90
+    assert journal["requests"][0]["charge_micro_cny"] == 420
     with pytest.raises(FileExistsError):
         cloud.call(tmp_path, journal, "cloud_s00", "s00-1", payload)
     assert len(requests) == 1
@@ -155,7 +158,7 @@ def test_missing_usage_stops_and_retains_raw(monkeypatch, tmp_path):
     with pytest.raises(cloud.StopBatch, match="USAGE_MISSING"):
         cloud.call(tmp_path, journal, "cloud_s00", "s00-1", {"model": cloud.MODEL})
     assert (tmp_path / "s00-1.response.json").exists()
-    assert journal["requests"][0]["reserved_micro_cny"] == 24_656
+    assert journal["requests"][0]["reserved_micro_cny"] == 135_528
     assert "charge_micro_cny" not in journal["requests"][0]
 
 
@@ -213,7 +216,7 @@ def test_truncated_qualification_case_is_recorded_then_seven_more_run(monkeypatc
 def test_export_requires_exact_completed_sets():
     def entry(label):
         return {"label": label, "phase": "cloud_s00" if label.startswith("s00") else "cloud_qualification",
-                "http_status": 200, "charge_micro_cny": 10,
+                "http_status": 200, "charge_micro_cny": 48,
                 "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}
     complete = {"s00": "PASS", "qualification": "COMPLETE",
                 "requests": [entry(x) for x in ["s00-1", "s00-2", *(f"r{i:02}" for i in range(1, 9))]],

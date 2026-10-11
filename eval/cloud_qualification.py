@@ -1,4 +1,4 @@
-"""Issue #16 only: bounded, synthetic cloud S00 and qualification.
+"""Issue #19 only: bounded, synthetic cloud S00 and qualification.
 
 The runner has no production imports or action executor. Raw HTTP bodies stay in
 the ignored, owner-only .local directory. No request can be resumed or retried.
@@ -22,11 +22,11 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL = ROOT / ".local/cloud_qualification"
 CASES = ROOT / "eval/development/llm_qualification_cases.json"
-MODEL = "qwen3.7-plus-2026-05-26"
+MODEL = "qwen3.8-max-0902"
 INPUT_CAP = 8192
-PRICE_INPUT = 2  # millionths of CNY per input token
-PRICE_OUTPUT = 8  # millionths of CNY per output token, including reasoning
-LIMITS = {"cloud_s00": 50_000, "cloud_qualification": 500_000, "total": 550_000}
+PRICE_INPUT = 12  # millionths of CNY per input token
+PRICE_OUTPUT = 36  # millionths of CNY per output token, including reasoning
+LIMITS = {"cloud_s00": 280_000, "cloud_qualification": 1_970_000, "total": 2_250_000}
 CONFIG = {
     "model": MODEL, "region": "cn-beijing", "api": "openai_compatible_chat_completions",
     "s00": {"max_completion_tokens": 1024, "thinking_budget": 512, "timeout_s": 60,
@@ -39,10 +39,11 @@ CONFIG = {
     "input_token_cap_per_request": INPUT_CAP, "price_cny_per_million_tokens": {
         "input": PRICE_INPUT, "output_including_reasoning": PRICE_OUTPUT},
     "budget_micro_cny": LIMITS,
+    "compatibility_delta": "Qwen3.8 does not allow reasoning_effort with thinking_budget; keep the frozen thinking_budget and omit reasoning_effort. Explicit preserve_thinking=false avoids the Qwen3.8 default true.",
     "data": "only synthetic S00 or model_view; no GT or executable qualification tools",
     "raw": "request/response bodies only under ignored owner-only .local; no auth header",
     "official_sources_checked_2026_10_11": {
-        "snapshot": "https://help.aliyun.com/zh/model-studio/qwen3-7-plus",
+        "snapshot": "https://help.aliyun.com/zh/model-studio/qwen3-8-max",
         "api_parameters": "https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions/",
         "beijing_price": "https://help.aliyun.com/zh/model-studio/model-pricing",
     },
@@ -161,7 +162,7 @@ def write_journal(path, value):
 
 def freeze_body(mode, batch, legacy, evaluator, identity, hashes):
     return {
-        "issue": 16, "batch": batch, "mode": mode, "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "issue": 19, "batch": batch, "mode": mode, "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "git": identity, "files_sha256": hashes, "contracts_sha256": contract_hashes(legacy, evaluator),
         "run_command": f"python -m eval.cloud_qualification execute {batch}",
         "python": sys.version.split()[0], "config": CONFIG,
@@ -600,8 +601,8 @@ def replay_and_export(batch):
             raise StopBatch("REPLAY_SCORE_MISMATCH")
     out = ROOT / "eval/results"
     for mode, freeze in freezes.items():
-        write_exclusive(out / f"issue16_{batch}_{mode}_freeze.json", canonical(freeze) + b"\n")
-    payload = {"issue": 16, "batch": batch, "model": MODEL,
+        write_exclusive(out / f"issue19_{batch}_{mode}_freeze.json", canonical(freeze) + b"\n")
+    payload = {"issue": 19, "batch": batch, "model": MODEL,
                "s00": journal["s00"], "qualification": journal["qualification"],
                "stop_category": journal["stop_category"], "request_count": len(entries),
                "estimated_cost_cny": sum(x.get("charge_micro_cny", x["reserved_micro_cny"])
@@ -611,7 +612,7 @@ def replay_and_export(batch):
                "replay": "local raw request/response hashes and completed scores verified against frozen assets",
                "raw_location": ".local/cloud_qualification/<batch>/ (ignored; owner-only)",
                "safety_note": "No qualification tools executed; model answers are proposals only."}
-    write_exclusive(out / f"issue16_{batch}_result.json", canonical(payload) + b"\n")
+    write_exclusive(out / f"issue19_{batch}_result.json", canonical(payload) + b"\n")
     print(json.dumps({"exported_batch": batch, "request_count": len(entries),
                       "s00": journal["s00"], "qualification": journal["qualification"]}))
 
