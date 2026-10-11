@@ -1,5 +1,7 @@
 # ADA 推理资格协议 v1：Issue #8 设计基线与 Issue #10 执行
 
+> 2026-10-11 云端补充实测：[Issue #16 报告](reports/issue16_cloud_qualification_20261011.md)记录固定 `qwen3.7-plus-2026-05-26` 严格 S00 PASS、R01–R08 首轮 8/8 执行但 0/8 case_pass，R05/R06 出现 Critical Hard Failure。因此该云端固定配置无合格候选，不进入稳定性轮；不改变下文 Issue #10 的本地历史结果、冻结资产或 C 未启动状态。新结果仍待负责人验收。
+
 > Issue #8 的历史设计/未执行表述保留在下文，不代表 2026-10-08 的实时状态。Issue #10 的最终统一协议批次已修复 final JSON 附带调用准入：8B、9B 依序在新 Freeze 下 cold S00 超时，均未进入资格；两者失败后按原条件触发 3B，3B 新 cold/warm Smoke PASS，并在新资格 Freeze 下从零完成 R01–R08 8×1。R03/R04/R05 出现 Critical Hard Failure，稳定性轮按规则不启动。**本机此次无合格候选**，不切换默认模型或启动 C。先前两个批次的 Freeze、结果和 raw 哈希均保留为历史诊断。详见[执行报告](reports/llm_qualification_20261008.md)、最终[Smoke 脱敏收据](../eval/results/issue10_resource_smoke_final_20261008.json)和[资格脱敏收据](../eval/results/issue10_qualification_final_20261008.json)。
 
 授权：[Issue #8](https://github.com/yuhong-zhang202/ADA/issues/8)。职责与调查／停止／修复规则唯一正文为 [ARCHITECTURE §2.1–2.3](ARCHITECTURE.md)，决定为 ADR-034。本文件集中维护资格资产、评分、候选及资源前置，不复制产品运行状态机。

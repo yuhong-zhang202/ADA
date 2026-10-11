@@ -1,5 +1,7 @@
 # 当前工程阶段：开发基础与本地模型验证准备
 
+2026-10-11 补充：[Issue #16 云端固定快照资格实测](reports/issue16_cloud_qualification_20261011.md)已完成一次严格 S00 与 R01–R08 首轮：S00 PASS，资格 0/8 case_pass，R05/R06 有 Critical Hard Failure；独立 PR 的审查与负责人验收状态以 PR 为准，不启动稳定性轮或 C，不切换默认模型。下文 A/B/C 历史阶段记录不因本次实验改变。
+
 ## B 后、C 前的模型资格执行：Issue #10
 
 Issue #10 在独立分支按最终统一 S00/parser 协议重新执行：8B、9B 依序于 cold S00 超时，均未进入资格；两者 Smoke FAIL 后按原规则触发 3B。3B 新 cold/warm Smoke PASS，随后在新资格 Freeze 下从零完成 R01–R08 8×1；R03/R04/R05 出现 Critical Hard Failure，按规则不进入稳定性轮。**本机此次无合格候选**，不改变产品默认模型。旧 Freeze、结果及 raw 哈希保持为历史诊断；新旧身份/资源/逐例证据见 [执行记录](reports/llm_qualification_20261008.md)。C / Issue #5 未启动，PR 待最终 head 专门 Review 与负责人验收。
