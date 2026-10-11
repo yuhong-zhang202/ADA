@@ -108,7 +108,11 @@ def metal_log_identity(log: str) -> dict:
     contexts = re.findall(r"n_ctx(?:_slot)?\s*=\s*(\d+)", log)
     verified = bool(counts) and all(x == ("37", "37") for x in counts)
     verified = verified and bool(contexts) and all(x == "8192" for x in contexts)
-    verified = verified and "Metal" in log and "K (f16)" in log and "V (f16)" in log
+    # This pinned runtime calls the Metal device MTL0, including MTL0_Mapped
+    # for mapped weights. Require actual device buffers, not the word Metal.
+    device_buffers = all(re.search(r"\bMTL0(?:_Mapped)?\s+" + kind + r" buffer size", log)
+                         for kind in ("model", "KV", "compute"))
+    verified = verified and device_buffers and "K (f16)" in log and "V (f16)" in log
     evidence = [line for line in log.splitlines() if re.search(
         r"offloaded|buffer size|K \(f16\)|V \(f16\)|n_ctx(?:_slot)?\s*=", line)]
     return {"status": "VERIFIED" if verified else "NOT VERIFIED", "evidence_lines": evidence}

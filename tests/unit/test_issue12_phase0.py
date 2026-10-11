@@ -370,10 +370,10 @@ def test_metal_disk_and_monitor_stop(monkeypatch):
 
 
 def test_metal_runtime_proof_rejects_unknown_cpu_fallback_or_context():
-    log = "offloaded 37/37 layers to GPU\nMetal KV buffer size = 1152 MiB\nK (f16): 576 MiB, V (f16): 576 MiB\nn_ctx_slot = 8192"
+    log = "offloaded 37/37 layers to GPU\nMTL0_Mapped model buffer size = 2375.91 MiB\nMTL0 KV buffer size = 1152 MiB\nMTL0 compute buffer size = 96.33 MiB\nK (f16): 576 MiB, V (f16): 576 MiB\nn_ctx_slot = 8192"
     assert phase0.metal_log_identity(log)["status"] == "VERIFIED"
     for bad in ["", log.replace("37/37", "0/37"), log.replace("8192", "4096"),
-                log.replace("Metal", "CPU"), log.replace("K (f16)", "K (q8_0)")]:
+                log.replace("MTL0", "CPU"), log.replace("K (f16)", "K (q8_0)")]:
         assert phase0.metal_log_identity(bad)["status"] == "NOT VERIFIED"
 
 
@@ -419,3 +419,23 @@ def test_failed_metal_preflight_never_loads_or_overwrites_cpu_evidence(monkeypat
     assert (new / "compatibility-identity.json").is_file()
     assert (old / "summary.json").read_text() == 'historical'
     assert not (phase0.OUT / f"qwen-metal-{phase0.METAL_AUTHORIZATION}.claim.json").exists()
+
+
+def test_pinned_runtime_mtl0_mapped_receipt_is_recognized_without_metal_word():
+    # Redacted allocation lines from the only authorized real launch. No S00
+    # output was generated; this tests evidence recognition, not model quality.
+    log = "\n".join([
+        "0.02.534.658 I load_tensors: offloaded 37/37 layers to GPU",
+        "0.02.535.088 I load_tensors: CPU_Mapped model buffer size = 304.28 MiB",
+        "0.02.535.091 I load_tensors: MTL0_Mapped model buffer size = 2375.91 MiB",
+        "0.02.544.137 I llama_context: n_ctx = 8192",
+        "0.03.678.662 I llama_kv_cache: MTL0 KV buffer size = 1152.00 MiB",
+        "0.03.859.041 I llama_kv_cache: size = 1152.00 MiB, K (f16): 576.00 MiB, V (f16): 576.00 MiB",
+        "0.03.935.582 I sched_reserve: MTL0 compute buffer size = 96.33 MiB",
+        "0.06.966.329 I srv load_model: n_ctx_slot = 8192",
+    ])
+    assert "Metal" not in log
+    assert phase0.metal_log_identity(log)["status"] == "VERIFIED"
+    for kind in ("model", "KV", "compute"):
+        lines = [line for line in log.splitlines() if not ("MTL0" in line and kind + " buffer size" in line)]
+        assert phase0.metal_log_identity("\n".join(lines))["status"] == "NOT VERIFIED"
