@@ -69,3 +69,5 @@ PR#13新增交付head需专门Codex Review；审查及六栏同步到PR/Issue。
 新增确定性测试覆盖CPU/Metal manifest模式、复制中源文件原地改变导致拒绝、hash期间源路径替换后仍读取批准快照、immutable拒绝写入/替换、真实子进程继承描述符、runner在reap前保持描述符/之后关闭、空间不足和已用claim拒绝。新两组pytest **73 passed in1.02s**；测试曾因小文件缓冲预读未实际改变复制内容而失败，已明确通过pread模拟读取修改后的后半段，不放松身份断言。
 
 新manifest由实际CONFIG派生mode；**旧Metal manifest的mode=phase0_compat是历史软件误标**，其summary/compatibility-identity和37层命令仍记录phase0_metal_compat，应据这些证据识别，不能归类为CPU运行。旧manifest/脱敏收据/hash不改写，本报告公开更正口径。原模型实验仍绑定0c21bb0，新软件仅离线验证；最终head、测试日志及复审结果同步PR/Issue，Qwen继续暂停。
+
+[d968d9c复审](https://github.com/yuhong-zhang202/ADA/pull/13#pullrequestreview-5483666916)唯一[P2](https://github.com/yuhong-zhang202/ADA/pull/13#discussion_r4241930593)指出磁盘门槛单测在非Darwin先被平台前提挡住。测试已模拟Darwin/immutable标志前提，独立验证磁盘不足拒绝；实际OS封存/子进程继承测试仍限定Darwin。仅测试及交付文档修订，生产runner/协议不变；本机相关73测试通过，未宣称Linux或CI实跑。最终受审head与结果继续记录在PR六栏。

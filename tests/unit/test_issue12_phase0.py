@@ -606,6 +606,10 @@ def test_concurrent_inplace_source_mutation_during_copy_is_rejected(monkeypatch,
 
 def test_snapshot_requires_additional_disk_headroom(monkeypatch, snapshot_fixture):
     source, run_dir, data = snapshot_fixture
+    # This tests the space gate, independent of the host's sealing API. The
+    # real immutable integration tests above remain explicitly Darwin-only.
+    monkeypatch.setattr(phase0.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(phase0.stat, "UF_IMMUTABLE", 2, raising=False)
     monkeypatch.setattr(phase0.shutil, "disk_usage", lambda path: type("Usage", (), {"free": 10 * 1024**3})())
     with pytest.raises(RuntimeError, match="insufficient space"):
         with phase0.sealed_model_snapshot("qwen", source, run_dir):
