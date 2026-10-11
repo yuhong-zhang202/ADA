@@ -4,11 +4,11 @@
   "original_experiment_commit": "c7a6aaca417645105a74d3ebb861f34ea582fa85",
   "original_receipt_sha256": "67c21a4d654c273d9dd7b4eaa2ca8d2992263447c3d4ab237e558ee472c59f54",
   "execution_harness_sha256": "367f92f56107e0bc3af7e0c2cfb443d5f50c89c4647a55a45c2998e15d8a0ea2",
-  "hardened_harness_sha256": "a48ae0fcfde7eb45756dd63a92a71083e142587f8d44cd96739f9f13c23259d4",
-  "hardened_tests_sha256": "eeef413e87786c0250ea6a936099d8a1a31407a20a65c0ab451d47c02ee4c6c8",
-  "deterministic_test_result": "41 passed",
+  "hardened_harness_sha256": "98e089e016bbc8084ba1939e1f7b7537d105cc816147056ae781fad0bf902388",
+  "hardened_tests_sha256": "0df0cb014a332e46a3adc38fd91a1f0648f392a697f8854f3f74c91e6d7093d0",
+  "deterministic_test_result": "48 passed",
   "model_rerun": false,
-  "scope_note": "Review fixes affect future bounded cleanup/probes and evidence manifests, including baseline-blocked runs. Original Qwen and Granite model outcomes remain bound to the execution harness and raw files from the original commit.",
+  "scope_note": "Review fixes affect future bounded cleanup/probes, sample cadence, final shared-token-budget verification, and evidence manifests. Original Qwen and Granite model outcomes remain bound to the execution harness and raw files from the original commit; no model reruns.",
   "runs": {
     "qwen": {
       "run_id": "qwen-20261011T121652Z-1314c55c",

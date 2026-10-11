@@ -87,6 +87,9 @@ def identity(candidate: str) -> tuple[Path, dict]:
 
 
 def host_sample(pid: int | None = None) -> dict:
+    # Bound the complete probe cycle; a slow command must not silently turn
+    # the approved five-second watchdog cadence into several long timeouts.
+    deadline = time.monotonic() + CONFIG["sample_s"]
     commands = {
         "memory_pressure": ["memory_pressure", "-Q"],
         "swap": ["sysctl", "vm.swapusage"],
@@ -96,8 +99,12 @@ def host_sample(pid: int | None = None) -> dict:
         commands["rss"] = ["ps", "-o", "rss=", "-p", str(pid)]
     output = {"utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     for key, command in commands.items():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            output[key] = "MISSING: sample deadline exceeded"
+            continue
         try:
-            done = subprocess.run(command, capture_output=True, text=True, timeout=4)
+            done = subprocess.run(command, capture_output=True, text=True, timeout=min(4, remaining))
             output[key] = done.stdout.strip() if done.returncode == 0 else f"MISSING: exit {done.returncode}: {done.stderr.strip()}"
         except (OSError, subprocess.TimeoutExpired) as exc:
             output[key] = f"MISSING: {exc}"
@@ -124,6 +131,10 @@ def resource_stop(samples: list[dict], baseline_swap: float | None) -> str | Non
     if latest["free_percent"] is None or latest["swap_used_mib"] is None:
         return "resource_measurement_unavailable"
     return None
+
+
+def sample_wait_s(sample_started: float, now: float) -> float:
+    return max(0.0, CONFIG["sample_s"] - (now - sample_started))
 
 
 def stop_server(process: subprocess.Popen) -> dict:
@@ -266,8 +277,8 @@ def s00(run: Path, label: str, deadline: float, abort: threading.Event) -> dict:
     messages = [{"role": "system", "content": S00_SYSTEM}, {"role": "user", "content": S00_USER}]
     first, first_meta = send_chat(run, label, "tool", messages, [S00_TOOL], CONFIG["output_tokens_total"], deadline, abort)
     first_msg = validate_tool_reply(first)
-    first_tokens = first_meta["usage"]["completion_tokens"]
-    if not isinstance(first_tokens, int) or not 0 <= first_tokens < CONFIG["output_tokens_total"]:
+    first_tokens = first_meta.get("usage", {}).get("completion_tokens")
+    if type(first_tokens) is not int or not 0 <= first_tokens < CONFIG["output_tokens_total"]:
         raise ValueError("PROTOCOL_BLOCKED: first call consumed or did not report output budget")
     calls = first_msg["tool_calls"]
     tool_result = {"source": "synthetic_orders", "fields": ["customer_id", "order_id"],
@@ -276,6 +287,9 @@ def s00(run: Path, label: str, deadline: float, abort: threading.Event) -> dict:
                                  "content": json.dumps(tool_result)}])
     remaining = CONFIG["output_tokens_total"] - first_tokens
     second, second_meta = send_chat(run, label, "final", messages, None, remaining, deadline, abort)
+    second_tokens = second_meta.get("usage", {}).get("completion_tokens")
+    if type(second_tokens) is not int or not 0 <= second_tokens <= remaining:
+        raise ValueError("PROTOCOL_BLOCKED: final output token budget unverified or exceeded")
     value = validate_final_reply(second)
     return {"tool": first_meta, "final": second_meta, "parsed_sha256": hashlib.sha256(
         json.dumps(value, sort_keys=True).encode()).hexdigest(), "remaining_output_tokens": remaining,
@@ -324,6 +338,7 @@ def run(candidate: str) -> dict:
             return cleanup_result["result"]
     def sampler() -> None:
         while not sampler_done.is_set():
+            sample_started = time.monotonic()
             sample = host_sample(process.pid if process is not None else None)
             samples.append(sample)
             reason = resource_stop(samples, baseline_swap)
@@ -335,7 +350,7 @@ def run(candidate: str) -> dict:
                         cleanup()
                     except BaseException as exc:
                         cleanup_result["error"] = f"{type(exc).__name__}: {exc}"
-            sampler_done.wait(CONFIG["sample_s"])
+            sampler_done.wait(sample_wait_s(sample_started, time.monotonic()))
     thread = threading.Thread(target=sampler, daemon=True)
     start = time.monotonic()
     total_deadline = start + CONFIG["candidate_s"] - CONFIG["cleanup_reserve_s"]

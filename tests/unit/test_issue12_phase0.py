@@ -87,6 +87,41 @@ def test_output_exhaustion_rejects_before_final(monkeypatch, tmp_path):
         phase0.s00(tmp_path, "cold", 999999999, threading.Event())
 
 
+@pytest.mark.parametrize("second_tokens", [None, "45", True, 4067, "missing"])
+def test_final_output_budget_requires_bounded_integer_usage(monkeypatch, tmp_path, second_tokens):
+    second_usage = {} if second_tokens == "missing" else {"completion_tokens": second_tokens}
+    responses = iter([(tool_reply(), {"usage": {"completion_tokens": 30}}),
+                      (final_reply(), {"usage": second_usage})])
+    monkeypatch.setattr(phase0, "send_chat", lambda *args, **kwargs: next(responses))
+    with pytest.raises(ValueError, match="PROTOCOL_BLOCKED: final output token budget"):
+        phase0.s00(tmp_path, "cold", 999999999, threading.Event())
+
+
+def test_host_probe_respects_whole_sample_budget(monkeypatch):
+    monkeypatch.setitem(phase0.CONFIG, "sample_s", 0.03)
+    commands = []
+    def slow_command(command, *, timeout, **kwargs):
+        commands.append(command)
+        time.sleep(timeout)
+        raise subprocess.TimeoutExpired(command, timeout)
+    monkeypatch.setattr(phase0.subprocess, "run", slow_command)
+    started = time.monotonic()
+    sample = phase0.host_sample(123)
+    assert time.monotonic() - started < 0.2
+    assert len(commands) == 1
+    assert sample["free_percent"] is None
+    assert sample["swap_used_mib"] is None
+    assert sample["rss_kib"] is None
+    assert phase0.resource_stop([sample], 1000) == "resource_measurement_unavailable"
+
+
+def test_sampler_wait_subtracts_probe_duration(monkeypatch):
+    monkeypatch.setitem(phase0.CONFIG, "sample_s", 5)
+    assert phase0.sample_wait_s(10, 12) == 3
+    assert phase0.sample_wait_s(10, 15) == 0
+    assert phase0.sample_wait_s(10, 20) == 0
+
+
 def test_resource_stop_uses_two_pressure_samples_or_swap_delta():
     sample = lambda free, swap: {"free_percent": free, "swap_used_mib": swap}
     assert phase0.resource_stop([sample(15, 1000)], 1000) is None
