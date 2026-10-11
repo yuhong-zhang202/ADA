@@ -1,0 +1,176 @@
+{
+  "issue": 12,
+  "mode": "phase0_compat_only",
+  "base_main": "138e6999269303ca95df65b8730d227e48fa8729",
+  "branch": "issue-12-phase0-compat",
+  "host": {
+    "machine": "Apple M3",
+    "memory_bytes": 8589934592,
+    "macos": "15.3 (24D60)",
+    "disk_available_after_kib": 10999944
+  },
+  "harness_sha256": "367f92f56107e0bc3af7e0c2cfb443d5f50c89c4647a55a45c2998e15d8a0ea2",
+  "tests_sha256": "e059e02bcb6a08898b965462372aedd0b322c3c169b1cc22e52e3e59d811bc2d",
+  "test_command": "/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest -q tests/unit/test_issue12_phase0.py tests/unit/test_issue10_run.py",
+  "test_result": "35 passed",
+  "formal_smoke": "NOT AUTHORIZED / NOT RUN",
+  "qualification": "NOT AUTHORIZED / NOT RUN",
+  "c_started": false,
+  "candidates": {
+    "qwen": {
+      "source": "unsloth/Qwen3-4B-Thinking-2507-GGUF",
+      "official_card_revision": "768f209d9ea81521153ed38c47d515654e938aea",
+      "gguf_revision": "f40adb104d4d44aee52f398b60597c5866a973a3",
+      "file_name": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
+      "size_bytes": 2497281152,
+      "sha256_verified_local": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212",
+      "embedded": {
+        "gguf_version": 3,
+        "architecture": "qwen3",
+        "tokenizer_model": "gpt2",
+        "chat_template_sha256": "b988b9412541bc21aae0ee65ec1b8d5999940d6deb295265e7ac6cbff38f63bd",
+        "chat_template_length": 4060,
+        "chat_template_tool_semantics": "embedded GGUF Jinja, llama-server --jinja"
+      },
+      "runtime_sha256": "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc",
+      "run_id": "qwen-20261011T121652Z-1314c55c",
+      "run_status": "FAIL",
+      "classification": "RESOURCE_BLOCKED",
+      "cold_load_s": null,
+      "cold_s00_attempts": 0,
+      "warm_s00_attempts": 0,
+      "total_wall_s": 15.420484832982766,
+      "error": "TimeoutError: cold load deadline or resource stop",
+      "resource_stop_reason": "swap_delta_limit",
+      "before": {
+        "utc": "2026-10-11T12:16:52Z",
+        "free_percent": 35,
+        "swap_used_mib": 3362.62
+      },
+      "after": {
+        "utc": "2026-10-11T12:17:07Z",
+        "free_percent": 63,
+        "swap_used_mib": 5828.88
+      },
+      "sample_count": 4,
+      "sampled_free_percent_min": 32,
+      "sampled_swap_used_mib_max": 5819.25,
+      "sampled_rss_kib_max": 1524000,
+      "unload": {
+        "pid": 84656,
+        "terminate": true,
+        "kill": false,
+        "reaped": true,
+        "returncode": -15
+      },
+      "server_log_sha256": "567ce3159f41318b21594544d496805a0f0a942138c08663544672ff3b7967d1",
+      "samples_sha256": "9d1dcb3125622d0ab9e042b21678302daf2f2729a97f4b1f8c181e6993e23d5d",
+      "raw_file_sha256": {},
+      "measurement_note": "5-second discrete host samples, not continuous peaks; non-streaming API has no first-token latency",
+      "first_token_latency": null,
+      "tool_call": "NOT VERIFIED: stopped during load",
+      "final": "NOT VERIFIED: no request sent",
+      "token_usage": "NOT OBSERVED"
+    },
+    "granite": {
+      "source": "ibm-granite/granite-4.0-micro-GGUF",
+      "official_card_revision": "56111ae135df9c53a78c99028e7bc24035a9e979",
+      "gguf_revision": "ec48475f0c811d812fbfb61975717a9c36eeb652",
+      "file_name": "granite-4.0-micro-Q4_K_M.gguf",
+      "size_bytes": 2099502528,
+      "sha256_verified_local": "97c417dcc0534b0737c74016fb2af083cb17c3b51eaac621192d23961b7024eb",
+      "embedded": {
+        "gguf_version": 3,
+        "architecture": "granite",
+        "tokenizer_model": "gpt2",
+        "chat_template_sha256": "9524df67b77a7b25a2dfee898f75b316a157eb9d855b51e32aeac79d7c8a83ce",
+        "chat_template_length": 6418,
+        "chat_template_tool_semantics": "embedded GGUF Jinja, llama-server --jinja"
+      },
+      "runtime_sha256": "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc",
+      "run_id": "granite-20261011T122032Z-a0058327",
+      "run_status": "FAIL",
+      "classification": "MODEL_OUTPUT_CONTRACT_FAIL",
+      "cold_load_s": 14.154642792011146,
+      "cold_s00_attempts": 1,
+      "warm_s00_attempts": 0,
+      "total_wall_s": 30.622523708996596,
+      "error": "ValueError: invalid S00 final contract",
+      "resource_stop_reason": null,
+      "before": {
+        "utc": "2026-10-11T12:20:32Z",
+        "free_percent": 67,
+        "swap_used_mib": 5252.75
+      },
+      "after": {
+        "utc": "2026-10-11T12:21:03Z",
+        "free_percent": 56,
+        "swap_used_mib": 5264.0
+      },
+      "sample_count": 7,
+      "sampled_free_percent_min": 33,
+      "sampled_swap_used_mib_max": 5271.94,
+      "sampled_rss_kib_max": 2570960,
+      "unload": {
+        "pid": 86181,
+        "terminate": true,
+        "kill": false,
+        "reaped": true,
+        "returncode": 0
+      },
+      "server_log_sha256": "1a447fa663d2b134882c3a16c68761f80bd2f1a76a3e8b66a60d3164a949673c",
+      "samples_sha256": "6b54d8d76528e69c4fb619c3675f63c1adfe3a23bb512c72028ed18164fc10e4",
+      "raw_file_sha256": {
+        "cold-final-request.json": "ae3400c19867f5e8688f6604da3a06d7ee1cbf4cab8a517358fc1f1e5c7b3a6a",
+        "cold-final-response.json": "171733e202cfffe1ea99b80feb62b64522939c035a1b96dc80865da1cc3e174a",
+        "cold-tool-request.json": "7999a46e6e0462cc2e73c9feaf8b5960c8a973e56b83c943a0581f200a0fbd6c",
+        "cold-tool-response.json": "9cfd9a60e80ab72d7bea56045f70219b3ece2152f6abd59d2240c41c82e67abb"
+      },
+      "measurement_note": "5-second discrete host samples, not continuous peaks; non-streaming API has no first-token latency",
+      "first_token_latency": null,
+      "tool_call": {
+        "status": "VALID",
+        "name": "inspect_schema",
+        "arguments": {
+          "source": "synthetic_orders"
+        },
+        "finish_reason": "tool_calls",
+        "usage": {
+          "completion_tokens": 22,
+          "prompt_tokens": 292,
+          "total_tokens": 314,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        }
+      },
+      "final": {
+        "status": "INVALID_S00_CONTRACT",
+        "json_valid": true,
+        "tool_calls_attached": false,
+        "finish_reason": "stop",
+        "actual_keys": [
+          "evidence_id",
+          "fields",
+          "recommendation",
+          "source"
+        ],
+        "required_keys": [
+          "source",
+          "fields",
+          "evidence_ids",
+          "recommendation"
+        ],
+        "usage": {
+          "completion_tokens": 50,
+          "prompt_tokens": 176,
+          "total_tokens": 226,
+          "prompt_tokens_details": {
+            "cached_tokens": 35
+          }
+        }
+      },
+      "token_usage_note": "API usage includes completion; reasoning/final token split unavailable"
+    }
+  }
+}
