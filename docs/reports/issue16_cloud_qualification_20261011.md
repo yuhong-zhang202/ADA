@@ -39,6 +39,6 @@
 - 真实模型调用前，`python -m pytest -q tests/unit/test_cloud_qualification.py tests/unit/test_llm_qualification.py tests/unit/test_issue10_run.py`：**199 passed**；`python -m py_compile eval/cloud_qualification.py` 与 `git diff --check` 通过。测试涵盖 GT 隔离、S00 工具/最终解析、身份/预算/用量、请求证据与权限、冻结漂移、重复请求和单题模型格式失败继续。没有宣称 CI 通过。
 - 调用后，`python -m eval.cloud_qualification export 20261011T161004Z-8cd888ac` 从本地原始请求/响应逐字节比对冻结构造和哈希，按冻结 evaluator 重算已完成题的评分；另核对 10 个原始文件对的 0600 权限、响应 usage、finish_reason、工具数、思考 token 和费用，均通过。原始正文只在忽略的 `.local/cloud_qualification/20261011T161004Z-8cd888ac/`，目录 0700、文件 0600；Git 未保存原文、reasoning_content、密钥、认证头或工作空间 ID。
 - Codex Review 提示旧运行器对 Python `.pyc`/`sys.modules` 中已加载对象的身份未作显式约束。实际调用后，以**原冻结提交 `894d5a8` 的独立干净工作树**重新读取同一受控 raw，仅离线运行 `export`；S00 判定、全部 8 例评分、两个 Freeze 与本 PR 收据逐项相同。这支持从原始证据按冻结代码独立复核结论，但不能倒推证明原进程当时每个已加载代码对象的字节身份。后续代码修订会改为直接编译已核验的 `.py` 源；它不冒充当次执行版本。本批 10 个响应实际均为非截断，R01–R08 与结果集合完整。
-- 审查后的代码修订还将资格 `finish_reason=length` 记为该题 `output_contract` 失败并继续其余只读案例，同时要求导出 `COMPLETE` 前逐一核对 S00 两次请求、R01–R08 八次请求与八个评分。新增确定性回归后，同一组相关测试 **202 passed**。这些是未来批次的门控修复；本次模型调用、冻结资产与评分均未改变。
+- 审查后的代码修订还将资格 `finish_reason=length` 记为该题 `output_contract` 失败并继续其余只读案例，同时要求导出 `COMPLETE` 前逐一核对 S00 两次请求、R01–R08 八次请求与八个评分，以及每条成功响应的 HTTP 200、model、usage、finish_reason、工具数和费用。损坏收据回归与本批原始记录复核通过；同一组相关测试 **202 passed**。这些是未来批次的门控修复；本次模型调用、冻结资产与评分均未改变。
 - 这是一轮固定云端配置的资格快照，不能据此推断模型在其它参数/预算下的能力。冻结 evaluator 对结构化字段作确定性评分；自由文本推理没有自动语义审判，且本次不是产品真实工具轨迹或生产安全验收。费用为估算，真实账单未验证。
 - PR #14 的旧 S00 仍是 `EVIDENCE_INSUFFICIENT`，本次独立运行没有覆盖它。没有执行本地 Issue #12、C、默认模型切换、PR 合并或 Issue 关闭。

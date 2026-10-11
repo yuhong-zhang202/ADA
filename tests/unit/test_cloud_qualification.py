@@ -211,8 +211,12 @@ def test_truncated_qualification_case_is_recorded_then_seven_more_run(monkeypatc
 
 
 def test_export_requires_exact_completed_sets():
+    def entry(label):
+        return {"label": label, "phase": "cloud_s00" if label.startswith("s00") else "cloud_qualification",
+                "http_status": 200, "charge_micro_cny": 10,
+                "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}
     complete = {"s00": "PASS", "qualification": "COMPLETE",
-                "requests": [{"label": x} for x in ["s00-1", "s00-2", *(f"r{i:02}" for i in range(1, 9))]],
+                "requests": [entry(x) for x in ["s00-1", "s00-2", *(f"r{i:02}" for i in range(1, 9))]],
                 "results": [{"case": f"R{i:02}"} for i in range(1, 9)]}
     cloud.validate_completed_sets(complete)
     for field, value in (("requests", complete["requests"][:-1]),
@@ -222,7 +226,13 @@ def test_export_requires_exact_completed_sets():
             cloud.validate_completed_sets(broken)
     with pytest.raises(cloud.StopBatch, match="REPLAY_INCOMPLETE_S00"):
         cloud.validate_completed_sets({"s00": "PASS", "qualification": "NOT_STARTED",
-                                      "requests": [{"label": "s00-1"}], "results": []})
+                                      "requests": [entry("s00-1")], "results": []})
+    for damaged in ({"http_status": 500}, {"charge_micro_cny": None}, {"usage": None},
+                    {"usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 3}}):
+        broken = {**complete, "requests": [{**complete["requests"][0], **damaged},
+                                          *complete["requests"][1:]]}
+        with pytest.raises(cloud.StopBatch, match="REPLAY_INCOMPLETE_RESPONSE_METADATA"):
+            cloud.validate_completed_sets(broken)
 
 
 def test_s00_full_two_call_gate_never_replays_reasoning(monkeypatch, tmp_path):

@@ -479,6 +479,20 @@ def validate_completed_sets(journal):
         expected_cases = [f"R{i:02}" for i in range(1, 9)]
         if journal["s00"] != "PASS" or labels != expected_labels or cases != expected_cases:
             raise StopBatch("REPLAY_INCOMPLETE_QUALIFICATION")
+    for entry in journal["requests"]:
+        completed = ((entry["phase"] == "cloud_s00" and journal["s00"] == "PASS")
+                     or journal["qualification"] == "COMPLETE")
+        if not completed:
+            continue
+        usage = entry.get("usage")
+        if (entry.get("http_status") != 200 or type(entry.get("charge_micro_cny")) is not int
+                or not isinstance(usage, dict)
+                or any(type(usage.get(k)) is not int for k in
+                       ("prompt_tokens", "completion_tokens", "total_tokens"))
+                or usage["prompt_tokens"] + usage["completion_tokens"] != usage["total_tokens"]
+                or entry["charge_micro_cny"] != (usage["prompt_tokens"] * PRICE_INPUT
+                                                  + usage["completion_tokens"] * PRICE_OUTPUT)):
+            raise StopBatch("REPLAY_INCOMPLETE_RESPONSE_METADATA")
 
 
 def replay_and_export(batch):
@@ -523,7 +537,14 @@ def replay_and_export(batch):
                 p, c = usage.get("prompt_tokens"), usage.get("completion_tokens")
                 if (response.get("model") != MODEL or type(p) is not int or type(c) is not int
                         or p * PRICE_INPUT + c * PRICE_OUTPUT != entry["charge_micro_cny"]
-                        or p + c != usage.get("total_tokens")):
+                        or p + c != usage.get("total_tokens")
+                        or any(usage.get(k) != entry["usage"].get(k) for k in
+                               ("prompt_tokens", "completion_tokens", "total_tokens"))
+                        or (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
+                           != entry["usage"].get("reasoning_tokens")
+                        or response["choices"][0].get("finish_reason") != entry["finish_reason"]
+                        or len(response["choices"][0]["message"].get("tool_calls") or [])
+                           != entry["tool_call_count"]):
                     raise StopBatch("REPLAY_USAGE_OR_MODEL")
                 if entry["charge_micro_cny"] > entry["reserved_micro_cny"]:
                     raise StopBatch("REPLAY_COST_RESERVATION")
