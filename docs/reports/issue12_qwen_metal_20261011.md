@@ -59,3 +59,13 @@ PR#13新增交付head需专门Codex Review；审查及六栏同步到PR/Issue。
 此次软件停止约8.95秒，早于下一次五秒采样；只有一个低free样本，不能追认连续两次阈值触发、OOM或持续低内存。若门控修复后运行继续，后续样本可能触发停止，但这只是待验证风险。卸载后free恢复57%/随后67%支持加载与资源压力有关，仍不能排除并行用户应用影响。
 
 建议负责人先决定是否另批新cold，而不是因代码修好自动重复：用户手动减少后台负载后，重新满足原120秒/最近三次free≥40%、swap无增长、磁盘≥10GiB门槛，再为新版本建立独立身份和预算。即使门槛满足，也不保证加载后安全；仍须原五秒采样和全部停止规则。更早的低free保护、GPU层数/context/KV/输出预算调整均属于待批准协议变化，本修订不实施。当前不能推荐进入正式Smoke，cold/warm S00和生成资源证据仍缺失；不请求或执行新的加载。
+
+### 0e91497专门复审的后续修订（仍暂停模型）
+
+[复审结果](https://github.com/yuhong-zhang202/ADA/pull/13#pullrequestreview-5483625289)追加两项意见：[P1文件实例绑定](https://github.com/yuhong-zhang202/ADA/pull/13#discussion_r4241887763)、[P2 manifest模式](https://github.com/yuhong-zhang202/ADA/pull/13#discussion_r4241887764)。重复按路径重校验仍有校验后被替换的时间窗口；现在Metal入口在资源静置前准备独立文件快照，用macOS fchflags将该新文件设为immutable，对保留的只读描述符所指文件核对size/SHA及真实GGUF元数据。冻结命令使用`/dev/fd/N`，Popen通过`pass_fds`传递同一描述符，直到卸载/reap后关闭；源文件替换不改变子进程的文件实例。不能封存/身份不符均BLOCKED、不消耗claim，保留失败收据，不自动删除新快照或源文件。描述符继承依据[Python subprocess文档](https://docs.python.org/3.12/library/subprocess.html#subprocess.Popen)，本机实际小文件子进程读取也已验证。
+
+现有Metal授权已消耗，准备快照前检查旧claim并拒绝；本次实际模型复制/模型调用均0，仅在临时测试目录使用约百字节合成GGUF。未来如另获授权，完整快照预计额外占2,497,281,152 B（约2.326 GiB），复制前要求可用空间≥10 GiB+固定文件size，复制后再静置/采样并按原门槛判断；不删除旧文件腾空间、不降低原资源停止线。快照文件SHA与原批准模型相同，但`/dev/fd`路径在真实llama-server上的完整加载/S00尚未验证，需后续负责人授权；不把小文件OS测试冒充模型验证。新准备步骤的磁盘与时间成本须纳入下一次配置/预算决定，当前不启动。
+
+新增确定性测试覆盖CPU/Metal manifest模式、复制中源文件原地改变导致拒绝、hash期间源路径替换后仍读取批准快照、immutable拒绝写入/替换、真实子进程继承描述符、runner在reap前保持描述符/之后关闭、空间不足和已用claim拒绝。新两组pytest **73 passed in1.02s**；测试曾因小文件缓冲预读未实际改变复制内容而失败，已明确通过pread模拟读取修改后的后半段，不放松身份断言。
+
+新manifest由实际CONFIG派生mode；**旧Metal manifest的mode=phase0_compat是历史软件误标**，其summary/compatibility-identity和37层命令仍记录phase0_metal_compat，应据这些证据识别，不能归类为CPU运行。旧manifest/脱敏收据/hash不改写，本报告公开更正口径。原模型实验仍绑定0c21bb0，新软件仅离线验证；最终head、测试日志及复审结果同步PR/Issue，Qwen继续暂停。

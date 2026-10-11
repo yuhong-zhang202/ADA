@@ -1,6 +1,11 @@
 """Deterministic guards for the Issue #12 synthetic compatibility precheck."""
 import json
+from contextlib import contextmanager
+import os
+import stat
+import struct
 import subprocess
+import sys
 import threading
 import time
 
@@ -223,6 +228,10 @@ def fake_phase0_process(monkeypatch, tmp_path):
     monkeypatch.setattr(phase0, "RUNTIME_SHA256", phase0.sha(server))
     monkeypatch.setattr(phase0, "OUT", tmp_path / "raw")
     monkeypatch.setattr(phase0, "identity", lambda candidate: (model, {"architecture": "qwen3"}))
+    @contextmanager
+    def fake_snapshot(candidate, source, run_dir):
+        yield source, {"architecture": "qwen3"}, None
+    monkeypatch.setattr(phase0, "sealed_model_snapshot", fake_snapshot)
     class Process:
         pid = 12345
         returncode = None
@@ -458,6 +467,10 @@ def test_metal_live_gguf_rechecked_after_idle_before_claim(monkeypatch, tmp_path
         "architecture": "qwen3", "revision": "fixture"})
     architecture = ["qwen3"]
     monkeypatch.setattr(phase0, "gguf_metadata", lambda path: {"architecture": architecture[0]})
+    @contextmanager
+    def fake_snapshot(candidate, source, run_dir):
+        yield source, {"architecture": "qwen3"}, None
+    monkeypatch.setattr(phase0, "sealed_model_snapshot", fake_snapshot)
     monkeypatch.setattr(phase0, "compatibility_identity", lambda cmd, metadata: {"commit": "frozen"})
     monkeypatch.setattr(phase0, "host_sample", lambda pid=None: {**metal_sample(), "utc": "test"})
     clock = [0.0]
@@ -506,3 +519,137 @@ def test_metal_unchanged_live_identity_checked_before_claim(monkeypatch, tmp_pat
     assert events == ["identity", "freeze", "identity", "freeze", "claim"]
     assert "authorization already used" in result["error"]
     assert result["model_launches"] == 0 and result["attempts"] == []
+
+
+@pytest.mark.parametrize("mode", [None, "phase0_metal_compat"])
+def test_manifest_preserves_active_protocol_mode(monkeypatch, tmp_path, mode):
+    if mode is not None:
+        metal_protocol(monkeypatch)
+    (tmp_path / "summary.json").write_text(json.dumps({"mode": mode or "phase0_compat"}))
+    phase0.write_manifest(tmp_path)
+    assert json.loads((tmp_path / "manifest.json").read_text())["mode"] == (mode or "phase0_compat")
+
+
+@pytest.fixture
+def snapshot_fixture(monkeypatch, tmp_path):
+    def string(value):
+        data = value.encode()
+        return struct.pack("<Q", len(data)) + data
+    data = struct.pack("<4sIQQ", b"GGUF", 3, 0, 2)
+    for key, value in [("general.architecture", "qwen3"), ("tokenizer.chat_template", "fixture")]:
+        data += string(key) + struct.pack("<I", 8) + string(value)
+    source = tmp_path / "fixture.gguf"
+    source.write_bytes(data)
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    monkeypatch.setattr(phase0, "OUT", tmp_path)
+    monkeypatch.setitem(phase0.MODELS, "qwen", {"name": source.name, "size": len(data),
+                                             "sha256": phase0.sha(source), "architecture": "qwen3"})
+    try:
+        yield source, run_dir, data
+    finally:
+        # Only unseal newly created tiny test fixtures for pytest cleanup;
+        # the runner itself retains sealed snapshots and never deletes files.
+        for p in (run_dir / "verified-model").glob("*"):
+            if hasattr(os, "chflags"):
+                os.chflags(p, 0)
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS immutable inode integration")
+def test_sealed_snapshot_survives_source_replacement_and_child_inherits_exact_bytes(monkeypatch, snapshot_fixture):
+    source, run_dir, data = snapshot_fixture
+    original_sha = phase0.sha
+    def replace_during_hash(path):
+        if str(path).startswith("/dev/fd/"):
+            replacement = source.with_suffix(".replacement")
+            replacement.write_bytes(b"x" * len(data))
+            replacement.replace(source)
+        return original_sha(path)
+    monkeypatch.setattr(phase0, "sha", replace_during_hash)
+    with phase0.sealed_model_snapshot("qwen", source, run_dir) as (path, metadata, fd):
+        snapshot = run_dir / "verified-model" / source.name
+        assert os.fstat(fd).st_flags & stat.UF_IMMUTABLE
+        assert metadata["architecture"] == "qwen3"
+        assert phase0.MODELS["qwen"]["sha256"] != original_sha(source)
+        with pytest.raises(PermissionError):
+            snapshot.write_bytes(b"unapproved")
+        replacement = source.with_suffix(".another")
+        replacement.write_bytes(b"unapproved")
+        with pytest.raises(PermissionError):
+            replacement.replace(snapshot)
+        # A real child reads the inherited descriptor; no llama-server/model.
+        child = subprocess.run([sys.executable, "-c",
+            "import pathlib,sys;sys.stdout.buffer.write(pathlib.Path(sys.argv[1]).read_bytes())", str(path)],
+            pass_fds=(fd,), capture_output=True, check=True, timeout=5)
+        assert child.stdout == data
+    with pytest.raises(OSError):
+        os.fstat(fd)
+    assert snapshot.is_file() and (run_dir / "model-binding.json").is_file()
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="macOS immutable inode integration")
+def test_concurrent_inplace_source_mutation_during_copy_is_rejected(monkeypatch, snapshot_fixture):
+    source, run_dir, data = snapshot_fixture
+    def corrupt_copy(original, copy, length):
+        copy.write(original.read(len(data) // 2))
+        source.write_bytes(b"x" * len(data))
+        # Bypass the tiny fixture's buffered read-ahead to force the copied
+        # second half to contain the concurrently modified source bytes.
+        copy.write(os.pread(original.fileno(), len(data) - len(data) // 2, len(data) // 2))
+    monkeypatch.setattr(phase0.shutil, "copyfileobj", corrupt_copy)
+    with pytest.raises(ValueError, match="sealed GGUF identity mismatch"):
+        with phase0.sealed_model_snapshot("qwen", source, run_dir):
+            pytest.fail("corrupt snapshot accepted")
+    assert not (run_dir / "model-binding.json").exists()
+    assert not (phase0.OUT / f"qwen-metal-{phase0.METAL_AUTHORIZATION}.claim.json").exists()
+
+
+def test_snapshot_requires_additional_disk_headroom(monkeypatch, snapshot_fixture):
+    source, run_dir, data = snapshot_fixture
+    monkeypatch.setattr(phase0.shutil, "disk_usage", lambda path: type("Usage", (), {"free": 10 * 1024**3})())
+    with pytest.raises(RuntimeError, match="insufficient space"):
+        with phase0.sealed_model_snapshot("qwen", source, run_dir):
+            pytest.fail("snapshot accepted")
+    assert not (run_dir / "verified-model").exists()
+
+
+def test_used_authorization_blocks_snapshot_preparation(snapshot_fixture):
+    source, run_dir, data = snapshot_fixture
+    claim = phase0.OUT / f"qwen-metal-{phase0.METAL_AUTHORIZATION}.claim.json"
+    claim.write_text("already used")
+    with pytest.raises(FileExistsError, match="already used"):
+        with phase0.sealed_model_snapshot("qwen", source, run_dir):
+            pytest.fail("snapshot prepared")
+    assert claim.read_text() == "already used"
+    assert not (run_dir / "verified-model").exists()
+
+
+def test_metal_popen_inherits_binding_until_server_reaped(monkeypatch, tmp_path):
+    process = fake_phase0_process(monkeypatch, tmp_path)
+    fd_seen = []
+    @contextmanager
+    def fixture_binding(candidate, source, run_dir):
+        with source.open("rb") as retained:
+            fd_seen.append(retained.fileno())
+            yield phase0.Path(f"/dev/fd/{retained.fileno()}"), {"architecture": "qwen3"}, retained.fileno()
+    def launch(cmd, **kwargs):
+        assert kwargs["pass_fds"] == (fd_seen[0],)
+        assert cmd[cmd.index("--model") + 1] == f"/dev/fd/{fd_seen[0]}"
+        assert os.fstat(fd_seen[0]).st_size == 4
+        return process
+    monkeypatch.setattr(phase0, "sealed_model_snapshot", fixture_binding)
+    monkeypatch.setattr(phase0.subprocess, "Popen", launch)
+    monkeypatch.setattr(phase0, "compatibility_identity", lambda cmd, metadata: {"commit": "frozen"})
+    monkeypatch.setattr(phase0, "host_sample", lambda pid=None: {**metal_sample(), "utc": "test"})
+    monkeypatch.setattr(phase0, "metal_log_identity", lambda log: {"status": "VERIFIED"})
+    monkeypatch.setattr(phase0, "api", lambda route, payload, timeout: (
+        {"status": "ok"} if route == "/health" else {"data": [{"id": "qwen"}]}))
+    monkeypatch.setattr(phase0, "s00", lambda *args: {"recommendation": "READ_ONLY_INSPECTION"})
+    clock = [0.0]
+    monkeypatch.setattr(phase0.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(phase0.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
+    result = phase0.run_metal()
+    assert result["model_launches"] == 1 and result["unload"]["reaped"]
+    assert result["status"] == "PRECHECK_PASS"  # mock only, no model
+    with pytest.raises(OSError):
+        os.fstat(fd_seen[0])

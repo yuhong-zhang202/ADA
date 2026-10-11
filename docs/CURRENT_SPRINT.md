@@ -10,6 +10,8 @@
 
 用户随后明确暂停Qwen，仅处理PR#13 Review。[bb0eb851f4受审P1](https://github.com/yuhong-zhang202/ADA/pull/13#discussion_r4241853112)指出静置后缺少实时GGUF重校验：现已在claim/启动前重新检查size/SHA/架构/metadata，补四项离线回归，相关pytest66PASS。旧真实执行版本与raw均保留，未重载；最终修订head的复审状态见PR。free1%发生在生成前，仅一低值不等于连续阈值触发，但不能据加载成功认定下一次安全；新cold、背景减载条件或协议调整均须负责人决定。
 
+[0e91497复审](https://github.com/yuhong-zhang202/ADA/pull/13#pullrequestreview-5483625289)另指出校验与启动之间文件替换窗口及manifest误标。仅离线新增不可写独立快照/描述符继承绑定、实际mode manifest及回归，73PASS；真实模型复制/调用0。已用授权claim仍保留并拒绝准备快照。未来快照约2.326GiB额外磁盘及新路径真实运行器兼容性待负责人决定，不在本次运行；旧Metal manifest误标公开解释、原raw不修改。新最终head专门Review状态以PR六栏为准，继续暂停Qwen及后续阶段。
+
 ## B 后、C 前的模型资格执行：Issue #10（已合并归档）
 
 Issue #10 在独立分支按最终统一 S00/parser 协议重新执行：8B、9B 依序于 cold S00 超时，均未进入资格；两者 Smoke FAIL 后按原规则触发 3B。3B 新 cold/warm Smoke PASS，随后在新资格 Freeze 下从零完成 R01–R08 8×1；R03/R04/R05 出现 Critical Hard Failure，按规则不进入稳定性轮。**本机该轮无合格候选**，不改变产品默认模型。旧 Freeze、结果及 raw 哈希保持为历史诊断；新旧身份/资源/逐例证据见 [执行记录](reports/llm_qualification_20261008.md)。PR #11 已合并、Issue #10 已 completed；C / Issue #5 未启动。

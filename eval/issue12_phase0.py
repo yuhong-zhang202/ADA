@@ -6,12 +6,16 @@ remain under ignored .local/issue12; only redacted receipts belong in Git.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager, ExitStack
+import ctypes
 import hashlib
 import json
 import os
 import platform
 import re
+import shutil
 import socket
+import stat
 import subprocess
 import threading
 import time
@@ -161,7 +165,7 @@ def write_manifest(run_dir: Path) -> str:
     if target.exists():
         raise FileExistsError(f"refusing to replace evidence manifest: {target}")
     files = {p.name: sha(p) for p in sorted(run_dir.iterdir()) if p.is_file()}
-    manifest = {"issue": 12, "mode": "phase0_compat", "created_utc":
+    manifest = {"issue": 12, "mode": CONFIG.get("mode", "phase0_compat"), "created_utc":
                 time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "files_sha256": files}
     target.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     return sha(target)
@@ -176,6 +180,59 @@ def identity(candidate: str) -> tuple[Path, dict]:
     if metadata["architecture"] != spec["architecture"]:
         raise ValueError(f"embedded GGUF architecture mismatch: {metadata['architecture']}")
     return path, metadata
+
+
+@contextmanager
+def sealed_model_snapshot(candidate: str, source: Path, run_dir: Path):
+    """Retain sealed bytes and a read-only descriptor, never alter the source.
+
+    The unique snapshot is retained as local evidence, including on failure.
+    No real snapshot is prepared after this authorization has been consumed.
+    """
+    if (OUT / f"qwen-metal-{METAL_AUTHORIZATION}.claim.json").exists():
+        raise FileExistsError("Metal authorization already used; Qwen remains paused")
+    if platform.system() != "Darwin" or not hasattr(stat, "UF_IMMUTABLE"):
+        raise RuntimeError("immutable snapshot unavailable; refusing Metal launch")
+    spec = MODELS[candidate]
+    if shutil.disk_usage(run_dir).free < 10 * 1024**3 + spec["size"]:
+        raise RuntimeError("insufficient space for retained snapshot plus 10 GiB headroom")
+    directory = run_dir / "verified-model"
+    directory.mkdir(mode=0o700)
+    snapshot = directory / spec["name"]
+    with source.open("rb") as original, snapshot.open("xb") as copy:
+        shutil.copyfileobj(original, copy, length=1024 * 1024)
+        copy.flush()
+        os.fsync(copy.fileno())
+        os.fchmod(copy.fileno(), 0o444)
+        # Python exposes chflags(path) on macOS, but not fchflags(fd). Use the
+        # OS descriptor API so sealing cannot target a substituted pathname.
+        libc = ctypes.CDLL(None, use_errno=True)
+        fchflags = libc.fchflags
+        fchflags.argtypes = [ctypes.c_int, ctypes.c_uint]
+        fchflags.restype = ctypes.c_int
+        if fchflags(copy.fileno(), stat.UF_IMMUTABLE) != 0:
+            err = ctypes.get_errno()
+            raise OSError(err, os.strerror(err))
+    # Immutable prevents writes/unlink/rename of the snapshot; the inherited
+    # descriptor also binds the child to this inode if source paths change.
+    with snapshot.open("rb") as retained:
+        fd_path = Path(f"/dev/fd/{retained.fileno()}")
+        info = os.fstat(retained.fileno())
+        if not info.st_flags & stat.UF_IMMUTABLE:
+            raise RuntimeError("snapshot not immutable; refusing Metal launch")
+        if info.st_size != spec["size"] or sha(fd_path) != spec["sha256"]:
+            raise ValueError("sealed GGUF identity mismatch")
+        retained.seek(0)
+        metadata = gguf_metadata(fd_path)
+        retained.seek(0)
+        if metadata["architecture"] != spec["architecture"]:
+            raise ValueError("sealed GGUF architecture mismatch")
+        receipt = {"source_name": source.name, "snapshot": str(snapshot.relative_to(run_dir)),
+                   "size": info.st_size, "sha256": spec["sha256"],
+                   "device": info.st_dev, "inode": info.st_ino,
+                   "immutable": True, "descriptor_path": str(fd_path), "metadata": metadata}
+        (run_dir / "model-binding.json").write_text(json.dumps(receipt, indent=2))
+        yield fd_path, metadata, retained.fileno()
 
 
 def host_sample(pid: int | None = None) -> dict:
@@ -414,7 +471,13 @@ def s00(run: Path, label: str, deadline: float, abort: threading.Event) -> dict:
 
 
 def run(candidate: str) -> dict:
+    with ExitStack() as retained:
+        return _run(candidate, retained)
+
+
+def _run(candidate: str, retained: ExitStack) -> dict:
     path, metadata = identity(candidate)
+    source_path = path
     if not SERVER.is_file():
         raise FileNotFoundError(f"approved native runtime missing: {SERVER}")
     runtime_sha = sha(SERVER)
@@ -428,6 +491,17 @@ def run(candidate: str) -> dict:
     prefix = f"{candidate}-metal" if is_metal() else candidate
     run_dir = OUT / f"{prefix}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:8]}"
     run_dir.mkdir()
+    model_fd = None
+    if is_metal():
+        try:
+            path, metadata, model_fd = retained.enter_context(sealed_model_snapshot(candidate, path, run_dir))
+        except BaseException as exc:
+            summary = {"issue": 12, "mode": CONFIG["mode"], "candidate": candidate,
+                       "status": "BLOCKED", "error": f"{type(exc).__name__}: {exc}",
+                       "model_launches": 0, "attempts": []}
+            (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+            write_manifest(run_dir)
+            return summary
     cmd = server_command(candidate, path)
     if is_metal():
         frozen = compatibility_identity(cmd, metadata)
@@ -447,7 +521,7 @@ def run(candidate: str) -> dict:
         preflight = {"elapsed_s": elapsed, "sample_count": len(idle_samples),
                      "gate_reason": preflight_gate(idle_samples, elapsed)}
     summary = {"issue": 12, "mode": CONFIG.get("mode", "phase0_compat"), "candidate": candidate,
-               "model": {"name": path.name, "size": path.stat().st_size,
+               "model": {"name": MODELS[candidate]["name"], "size": path.stat().st_size,
                          "sha256": MODELS[candidate]["sha256"], "revision": MODELS[candidate]["revision"],
                          "gguf_metadata": metadata},
                "runtime_sha256": runtime_sha, "config": CONFIG,
@@ -526,14 +600,15 @@ def run(candidate: str) -> dict:
                 # pinned bytes and embedded metadata before consuming a claim;
                 # frozen/expected digests alone do not identify the live file.
                 live_path, live_metadata = identity(candidate)
-                if live_path != path or live_metadata != metadata:
+                if live_path != source_path or live_metadata != metadata:
                     raise ValueError("live GGUF identity changed after preflight")
                 if compatibility_identity(cmd, metadata) != frozen:
                     raise ValueError("compatibility identity changed after preflight")
                 if abort.is_set():
                     raise RuntimeError("resource stop during identity recheck")
                 claim_metal_attempt(run_dir)
-            process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+            process = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+                                       pass_fds=(model_fd,) if model_fd is not None else ())
             summary["model_launches"] = 1
             cold_deadline = min(start + CONFIG["attempt_s"] - CONFIG["cleanup_reserve_s"], total_deadline)
             ready = False
