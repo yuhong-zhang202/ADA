@@ -1,8 +1,8 @@
 # 当前工程阶段：开发基础与本地模型验证准备
 
-## 第二轮模型筛选：Issue #12 Phase 0，待负责人验收
+## 第二轮模型筛选：Issue #12 Qwen 单次重试，待负责人验收
 
-负责人仅授权两款固定 GGUF 的下载、身份核对和 CPU-only 合成 S00 兼容预检。Qwen 在加载时触发 swap 增量硬停止，未发生模型请求；Granite 加载并正确调用只读工具，但 final JSON 字段违反 S00 契约，因此 cold 失败、warm 未跑。身份、资源、失败原文哈希和停止证据见[Phase 0 报告](reports/issue12_phase0_20261011.md)。这不是正式 Resource Smoke PASS；正式 Smoke、R01–R08、模型选择、C 和默认模型切换都未获授权。本阶段待负责人验收和下一步决定。
+此前 Phase 0 的工程执行与如实记录已由负责人验收，但没有模型取得 S00 PASS，见[原报告](reports/issue12_phase0_20261011.md)。负责人最新 #6109340931 授权安全盘点后台资源后，允许 Qwen 原 CPU 配置一次新 cold，Granite 后续实验暂缓。本次没有可安全停止的 ADA 残留进程；静置两分钟后执行唯一获批加载，再次因相对真实 baseline 的 swap 增量 2612.94 MiB 触线而卸载，未发 S00 请求、未跑 warm。独立版本、资源及哈希证据见[重试报告](reports/issue12_qwen_retry_20261011.md)。本次待负责人验收；正式 Smoke、R01–R08、C 和默认模型切换均未启动。
 
 ## B 后、C 前的模型资格执行：Issue #10（已合并归档）
 

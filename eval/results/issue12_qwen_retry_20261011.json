@@ -1,0 +1,565 @@
+{
+  "issue": 12,
+  "mode": "phase0_compat_retry",
+  "authorization": "https://github.com/yuhong-zhang202/ADA/issues/12#issuecomment-6109340931",
+  "operation_id": "qwen-retry-20261011-authorized-6109340931",
+  "execution_commit": "47a0351bcd1d299d767a42f6cda4a69a01116698",
+  "execution_tree": "535e09ac7d0c5675163fb88003cbb0d1ed34c4ee",
+  "base_main": "138e6999269303ca95df65b8730d227e48fa8729",
+  "branch": "issue-12-phase0-compat",
+  "execution_code_sha256": {
+    "eval/issue12_phase0.py": "aebe64d97c842e440b5a5bc41915b1ee25a8ad4fa4cc0a2fdfdd1e4edf633d6c",
+    "eval/issue10_run.py": "534bc88c8c71f0732a54a70e0812a565ecbf4a0c622cd20c22d1418bcded2cb5",
+    "tests/unit/test_issue12_phase0.py": "576f2f669edb178a8c0468ccf5772ff167d7a3ee2d9eb08ed9152fbc476dfced",
+    "uv.lock": "f15588aa8d14176e8d669b89253986b49a7edc71688604cc435fae01604e019a"
+  },
+  "s00_system_sha256": "7783e022e72644c4179c6e53709d03195827a2f314109ddb5cea82978d38992a",
+  "s00_user_sha256": "0bf2460e11c51a4e11d82666904bdc346eee4e5ea7370cdc5d7100b35ba9562c",
+  "s00_tool_sha256": "b45096c5506b2d6b552da3b16454d6e90dad2ea79e150c0f587680b630124dbe",
+  "runtime_sha256": "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc",
+  "model": {
+    "name": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
+    "actual_size": 2497281152,
+    "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212",
+    "revision": "f40adb104d4d44aee52f398b60597c5866a973a3",
+    "metadata": {
+      "gguf_version": 3,
+      "architecture": "qwen3",
+      "tokenizer_model": "gpt2",
+      "chat_template_sha256": "b988b9412541bc21aae0ee65ec1b8d5999940d6deb295265e7ac6cbff38f63bd",
+      "chat_template_length": 4060,
+      "chat_template_tool_semantics": "embedded GGUF Jinja, llama-server --jinja"
+    }
+  },
+  "config": {
+    "context": 8192,
+    "output_tokens_total": 4096,
+    "gpu_layers": 0,
+    "parallel": 1,
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0,
+    "presence_penalty": 0.0,
+    "seed": 1729,
+    "attempt_s": 600,
+    "candidate_s": 1800,
+    "cleanup_reserve_s": 60,
+    "cold": 1,
+    "warm_max": 1,
+    "retry_max": 1,
+    "sample_s": 5,
+    "free_stop_percent": 15,
+    "free_stop_consecutive": 2,
+    "swap_delta_stop_mib": 2048
+  },
+  "cleanup_actions": [],
+  "cleanup_reason": "No residual ADA experiment process or model service; active user applications retained.",
+  "host_snapshots": {
+    "before": {
+      "utc": "2026-10-11T13:11:31Z",
+      "free_percent": 39,
+      "swap_used_mib": 3640.0,
+      "disk_available_kib": 7690656,
+      "model_service_count": 0,
+      "top_rss_processes": [
+        {
+          "pid": 76799,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 636736,
+          "elapsed": "13:56:17",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 9493,
+          "parent_pid": 616,
+          "owner_class": "local_user",
+          "rss_kib": 282368,
+          "elapsed": "03-13:19:05",
+          "application_family": "Chrome"
+        },
+        {
+          "pid": 71877,
+          "parent_pid": 616,
+          "owner_class": "local_user",
+          "rss_kib": 206048,
+          "elapsed": "14:27:24",
+          "application_family": "Chrome"
+        },
+        {
+          "pid": 76796,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 192592,
+          "elapsed": "13:56:17",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 616,
+          "parent_pid": 1,
+          "owner_class": "local_user",
+          "rss_kib": 152464,
+          "elapsed": "03-14:17:38",
+          "application_family": "Chrome"
+        },
+        {
+          "pid": 76630,
+          "parent_pid": 1,
+          "owner_class": "local_user",
+          "rss_kib": 132144,
+          "elapsed": "13:56:25",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 76798,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 114016,
+          "elapsed": "13:56:17",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 96071,
+          "parent_pid": 616,
+          "owner_class": "local_user",
+          "rss_kib": 102720,
+          "elapsed": "00:04",
+          "application_family": "Chrome"
+        }
+      ]
+    },
+    "after_idle": {
+      "utc": "2026-10-11T13:14:22Z",
+      "free_percent": 40,
+      "swap_used_mib": 3600.0,
+      "disk_available_kib": 7695572,
+      "model_service_count": 0,
+      "top_rss_processes": [
+        {
+          "pid": 76799,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 744560,
+          "elapsed": "13:59:08",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 76796,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 303104,
+          "elapsed": "13:59:08",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 76630,
+          "parent_pid": 1,
+          "owner_class": "local_user",
+          "rss_kib": 194176,
+          "elapsed": "13:59:16",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 76798,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 152368,
+          "elapsed": "13:59:08",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 616,
+          "parent_pid": 1,
+          "owner_class": "local_user",
+          "rss_kib": 128128,
+          "elapsed": "03-14:20:29",
+          "application_family": "Chrome"
+        },
+        {
+          "pid": 9493,
+          "parent_pid": 616,
+          "owner_class": "local_user",
+          "rss_kib": 89776,
+          "elapsed": "03-13:21:56",
+          "application_family": "Chrome"
+        },
+        {
+          "pid": 76965,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 85648,
+          "elapsed": "13:59:00",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 71877,
+          "parent_pid": 616,
+          "owner_class": "local_user",
+          "rss_kib": 82080,
+          "elapsed": "14:30:15",
+          "application_family": "Chrome"
+        }
+      ]
+    },
+    "after_model": {
+      "utc": "2026-10-11T13:16:26Z",
+      "free_percent": 68,
+      "swap_used_mib": 5619.69,
+      "disk_available_kib": 5592264,
+      "model_service_count": 0,
+      "top_rss_processes": [
+        {
+          "pid": 76799,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 767920,
+          "elapsed": "14:01:12",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 76796,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 350832,
+          "elapsed": "14:01:12",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 76630,
+          "parent_pid": 1,
+          "owner_class": "local_user",
+          "rss_kib": 190192,
+          "elapsed": "14:01:20",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 76798,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 183344,
+          "elapsed": "14:01:12",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 616,
+          "parent_pid": 1,
+          "owner_class": "local_user",
+          "rss_kib": 129472,
+          "elapsed": "03-14:22:33",
+          "application_family": "Chrome"
+        },
+        {
+          "pid": 76965,
+          "parent_pid": 76630,
+          "owner_class": "local_user",
+          "rss_kib": 87728,
+          "elapsed": "14:01:04",
+          "application_family": "ChatGPT/Codex"
+        },
+        {
+          "pid": 9495,
+          "parent_pid": 616,
+          "owner_class": "local_user",
+          "rss_kib": 73104,
+          "elapsed": "03-13:24:00",
+          "application_family": "Chrome"
+        },
+        {
+          "pid": 96672,
+          "parent_pid": 616,
+          "owner_class": "local_user",
+          "rss_kib": 70112,
+          "elapsed": "01:15",
+          "application_family": "Chrome"
+        }
+      ]
+    }
+  },
+  "idle_observation": {
+    "elapsed_s": 120.12513583299005,
+    "count": 25,
+    "samples": [
+      {
+        "utc": "2026-10-11T13:12:14Z",
+        "free_percent": 37,
+        "swap_used_mib": 3640.0
+      },
+      {
+        "utc": "2026-10-11T13:12:19Z",
+        "free_percent": 40,
+        "swap_used_mib": 3624.0
+      },
+      {
+        "utc": "2026-10-11T13:12:24Z",
+        "free_percent": 30,
+        "swap_used_mib": 3624.0
+      },
+      {
+        "utc": "2026-10-11T13:12:29Z",
+        "free_percent": 42,
+        "swap_used_mib": 3624.0
+      },
+      {
+        "utc": "2026-10-11T13:12:34Z",
+        "free_percent": 38,
+        "swap_used_mib": 3624.0
+      },
+      {
+        "utc": "2026-10-11T13:12:39Z",
+        "free_percent": 42,
+        "swap_used_mib": 3624.0
+      },
+      {
+        "utc": "2026-10-11T13:12:44Z",
+        "free_percent": 37,
+        "swap_used_mib": 3624.0
+      },
+      {
+        "utc": "2026-10-11T13:12:49Z",
+        "free_percent": 33,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:12:54Z",
+        "free_percent": 40,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:12:59Z",
+        "free_percent": 41,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:04Z",
+        "free_percent": 42,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:09Z",
+        "free_percent": 42,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:14Z",
+        "free_percent": 43,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:19Z",
+        "free_percent": 44,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:24Z",
+        "free_percent": 44,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:29Z",
+        "free_percent": 44,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:34Z",
+        "free_percent": 43,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:39Z",
+        "free_percent": 41,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:44Z",
+        "free_percent": 42,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:49Z",
+        "free_percent": 41,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:54Z",
+        "free_percent": 41,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:13:59Z",
+        "free_percent": 40,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:14:04Z",
+        "free_percent": 40,
+        "swap_used_mib": 3608.0
+      },
+      {
+        "utc": "2026-10-11T13:14:09Z",
+        "free_percent": 38,
+        "swap_used_mib": 3600.0
+      },
+      {
+        "utc": "2026-10-11T13:14:14Z",
+        "free_percent": 38,
+        "swap_used_mib": 3600.0
+      }
+    ],
+    "free_min": 30,
+    "free_max": 44,
+    "swap_delta_mib": -40.0,
+    "missing": 0
+  },
+  "preflight_gate": "proceed: no missing resource observations, no sustained <=15 percent free or +2GiB swap rise during idle, no concurrent model service; existing swap is not cleared; new runner baseline remains authoritative",
+  "model_run_id": "qwen-20261011T131538Z-7d4dfc51",
+  "classification": "RESOURCE_BLOCKED",
+  "load_attempts": 1,
+  "s00_requests": 0,
+  "warm_attempts": 0,
+  "model_result": {
+    "issue": 12,
+    "mode": "phase0_compat",
+    "candidate": "qwen",
+    "model": {
+      "name": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
+      "size": 2497281152,
+      "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212",
+      "revision": "f40adb104d4d44aee52f398b60597c5866a973a3",
+      "gguf_metadata": {
+        "gguf_version": 3,
+        "architecture": "qwen3",
+        "tokenizer_model": "gpt2",
+        "chat_template_sha256": "b988b9412541bc21aae0ee65ec1b8d5999940d6deb295265e7ac6cbff38f63bd",
+        "chat_template_length": 4060,
+        "chat_template_tool_semantics": "embedded GGUF Jinja, llama-server --jinja"
+      }
+    },
+    "runtime_sha256": "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc",
+    "config": {
+      "context": 8192,
+      "output_tokens_total": 4096,
+      "gpu_layers": 0,
+      "parallel": 1,
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "repeat_penalty": 1.0,
+      "presence_penalty": 0.0,
+      "seed": 1729,
+      "attempt_s": 600,
+      "candidate_s": 1800,
+      "cleanup_reserve_s": 60,
+      "cold": 1,
+      "warm_max": 1,
+      "retry_max": 1,
+      "sample_s": 5,
+      "free_stop_percent": 15,
+      "free_stop_consecutive": 2,
+      "swap_delta_stop_mib": 2048
+    },
+    "baseline": {
+      "utc": "2026-10-11T13:15:38Z",
+      "free_percent": 34,
+      "swap_used_mib": 3631.12
+    },
+    "attempts": [],
+    "status": "FAIL",
+    "server_args": [
+      "--alias",
+      "qwen",
+      "--host",
+      "127.0.0.1",
+      "--port",
+      "18082",
+      "--ctx-size",
+      "8192",
+      "--parallel",
+      "1",
+      "--gpu-layers",
+      "0",
+      "--jinja",
+      "--no-context-shift",
+      "--no-webui",
+      "--reasoning",
+      "on",
+      "--reasoning-format",
+      "deepseek"
+    ],
+    "error": "TimeoutError: cold load deadline or resource stop",
+    "unload": {
+      "pid": 96725,
+      "terminate": true,
+      "kill": false,
+      "reaped": true,
+      "returncode": -15
+    },
+    "samples_sha256": "92d2950bd06e5a876dc91b14a42923fc4eebf48b9b2cf1383c99eb38862425e5",
+    "server_log_sha256": "455db140389a82f3ad388fbc38246b44c227f8594222237d8b7f4d4df17c7004",
+    "raw_file_sha256": {},
+    "resource_stop_reason": "swap_delta_limit",
+    "after": {
+      "utc": "2026-10-11T13:15:54Z",
+      "free_percent": 65,
+      "swap_used_mib": 6228.06
+    },
+    "sample_count": 4,
+    "sampled_free_percent_min": 32,
+    "sampled_swap_used_mib_max": 6244.06,
+    "sampled_rss_kib_max": 1918576,
+    "total_wall_s": 15.487781000003451,
+    "measurement_note": "5-second discrete host samples, not continuous peaks; non-streaming API has no first-token latency",
+    "first_token_latency": null
+  },
+  "sampled_swap_delta_mib": 2612.94,
+  "tool_call": "NOT VERIFIED: stopped during load",
+  "thinking_parser": "NOT VERIFIED: no request sent",
+  "final_contract": "NOT VERIFIED: no request sent",
+  "token_usage": "NOT OBSERVED",
+  "localhost_port_closed_after": true,
+  "local_raw_evidence": {
+    "operation_manifest_sha256": "c9c7b13e013a4a46163fb9aee3e0a25bf0a5f048f146139861f2adf681be4b5f",
+    "operation_files_sha256": {
+      "after_idle.json": "e68e5435defb69ceb48dfbe7af5a38c0a42332a7333d93ce077887d603b8715c",
+      "after_model.json": "cb7243a1a620c9c6fdff5103399fd6e1ce568128112ea8a7a30bef79d6081f19",
+      "before.json": "f38e7016c0d566f353baf79817db338b5548eb274cc08fc515c4f4dec0c64078",
+      "collect_resources.py": "cee03c2c5b74850f93f7bc7d7a040d16f7f1d9e64d61ee7fcbac86f97ac932be",
+      "export_receipt.py": "e6ac034913094f3e2558f2858cc3d4185812c92236c1570b93fee747838af63a",
+      "idle_baseline.py": "19fe758e1e6b173c0095a600f845e6792af1607579245a7722e198ebdc85ffe9",
+      "idle_samples.json": "c64da9304f464a8e7abbb7458bd13b398b9fb2b1078b9e47cf86b2977a0ef36f",
+      "invocation_stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "invocation_stdout.json": "c15e6ef6f872f8e87e10d3805ebda905dc592c996fcfb2e640fbf489a064d8ad",
+      "port_check.json": "28046f7a072f826cfb863075a08e00c0691f51c5b45b2c3fe694583cfe1bbd2b",
+      "prelaunch_identity.json": "52e20fde047e2ff56cfa2dc96a8cea312a795e226b2813b76dcc5da0c8d30f47",
+      "software_test.json": "62bf44c9d4027b12fb38a21200f74d2fac3e924da25c9bbeed421d6b515f5a9e"
+    },
+    "model_run_manifest_sha256": "5f8a1013448d43e3880b174c00575f8f4ba58b0709412474ce2ea9ebcf04fcc7",
+    "model_run_files_sha256": {
+      "baseline.json": "cd1de8353d8b0f731c8a4278a30d1619414a4998d728d0f2c3d159f8be0d7d23",
+      "samples.json": "92d2950bd06e5a876dc91b14a42923fc4eebf48b9b2cf1383c99eb38862425e5",
+      "server.log": "455db140389a82f3ad388fbc38246b44c227f8594222237d8b7f4d4df17c7004",
+      "summary.json": "8532b77a659c1b862479b0f77e87ba5d3a1d588078cf8030f20ca78fb40c2b3b"
+    }
+  },
+  "software_test": {
+    "execution_commit": "47a0351bcd1d299d767a42f6cda4a69a01116698",
+    "command": "python -m pytest -q tests/unit/test_issue12_phase0.py tests/unit/test_issue10_run.py",
+    "result": "49 passed in 1.26s",
+    "git_diff_origin_main_check": "PASS",
+    "model_run": "one Qwen load only; no S00 request; no warm"
+  },
+  "limitations": [
+    "System-wide swap is not wholly attributable to Qwen; other user apps remain active.",
+    "Sample extrema are discrete observations, not continuous peaks.",
+    "No model readiness or S00 request; this cannot establish model reasoning failure."
+  ],
+  "not_run": [
+    "Granite retry",
+    "formal Resource Smoke",
+    "R01-R08",
+    "C"
+  ],
+  "historical_results_preserved": true
+}
