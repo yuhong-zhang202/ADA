@@ -150,6 +150,24 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
             live.replay(run)
         with sqlite3.connect(state_db) as db:
             db.execute("UPDATE events SET payload=? WHERE id=?", (original_payload, event_id))
+    with sqlite3.connect(state_db) as db:
+        allowed_gate = next(row for row in db.execute(
+            "SELECT * FROM events WHERE kind='gate'").fetchall()
+            if json.loads(row[6]).get("allowed") is True)
+        db.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?)",
+                   ("synthetic-duplicate-allowed-gate", *allowed_gate[1:]))
+    assert len(live.replay(run)) == 3
+    with sqlite3.connect(state_db) as db:
+        db.execute("DELETE FROM events WHERE id='synthetic-duplicate-allowed-gate'")
+        intent_id, intent_payload = db.execute(
+            "SELECT id,payload FROM events WHERE kind='execution_intent'").fetchone()
+    for malformed in ("null", "[]"):
+        with sqlite3.connect(state_db) as db:
+            db.execute("UPDATE events SET payload=? WHERE id=?", (malformed, intent_id))
+        with pytest.raises(live.StopBatch, match="REPLAY_C3_EVENT_PAYLOAD_INVALID"):
+            live.replay(run)
+    with sqlite3.connect(state_db) as db:
+        db.execute("UPDATE events SET payload=? WHERE id=?", (intent_payload, intent_id))
     with sqlite3.connect(run / "batch.sqlite") as db:
         db.execute("INSERT INTO requests SELECT 'c3-2',stage,status,reserved,charge,"
                    "request_sha,response_sha,input_tokens,output_tokens,finish_reason,"

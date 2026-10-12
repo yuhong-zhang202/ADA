@@ -808,6 +808,8 @@ def verify_c3_durable(run, freeze, status, by_label):
                     store.connection.execute("PRAGMA integrity_check").fetchone() != ("ok",)):
                 raise StopBatch("REPLAY_C3_RUN_SCHEMA")
             events, manifest, _ = RecoveryController(store, None)._history(REQ)
+            if any(not isinstance(event["payload"], dict) for event in events):
+                raise StopBatch("REPLAY_C3_EVENT_PAYLOAD_INVALID")
             # ControlStore.__init__ creates tables; replay must never repair evidence.
             control = ControlStore.__new__(ControlStore)
             control.path = control_path
@@ -855,8 +857,8 @@ def verify_c3_durable(run, freeze, status, by_label):
                 allowed_gates = [g for g in gates if g.get("allowed") is True]
                 if (request["status"] != "SETTLED" or len(intents) != 1 or
                         len(completes) != 1 or len(validations) != 1 or
-                        len(allowed_gates) != 1 or
-                        allowed_gates[0].get("execution_id") != "continuation_1" or
+                        not allowed_gates or any(g.get("execution_id") != "continuation_1"
+                                                 for g in allowed_gates) or
                         intents[0].get("execution_id") != "continuation_1" or
                         validations[0].get("status") != "VERIFIED" or
                         completes[0].get("sha256") != validations[0].get("sha256")):
