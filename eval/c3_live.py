@@ -293,9 +293,23 @@ def status_read(run):
     if path.is_symlink() or not path.is_file():
         raise StopBatch("STATUS_EVIDENCE_MISSING")
     try:
-        return json.loads(path.read_bytes())
+        value = json.loads(path.read_bytes())
     except (OSError, ValueError):
         raise StopBatch("STATUS_EVIDENCE_INVALID") from None
+    if (not isinstance(value, dict) or
+            not {"batch", "s00", "c3", "stop_category", "docker"} <= value.keys() or
+            value["batch"] != run.name or
+            type(value["s00"]) is not str or type(value["c3"]) is not str or
+            value["s00"] not in {"NOT_STARTED", "PASS", "STOPPED"} or
+            value["c3"] not in {"NOT_STARTED", "STOPPED", "MODEL_PROPOSAL_FAIL",
+                                "RECEIPT_VERIFIED_PENDING_REPLAY",
+                                "RECEIPT_VERIFIED_PENDING_REVOCATION",
+                                "RECEIPT_VERIFIED_AND_REPLAYED"} or
+            value["docker"] != "DOCKER_REAL_RETEST_BLOCKED" or
+            (value["stop_category"] is not None and
+             not isinstance(value["stop_category"], str))):
+        raise StopBatch("STATUS_EVIDENCE_INVALID")
+    return value
 
 
 def reserve_cost(stage):
@@ -831,8 +845,11 @@ def verify_c3_durable(run, freeze, status, by_label):
                         validations[0].get("status") != "VERIFIED" or
                         completes[0].get("sha256") != validations[0].get("sha256")):
                     raise StopBatch("REPLAY_C3_RECEIPT_HISTORY")
-                output = run_directory / "attempts" / "continuation_1" / "result.json"
-                if (output.is_symlink() or not output.is_file() or
+                attempts = run_directory / "attempts"
+                attempt = attempts / "continuation_1"
+                output = attempt / "result.json"
+                if (attempts.is_symlink() or attempt.is_symlink() or
+                        output.is_symlink() or not output.is_file() or
                         sha(output.read_bytes()) != completes[0]["sha256"]):
                     raise StopBatch("REPLAY_C3_RECEIPT_ARTIFACT")
                 if status.get("receipt_identity", {}).get("sha256") != completes[0]["sha256"]:

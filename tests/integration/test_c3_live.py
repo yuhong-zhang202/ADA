@@ -136,6 +136,23 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
     with sqlite3.connect(run / "batch.sqlite") as db:
         db.execute("DELETE FROM requests WHERE label='c3-2'")
     frozen = live.read_freeze(run / "c3.freeze.json")
+    run_directory = run / "runs" / frozen["run_id"]
+    attempts = run_directory / "attempts"
+    moved_attempts = run_directory / "relocated-attempts"
+    attempts.rename(moved_attempts)
+    attempts.symlink_to(moved_attempts, target_is_directory=True)
+    with pytest.raises(live.StopBatch, match="REPLAY_C3_RECEIPT_ARTIFACT"):
+        live.replay(run)
+    attempts.unlink()
+    moved_attempts.rename(attempts)
+    attempt = attempts / "continuation_1"
+    moved_attempt = attempts / "relocated-attempt"
+    attempt.rename(moved_attempt)
+    attempt.symlink_to(moved_attempt, target_is_directory=True)
+    with pytest.raises(live.StopBatch, match="REPLAY_C3_RECEIPT_ARTIFACT"):
+        live.replay(run)
+    attempt.unlink()
+    moved_attempt.rename(attempt)
     for database in (run / "batch.sqlite",
                      run / "runs" / frozen["run_id"] / "state.sqlite",
                      run / "runs" / frozen["run_id"] / "c3_control.sqlite"):
@@ -529,7 +546,8 @@ def test_status_write_failure_is_structured_and_preserves_prior_status(
     run = local / "synthetic-run"
     run.mkdir(mode=0o700)
     monkeypatch.setattr(live, "LOCAL", local)
-    original = {"batch": run.name, "s00": "NOT_STARTED", "c3": "NOT_STARTED"}
+    original = {"batch": run.name, "s00": "NOT_STARTED", "c3": "NOT_STARTED",
+                "stop_category": None, "docker": "DOCKER_REAL_RETEST_BLOCKED"}
     live.status_write(run, original)
     before = (run / "status.json").read_bytes()
     if failure == "exclusive":
@@ -550,6 +568,27 @@ def test_status_write_failure_is_structured_and_preserves_prior_status(
         "status": "STOPPED", "reason": "STATUS_WRITE_FAILED"}
     assert (run / "status.json").read_bytes() == before
     assert live.status_read(run) == original
+
+
+@pytest.mark.parametrize("corrupt", [[], {}, {"s00": []}, {"c3": "IMAGINARY"}])
+def test_malformed_status_is_structured_stop(tmp_path, monkeypatch, capsys, corrupt):
+    local = tmp_path / "local"
+    local.mkdir(mode=0o700)
+    run = local / "synthetic-run"
+    run.mkdir(mode=0o700)
+    monkeypatch.setattr(live, "LOCAL", local)
+    valid = {"batch": run.name, "s00": "PASS", "c3": "NOT_STARTED",
+             "stop_category": None, "docker": "DOCKER_REAL_RETEST_BLOCKED"}
+    malformed = ({**valid, **corrupt} if isinstance(corrupt, dict) and corrupt
+                 else corrupt)
+    (run / "status.json").write_bytes(live.canonical(malformed))
+    monkeypatch.setattr(live, "summary", lambda path: live.status_read(path))
+    monkeypatch.setattr(sys, "argv", ["c3_live", "replay", run.name])
+    with pytest.raises(SystemExit) as exc:
+        live.main()
+    assert exc.value.code == 2
+    assert json.loads(capsys.readouterr().out) == {
+        "status": "STOPPED", "reason": "STATUS_EVIDENCE_INVALID"}
 
 
 def test_request_evidence_write_failure_stops_after_reservation(tmp_path, monkeypatch):
