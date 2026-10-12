@@ -261,6 +261,10 @@ def test_host_failure_is_not_misattributed_to_model_after_settlement():
     for reason in ("incomplete_or_unsupported_finish", "unsupported_tool_call", "proposal_too_large"):
         assert live.c3_result_status({"reason": reason, "control_request": unknown}, "SETTLED") == "MODEL_PROPOSAL_FAIL"
         assert live.c3_result_status({"reason": reason, "control_request": unknown}, "UNKNOWN") == "STOPPED"
+        recovered = {"reason": "request_status_unknown",
+            "control_request": {"status": "UNKNOWN", "error_class": reason}}
+        assert live.c3_result_status(recovered, "SETTLED") == "MODEL_PROPOSAL_FAIL"
+        assert live.c3_effective_reason(recovered) == reason
     assert live.c3_result_status({"reason": "execution_authority_invalid", "control_request": settled}, "SETTLED") == "STOPPED"
     assert live.c3_result_status({"reason": "unsafe_attempt_directory", "control_request": settled}, "SETTLED") == "STOPPED"
 
@@ -301,10 +305,28 @@ def test_execute_classifies_settled_adapter_rejection_as_model_output(tmp_path, 
     finally:
         ledger.close()
     monkeypatch.setattr(live, "child", lambda run, mode:
-        {"status": "STOPPED", "reason": "incomplete_or_unsupported_finish",
-         "control_request": {"status": "UNKNOWN"}})
+        {"status": "STOPPED", "reason": "request_status_unknown",
+         "control_request": {"status": "UNKNOWN",
+                             "error_class": "incomplete_or_unsupported_finish"}})
     result = live.execute(run)
     assert result["c3"] == "MODEL_PROPOSAL_FAIL"
+    assert result["stop_category"] == "incomplete_or_unsupported_finish"
+
+
+@pytest.mark.parametrize("terminal", ["MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_AND_REPLAYED"])
+def test_repeated_execute_preserves_completed_c3_state(tmp_path, monkeypatch, terminal):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    state = live.status_read(run)
+    state.update({"s00": "PASS", "c3": terminal, "stop_category": "original_result"})
+    live.status_write(run, state)
+    monkeypatch.setattr(live, "child", lambda *args: pytest.fail("no child on repeat"))
+    assert live.execute(run) == state
+    assert live.status_read(run) == state
 
 
 def test_completed_stage_rejects_deleted_ledger_row(tmp_path, monkeypatch):

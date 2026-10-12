@@ -724,8 +724,14 @@ def replay(run, *, allow_interrupted=False):
     return rows
 
 
-def c3_result_status(result, batch_request_status):
+def c3_effective_reason(result):
     reason = result.get("reason")
+    durable = (result.get("control_request") or {}).get("error_class")
+    return durable if reason == "request_status_unknown" and durable else reason
+
+
+def c3_result_status(result, batch_request_status):
+    reason = c3_effective_reason(result)
     control_settled = (result.get("control_request") or {}).get("status") == "SETTLED"
     if batch_request_status != "SETTLED":
         return "STOPPED"
@@ -749,9 +755,9 @@ def execute(run):
                 ledger.close()
             run_s00(run)
         elif state["s00"] != "PASS":
-            raise StopBatch("S00_NOT_PASS")
+            return state
         if status_read(run)["c3"] != "NOT_STARTED":
-            raise StopBatch("C3_ALREADY_FINISHED")
+            return status_read(run)
         first = child(run, "resume")
         if first.get("status") != "RECEIPT_VERIFIED":
             ledger = BatchLedger(run)
@@ -762,7 +768,7 @@ def execute(run):
                 ledger.close()
             state = status_read(run)
             state["c3"] = c3_result_status(first, batch_status)
-            state["stop_category"] = first.get("reason", "C3_NOT_VERIFIED")
+            state["stop_category"] = c3_effective_reason(first) or "C3_NOT_VERIFIED"
             status_write(run, state)
             return state
         second = child(run, "resume")
