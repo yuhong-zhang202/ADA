@@ -116,6 +116,11 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
     live.revoke_execution(run)
     assert live.run_c3_resume(run)["reason"] == "approval_invalid"
     assert len(calls) == 3
+    state = live.status_read(run)
+    state["c3"] = "RECEIPT_VERIFIED_AND_REPLAYED"
+    state["revocation"] = "STOPPED"
+    state["receipt_identity"] = live.receipt_identity(first)
+    live.status_write(run, state)
     rows = live.replay(run)
     assert len(rows) == 3 and all(x["status"] == "SETTLED" for x in rows)
     assert live.summary(run)["api_requests"] == 3
@@ -124,6 +129,18 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
                for x in rows)
     assert "FAKE-TEST-ONLY" not in (run / "s00-1.request.json").read_text()
     assert "FAKE-TEST-ONLY" not in (run / "c3-1.request.json").read_text()
+    frozen = live.read_freeze(run / "c3.freeze.json")
+    control_file = run / "runs" / frozen["run_id"] / "c3_control.sqlite"
+    missing = control_file.with_suffix(".missing")
+    control_file.rename(missing)
+    with pytest.raises(live.StopBatch, match="REPLAY_C3_CONTROL_MISSING"):
+        live.replay(run)
+    missing.rename(control_file)
+    state_db = control_file.parent / "state.sqlite"
+    with sqlite3.connect(state_db) as db:
+        db.execute("DELETE FROM events WHERE kind='gate'")
+    with pytest.raises(live.StopBatch, match="REPLAY_C3_RECEIPT_HISTORY"):
+        live.replay(run)
 
 
 def test_wrong_model_stops_and_retains_raw_with_full_reservation(tmp_path, monkeypatch):
@@ -386,6 +403,29 @@ def test_restarted_s00_pass_requires_raw_replay_before_c3_child(tmp_path, monkey
     stopped = live.execute(run)
     assert stopped["c3"] == "STOPPED"
     assert stopped["stop_category"] == "REPLAY_STAGE_LEDGER_MISMATCH"
+
+
+def test_request_evidence_write_failure_stops_after_reservation(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    original = live.exclusive
+    def disk_failure(path, data, mode=0o600):
+        if str(path).endswith(".request.json"):
+            raise OSError("synthetic disk full")
+        return original(path, data, mode)
+    monkeypatch.setattr(live, "exclusive", disk_failure)
+    monkeypatch.setattr(live, "build_opener", lambda *args: pytest.fail("no network after write failure"))
+    stopped = live.execute(run)
+    assert stopped["s00"] == "STOPPED"
+    assert stopped["stop_category"] == "LOCAL_EVIDENCE_WRITE_FAILED"
+    summary = live.summary(run)
+    assert summary["api_requests"] is None and summary["request_slots_used"] == 1
+    assert summary["raw_replay"] == "INCOMPLETE"
 
 
 def test_child_timeout_is_structured_stop(tmp_path, monkeypatch):

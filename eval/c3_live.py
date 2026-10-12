@@ -267,6 +267,13 @@ def exclusive(path, data, mode=0o600):
         os.fsync(out.fileno())
 
 
+def record_evidence(path, data):
+    try:
+        exclusive(path, data)
+    except OSError:
+        raise StopBatch("LOCAL_EVIDENCE_WRITE_FAILED") from None
+
+
 def status_write(run, value):
     temp = run / ("status-" + uuid.uuid4().hex + ".tmp")
     exclusive(temp, canonical(value) + b"\n")
@@ -520,7 +527,7 @@ class RecordedTransport:
         finally:
             ledger.close()
         request_path = self.run / (self.label + ".request.json")
-        exclusive(request_path, encoded)
+        record_evidence(request_path, encoded)
         def unknown(category, response_sha=None):
             control = BatchLedger(self.run)
             try:
@@ -541,14 +548,14 @@ class RecordedTransport:
                 response_url = response.geturl()
         except HTTPError as error:
             raw = error.read(262145)
-            exclusive(self.run / (self.label + ".response.json"), raw)
+            record_evidence(self.run / (self.label + ".response.json"), raw)
             unknown("HTTP_" + str(error.code), sha(raw))
             raise StopBatch("HTTP_" + str(error.code)) from None
         except (URLError, TimeoutError, socket.timeout, OSError):
             unknown("NETWORK_OR_TIMEOUT_UNKNOWN")
             raise StopBatch("NETWORK_OR_TIMEOUT_UNKNOWN") from None
         response_path = self.run / (self.label + ".response.json")
-        exclusive(response_path, raw)
+        record_evidence(response_path, raw)
         if response_url != endpoint():
             unknown("UNEXPECTED_REDIRECT", sha(raw))
             raise StopBatch("UNEXPECTED_REDIRECT")
@@ -682,6 +689,83 @@ def child(run, mode):
         raise StopBatch("CHILD_" + mode.upper() + "_OUTPUT_INVALID") from None
 
 
+def verify_c3_durable(run, freeze, status, by_label):
+    phase = status["c3"]
+    if phase not in {"MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_PENDING_REPLAY",
+                     "RECEIPT_VERIFIED_PENDING_REVOCATION", "RECEIPT_VERIFIED_AND_REPLAYED"}:
+        return
+    run_directory = run / "runs" / freeze["run_id"]
+    control_path = run_directory / "c3_control.sqlite"
+    if control_path.is_symlink() or not control_path.is_file():
+        raise StopBatch("REPLAY_C3_CONTROL_MISSING")
+    try:
+        store = RecoveryStore.open(run / "runs", freeze["run_id"])
+        try:
+            events, _, _ = RecoveryController(store, None)._history(REQ)
+            control = ControlStore(store.directory, store.run_id)
+            try:
+                control.check_config(cloud_config(freeze["endpoint"]))
+                request = control.request("continuation_1")
+                if not request or request["status"] not in {"SETTLED", "UNKNOWN"}:
+                    raise StopBatch("REPLAY_C3_CONTROL_REQUEST")
+                batch = by_label["c3-1"]
+                if (request["status"] == "SETTLED" and
+                        (request["actual_input"], request["actual_output"],
+                         request["actual_cost"]) !=
+                        (batch["input_tokens"], batch["output_tokens"], batch["charge"])):
+                    raise StopBatch("REPLAY_C3_CONTROL_USAGE")
+                gates = [e["payload"] for e in events if e["kind"] == "gate"]
+                intents = [e["payload"] for e in events if e["kind"] == "execution_intent"]
+                validations = [e["payload"] for e in events if e["kind"] == "artifact_validation"]
+                if phase == "MODEL_PROPOSAL_FAIL":
+                    reason = status.get("stop_category")
+                    if intents or validations:
+                        raise StopBatch("REPLAY_C3_UNEXPECTED_EXECUTION")
+                    if reason == "action_denied":
+                        if (request["status"] != "SETTLED" or
+                                not any(g.get("allowed") is False and
+                                        g.get("reason") == "action_denied" for g in gates)):
+                            raise StopBatch("REPLAY_C3_GATE_MISMATCH")
+                    elif reason == "invalid_proposal":
+                        if request["status"] != "SETTLED" or request["error_class"] != reason:
+                            raise StopBatch("REPLAY_C3_PROPOSAL_MISMATCH")
+                    elif reason in {"incomplete_or_unsupported_finish", "unsupported_tool_call",
+                                    "proposal_too_large"}:
+                        if request["status"] != "UNKNOWN" or request["error_class"] != reason:
+                            raise StopBatch("REPLAY_C3_PROPOSAL_MISMATCH")
+                    else:
+                        raise StopBatch("REPLAY_C3_RESULT_CATEGORY")
+                    return
+                completes = [e["payload"] for e in events if e["kind"] == "execution_complete"]
+                if (request["status"] != "SETTLED" or len(intents) != 1 or
+                        len(completes) != 1 or len(validations) != 1 or
+                        not any(g.get("allowed") is True for g in gates) or
+                        validations[0].get("status") != "VERIFIED" or
+                        completes[0].get("sha256") != validations[0].get("sha256")):
+                    raise StopBatch("REPLAY_C3_RECEIPT_HISTORY")
+                output = run_directory / "attempts" / "continuation_1" / "result.json"
+                if (output.is_symlink() or not output.is_file() or
+                        sha(output.read_bytes()) != completes[0]["sha256"]):
+                    raise StopBatch("REPLAY_C3_RECEIPT_ARTIFACT")
+                if status.get("receipt_identity", {}).get("sha256") != completes[0]["sha256"]:
+                    raise StopBatch("REPLAY_C3_RECEIPT_STATUS")
+                if phase == "RECEIPT_VERIFIED_AND_REPLAYED":
+                    approval = control.db.execute("SELECT revoked FROM authority WHERE record_id=?",
+                        ("approval-execute-c3",)).fetchone()
+                    denied = [e["payload"] for e in events if e["kind"] == "resume_denied"]
+                    if (approval != (1,) or status.get("revocation") != "STOPPED" or
+                            not any(e.get("reason") == "approval_invalid" for e in denied)):
+                        raise StopBatch("REPLAY_C3_REVOCATION_MISMATCH")
+            finally:
+                control.close()
+        finally:
+            store.close()
+    except StopBatch:
+        raise
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+        raise StopBatch("REPLAY_C3_DURABLE_EVIDENCE") from None
+
+
 def replay(run, *, allow_interrupted=False):
     # Reporting may add a later commit; the frozen execution files and raw hashes
     # remain mandatory, while only a network send requires the exact Git commit.
@@ -745,6 +829,7 @@ def replay(run, *, allow_interrupted=False):
             validate_s00_final(json.loads((run / "s00-2.response.json").read_bytes()))
     if "c3-1" in by_label and by_label["c3-1"]["request_sha"] != freezes["c3"]["c3_request_sha256"]:
         raise StopBatch("REPLAY_C3_REQUEST")
+    verify_c3_durable(run, freezes["c3"], stage_status, by_label)
     return rows
 
 
