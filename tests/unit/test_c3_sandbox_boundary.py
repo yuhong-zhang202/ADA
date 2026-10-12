@@ -39,7 +39,7 @@ def test_docker_cli_and_guest_receive_no_model_key_or_network(tmp_path, monkeypa
 def test_key_probe_rejects_symlinked_ada_socket_parent(monkeypatch):
     # The visible socket path may spell .colima/ada even when that directory
     # redirects to another daemon. Reject it before any Docker operation.
-    with tempfile.TemporaryDirectory(prefix="ada-socket-", dir="/private/tmp") as home:
+    with tempfile.TemporaryDirectory(prefix="ada-socket-") as home:
         base = Path(home)
         other = base / "other"
         other.mkdir()
