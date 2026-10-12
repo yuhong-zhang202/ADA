@@ -578,9 +578,11 @@ def replay(batch):
     events = [(row[4], row[5]) for row in records]
     if row is None:
         verify_control_ledger(ledger, frozen, None)
-        if stored_response_hash or any((run / f"c3-1.{part}.json").exists()
-                                       for part in ("request", "response")):
-            raise Stop("REPLAY_ORPHAN_RAW_EVIDENCE")
+        if (len(records) != 7 or stored_response_hash or
+                any((run / f"c3-1.{part}.json").exists()
+                    for part in ("request", "response")) or
+                any((directory / name).exists() for name in ("resume.lock", "attempts"))):
+            raise Stop("REPLAY_PRIOR_WORK_EVIDENCE")
         return {"batch": batch, "request_status": "NOT_STARTED", "api_requests": 0,
                 "proposal_legal": None, "program_gate": None,
                 "synthetic_artifact_verified": False, "requirement_acceptance": False}

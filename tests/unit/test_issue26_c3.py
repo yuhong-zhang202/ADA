@@ -73,6 +73,30 @@ def test_readonly_replay_does_not_create_missing_control_database(tmp_path, monk
     assert not control.exists()
 
 
+@pytest.mark.parametrize("prior_work", ["model_call_started", "model_usage", "resume.lock"])
+def test_missing_request_row_cannot_hide_prior_work(tmp_path, monkeypatch, prior_work):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    frozen = c3.freeze_read(run)
+    directory = run / "runs" / frozen["run_id"]
+    if prior_work == "resume.lock":
+        (directory / prior_work).touch()
+    else:
+        store = c3.RecoveryStore.open(run / "runs", frozen["run_id"])
+        try:
+            store.append(c3.REQ, prior_work, {"call": 1})
+        finally:
+            store.close()
+    control = directory / "c3_control.sqlite"
+    state = directory / "state.sqlite"
+    before = (control.read_bytes(), state.read_bytes())
+    monkeypatch.setattr(c3, "authorization", lambda *_: pytest.fail(
+        "prior work evidence must stop before authorization"))
+    with pytest.raises(c3.Stop, match="REPLAY_PRIOR_WORK_EVIDENCE"):
+        c3.execute(run.name, "123")
+    assert (control.read_bytes(), state.read_bytes()) == before
+    assert not (run / "c3-1.request.json").exists()
+
+
 def test_replay_rejects_missing_manifest_or_changed_input_without_repair(tmp_path, monkeypatch):
     run, _ = setup_batch(tmp_path, monkeypatch)
     frozen = c3.freeze_read(run)
