@@ -758,6 +758,8 @@ def execute(run):
             return state
         if status_read(run)["c3"] != "NOT_STARTED":
             return status_read(run)
+        # A restored PASS marker alone cannot authorize the next paid stage.
+        replay(run)
         first = child(run, "resume")
         if first.get("status") != "RECEIPT_VERIFIED":
             ledger = BatchLedger(run)

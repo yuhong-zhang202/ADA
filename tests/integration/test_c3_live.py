@@ -308,6 +308,7 @@ def test_execute_classifies_settled_adapter_rejection_as_model_output(tmp_path, 
         {"status": "STOPPED", "reason": "request_status_unknown",
          "control_request": {"status": "UNKNOWN",
                              "error_class": "incomplete_or_unsupported_finish"}})
+    monkeypatch.setattr(live, "replay", lambda run: [])
     result = live.execute(run)
     assert result["c3"] == "MODEL_PROPOSAL_FAIL"
     assert result["stop_category"] == "incomplete_or_unsupported_finish"
@@ -367,3 +368,20 @@ def test_symlinked_local_evidence_root_is_rejected(tmp_path, monkeypatch):
     with pytest.raises(live.StopBatch, match="LOCAL_EVIDENCE_ROOT_UNSAFE"):
         live.prepare()
     assert list(target.iterdir()) == []
+
+
+def test_restarted_s00_pass_requires_raw_replay_before_c3_child(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    state = live.status_read(run)
+    state["s00"] = "PASS"
+    live.status_write(run, state)
+    monkeypatch.setattr(live, "child", lambda *args: pytest.fail("C3 child must not start"))
+    stopped = live.execute(run)
+    assert stopped["c3"] == "STOPPED"
+    assert stopped["stop_category"] == "REPLAY_STAGE_LEDGER_MISMATCH"
