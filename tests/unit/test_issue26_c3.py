@@ -174,6 +174,14 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
     with pytest.raises(c3.Stop, match="REPLAY_RAW_EVIDENCE_INVALID"):
         c3.replay(run.name)
     response_path.write_bytes(original)
+    control_path = run / "runs" / c3.freeze_read(run)["run_id"] / "c3_control.sqlite"
+    with sqlite3.connect(control_path) as db:
+        db.execute("UPDATE requests SET projection_sha256=?", ("0" * 64,))
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_REQUEST_IDENTITY"):
+        c3.replay(run.name)
+    with sqlite3.connect(control_path) as db:
+        db.execute("UPDATE requests SET projection_sha256=?",
+                   (c3.freeze_read(run)["request_sha256"],))
     state_path = run / "runs" / c3.freeze_read(run)["run_id"] / "state.sqlite"
     with sqlite3.connect(state_path) as db:
         row = db.execute("SELECT id,run_id,requirement_id,version,time,payload FROM events "

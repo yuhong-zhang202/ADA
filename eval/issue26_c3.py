@@ -308,6 +308,9 @@ def read_control_status(run, frozen):
                 "SELECT name FROM sqlite_master WHERE type='table'")}
             if not CONTROL_TABLES <= tables:
                 raise Stop("CONTROL_SCHEMA_MISSING")
+            ids = [row[0] for row in readonly.execute("SELECT request_id FROM requests")]
+            if any(value != "continuation_1" for value in ids) or len(ids) > 1:
+                raise Stop("CONTROL_REQUEST_IDENTITY_INVALID")
             return readonly.execute("SELECT status FROM requests WHERE "
                                     "request_id='continuation_1'").fetchone()
     except sqlite3.Error:
@@ -397,8 +400,13 @@ def replay(batch):
             "SELECT name FROM sqlite_master WHERE type='table'")}
         if not CONTROL_TABLES <= tables:
             raise Stop("REPLAY_CONTROL_EVIDENCE_INVALID")
-        row = db.execute("SELECT status,actual_input,actual_output,actual_cost,proposal,"
-                         "error_class FROM requests WHERE request_id='continuation_1'").fetchone()
+        rows = db.execute("SELECT request_id,status,actual_input,actual_output,actual_cost,"
+            "proposal,error_class,projection_sha256,provider,model_id,config_version,"
+            "requirement_id,operation_id,reserve_input,reserve_output,reserve_cost "
+            "FROM requests").fetchall()
+        if any(entry[0] != "continuation_1" for entry in rows) or len(rows) > 1:
+            raise Stop("REPLAY_CONTROL_REQUEST_IDENTITY")
+        row = rows[0][1:] if rows else None
         stored_response_hash = db.execute("SELECT response_sha256 FROM response_evidence "
             "WHERE request_id='continuation_1'").fetchone()
         events = [(kind, json.loads(payload)) for kind, payload in state.execute(
@@ -420,6 +428,12 @@ def replay(batch):
     if row[0] != "SETTLED":
         return {"batch": batch, "request_status": row[0], "api_requests": None,
                 "estimated_micro_cny": None, "evidence": "INCOMPLETE_UNKNOWN_NO_RETRY"}
+    if (row[6:12] != (frozen["request_sha256"], "openai_compatible", MODEL,
+                      "issue26-c3-contract-v1", REQ.id, "continuation_1") or
+            row[12:15] != (4608, 4106, 42064) or
+            row[1] is None or row[2] is None or row[3] is None or
+            row[1] > 4608 or row[2] > 4106 or row[3] > 42064):
+        raise Stop("REPLAY_CONTROL_REQUEST_IDENTITY")
     if (request_path.is_symlink() or response_path.is_symlink() or
             not request_path.is_file() or not response_path.is_file() or
             request_path.read_bytes() != canonical(frozen["request"]) or
