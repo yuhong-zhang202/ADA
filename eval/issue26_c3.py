@@ -38,7 +38,8 @@ FILES = ("eval/issue26_c3.py", "src/ada/adapters/cloud.py",
          "src/ada/adapters/accounted.py", "src/ada/agent/recovery.py",
          "src/ada/state/control.py", "src/ada/state/recovery_store.py",
          "src/ada/state/store.py", "src/ada/domain/contracts.py", "pyproject.toml", "uv.lock")
-CONTROL_TABLES = {"authority", "configuration", "limits", "requests", "audit"}
+CONTROL_TABLES = {"authority", "configuration", "limits", "requests", "audit",
+                  "response_evidence"}
 
 
 class Stop(Exception):
@@ -171,6 +172,8 @@ def prepare():
     cfg = config(url)
     try:
         control.bind_config(cfg)
+        control.db.execute("CREATE TABLE response_evidence ("
+            "request_id TEXT PRIMARY KEY, response_sha256 TEXT NOT NULL)")
         inert = AccountedProposalModel(OpenAICompatibleProposalModel(cfg, None), control,
             request_id="continuation_1", operation_id="continuation_1",
             requirement_id=REQ.id, subject="synthetic-owner", source="synthetic_orders",
@@ -271,6 +274,13 @@ class RecordedTransport:
             save_once(self.run / "c3-1.response.json", raw)
         except OSError:
             raise ModelCallError("response_evidence_write_failed") from None
+        control_path = self.run / "runs" / self.frozen["run_id"] / "c3_control.sqlite"
+        try:
+            with sqlite3.connect(control_path, timeout=5) as db:
+                db.execute("INSERT INTO response_evidence VALUES (?,?)",
+                           ("continuation_1", digest(raw)))
+        except sqlite3.Error:
+            raise ModelCallError("response_digest_persist_failed") from None
         try:
             item = json.loads(raw)
             usage = item["usage"]
@@ -389,6 +399,8 @@ def replay(batch):
             raise Stop("REPLAY_CONTROL_EVIDENCE_INVALID")
         row = db.execute("SELECT status,actual_input,actual_output,actual_cost,proposal,"
                          "error_class FROM requests WHERE request_id='continuation_1'").fetchone()
+        stored_response_hash = db.execute("SELECT response_sha256 FROM response_evidence "
+            "WHERE request_id='continuation_1'").fetchone()
         events = [(kind, json.loads(payload)) for kind, payload in state.execute(
             "SELECT kind,payload FROM events ORDER BY rowid")]
     except (sqlite3.Error, ValueError):
@@ -397,7 +409,8 @@ def replay(batch):
         db.close()
         state.close()
     if row is None:
-        if any((run / f"c3-1.{part}.json").exists() for part in ("request", "response")):
+        if stored_response_hash or any((run / f"c3-1.{part}.json").exists()
+                                       for part in ("request", "response")):
             raise Stop("REPLAY_ORPHAN_RAW_EVIDENCE")
         return {"batch": batch, "request_status": "NOT_STARTED", "api_requests": 0,
                 "proposal_legal": None, "program_gate": None,
@@ -409,7 +422,9 @@ def replay(batch):
                 "estimated_micro_cny": None, "evidence": "INCOMPLETE_UNKNOWN_NO_RETRY"}
     if (request_path.is_symlink() or response_path.is_symlink() or
             not request_path.is_file() or not response_path.is_file() or
-            request_path.read_bytes() != canonical(frozen["request"])):
+            request_path.read_bytes() != canonical(frozen["request"]) or
+            not stored_response_hash or
+            digest(response_path.read_bytes()) != stored_response_hash[0]):
         raise Stop("REPLAY_RAW_EVIDENCE_INVALID")
     try:
         response = json.loads(response_path.read_bytes())
@@ -437,14 +452,38 @@ def replay(batch):
                 action["evidence_ids"] == [frozen["evidence_id"]])
     except (KeyError, IndexError, TypeError, ValueError, ModelCallError):
         raise Stop("REPLAY_RAW_EVIDENCE_INVALID") from None
-    gate = [e["allowed"] for kind, e in events if kind == "gate" and
-            e.get("execution_id") == "continuation_1"]
+    gates = [(i, e) for i, (kind, e) in enumerate(events) if kind == "gate" and
+             e.get("execution_id") == "continuation_1"]
+    allowed_positions = [i for i, e in gates if e.get("allowed") is True]
+    if allowed_positions and not legal:
+        raise Stop("REPLAY_GATE_PROPOSAL_MISMATCH")
+    intents = [(i, e) for i, (kind, e) in enumerate(events) if kind == "execution_intent"]
+    completes = [(i, e) for i, (kind, e) in enumerate(events) if kind == "execution_complete"]
+    validations = [(i, e) for i, (kind, e) in enumerate(events) if kind == "artifact_validation"]
+    if (intents or completes or validations) and (
+            len(intents) != 1 or not allowed_positions or
+            any(i >= intents[0][0] for i in allowed_positions) or
+            intents[0][1].get("execution_id") != "continuation_1" or
+            intents[0][1].get("answer") != "confirmed" or
+            intents[0][1].get("effect") != "verifiable_synthetic_file" or
+            (completes and (len(completes) != 1 or completes[0][0] <= intents[0][0] or
+                completes[0][1].get("execution_id") != "continuation_1" or
+                completes[0][1].get("artifact") !=
+                    "attempts/continuation_1/result.json"))):
+        raise Stop("REPLAY_EXECUTION_CHAIN_INVALID")
+    if completes and not validations:
+        raise Stop("REPLAY_EXECUTION_CHAIN_INCOMPLETE")
     if any(kind == "acceptance" for kind, _ in events):
         raise Stop("UNEXPECTED_REQUIREMENT_ACCEPTANCE")
-    validated = [e for kind, e in events if kind == "artifact_validation" and
-                 e.get("execution_id") == "continuation_1"]
     artifact_verified = False
-    if validated:
+    if validations:
+        if (len(completes) != 1 or len(validations) != 1 or
+                not allowed_positions or completes[0][0] >= validations[0][0] or
+                validations[0][1].get("execution_id") != "continuation_1" or
+                completes[0][1].get("sha256") != validations[0][1].get("sha256") or
+                validations[0][1].get("validator") != "C1_SYNTHETIC_V1" or
+                validations[0][1].get("evidence_ids") != [frozen["evidence_id"]]):
+            raise Stop("REPLAY_EXECUTION_CHAIN_INVALID")
         path = directory / "attempts" / "continuation_1" / "result.json"
         expected = {"run_id": frozen["run_id"], "requirement_id": REQ.id,
                     "evidence_id": frozen["evidence_id"], "answer": "confirmed",
@@ -452,8 +491,8 @@ def replay(batch):
         try:
             artifact_verified = (not path.is_symlink() and path.is_file() and
                 json.loads(path.read_bytes()) == expected and
-                all(e.get("sha256") == digest(path.read_bytes()) and
-                    e.get("status") == "VERIFIED" for e in validated))
+                validations[0][1].get("sha256") == digest(path.read_bytes()) and
+                validations[0][1].get("status") == "VERIFIED")
         except (OSError, ValueError):
             artifact_verified = False
         if not artifact_verified:
@@ -462,7 +501,7 @@ def replay(batch):
             "request_sha256": digest(request_path.read_bytes()),
             "response_sha256": digest(response_path.read_bytes()),
             "input_tokens": p, "output_tokens": c, "estimated_micro_cny": row[3],
-            "proposal_legal": legal, "program_gate": bool(gate and all(gate)),
+            "proposal_legal": legal, "program_gate": bool(allowed_positions),
             "synthetic_artifact_verified": artifact_verified,
             "requirement_acceptance": False}
 

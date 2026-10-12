@@ -85,6 +85,42 @@ def test_execute_and_replay_refuse_missing_control_table_without_repair(tmp_path
     assert control.read_bytes() == before
 
 
+def test_recorded_transport_persists_original_response_digest(tmp_path, monkeypatch):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    frozen = c3.freeze_read(run)
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-SENTINEL-ONLY")
+    response = {"model": c3.MODEL, "choices": [{"finish_reason": "stop",
+        "message": {"content": "{}", "reasoning_content": "synthetic thinking"}}],
+        "usage": {"prompt_tokens": 105, "completion_tokens": 100,
+                  "total_tokens": 205}}
+    raw = c3.canonical(response)
+
+    class HTTPReply:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def read(self, size):
+            return raw
+
+    class Opener:
+        def open(self, request, timeout):
+            assert request.full_url == ENDPOINT and timeout == 30
+            return HTTPReply()
+
+    monkeypatch.setattr(c3, "build_opener", lambda *handlers: Opener())
+    assert c3.RecordedTransport(run, frozen).post(c3.config(ENDPOINT),
+        frozen["request"]) == response
+    assert (run / "c3-1.response.json").read_bytes() == raw
+    assert b"FAKE-SENTINEL-ONLY" not in (run / "c3-1.request.json").read_bytes()
+    control = run / "runs" / frozen["run_id"] / "c3_control.sqlite"
+    with sqlite3.connect(control) as db:
+        assert db.execute("SELECT response_sha256 FROM response_evidence").fetchone() == (
+            c3.digest(raw),)
+
+
 def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp_path, monkeypatch):
     run, _ = setup_batch(tmp_path, monkeypatch)
     monkeypatch.setattr(c3, "authorization", lambda *_: {"comment_id": 123,
@@ -106,7 +142,12 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
                 "usage": {"prompt_tokens": 105, "completion_tokens": 100,
                           "total_tokens": 205}}
             c3.save_once(self.run / "c3-1.request.json", c3.canonical(payload))
-            c3.save_once(self.run / "c3-1.response.json", c3.canonical(response))
+            raw_response = c3.canonical(response)
+            c3.save_once(self.run / "c3-1.response.json", raw_response)
+            control_path = self.run / "runs" / self.frozen["run_id"] / "c3_control.sqlite"
+            with sqlite3.connect(control_path) as db:
+                db.execute("INSERT INTO response_evidence VALUES (?,?)",
+                           ("continuation_1", c3.digest(raw_response)))
             return response
 
     monkeypatch.setattr(c3, "RecordedTransport", FakeTransport)
@@ -125,8 +166,22 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
     denied = c3.execute(run.name, "123")
     assert denied["result"] == {"status": "STOPPED", "reason": "approval_invalid"}
     assert len(calls) == 1
-    (run / "c3-1.response.json").unlink()
+    response_path = run / "c3-1.response.json"
+    original = response_path.read_bytes()
+    changed = json.loads(original)
+    changed["choices"][0]["message"]["reasoning_content"] = "tampered"
+    response_path.write_bytes(c3.canonical(changed))
     with pytest.raises(c3.Stop, match="REPLAY_RAW_EVIDENCE_INVALID"):
+        c3.replay(run.name)
+    response_path.write_bytes(original)
+    state_path = run / "runs" / c3.freeze_read(run)["run_id"] / "state.sqlite"
+    with sqlite3.connect(state_path) as db:
+        row = db.execute("SELECT id,run_id,requirement_id,version,time,payload FROM events "
+                         "WHERE kind='gate' AND json_extract(payload,'$.allowed')=1").fetchone()
+        db.execute("UPDATE events SET kind='ignored_gate' WHERE id=?", (row[0],))
+        db.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?)",
+                   ("late-gate", row[1], row[2], row[3], "gate", row[4], row[5]))
+    with pytest.raises(c3.Stop, match="REPLAY_EXECUTION_CHAIN_INVALID"):
         c3.replay(run.name)
     artifact = run / "runs" / c3.freeze_read(run)["run_id"] / "attempts" / "continuation_1" / "result.json"
     assert artifact.is_file() and json.loads(artifact.read_text())["answer"] == "confirmed"
