@@ -6,7 +6,7 @@
 
 - 起点为 `origin/main` `a54bc97bf94c016685bdadaaee879ed309241ed5`，独立分支 `issue26-c3-contract-20261012`。历史 [Issue #24 报告](c3_live_issue24_20261012.md)、Freeze、raw、脱敏收据未改；无 Key 的原始证据只读 replay 再次核实三次已结算、S00 PASS、C3 `action_denied`、程序费用估算 ¥0.014916，平台账单仍未核。
 - 只改未来 `OpenAICompatibleProposalModel.project()` 的 system 输入合同：顶层恰有 `tool, parameters, reason, evidence_ids`；`write_synthetic_receipt.parameters` 只含投影指定的 `answer`；`source` 仅是上下文，`evidence_id` 在顶层 `evidence_ids` 数组。Adapter 不删字段，原 `RecoveryController.gate()` 的精确参数、证据和执行权限检查不变。
-- 新 eval-only 脚本 [issue26_c3.py](../../eval/issue26_c3.py) 用独立 Run/Requirement/请求编号、三层各一次预算、零重试与合成投影。准备阶段不读取 Key；代码提交后 `prepare` 产生新批 0400 Freeze、0700/0600 本地目录并回读。Freeze 锁定代码、依赖、Prompt/完整请求字节哈希、端点、模型、价格假设、预算和停止／重放规则。新批准后才可 `execute`；`replay` 以 SQLite 只读方式核对 raw、持久响应哈希、账本、Gate 在执行意图前的顺序与合成产物。脚本不引入 S00 或 GT。
+- 新 eval-only 脚本 [issue26_c3.py](../../eval/issue26_c3.py) 用独立 Run/Requirement/请求编号、三层各一次预算、零重试与合成投影。准备阶段不读取 Key；代码提交后 `prepare` 产生新批 0400 Freeze、0700/0600 本地目录并回读。Freeze 锁定代码、依赖、Prompt/完整请求字节哈希、端点、模型、价格假设、预算和停止／重放规则。新批准后才可 `execute`；`replay` 以 SQLite 只读方式核对 raw、持久响应哈希、授权／配置／预算／审计账本、Gate 在执行意图前的顺序与合成产物。脚本不引入 S00 或 GT。
 
 ## 单次费用与授权门槛
 
@@ -35,13 +35,15 @@ env -u DASHSCOPE_API_KEY PYTHONPATH=src python -m eval.issue26_c3 execute <NEW_B
 
 ## 离线与 Docker 状态
 
-适用回归涵盖合法 Proposal 生成受控合成收据、额外参数／错误证据／越权动作被原 Gate 拒绝、权限撤销、三层预算、跨进程同 ID 免费回放、原始响应哈希、完整起始历史、Gate→意图→完成→验证顺序、产物哈希与缺损拒绝。测试使用 Mock 或假 HTTP，不代替真实模型联调。`PYTHONPATH=src <项目 Python 3.12 venv>/bin/python -m pytest -q` 在当前代码为 **395 passed**；后续若有实质修改，按 PR 最终提交复测。`git diff --check` 与按当前环境 Key 字节及常见凭据形态扫描本次暂存文件均通过。
+适用回归涵盖合法 Proposal 生成受控合成收据、额外参数／错误证据／越权动作被原 Gate 拒绝、权限撤销、三层预算、跨进程同 ID 免费回放、原始响应哈希、完整起始历史、授权／配置／预算／审计账本、Gate→意图→完成→验证顺序、产物哈希与缺损拒绝。测试使用 Mock 或假 HTTP，不代替真实模型联调。`PYTHONPATH=src <项目 Python 3.12 venv>/bin/python -m pytest -q` 在当前代码为 **399 passed**；后续若有实质修改，按 PR 最终提交复测。`git diff --check` 与按当前环境 Key 字节及常见凭据形态扫描本次暂存文件均通过。
 
 PR #27 首次 Codex Review 对初始提交指出三项实质问题：授权评论可跨批重复使用、只读重放未约束 Gate 与执行产物的事件顺序、原始响应哈希未持久固定。均在本任务范围内离线修复并加定向测试；最终提交须重新 Review，首次 Review 不能代替最终审查。
 
 第二轮 Review 又指出一条评论可包含多个批次授权行，以及前置需求／证据／Manifest 缺失时 replay 可能误报产物已验证。现要求评论中恰有一条精确批次指令；replay 只读校验整段起始事件的 Run/Requirement 身份、顺序、配置、证据文件和 Manifest，再检查后续执行链。缺损故障注入已覆盖，最终提交仍待复审。
 
 第三轮 Review 指出评论编辑可转移批次，以及重放未覆盖账本中全部请求身份字段。现拒绝 `updated_at != created_at` 的评论，并核对 subject、source、action、input/requirement version；相应负例已补，仍待最终复审。
+
+第四轮 Review 指出表结构仍不足以证明原授权、配置、三层预算和审计行未损坏。现对既有控制库做只读逐行核验，允许有配套审计的合成撤销；付费前同样先运行只读 replay。配置／预算／授权／审计删除或篡改均在发送前 STOP，已结算产物的 replay 也拒绝。最终提交仍待复审。
 
 本机只读检查：`docker context ls` 只有默认 `/var/run/docker.sock` 与 `colima-memory-pilot`；`colima list` 仅显示已停止的 `memory-pilot` profile，默认 daemon 不可连接。没有 ADA 自有可安全复用的 daemon/image；未启动其他项目 profile、创建 VM 或下载镜像。新增 Key 白名单的**真实容器增量补证 BLOCKED**；现有纯宿主侧假 subprocess 测试不能算 Docker 实测。Docker 阻断与未来一次宿主侧 C3 请求分开。
 

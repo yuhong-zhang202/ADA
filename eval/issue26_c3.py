@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 import uuid
+from dataclasses import asdict
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
@@ -327,6 +328,7 @@ def read_control_status(run, frozen):
 def execute(batch, comment_id):
     run = LOCAL / batch
     frozen = verify(run)
+    replay(batch)
     prior = read_control_status(run, frozen)
     if time.time() - frozen["created_unix"] > 86400 and prior != ("SETTLED",):
         raise Stop("FREEZE_PRICE_SNAPSHOT_STALE")
@@ -367,6 +369,7 @@ def execute(batch, comment_id):
 def revoke(batch):
     run = LOCAL / batch
     frozen = verify(run)
+    replay(batch)
     read_control_status(run, frozen)
     store = RecoveryStore.open(run / "runs", frozen["run_id"])
     control = ControlStore(store.directory, store.run_id)
@@ -429,6 +432,59 @@ def verify_initial_history(records, frozen, directory):
         raise Stop("REPLAY_RUN_HISTORY_INVALID")
 
 
+def verify_control_ledger(snapshot, frozen, settled):
+    """Check host authority, immutable config/limits, and request audit evidence."""
+    configurations, limits, authority, audit = snapshot
+    cfg = config(frozen["endpoint"])
+    fingerprint = digest(json.dumps(asdict(cfg), sort_keys=True,
+        separators=(",", ":")).encode())
+    if configurations != [(cfg.version, fingerprint)]:
+        raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    expected_limits = sorted((scope, owner, cfg.version, 1, 4608, 4106, 42064)
+        for scope, owner in (("operation", "continuation_1"),
+                             ("requirement", REQ.id), ("run", frozen["run_id"])))
+    if sorted(limits) != expected_limits:
+        raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    expected_authority = {
+        f"{kind}-{scope}-c3": (kind, "synthetic-owner", REQ.id,
+            "synthetic_orders", action, "input-v1", REQ.version, cfg.version)
+        for kind in ("permission", "approval")
+        for scope, action in (("model", "model:propose"),
+                              ("execute", "write_synthetic_receipt"))}
+    if len(authority) != 4 or {row[0] for row in authority} != set(expected_authority):
+        raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    for row in authority:
+        if row[1:9] != expected_authority[row[0]] or row[9] not in (0, 1):
+            raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    grants = [(kind, reference, detail) for _, kind, reference, detail in audit
+              if kind == "authority_granted"]
+    if grants != [("authority_granted", key, expected_authority[key][0])
+                  for key in expected_authority]:
+        raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    revocations = [(kind, reference, detail) for _, kind, reference, detail in audit
+                   if kind == "authority_revoked"]
+    expected_revocations = [("authority_revoked", row[0], "host_controlled")
+                            for row in authority if row[9] == 1]
+    if sorted(revocations) != sorted(expected_revocations):
+        raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    allowed_audit = {"authority_granted", "authority_revoked", "request_reserved",
+                     "request_settled"}
+    if any(kind not in allowed_audit for _, kind, _, _ in audit):
+        raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    reserved = [(seq, reference, detail) for seq, kind, reference, detail in audit
+                if kind == "request_reserved"]
+    closed = [(seq, reference, detail) for seq, kind, reference, detail in audit
+              if kind == "request_settled"]
+    if settled:
+        if (len(reserved) != 1 or len(closed) != 1 or
+                reserved[0][1:] != ("continuation_1", "before_transport") or
+                closed[0][1:] != ("continuation_1", "usage_recorded") or
+                reserved[0][0] >= closed[0][0]):
+            raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    elif reserved or closed:
+        raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+
+
 def replay(batch):
     """Read only; never opens ControlStore or repairs a missing SQLite table."""
     run = LOCAL / batch
@@ -460,6 +516,13 @@ def replay(batch):
         row = rows[0][1:] if rows else None
         stored_response_hash = db.execute("SELECT response_sha256 FROM response_evidence "
             "WHERE request_id='continuation_1'").fetchone()
+        ledger = (list(db.execute("SELECT version,sha256 FROM configuration")),
+            list(db.execute("SELECT scope,owner,config_version,calls,input_tokens,"
+                            "output_tokens,cost_micros FROM limits")),
+            list(db.execute("SELECT record_id,kind,subject,requirement_id,source,"
+                "action,input_version,requirement_version,config_version,revoked "
+                "FROM authority")),
+            list(db.execute("SELECT seq,kind,reference,detail FROM audit ORDER BY seq")))
         records = [(id, run_id, requirement_id, version, kind, json.loads(payload))
             for id, run_id, requirement_id, version, kind, payload in state.execute(
                 "SELECT id,run_id,requirement_id,version,kind,payload "
@@ -472,6 +535,7 @@ def replay(batch):
     verify_initial_history(records, frozen, directory)
     events = [(row[4], row[5]) for row in records]
     if row is None:
+        verify_control_ledger(ledger, frozen, settled=False)
         if stored_response_hash or any((run / f"c3-1.{part}.json").exists()
                                        for part in ("request", "response")):
             raise Stop("REPLAY_ORPHAN_RAW_EVIDENCE")
@@ -483,6 +547,7 @@ def replay(batch):
     if row[0] != "SETTLED":
         return {"batch": batch, "request_status": row[0], "api_requests": None,
                 "estimated_micro_cny": None, "evidence": "INCOMPLETE_UNKNOWN_NO_RETRY"}
+    verify_control_ledger(ledger, frozen, settled=True)
     if (row[6:12] != (frozen["request_sha256"], "openai_compatible", MODEL,
                       "issue26-c3-contract-v1", REQ.id, "continuation_1") or
             row[12:15] != (4608, 4106, 42064) or

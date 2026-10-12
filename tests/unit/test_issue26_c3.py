@@ -99,11 +99,31 @@ def test_execute_and_replay_refuse_missing_control_table_without_repair(tmp_path
     with sqlite3.connect(control) as db:
         db.execute("DROP TABLE authority")
     before = control.read_bytes()
-    with pytest.raises(c3.Stop, match="CONTROL_SCHEMA_MISSING"):
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_EVIDENCE_INVALID"):
         c3.execute(run.name, "123")
     with pytest.raises(c3.Stop, match="REPLAY_CONTROL_EVIDENCE_INVALID"):
         c3.replay(run.name)
     assert control.read_bytes() == before
+
+
+@pytest.mark.parametrize("damage", ["configuration", "limits", "authority", "audit"])
+def test_damaged_preflight_ledger_stops_before_authorization_or_http(tmp_path, monkeypatch,
+                                                                      damage):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    control = run / "runs" / c3.freeze_read(run)["run_id"] / "c3_control.sqlite"
+    command = {"configuration": "DELETE FROM configuration",
+               "limits": "DELETE FROM limits WHERE scope='run'",
+               "authority": "DELETE FROM authority WHERE record_id='permission-model-c3'",
+               "audit": "DELETE FROM audit WHERE kind='authority_granted'"}[damage]
+    with sqlite3.connect(control) as db:
+        db.execute(command)
+    before = control.read_bytes()
+    monkeypatch.setattr(c3, "authorization", lambda *_: pytest.fail(
+        "authorization must not run after corrupt control evidence"))
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_LEDGER_INVALID"):
+        c3.execute(run.name, "123")
+    assert control.read_bytes() == before
+    assert not (run / "c3-1.request.json").exists()
 
 
 def test_recorded_transport_persists_original_response_digest(tmp_path, monkeypatch):
@@ -183,7 +203,29 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
     assert replay["program_gate"] is True
     assert replay["synthetic_artifact_verified"] is True
     assert replay["requirement_acceptance"] is False
+    control_path = run / "runs" / c3.freeze_read(run)["run_id"] / "c3_control.sqlite"
+    for table, column, where in (("configuration", "sha256", ""),
+                                  ("limits", "cost_micros", "WHERE scope='run'"),
+                                  ("authority", "subject",
+                                   "WHERE record_id='permission-model-c3'")):
+        with sqlite3.connect(control_path) as db:
+            original_value = db.execute(f"SELECT {column} FROM {table} {where}").fetchone()[0]
+            db.execute(f"UPDATE {table} SET {column}=? {where}",
+                       ("0" * 64 if column == "sha256" else 1 if column == "cost_micros"
+                        else "wrong-owner",))
+        with pytest.raises(c3.Stop, match="REPLAY_CONTROL_LEDGER_INVALID"):
+            c3.replay(run.name)
+        with sqlite3.connect(control_path) as db:
+            db.execute(f"UPDATE {table} SET {column}=? {where}", (original_value,))
+    with sqlite3.connect(control_path) as db:
+        audit_row = db.execute("SELECT * FROM audit WHERE kind='request_settled'").fetchone()
+        db.execute("DELETE FROM audit WHERE seq=?", (audit_row[0],))
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_LEDGER_INVALID"):
+        c3.replay(run.name)
+    with sqlite3.connect(control_path) as db:
+        db.execute("INSERT INTO audit VALUES (?,?,?,?)", audit_row)
     assert c3.revoke(run.name)["execution_approval"] == "REVOKED"
+    assert c3.replay(run.name)["synthetic_artifact_verified"] is True
     denied = c3.execute(run.name, "123")
     assert denied["result"] == {"status": "STOPPED", "reason": "approval_invalid"}
     assert len(calls) == 1
