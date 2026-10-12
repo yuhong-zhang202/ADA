@@ -855,10 +855,16 @@ def verify_c3_durable(run, freeze, status, by_label):
                     return
                 completes = [e["payload"] for e in events if e["kind"] == "execution_complete"]
                 allowed_gates = [g for g in gates if g.get("allowed") is True]
+                intent_positions = [i for i, event in enumerate(events)
+                                    if event["kind"] == "execution_intent"]
+                allowed_gate_positions = [i for i, event in enumerate(events)
+                                          if event["kind"] == "gate" and
+                                          event["payload"].get("allowed") is True]
                 if (request["status"] != "SETTLED" or len(intents) != 1 or
                         len(completes) != 1 or len(validations) != 1 or
                         not allowed_gates or any(g.get("execution_id") != "continuation_1"
                                                  for g in allowed_gates) or
+                        any(i >= intent_positions[0] for i in allowed_gate_positions) or
                         intents[0].get("execution_id") != "continuation_1" or
                         validations[0].get("status") != "VERIFIED" or
                         completes[0].get("sha256") != validations[0].get("sha256")):

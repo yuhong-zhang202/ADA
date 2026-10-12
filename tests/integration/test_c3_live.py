@@ -156,6 +156,16 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
             if json.loads(row[6]).get("allowed") is True)
         db.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?)",
                    ("synthetic-duplicate-allowed-gate", *allowed_gate[1:]))
+    with pytest.raises(live.StopBatch, match="REPLAY_C3_RECEIPT_HISTORY"):
+        live.replay(run)
+    with sqlite3.connect(state_db) as db:
+        db.execute("DELETE FROM events WHERE id='synthetic-duplicate-allowed-gate'")
+        intent_rowid = db.execute(
+            "SELECT rowid FROM events WHERE kind='execution_intent'").fetchone()[0]
+        db.execute("UPDATE events SET rowid=rowid+1000 WHERE rowid>=?", (intent_rowid,))
+        db.execute("INSERT INTO events(rowid,id,run_id,requirement_id,version,kind,time,payload) "
+                   "VALUES (?,?,?,?,?,?,?,?)",
+                   (intent_rowid, "synthetic-duplicate-allowed-gate", *allowed_gate[1:]))
     assert len(live.replay(run)) == 3
     with sqlite3.connect(state_db) as db:
         db.execute("DELETE FROM events WHERE id='synthetic-duplicate-allowed-gate'")
