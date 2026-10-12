@@ -20,7 +20,7 @@ from dataclasses import asdict
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen, build_opener, ProxyHandler, HTTPRedirectHandler
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 
 from ada.adapters.accounted import AccountedProposalModel, resume_with_host_authority
 from ada.adapters.cloud import CloudConfig, ModelCallError, OpenAICompatibleProposalModel
@@ -220,10 +220,17 @@ def prepare():
 def authorization(comment_id, frozen):
     if not re.fullmatch(r"[1-9][0-9]*", comment_id):
         raise Stop("PAID_AUTHORIZATION_MISSING")
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        raise Stop("GITHUB_AUTH_CREDENTIAL_MISSING")
     request = Request("https://api.github.com/repos/yuhong-zhang202/ADA/issues/"
-                      f"comments/{comment_id}", headers={"Accept": "application/vnd.github+json"})
+                      f"comments/{comment_id}", headers={"Accept": "application/vnd.github+json",
+                      "Authorization": "Bearer " + token})
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
     try:
-        with urlopen(request, timeout=10) as response:
+        with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=10) as response:
             item = json.loads(response.read(32769))
     except (OSError, ValueError, HTTPError, URLError):
         raise Stop("PAID_AUTHORIZATION_UNVERIFIED") from None

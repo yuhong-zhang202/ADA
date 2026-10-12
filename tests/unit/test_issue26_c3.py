@@ -484,6 +484,7 @@ def test_one_call_budget_and_identity_settings():
 
 
 def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
+    monkeypatch.setenv("GITHUB_TOKEN", "FAKE-GITHUB-TOKEN")
     frozen = {"batch": "batch-1", "sha256": "a" * 64}
     item = {"id": 123,
         "issue_url": "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26",
@@ -501,7 +502,14 @@ def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
         def read(self, size):
             return c3.canonical(item)
 
-    monkeypatch.setattr(c3, "urlopen", lambda request, timeout: Reply())
+    class Opener:
+        def open(self, request, timeout):
+            assert timeout == 10
+            assert request.get_header("Authorization") == "Bearer FAKE-GITHUB-TOKEN"
+            assert request.full_url.endswith("/issues/comments/123")
+            return Reply()
+
+    monkeypatch.setattr(c3, "build_opener", lambda *handlers: Opener())
     assert c3.authorization("123", frozen)["comment_id"] == 123
     for field, wrong in (("body", "max_requests=2 max_cny=0.05"),
                          ("issue_url", "https://api.github.com/repos/yuhong-zhang202/ADA/issues/24"),
@@ -521,3 +529,20 @@ def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
     item["updated_at"] = "2026-10-12T18:01:00Z"
     with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
         c3.authorization("123", other)
+
+
+def test_private_repo_without_authenticated_gitHub_read_stops_before_reservation(
+        tmp_path, monkeypatch):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    frozen = c3.freeze_read(run)
+    # A locally forged owner-looking file must not authorize any request.
+    c3.save_once(run / "authorization_comment.json", c3.canonical({
+        "id": 456, "body": c3.authorization_line(frozen),
+        "user": {"login": "yuhong-zhang202"}}))
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.setattr(c3, "build_opener", lambda *_: pytest.fail(
+        "without an independent GitHub credential no network or model call is allowed"))
+    with pytest.raises(c3.Stop, match="GITHUB_AUTH_CREDENTIAL_MISSING"):
+        c3.execute(run.name, "456")
+    assert not (run / "c3-1.request.json").exists()
+    assert c3.replay(run.name)["request_status"] == "NOT_STARTED"
