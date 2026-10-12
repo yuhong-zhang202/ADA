@@ -1,5 +1,6 @@
 """Issue #24 preflight: synthetic HTTP substitute; no provider request."""
 import json
+import sqlite3
 
 import pytest
 
@@ -41,7 +42,7 @@ def test_historical_s00_contract_and_strict_tool_final():
 
 
 def test_stage_and_global_reservations_are_atomic_and_unknown_is_held(tmp_path):
-    ledger = live.BatchLedger(tmp_path)
+    ledger = live.BatchLedger(tmp_path, create=True)
     try:
         assert live.reserve_cost("s00") == 24656
         assert live.reserve_cost("c3") == 42064
@@ -129,6 +130,7 @@ def test_wrong_model_stops_and_retains_raw_with_full_reservation(tmp_path, monke
     monkeypatch.setattr(live, "endpoint", lambda:
         "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
     monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    live.BatchLedger(tmp_path, create=True).close()
     class Response:
         status = 200
         def __enter__(self): return self
@@ -252,7 +254,54 @@ def test_over_cap_provider_usage_keeps_billing_unknown(tmp_path, monkeypatch):
 
 def test_host_failure_is_not_misattributed_to_model_after_settlement():
     settled = {"status": "SETTLED"}
-    assert live.c3_result_status({"reason": "action_denied", "control_request": settled}) == "MODEL_PROPOSAL_FAIL"
-    assert live.c3_result_status({"reason": "invalid_proposal", "control_request": settled}) == "MODEL_PROPOSAL_FAIL"
-    assert live.c3_result_status({"reason": "execution_authority_invalid", "control_request": settled}) == "STOPPED"
-    assert live.c3_result_status({"reason": "unsafe_attempt_directory", "control_request": settled}) == "STOPPED"
+    unknown = {"status": "UNKNOWN"}
+    assert live.c3_result_status({"reason": "action_denied", "control_request": settled}, "SETTLED") == "MODEL_PROPOSAL_FAIL"
+    assert live.c3_result_status({"reason": "action_denied", "control_request": settled}, "UNKNOWN") == "STOPPED"
+    assert live.c3_result_status({"reason": "invalid_proposal", "control_request": settled}, "SETTLED") == "MODEL_PROPOSAL_FAIL"
+    for reason in ("incomplete_or_unsupported_finish", "unsupported_tool_call", "proposal_too_large"):
+        assert live.c3_result_status({"reason": reason, "control_request": unknown}, "SETTLED") == "MODEL_PROPOSAL_FAIL"
+        assert live.c3_result_status({"reason": reason, "control_request": unknown}, "UNKNOWN") == "STOPPED"
+    assert live.c3_result_status({"reason": "execution_authority_invalid", "control_request": settled}, "SETTLED") == "STOPPED"
+    assert live.c3_result_status({"reason": "unsafe_attempt_directory", "control_request": settled}, "SETTLED") == "STOPPED"
+
+
+def test_missing_or_reset_batch_ledger_cannot_restart_budget(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    (run / "batch.sqlite").unlink()
+    stopped = live.execute(run)
+    assert stopped["s00"] == "STOPPED"
+    assert stopped["stop_category"] == "BATCH_LEDGER_MISSING_OR_UNAVAILABLE"
+    assert not (run / "batch.sqlite").exists()
+    sqlite3.connect(run / "batch.sqlite").close()
+    with pytest.raises(live.StopBatch, match="BATCH_LEDGER_SCHEMA_MISSING"):
+        live.BatchLedger(run)
+
+
+def test_execute_classifies_settled_adapter_rejection_as_model_output(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    state = live.status_read(run)
+    state["s00"] = "PASS"
+    live.status_write(run, state)
+    ledger = live.BatchLedger(run)
+    try:
+        ledger.reserve("c3", "c3-1", "a" * 64)
+        ledger.settle("c3-1", "b" * 64, 100, 200, "length", True)
+    finally:
+        ledger.close()
+    monkeypatch.setattr(live, "child", lambda run, mode:
+        {"status": "STOPPED", "reason": "incomplete_or_unsupported_finish",
+         "control_request": {"status": "UNKNOWN"}})
+    result = live.execute(run)
+    assert result["c3"] == "MODEL_PROPOSAL_FAIL"

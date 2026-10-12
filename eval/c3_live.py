@@ -277,18 +277,30 @@ def reserve_cost(stage):
 
 
 class BatchLedger:
-    def __init__(self, run):
+    def __init__(self, run, *, create=False):
         self.path = run / "batch.sqlite"
         if self.path.is_symlink():
             raise StopBatch("BATCH_LEDGER_SYMLINK")
-        self.db = sqlite3.connect(self.path, timeout=5, isolation_level=None)
+        if create and self.path.exists():
+            raise StopBatch("BATCH_LEDGER_ALREADY_EXISTS")
+        try:
+            self.db = (sqlite3.connect(self.path, timeout=5, isolation_level=None)
+                if create else sqlite3.connect(f"file:{self.path}?mode=rw", uri=True,
+                    timeout=5, isolation_level=None))
+        except sqlite3.Error:
+            raise StopBatch("BATCH_LEDGER_MISSING_OR_UNAVAILABLE") from None
         os.chmod(self.path, 0o600)
         self.db.execute("PRAGMA busy_timeout=5000")
-        self.db.execute("CREATE TABLE IF NOT EXISTS requests (label TEXT PRIMARY KEY, "
-            "stage TEXT NOT NULL, status TEXT NOT NULL, reserved INTEGER NOT NULL, "
-            "charge INTEGER, request_sha TEXT NOT NULL, response_sha TEXT, "
-            "input_tokens INTEGER, output_tokens INTEGER, finish_reason TEXT, "
-            "thinking_present INTEGER, error_class TEXT)")
+        if create:
+            self.db.execute("CREATE TABLE requests (label TEXT PRIMARY KEY, "
+                "stage TEXT NOT NULL, status TEXT NOT NULL, reserved INTEGER NOT NULL, "
+                "charge INTEGER, request_sha TEXT NOT NULL, response_sha TEXT, "
+                "input_tokens INTEGER, output_tokens INTEGER, finish_reason TEXT, "
+                "thinking_present INTEGER, error_class TEXT)")
+        elif not self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                                 "AND name='requests'").fetchone():
+            self.db.close()
+            raise StopBatch("BATCH_LEDGER_SCHEMA_MISSING")
 
     def close(self):
         self.db.close()
@@ -453,7 +465,7 @@ def prepare():
     finally:
         control.close()
         store.close()
-    ledger = BatchLedger(run)
+    ledger = BatchLedger(run, create=True)
     ledger.close()
     for stage in ("s00", "c3"):
         body = freeze_body(stage, run, url, started)
@@ -686,13 +698,15 @@ def replay(run, *, allow_interrupted=False):
     return rows
 
 
-def c3_result_status(result):
-    model_output_reasons = {"action_denied", "invalid_proposal",
-        "incomplete_or_unsupported_finish", "unsupported_tool_call",
-        "proposal_too_large"}
-    return ("MODEL_PROPOSAL_FAIL" if result.get("reason") in model_output_reasons and
-            (result.get("control_request") or {}).get("status") == "SETTLED"
-            else "STOPPED")
+def c3_result_status(result, batch_request_status):
+    reason = result.get("reason")
+    control_settled = (result.get("control_request") or {}).get("status") == "SETTLED"
+    if batch_request_status != "SETTLED":
+        return "STOPPED"
+    rejected_by_host_gate = reason in {"action_denied", "invalid_proposal"} and control_settled
+    rejected_model_response = (reason in {"incomplete_or_unsupported_finish",
+        "unsupported_tool_call", "proposal_too_large"})
+    return "MODEL_PROPOSAL_FAIL" if rejected_by_host_gate or rejected_model_response else "STOPPED"
 
 
 def execute(run):
@@ -714,8 +728,14 @@ def execute(run):
             raise StopBatch("C3_ALREADY_FINISHED")
         first = child(run, "resume")
         if first.get("status") != "RECEIPT_VERIFIED":
+            ledger = BatchLedger(run)
+            try:
+                c3_rows = [x for x in ledger.rows() if x["label"] == "c3-1"]
+                batch_status = c3_rows[0]["status"] if len(c3_rows) == 1 else None
+            finally:
+                ledger.close()
             state = status_read(run)
-            state["c3"] = c3_result_status(first)
+            state["c3"] = c3_result_status(first, batch_status)
             state["stop_category"] = first.get("reason", "C3_NOT_VERIFIED")
             status_write(run, state)
             return state
