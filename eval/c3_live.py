@@ -852,9 +852,12 @@ def verify_c3_durable(run, freeze, status, by_label):
                         raise StopBatch("REPLAY_C3_RESULT_CATEGORY")
                     return
                 completes = [e["payload"] for e in events if e["kind"] == "execution_complete"]
+                allowed_gates = [g for g in gates if g.get("allowed") is True]
                 if (request["status"] != "SETTLED" or len(intents) != 1 or
                         len(completes) != 1 or len(validations) != 1 or
-                        not any(g.get("allowed") is True for g in gates) or
+                        len(allowed_gates) != 1 or
+                        allowed_gates[0].get("execution_id") != "continuation_1" or
+                        intents[0].get("execution_id") != "continuation_1" or
                         validations[0].get("status") != "VERIFIED" or
                         completes[0].get("sha256") != validations[0].get("sha256")):
                     raise StopBatch("REPLAY_C3_RECEIPT_HISTORY")

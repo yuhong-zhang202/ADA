@@ -135,6 +135,21 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
         with pytest.raises(live.StopBatch, match="REPLAY_C3_RECEIPT_STATUS"):
             live.replay(run)
     live.status_write(run, original_status)
+    frozen = live.read_freeze(run / "c3.freeze.json")
+    state_db = run / "runs" / frozen["run_id"] / "state.sqlite"
+    for kind in ("execution_intent", "gate"):
+        with sqlite3.connect(state_db) as db:
+            audit_rows = db.execute("SELECT id,payload FROM events WHERE kind=?", (kind,)).fetchall()
+            event_id, original_payload = next((event_id, payload) for event_id, payload in audit_rows
+                if kind != "gate" or json.loads(payload).get("allowed") is True)
+            corrupted = json.loads(original_payload)
+            corrupted["execution_id"] = "different_execution"
+            db.execute("UPDATE events SET payload=? WHERE id=?",
+                       (json.dumps(corrupted, sort_keys=True), event_id))
+        with pytest.raises(live.StopBatch, match="REPLAY_C3_RECEIPT_HISTORY"):
+            live.replay(run)
+        with sqlite3.connect(state_db) as db:
+            db.execute("UPDATE events SET payload=? WHERE id=?", (original_payload, event_id))
     with sqlite3.connect(run / "batch.sqlite") as db:
         db.execute("INSERT INTO requests SELECT 'c3-2',stage,status,reserved,charge,"
                    "request_sha,response_sha,input_tokens,output_tokens,finish_reason,"
