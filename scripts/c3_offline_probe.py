@@ -106,7 +106,10 @@ def run(args):
             request_id="continuation_1", operation_id="continuation_1",
             requirement_id=REQ.id, subject="synthetic-owner", source="synthetic_orders",
             input_version="input-v1", requirement_version=REQ.version)
-        controller = RecoveryController(store, model)
+        def fault(stage):
+            if args.scenario == "interrupt_after_model" and stage == "after_model":
+                raise RuntimeError("fault_after_model")
+        controller = RecoveryController(store, model, fault)
         try:
             result = resume_with_host_authority(controller, control, REQ, args.answer,
                 "continuation_1", subject="synthetic-owner", source="synthetic_orders",
@@ -114,6 +117,8 @@ def run(args):
         except ModelCallError as error:
             result = {"status": "STOPPED", "reason": error.category}
         except ValueError as error:
+            result = {"status": "STOPPED", "reason": str(error)}
+        except RuntimeError as error:
             result = {"status": "STOPPED", "reason": str(error)}
         result["request"] = control.request("continuation_1")
         return result
@@ -131,7 +136,7 @@ def main():
     parser.add_argument("--scenario", choices=["normal", "403", "timeout", "wrong_model",
                                                "unsafe", "self_grant", "unknown_evidence",
                                                "revoke_during_call", "revoke_between_gate_and_execute",
-                                               "credential_unavailable"],
+                                               "credential_unavailable", "interrupt_after_model"],
                         default="normal")
     parser.add_argument("--revoke-kind", choices=["permission", "approval"], default="permission")
     parser.add_argument("--revoke-scope", choices=["model", "execute"], default="model")

@@ -30,6 +30,10 @@ class AccountedProposalModel:
     def calls_used(self):
         return self.control.usage("operation", self.operation_id)[0]
 
+    def can_replay(self):
+        row = self.control.request(self.request_id)
+        return bool(row and row["status"] == "SETTLED")
+
     def propose(self, messages):
         config = self.model.config
         self.control.check_config(config)

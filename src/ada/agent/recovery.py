@@ -196,18 +196,23 @@ class RecoveryController:
             calls_used = getattr(self.model, "calls_used", None)
             used = (calls_used() if callable(calls_used) else
                 len([e for e in events if e["kind"] == "model_call_started"]))
-            if current.model_call_limit < 1 or used >= min(current.model_call_limit, config["model_call_limit"]):
+            can_replay = getattr(self.model, "can_replay", None)
+            replay = bool(can_replay()) if callable(can_replay) else False
+            if (current.model_call_limit < 1 or
+                    (used >= min(current.model_call_limit, config["model_call_limit"]) and not replay)):
                 self.store.append(requirement, "resume_denied", {"reason": "budget_exhausted", "used": used})
                 return {"status": "STOPPED", "reason": "budget_exhausted", "model_calls": used}
 
             def propose(state):
-                self.store.append(requirement, "model_call_started", {"call": used + 1,
+                self.store.append(requirement, "model_call_started", {"call": used if replay else used + 1,
                     "model_id": config["model_id"], "provider": config["provider"],
-                    "config_version": config["version"]})
+                    "config_version": config["version"], "replay": replay})
                 proposal = normalize_proposal(self.model, [{"role": "user", "content": {
                     "answer": state["answer"], "evidence_id": state["evidence_id"],
                     "source": "synthetic_orders"}}])
-                self.store.append(requirement, "model_usage", {"call": used + 1, "usage": proposal.usage})
+                self.store.append(requirement, "model_usage", {"call": used if replay else used + 1,
+                    "usage": proposal.usage})
+                self.fault("after_model")
                 return {"action": proposal.action}
 
             def gate(state):

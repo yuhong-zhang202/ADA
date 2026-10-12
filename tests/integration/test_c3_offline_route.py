@@ -117,6 +117,26 @@ def test_known_unsent_failure_retries_in_new_process_without_spending_call(tmp_p
         "answer"] == "denied"
 
 
+def test_settled_call_replays_after_process_loss_at_call_limit(tmp_path):
+    runs = tmp_path / "runs"
+    start = invoke(runs, "start")
+    directory = runs / start["run_id"]
+    first = invoke(runs, "resume", "--run-id", start["run_id"],
+                   "--scenario", "interrupt_after_model")
+    assert first["status"] == "STOPPED" and first["reason"] == "fault_after_model"
+    assert first["request"]["status"] == "SETTLED"
+    assert "execution_intent" not in event_kinds(directory)
+    changed = invoke(runs, "resume", "--run-id", start["run_id"], "--answer", "denied")
+    assert changed["status"] == "STOPPED" and changed["reason"] == "request_identity_mismatch"
+    assert "execution_intent" not in event_kinds(directory)
+    second = invoke(runs, "resume", "--run-id", start["run_id"])
+    assert second["status"] == "RECEIPT_VERIFIED"
+    assert (directory / "fake_http_calls.log").read_text().count("fake HTTP call") == 1
+    assert event_kinds(directory).count("execution_intent") == 1
+    with sqlite3.connect(directory / "c3_control.sqlite") as db:
+        assert db.execute("SELECT COUNT(*) FROM requests").fetchone()[0] == 1
+
+
 @pytest.mark.parametrize("scenario,reason,status", [
     ("403", "access_denied", "UNKNOWN"),
     ("timeout", "timeout_unknown", "UNKNOWN"),

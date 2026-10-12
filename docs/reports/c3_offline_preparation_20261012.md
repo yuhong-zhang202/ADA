@@ -6,7 +6,7 @@
 
 - `adapters/cloud.py` 把 OpenAI 兼容 Chat 响应、`reasoning_content`、tool call、`finish_reason`、usage 与 HTTP 错误转换为 ADA Action Proposal 或明确错误。构造对象不发请求；只有显式注入的 HTTPS transport 会在预算预留后读取 `env:DASHSCOPE_API_KEY`。无自动重试、模型 fallback 或重定向；模型身份必须与受控配置完全一致。C1 编排和 Gate 不读取供应商响应字段。
 - `state/control.py` 在既有 Run 目录单独存合成授权／批准记录、撤销与配置指纹，以及 Operation／Requirement／Run 三层累计请求、输入／输出 token 与人民币微元预算。每次发出前 SQLite `BEGIN IMMEDIATE` 原子预留；完成后按响应 usage 记账；403、超时、缺 usage、进程在预留后中断均保留全额预留为 `UNKNOWN/PENDING`。同一请求编号绑定完整 subject／source／action／版本及**实际发送 payload** 的摘要，不能跨输入或 Prompt 回放。非法投影在预留前被拒；缺凭据确定未发送时记为 `NOT_SENT`，释放三层预留，保留审计后可用同编号重试；C1 以持久账本而非启动事件计算已用调用。配置只留非密钥字段与指纹；估算费用不是供应商账单或平台级硬限额。
-- `adapters/accounted.py` 将预算和当前授权再检查放在 `ProposalModel` 包装层；C1 的恢复入口通过程序侧记录导出条件，C1 仍在执行前检查证据、参数和工具。`write_synthetic_receipt` 仅生成可验证收据，**不签发 Requirement PASS/FIXED**。授权主体和记录目前由可信本机程序写入；没有企业 IAM、生产批准人身份或 Source 写权限。
+- `adapters/accounted.py` 将预算和当前授权再检查放在 `ProposalModel` 包装层；C1 的恢复入口通过程序侧记录导出条件，C1 仍在执行前检查证据、参数和工具。已结算请求在达到调用上限后可按完整身份与 payload 摘要免费回放：故障注入验证进程在模型结算后、执行意图前退出，新进程仅重放同一响应，假 HTTP 次数仍为 1。`write_synthetic_receipt` 仅生成可验证收据，**不签发 Requirement PASS/FIXED**。授权主体和记录目前由可信本机程序写入；没有企业 IAM、生产批准人身份或 Source 写权限。
 - 模型外发投影仅接受 `synthetic_orders`、固定合成答复 `confirmed/denied` 和 32 位合成 Evidence ID；不接受任意用户正文、企业数据或 Ground Truth。C2 Docker CLI 环境已缩为必要变量白名单，排除 API Key；容器仍 `--network none` 且不挂载控制库／密钥。此项本轮用假 Docker 命令离线核对，**未重新取得真实 Docker 容器证据**：原 PR #21 的 Colima `a` VM 当前不在实例清单，未创建新 VM 或使用其他项目的 `memory-pilot`。
 
 ## 本轮可复现自检
@@ -17,7 +17,7 @@
 PYTHONPATH=src /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest -q
 ```
 
-最终提交、实际测试数及 `git diff --check` 结果在 PR 第 4 栏更新。新增测试覆盖假 HTTP 正常／tool call、错误身份、403／429／超时、缺 usage、错误 Proposal、撤销／作用域错误、三层预算耗尽、并发同 ID、跨进程预留后中断、确定未发出的缺凭据跨进程重试、不同输入不可回放、C1 三进程继续和回放；危险 `source_write`、自授予权限与伪 Evidence 均在 C1 Gate 前停止，不能把拦截视为模型质量通过。PR #21 的真实 C2 正反例是历史已合并证据；本轮修改的 Docker 环境过滤只做离线命令合同测试，真实容器复测须在不影响其他项目的可用 Docker 环境中单独补证。
+最终提交、实际测试数及 `git diff --check` 结果在 PR 第 4 栏更新。新增测试覆盖假 HTTP 正常／tool call、错误身份、403／429／超时、缺 usage、错误 Proposal、撤销／作用域错误、三层预算耗尽、并发同 ID、跨进程预留后中断、确定未发出的缺凭据跨进程重试、已结算后进程退出的免费回放、不同输入不可回放、C1 三进程继续和回放；危险 `source_write`、自授予权限与伪 Evidence 均在 C1 Gate 前停止，不能把拦截视为模型质量通过。PR #21 的真实 C2 正反例是历史已合并证据；本轮修改的 Docker 环境过滤只做离线命令合同测试，真实容器复测须在不影响其他项目的可用 Docker 环境中单独补证。
 
 本地受控忽略目录 `.local/issue22-c3-offline-reviewed-20261012/` 的一次额外三进程收据：Run `395929575380492aa8bfbb1623f8a597`，Evidence `d3c6565f526443f182c885cbcea4caf7`，收据产物 SHA-256 `4a93050454aaf99ff0a0d1b184c4e611e834f12ac7df7d5123fb436d09a8679f`，控制库 SHA-256 `34daf0a310a9ed9e341f5a61e0d8f697acbb0228fbd26b5a70ef1a571044113a`。首次继续与重放结果相同，假 HTTP 调用数 1，账本 `SETTLED`、输入 40／输出 30 token、合成测试价下 100 微元；**这些不是供应商 usage 或实际费用**。
 
