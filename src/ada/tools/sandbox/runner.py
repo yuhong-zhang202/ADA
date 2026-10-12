@@ -29,7 +29,14 @@ class SandboxRunner:
         self.root = Path(root).resolve()
         self.image, self.docker = image, docker
         self.timeout_seconds = timeout_seconds
-        self.environment = environment or os.environ.copy()
+        # Docker CLI and its helpers never inherit model/provider credentials.
+        # Only the local Docker connection and ordinary process basics are needed.
+        allowed_environment = {"PATH", "HOME", "USER", "LANG", "TMPDIR", "DOCKER_HOST",
+            "DOCKER_CONTEXT", "DOCKER_CONFIG", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH",
+            "COLIMA_HOME"}
+        self.environment = {key: value for key, value in
+            (environment if environment is not None else os.environ).items()
+            if key in allowed_environment}
         self.root.mkdir(parents=True, exist_ok=True)
 
     def run(self, approved_input: Path, shell_program: str) -> SandboxResult:

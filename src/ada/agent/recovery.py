@@ -8,6 +8,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, TypedDict
@@ -67,7 +68,9 @@ class RecoveryController:
                     "model_call_limit", "operation_timeout_seconds", "retry_limit"}
         if (set(config) != required or type(config["model_call_limit"]) is not int or
                 config["model_call_limit"] < 1 or config["retry_limit"] != 0 or
-                config["credential_ref"] != "none" or config["data_rule"] != "synthetic_only" or
+                (config["credential_ref"] != "none" and not re.fullmatch(
+                    r"env:[A-Z][A-Z0-9_]*", config["credential_ref"])) or
+                config["data_rule"] != "synthetic_only" or
                 type(config["operation_timeout_seconds"]) not in (int, float) or
                 not 1 <= config["operation_timeout_seconds"] <= 30):
             raise ValueError("invalid_controlled_config")
@@ -194,7 +197,8 @@ class RecoveryController:
                     "model_id": config["model_id"], "provider": config["provider"],
                     "config_version": config["version"]})
                 proposal = normalize_proposal(self.model, [{"role": "user", "content": {
-                    "answer": state["answer"], "evidence_id": state["evidence_id"]}}])
+                    "answer": state["answer"], "evidence_id": state["evidence_id"],
+                    "source": "synthetic_orders"}}])
                 self.store.append(requirement, "model_usage", {"call": used + 1, "usage": proposal.usage})
                 return {"action": proposal.action}
 

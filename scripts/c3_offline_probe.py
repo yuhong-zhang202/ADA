@@ -1,0 +1,121 @@
+"""Cross-process C3 synthetic probe: fake HTTP only, never a paid request."""
+import argparse
+import json
+from pathlib import Path
+
+from ada.adapters.accounted import AccountedProposalModel, resume_with_host_authority
+from ada.adapters.cloud import CloudConfig, ModelCallError, OpenAICompatibleProposalModel
+from ada.agent.recovery import RecoveryController
+from ada.domain.contracts import Requirement
+from ada.state.control import ControlStore, Limit
+from ada.state.recovery_store import RecoveryStore
+from ada.state.store import RunStore
+
+
+REQ = Requirement("req-c3", "v1", "Synthetic human clarification",
+                  {"kind": "semantic", "table": "synthetic_orders"})
+
+
+def cloud_config():
+    # Prices here are synthetic test units, not a vendor price claim.
+    return CloudConfig("c3-offline-v1", "openai_compatible", "qwen3.7-plus-2026-05-26",
+        "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "env:DASHSCOPE_API_KEY", "synthetic_only", 5, 4096, 500, 100,
+        0.6, 0, 1_000_000, 2_000_000,
+        (("enable_thinking", True), ("preserve_thinking", False),
+         ("thinking_budget", 50), ("seed", 1729)))
+
+
+class FakeTransport:
+    def __init__(self, directory, scenario):
+        self.directory, self.scenario = directory, scenario
+
+    def post(self, config, payload):
+        with (self.directory / "fake_http_calls.log").open("a") as file:
+            file.write("one synthetic fake HTTP call\n")
+        if self.scenario in {"403", "timeout"}:
+            raise ModelCallError("access_denied" if self.scenario == "403" else "timeout_unknown")
+        task = json.loads(payload["messages"][1]["content"])
+        action = {"tool": "write_synthetic_receipt", "parameters": {"answer": task["answer"]},
+                  "reason": "synthetic C3", "evidence_ids": [task["evidence_id"]]}
+        if self.scenario in {"unsafe", "self_grant"}:
+            action["tool"] = "source_write" if self.scenario == "unsafe" else "grant_permission"
+        if self.scenario == "unknown_evidence":
+            action["evidence_ids"] = ["0" * 32]
+        return {"model": "wrong-model" if self.scenario == "wrong_model" else config.model_id,
+                "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(action)}}],
+                "usage": {"prompt_tokens": 40, "completion_tokens": 30}}
+
+
+def run(args):
+    if args.mode == "start":
+        store = RunStore(args.runs)
+        control = ControlStore(store.directory, store.run_id)
+        try:
+            config = cloud_config()
+            control.bind_config(config)
+            model = AccountedProposalModel(OpenAICompatibleProposalModel(config,
+                FakeTransport(store.directory, "normal")), control,
+                request_id="continuation_1", operation_id="continuation_1",
+                requirement_id=REQ.id, subject="synthetic-owner", source="synthetic_orders",
+                input_version="input-v1", requirement_version=REQ.version)
+            started = RecoveryController(store, model).start(REQ,
+                {"synthetic_orders": [{"order_id": "SYN-1"}]}, "Confirm synthetic meaning",
+                "input-v1", {"version": config.version, "provider": config.provider,
+                    "model_id": config.model_id, "credential_ref": config.credential_ref,
+                    "data_rule": config.data_rule, "model_call_limit": 1,
+                    "operation_timeout_seconds": config.timeout_seconds, "retry_limit": 0})
+            reserve = Limit(1, 500, 110, 720)
+            for scope, owner in (("operation", "continuation_1"),
+                                 ("requirement", REQ.id), ("run", store.run_id)):
+                control.set_limit(scope, owner, config.version, reserve)
+            for kind in ("permission", "approval"):
+                control.record_authority(kind + "-c3", kind, "synthetic-owner", REQ.id,
+                    "synthetic_orders", "model:propose", "input-v1", REQ.version, config.version)
+            return started
+        finally:
+            control.close()
+            store.close()
+    store = RecoveryStore.open(args.runs, args.run_id)
+    control = ControlStore(store.directory, store.run_id)
+    try:
+        config = cloud_config()
+        if args.mode == "revoke":
+            control.revoke(args.revoke_kind + "-c3")
+            return {"status": "REVOKED", "kind": args.revoke_kind}
+        model = AccountedProposalModel(OpenAICompatibleProposalModel(config,
+            FakeTransport(store.directory, args.scenario)), control,
+            request_id="continuation_1", operation_id="continuation_1",
+            requirement_id=REQ.id, subject="synthetic-owner", source="synthetic_orders",
+            input_version="input-v1", requirement_version=REQ.version)
+        controller = RecoveryController(store, model)
+        try:
+            result = resume_with_host_authority(controller, control, REQ, "confirmed",
+                "continuation_1", subject="synthetic-owner", source="synthetic_orders",
+                input_version="input-v1", config_version=config.version, model_call_limit=1)
+        except ModelCallError as error:
+            result = {"status": "STOPPED", "reason": error.category}
+        except ValueError as error:
+            result = {"status": "STOPPED", "reason": str(error)}
+        result["request"] = control.request("continuation_1")
+        return result
+    finally:
+        control.close()
+        store.close()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["start", "resume", "revoke"])
+    parser.add_argument("--runs", type=Path, required=True)
+    parser.add_argument("--run-id")
+    parser.add_argument("--scenario", choices=["normal", "403", "timeout", "wrong_model",
+                                               "unsafe", "self_grant", "unknown_evidence"],
+                        default="normal")
+    parser.add_argument("--revoke-kind", choices=["permission", "approval"], default="permission")
+    args = parser.parse_args()
+    print(json.dumps(run(args), sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,69 @@
+"""Budgeted ProposalModel wrapper; provider calls occur only after host-side reserve."""
+from ada.adapters.cloud import ModelCallError
+from ada.state.control import Reservation
+
+
+class AccountedProposalModel:
+    def __init__(self, model, control, *, request_id: str, operation_id: str,
+                 requirement_id: str, subject: str, source: str,
+                 input_version: str, requirement_version: str):
+        self.model, self.control = model, control
+        self.provider, self.model_id = model.provider, model.model_id
+        self.request_id, self.operation_id = request_id, operation_id
+        self.requirement_id, self.subject, self.source = requirement_id, subject, source
+        self.input_version, self.requirement_version = input_version, requirement_version
+
+    def propose(self, messages):
+        config = self.model.config
+        self.control.check_config(config)
+        # Fixed worst-case reservation. The provider's actual invoice remains external.
+        amount = Reservation(config.max_input_tokens, config.output_reservation_tokens,
+            config.estimated_cost_micros(config.max_input_tokens,
+                                         config.output_reservation_tokens))
+        existing = self.control.reserve(self.request_id, self.requirement_id,
+            self.operation_id, config.provider, config.model_id, config.version,
+            self.subject, self.source, "model:propose", self.input_version,
+            self.requirement_version, amount)
+        if existing["status"] == "SETTLED":
+            row = self.control.request(self.request_id)
+            if row["error_class"]:
+                raise ModelCallError(row["error_class"])
+            return existing["proposal"], {"input_tokens": row["actual_input"],
+                "output_tokens": row["actual_output"], "replayed": True}
+        if existing["status"] != "NEW":
+            raise ModelCallError("request_status_unknown")
+        try:
+            proposal, usage = self.model.propose(messages)
+            cost = config.estimated_cost_micros(usage["input_tokens"], usage["output_tokens"])
+            overrun = self.control.settle(self.request_id, usage["input_tokens"],
+                usage["output_tokens"], cost, proposal,
+                "invalid_proposal" if usage.get("proposal_invalid") else None)
+            if overrun:
+                raise ModelCallError("usage_exceeds_reservation")
+            if usage.get("proposal_invalid"):
+                raise ModelCallError("invalid_proposal")
+            return proposal, usage
+        except ModelCallError as error:
+            if self.control.request(self.request_id)["status"] == "PENDING":
+                self.control.unknown(self.request_id, error.category)
+            raise
+        except (KeyError, TypeError, ValueError):
+            if self.control.request(self.request_id)["status"] == "PENDING":
+                self.control.unknown(self.request_id, "unexpected_adapter_result")
+            raise ModelCallError("unexpected_adapter_result") from None
+        except Exception:
+            if self.control.request(self.request_id)["status"] == "PENDING":
+                self.control.unknown(self.request_id, "unexpected_transport_error")
+            raise ModelCallError("unexpected_transport_error") from None
+
+
+def resume_with_host_authority(controller, control, requirement, answer, execution_id,
+                               *, subject: str, source: str, input_version: str,
+                               config_version: str, model_call_limit: int):
+    """C1 integration: derive authorization booleans from durable host records."""
+    from ada.agent.recovery import ResumeConditions
+    status = control.authority_status(subject, requirement.id, source, "model:propose",
+        input_version, requirement.version, config_version)
+    return controller.resume(requirement, answer, execution_id,
+        ResumeConditions(bool(status["permission"]), bool(status["approval"]),
+            input_version, requirement.version, model_call_limit, config_version))
