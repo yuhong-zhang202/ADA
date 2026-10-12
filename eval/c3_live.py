@@ -388,7 +388,7 @@ def verify(run, *, require_commit=True):
     freezes = {}
     for stage in ("s00", "c3"):
         path = run / (stage + ".freeze.json")
-        if path.stat().st_mode & 0o777 != 0o400:
+        if path.is_symlink() or not path.is_file() or path.stat().st_mode & 0o777 != 0o400:
             raise StopBatch("FREEZE_PERMISSIONS")
         f = read_freeze(path)
         historical_files = files if require_commit else frozen_file_hashes(f["git"]["commit"])
@@ -648,6 +648,8 @@ def replay(run, *, allow_interrupted=False):
     for row in rows:
         label = row["label"]
         request_path = run / (label + ".request.json")
+        if request_path.is_symlink():
+            raise StopBatch("REPLAY_REQUEST_SYMLINK")
         if not request_path.is_file():
             if allow_interrupted and row["status"] == "PENDING" and not row["response_sha"]:
                 row["evidence_status"] = "MISSING_REQUEST_AFTER_RESERVATION"
@@ -658,6 +660,8 @@ def replay(run, *, allow_interrupted=False):
             raise StopBatch("REPLAY_REQUEST_HASH")
         if row["response_sha"]:
             response_path = run / (label + ".response.json")
+            if response_path.is_symlink() or not response_path.is_file():
+                raise StopBatch("REPLAY_RESPONSE_MISSING")
             if (response_path.stat().st_mode & 0o777 != 0o600 or
                     sha(response_path.read_bytes()) != row["response_sha"]):
                 raise StopBatch("REPLAY_RESPONSE_HASH")
@@ -749,8 +753,9 @@ def summary(run):
         "api_request_count_status": "EXACT_ALL_SETTLED" if all_settled else "UNKNOWN_RESERVED_ATTEMPT",
         "request_slots_used": len(rows),
         "confirmed_responses": sum(bool(x["response_sha"]) for x in rows),
-        "cost_status": "USAGE_SETTLED_ESTIMATE" if all_settled else "RESERVATION_EXPOSURE_UPPER_BOUND",
-        "estimated_micro_cny": sum(x["charge"] if x["status"] == "SETTLED" else x["reserved"] for x in rows),
+        "cost_status": "USAGE_SETTLED_ESTIMATE" if all_settled else "UNKNOWN_BILLING",
+        "estimated_micro_cny": sum(x["charge"] for x in rows) if all_settled else None,
+        "reserved_micro_cny": sum(x["reserved"] for x in rows),
         "requests": [{k: x[k] for k in ("label", "stage", "status", "reserved", "charge",
             "request_sha", "response_sha", "input_tokens", "output_tokens",
             "finish_reason", "thinking_present", "error_class")}

@@ -168,6 +168,9 @@ def test_interrupted_reservation_reports_incomplete_evidence_without_retry(tmp_p
     assert summary["api_requests"] is None
     assert summary["api_request_count_status"] == "UNKNOWN_RESERVED_ATTEMPT"
     assert summary["request_slots_used"] == 1 and summary["confirmed_responses"] == 0
+    assert summary["cost_status"] == "UNKNOWN_BILLING"
+    assert summary["estimated_micro_cny"] is None
+    assert summary["reserved_micro_cny"] == 24656
     assert summary["raw_replay"] == "INCOMPLETE"
     assert summary["requests"][0]["evidence_status"] == "MISSING_REQUEST_AFTER_RESERVATION"
     with pytest.raises(live.StopBatch, match="REPLAY_REQUEST_MISSING"):
@@ -190,6 +193,61 @@ def test_unknown_row_missing_request_is_evidence_loss(tmp_path, monkeypatch):
         ledger.close()
     with pytest.raises(live.StopBatch, match="REPLAY_REQUEST_MISSING"):
         live.summary(run)
+
+
+@pytest.mark.parametrize("status", ["SETTLED", "UNKNOWN"])
+def test_missing_response_with_recorded_hash_is_evidence_loss(tmp_path, monkeypatch, status):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    request = live.canonical(live.first_s00_payload())
+    ledger = live.BatchLedger(run)
+    try:
+        ledger.reserve("s00", "s00-1", live.sha(request))
+        live.exclusive(run / "s00-1.request.json", request)
+        if status == "SETTLED":
+            ledger.settle("s00-1", "a" * 64, 10, 10, "stop", False)
+        else:
+            ledger.unknown("s00-1", "HTTP_403", "a" * 64)
+    finally:
+        ledger.close()
+    with pytest.raises(live.StopBatch, match="REPLAY_RESPONSE_MISSING"):
+        live.summary(run)
+
+
+def test_over_cap_provider_usage_keeps_billing_unknown(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, cap): return live.canonical(tool_reply())
+        def geturl(self): return live.endpoint()
+    class Opener:
+        def open(self, request, timeout):
+            result = tool_reply()
+            result["usage"] = {"prompt_tokens": 9000, "completion_tokens": 10,
+                               "total_tokens": 9010}
+            class InvalidResponse(Response):
+                def read(self, cap): return live.canonical(result)
+            return InvalidResponse()
+    monkeypatch.setattr(live, "build_opener", lambda *handlers: Opener())
+    with pytest.raises(live.StopBatch, match="USAGE_INVALID"):
+        live.RecordedTransport(run, "s00", "s00-1").send(live.first_s00_payload(), 60)
+    result = live.summary(run)
+    assert result["cost_status"] == "UNKNOWN_BILLING"
+    assert result["estimated_micro_cny"] is None
+    assert result["request_slots_used"] == 1
 
 
 def test_host_failure_is_not_misattributed_to_model_after_settlement():
