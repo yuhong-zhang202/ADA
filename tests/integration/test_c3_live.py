@@ -404,6 +404,12 @@ def test_repeated_execute_preserves_completed_c3_state(tmp_path, monkeypatch, te
     run = live.LOCAL / live.prepare()["batch"]
     state = live.status_read(run)
     state.update({"s00": "PASS", "c3": terminal, "stop_category": "original_result"})
+    if terminal == "RECEIPT_VERIFIED_AND_REPLAYED":
+        frozen = live.read_freeze(run / "c3.freeze.json")
+        state["receipt_identity"] = {"run_id": frozen["run_id"],
+            "requirement_id": live.REQ.id, "execution_id": "continuation_1",
+            "status": "RECEIPT_VERIFIED", "sha256": "a" * 64,
+            "evidence_id": frozen["evidence_id"], "requirement_outcome": None}
     live.status_write(run, state)
     monkeypatch.setattr(live, "child", lambda *args: pytest.fail("no child on repeat"))
     assert live.execute(run) == state
@@ -570,7 +576,10 @@ def test_status_write_failure_is_structured_and_preserves_prior_status(
     assert live.status_read(run) == original
 
 
-@pytest.mark.parametrize("corrupt", [[], {}, {"s00": []}, {"c3": "IMAGINARY"}])
+@pytest.mark.parametrize("corrupt", [[], {}, {"s00": []}, {"c3": "IMAGINARY"},
+    {"c3": "RECEIPT_VERIFIED_PENDING_REPLAY", "receipt_identity": None},
+    {"c3": "RECEIPT_VERIFIED_PENDING_REPLAY", "receipt_identity": []},
+    {"c3": "RECEIPT_VERIFIED_PENDING_REPLAY", "receipt_identity": {"sha256": "a" * 64}}])
 def test_malformed_status_is_structured_stop(tmp_path, monkeypatch, capsys, corrupt):
     local = tmp_path / "local"
     local.mkdir(mode=0o700)

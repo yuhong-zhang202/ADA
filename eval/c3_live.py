@@ -309,6 +309,19 @@ def status_read(run):
             (value["stop_category"] is not None and
              not isinstance(value["stop_category"], str))):
         raise StopBatch("STATUS_EVIDENCE_INVALID")
+    if value["c3"] in {"RECEIPT_VERIFIED_PENDING_REPLAY",
+                       "RECEIPT_VERIFIED_PENDING_REVOCATION",
+                       "RECEIPT_VERIFIED_AND_REPLAYED"}:
+        receipt = value.get("receipt_identity")
+        required = {"run_id", "requirement_id", "execution_id", "status",
+                    "sha256", "evidence_id", "requirement_outcome"}
+        if (not isinstance(receipt, dict) or set(receipt) != required or
+                any(not isinstance(receipt[k], str) or not receipt[k]
+                    for k in required - {"requirement_outcome"}) or
+                not re.fullmatch(r"[0-9a-f]{64}", receipt["sha256"]) or
+                receipt["status"] != "RECEIPT_VERIFIED" or
+                receipt["requirement_outcome"] is not None):
+            raise StopBatch("STATUS_EVIDENCE_INVALID")
     return value
 
 
