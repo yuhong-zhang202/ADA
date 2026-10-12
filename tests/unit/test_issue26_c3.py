@@ -259,6 +259,57 @@ def test_recorded_transport_persists_original_response_digest(tmp_path, monkeypa
             c3.digest(raw),)
 
 
+@pytest.mark.parametrize("crash_after", ["model_usage", "gate", "human_answer"])
+def test_aborted_pre_intent_prefix_replays_settled_request_without_http(tmp_path, monkeypatch,
+                                                                         crash_after):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    monkeypatch.setattr(c3, "authorization", lambda *_: {"comment_id": 123,
+        "comment_sha256": "a" * 64})
+    calls = []
+
+    class FakeTransport:
+        def __init__(self, run, frozen):
+            self.run, self.frozen = run, frozen
+
+        def post(self, cfg, payload):
+            calls.append(payload)
+            item = json.loads(payload["messages"][1]["content"])
+            action = {"tool": "write_synthetic_receipt",
+                "parameters": {"answer": item["answer"]}, "reason": "synthetic",
+                "evidence_ids": [item["evidence_id"]]}
+            response = {"model": cfg.model_id, "choices": [{"finish_reason": "stop",
+                "message": {"content": json.dumps(action)}}],
+                "usage": {"prompt_tokens": 105, "completion_tokens": 100,
+                          "total_tokens": 205}}
+            c3.save_once(self.run / "c3-1.request.json", c3.canonical(payload))
+            raw = c3.canonical(response)
+            c3.save_once(self.run / "c3-1.response.json", raw)
+            path = self.run / "runs" / self.frozen["run_id"] / "c3_control.sqlite"
+            with sqlite3.connect(path) as db:
+                db.execute("INSERT INTO response_evidence VALUES (?,?)",
+                           ("continuation_1", c3.digest(raw)))
+            return response
+
+    monkeypatch.setattr(c3, "RecordedTransport", FakeTransport)
+    original_append = c3.RecoveryStore.append
+    tripped = []
+
+    def crash_after_append(self, requirement, kind, payload):
+        event_id = original_append(self, requirement, kind, payload)
+        if kind == crash_after and not tripped:
+            tripped.append(kind)
+            raise RuntimeError("synthetic_process_interruption")
+        return event_id
+
+    monkeypatch.setattr(c3.RecoveryStore, "append", crash_after_append)
+    with pytest.raises(RuntimeError, match="synthetic_process_interruption"):
+        c3.execute(run.name, "123")
+    monkeypatch.setattr(c3.RecoveryStore, "append", original_append)
+    assert c3.execute(run.name, "123")["result"]["status"] == "RECEIPT_VERIFIED"
+    assert len(calls) == 1
+    assert c3.replay(run.name)["synthetic_artifact_verified"] is True
+
+
 def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp_path, monkeypatch):
     run, _ = setup_batch(tmp_path, monkeypatch)
     monkeypatch.setattr(c3, "authorization", lambda *_: {"comment_id": 123,

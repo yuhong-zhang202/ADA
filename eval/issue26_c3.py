@@ -535,31 +535,47 @@ def verify_verified_event_history(records, frozen, input_tokens, output_tokens, 
     tail = [(record[4], record[5]) for record in records[7:]]
     cursor = 0
     attempts = 0
-    last_usage = False
-    while cursor < len(tail) and tail[cursor][0] == "model_call_started":
+    kind = lambda: tail[cursor][0] if cursor < len(tail) else None
+    while True:
         replayed = attempts > 0
         expected_start = {"call": 1, "model_id": MODEL,
             "provider": "openai_compatible", "config_version": "issue26-c3-contract-v1",
             "replay": replayed}
-        if tail[cursor][1] != expected_start:
+        if kind() != "model_call_started" or tail[cursor][1] != expected_start:
             raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
         cursor += 1
-        last_usage = False
-        if cursor < len(tail) and tail[cursor][0] == "model_usage":
-            usage = {"input_tokens": input_tokens, "output_tokens": output_tokens}
-            if replayed:
-                usage["replayed"] = True
-            if tail[cursor][1] != {"call": 1, "usage": usage}:
-                raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
-            cursor += 1
-            last_usage = True
         attempts += 1
-    if not attempts or not last_usage:
-        raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        if kind() != "model_usage":
+            if kind() == "model_call_started":
+                continue  # Crash after the durable start, before usage was appended.
+            raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        usage = {"input_tokens": input_tokens, "output_tokens": output_tokens}
+        if replayed:
+            usage["replayed"] = True
+        if tail[cursor][1] != {"call": 1, "usage": usage}:
+            raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        cursor += 1
+        if kind() != "gate":
+            if kind() == "model_call_started":
+                continue  # Crash after usage, before the Gate.
+            raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        if tail[cursor][1] != {"execution_id": "continuation_1", "allowed": True,
+                               "reason": "synthetic_only"}:
+            raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        cursor += 1
+        if kind() != "human_answer":
+            if kind() == "model_call_started":
+                continue  # Crash after the Gate, before the answer event.
+            raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        if tail[cursor][1] != {"answer": "confirmed", "execution_id": "continuation_1"}:
+            raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        cursor += 1
+        if kind() == "execution_intent":
+            break
+        if kind() != "model_call_started":
+            raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        # Crash after the answer event, before the durable execution intent.
     required = [
-        ("gate", {"execution_id": "continuation_1", "allowed": True,
-                  "reason": "synthetic_only"}),
-        ("human_answer", {"answer": "confirmed", "execution_id": "continuation_1"}),
         ("execution_intent", {"execution_id": "continuation_1", "answer": "confirmed",
                               "effect": "verifiable_synthetic_file"}),
         ("execution_complete", {"execution_id": "continuation_1",
