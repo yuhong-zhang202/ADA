@@ -24,7 +24,8 @@ def main():
     if not args.docker_host.startswith("unix://"):
         raise SystemExit("ADA_DOCKER_SOCKET_REQUIRED")
     socket = Path(args.docker_host.removeprefix("unix://"))
-    if socket.parent.name != "ada" or socket.name != "docker.sock" or not socket.is_socket():
+    expected_socket = Path.home() / ".colima" / "ada" / "docker.sock"
+    if socket != expected_socket or socket.is_symlink() or not socket.is_socket():
         raise SystemExit("ADA_DOCKER_SOCKET_REQUIRED")
     docker = shutil.which("docker")
     if docker is None:
@@ -50,6 +51,9 @@ def main():
     # Override any inherited real key before constructing the runner. Only
     # fake sentinels are involved; no credential bytes enter the container.
     environment = dict(os.environ)
+    for name in ("DOCKER_CONTEXT", "DOCKER_CONFIG", "DOCKER_TLS_VERIFY",
+                 "DOCKER_CERT_PATH"):
+        environment.pop(name, None)
     environment["DASHSCOPE_API_KEY"] = "FAKE-C3-KEY-SENTINEL"
     environment["OPENAI_API_KEY"] = "FAKE-C3-OTHER-SENTINEL"
     environment["DOCKER_HOST"] = args.docker_host
@@ -66,7 +70,7 @@ def main():
         "if [ -e /var/run/docker.sock ]; then "
         "printf 'DOCKER_SOCKET_PRESENT\\n' >/output/boundary.txt; exit 8; fi; "
         "printf 'KEY_AND_SOCKET_ABSENT\\n' >/output/boundary.txt; "
-        "if grep -q eth0 /proc/net/dev; then "
+        "if [ \"$(tail -n +3 /proc/net/dev | sed 's/:.*//' | tr -d ' ')\" != lo ]; then "
         "printf 'NETWORK_PRESENT\\n' >/output/network_status; exit 9; fi; "
         "printf 'NETWORK_NONE\\n' >/output/network_status; "
         "cat /input/approved.json >/output/readback.json"
