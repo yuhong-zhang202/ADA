@@ -403,12 +403,27 @@ def freeze_body(stage, run, endpoint_url, started):
 
 
 def read_freeze(path):
-    value = json.loads(path.read_bytes())
-    digest = value.pop("freeze_sha256")
-    if sha(canonical(value)) != digest:
-        raise StopBatch("FREEZE_HASH_MISMATCH")
-    value["freeze_sha256"] = digest
-    return value
+    try:
+        value = json.loads(path.read_bytes())
+        if not isinstance(value, dict):
+            raise ValueError("not_object")
+        digest = value.pop("freeze_sha256")
+        required = {"batch", "stage", "git", "files_sha256", "legacy_contract_sha256",
+            "policy", "endpoint", "s00_first_request", "s00_final_schema",
+            "s00_first_request_sha256", "c3_request", "c3_request_sha256", "run_id",
+            "evidence_id"}
+        if (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest) or
+                not required <= value.keys() or not isinstance(value["git"], dict) or
+                not isinstance(value["git"].get("commit"), str)):
+            raise ValueError("missing_or_invalid_field")
+        if sha(canonical(value)) != digest:
+            raise StopBatch("FREEZE_HASH_MISMATCH")
+        value["freeze_sha256"] = digest
+        return value
+    except StopBatch:
+        raise
+    except (OSError, ValueError, TypeError, KeyError):
+        raise StopBatch("FREEZE_CONTENT_INVALID") from None
 
 
 def verify(run, *, require_commit=True):
@@ -423,15 +438,18 @@ def verify(run, *, require_commit=True):
             raise StopBatch("FREEZE_PERMISSIONS")
         f = read_freeze(path)
         historical_files = files if require_commit else frozen_file_hashes(f["git"]["commit"])
-        if (f["batch"] != run.name or f["stage"] != stage or
-                (require_commit and f["git"] != current) or
-                f["files_sha256"] != historical_files or f["legacy_contract_sha256"] != hashes or
-                f["policy"] != POLICY or (require_commit and f["endpoint"] != url) or
-                f["s00_first_request"] != first_s00_payload() or
-                f["s00_final_schema"] != S00_SCHEMA or
-                f["s00_first_request_sha256"] != sha(canonical(first_s00_payload())) or
-                f["c3_request_sha256"] != sha(canonical(f["c3_request"]))):
-            raise StopBatch("FREEZE_DRIFT")
+        try:
+            if (f["batch"] != run.name or f["stage"] != stage or
+                    (require_commit and f["git"] != current) or
+                    f["files_sha256"] != historical_files or f["legacy_contract_sha256"] != hashes or
+                    f["policy"] != POLICY or (require_commit and f["endpoint"] != url) or
+                    f["s00_first_request"] != first_s00_payload() or
+                    f["s00_final_schema"] != S00_SCHEMA or
+                    f["s00_first_request_sha256"] != sha(canonical(first_s00_payload())) or
+                    f["c3_request_sha256"] != sha(canonical(f["c3_request"]))):
+                raise StopBatch("FREEZE_DRIFT")
+        except (KeyError, TypeError, ValueError):
+            raise StopBatch("FREEZE_CONTENT_INVALID") from None
         freezes[stage] = f
     if (freezes["s00"]["run_id"] != freezes["c3"]["run_id"] or
             freezes["s00"]["endpoint"] != freezes["c3"]["endpoint"]):
@@ -815,9 +833,12 @@ def replay(run, *, allow_interrupted=False):
             response = json.loads((run / (label + ".response.json")).read_bytes())
             usage = response["usage"]
             if (response["model"] != MODEL or
+                    row["input_tokens"] != usage["prompt_tokens"] or
+                    row["output_tokens"] != usage["completion_tokens"] or
                     row["charge"] != usage["prompt_tokens"] * 2 + usage["completion_tokens"] * 8 or
                     usage["prompt_tokens"] + usage["completion_tokens"] != usage["total_tokens"] or
-                    row["finish_reason"] != response["choices"][0]["finish_reason"]):
+                    row["finish_reason"] != response["choices"][0]["finish_reason"] or
+                    row["thinking_present"] != int(bool(response["choices"][0]["message"].get("reasoning_content")))):
                 raise StopBatch("REPLAY_USAGE_MISMATCH")
     if "s00-1" in by_label and sha(canonical(first_s00_payload())) != by_label["s00-1"]["request_sha"]:
         raise StopBatch("REPLAY_S00_FIRST_REQUEST")

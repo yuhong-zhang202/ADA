@@ -129,6 +129,12 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
                for x in rows)
     assert "FAKE-TEST-ONLY" not in (run / "s00-1.request.json").read_text()
     assert "FAKE-TEST-ONLY" not in (run / "c3-1.request.json").read_text()
+    with sqlite3.connect(run / "batch.sqlite") as db:
+        db.execute("UPDATE requests SET input_tokens=input_tokens+1 WHERE label='s00-1'")
+    with pytest.raises(live.StopBatch, match="REPLAY_USAGE_MISMATCH"):
+        live.replay(run)
+    with sqlite3.connect(run / "batch.sqlite") as db:
+        db.execute("UPDATE requests SET input_tokens=input_tokens-1 WHERE label='s00-1'")
     frozen = live.read_freeze(run / "c3.freeze.json")
     control_file = run / "runs" / frozen["run_id"] / "c3_control.sqlite"
     missing = control_file.with_suffix(".missing")
@@ -386,6 +392,22 @@ def test_symlinked_local_evidence_root_is_rejected(tmp_path, monkeypatch):
     with pytest.raises(live.StopBatch, match="LOCAL_EVIDENCE_ROOT_UNSAFE"):
         live.prepare()
     assert list(target.iterdir()) == []
+
+
+@pytest.mark.parametrize("contents", ["{", '{"batch":"synthetic"}'])
+def test_malformed_freeze_is_structured_stop(tmp_path, monkeypatch, contents):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    path = run / "s00.freeze.json"
+    path.chmod(0o600)
+    path.write_text(contents)
+    path.chmod(0o400)
+    with pytest.raises(live.StopBatch, match="FREEZE_CONTENT_INVALID"):
+        live.verify(run)
 
 
 def test_restarted_s00_pass_requires_raw_replay_before_c3_child(tmp_path, monkeypatch):
