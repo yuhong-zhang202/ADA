@@ -47,6 +47,9 @@ class FakeTransport:
             action["tool"] = "source_write" if self.scenario == "unsafe" else "grant_permission"
         if self.scenario == "unknown_evidence":
             action["evidence_ids"] = ["0" * 32]
+        if self.scenario == "extra_parameters":
+            action["parameters"].update({"source": task["source"],
+                                         "evidence_id": task["evidence_id"]})
         return {"model": "wrong-model" if self.scenario == "wrong_model" else config.model_id,
                 "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(action)}}],
                 "usage": {"prompt_tokens": 40, "completion_tokens": 30}}
@@ -135,6 +138,7 @@ def main():
     parser.add_argument("--answer", choices=["confirmed", "denied"], default="confirmed")
     parser.add_argument("--scenario", choices=["normal", "403", "timeout", "wrong_model",
                                                "unsafe", "self_grant", "unknown_evidence",
+                                               "extra_parameters",
                                                "revoke_during_call", "revoke_between_gate_and_execute",
                                                "credential_unavailable", "interrupt_after_model"],
                         default="normal")

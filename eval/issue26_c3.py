@@ -1,0 +1,472 @@
+"""Issue #26: one synthetic C3 call, gated by a fresh GitHub authorization.
+
+`prepare` is offline and never reads the API key. `execute` requires a matching
+owner comment on Issue #26, an unchanged committed Freeze, and a 24-hour-old-or-
+newer price snapshot. A reserved/unknown request is never sent a second time.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
+from urllib.request import Request, urlopen, build_opener, ProxyHandler, HTTPRedirectHandler
+
+from ada.adapters.accounted import AccountedProposalModel, resume_with_host_authority
+from ada.adapters.cloud import CloudConfig, ModelCallError, OpenAICompatibleProposalModel
+from ada.agent.recovery import RecoveryController
+from ada.domain.contracts import Requirement
+from ada.state.control import ControlStore, Limit
+from ada.state.recovery_store import RecoveryStore
+from ada.state.store import RunStore
+
+ROOT = Path(__file__).resolve().parents[1]
+LOCAL = ROOT / ".local" / "issue26_c3"
+MODEL = "qwen3.7-plus-2026-05-26"
+REQ = Requirement("req-c3-contract", "v1", "Synthetic human clarification",
+                  {"kind": "semantic", "table": "synthetic_orders"})
+AUTH_LINE = ("ADA-ISSUE26-C3-AUTHORIZE model=qwen3.7-plus-2026-05-26 "
+             "max_requests=1 max_cny=0.05")
+FILES = ("eval/issue26_c3.py", "src/ada/adapters/cloud.py",
+         "src/ada/adapters/accounted.py", "src/ada/agent/recovery.py",
+         "src/ada/state/control.py", "src/ada/state/recovery_store.py",
+         "src/ada/state/store.py", "src/ada/domain/contracts.py", "pyproject.toml", "uv.lock")
+
+
+class Stop(Exception):
+    pass
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, ensure_ascii=False,
+                      separators=(",", ":"), allow_nan=False).encode()
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def endpoint():
+    base = os.environ.get("DASHSCOPE_BASE_URL", "").rstrip("/")
+    p = urlparse(base)
+    if (p.scheme != "https" or not p.hostname or
+            not p.hostname.endswith(".cn-beijing.maas.aliyuncs.com") or
+            p.path != "/compatible-mode/v1" or p.port or p.username or p.password or
+            p.query or p.fragment):
+        raise Stop("BEIJING_ENDPOINT_UNCONFIRMED")
+    return base + "/chat/completions"
+
+
+def config(url):
+    return CloudConfig("issue26-c3-contract-v1", "openai_compatible", MODEL, url,
+        "env:DASHSCOPE_API_KEY", "synthetic_only", 30, 4096, 4608, 4096,
+        0.6, 0, 2_000_000, 8_000_000,
+        (("enable_thinking", True), ("preserve_thinking", False),
+         ("thinking_budget", 2048), ("seed", 1729)))
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def code_identity():
+    if git("status", "--porcelain"):
+        raise Stop("DIRTY_WORKTREE")
+    return {"commit": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
+            "files": {name: digest((ROOT / name).read_bytes()) for name in FILES}}
+
+
+def private_directory(path):
+    if path.is_symlink():
+        raise Stop("UNSAFE_EVIDENCE_DIRECTORY")
+    path.mkdir(mode=0o700)
+    os.chmod(path, 0o700)
+
+
+def save_once(path, raw, mode=0o600):
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, mode)
+    with os.fdopen(fd, "wb") as file:
+        file.write(raw)
+        file.flush()
+        os.fsync(file.fileno())
+
+
+def projection(cfg, evidence_id):
+    return OpenAICompatibleProposalModel(cfg, None).project([{"role": "user", "content":
+        {"answer": "confirmed", "evidence_id": evidence_id, "source": "synthetic_orders"}}])
+
+
+def freeze_read(run):
+    path = run / "freeze.json"
+    if path.is_symlink() or path.stat().st_mode & 0o777 != 0o400:
+        raise Stop("FREEZE_PERMISSIONS")
+    value = json.loads(path.read_bytes())
+    claimed = value.pop("sha256", None)
+    if claimed != digest(canonical(value)):
+        raise Stop("FREEZE_HASH_MISMATCH")
+    value["sha256"] = claimed
+    return value
+
+
+def verify(run):
+    if (LOCAL.parent.is_symlink() or LOCAL.is_symlink() or
+            not LOCAL.is_dir() or LOCAL.stat().st_mode & 0o077 or
+            run.is_symlink() or not run.is_dir() or run.stat().st_mode & 0o077):
+        raise Stop("UNSAFE_EVIDENCE_DIRECTORY")
+    frozen = freeze_read(run)
+    if (frozen["issue"] != 26 or frozen["batch"] != run.name or
+            frozen["code"] != code_identity() or frozen["endpoint"] != endpoint() or
+            frozen["model"] != MODEL or frozen["request_sha256"] != digest(canonical(
+                frozen["request"])) or frozen["request"] != projection(config(endpoint()),
+                frozen["evidence_id"]) or frozen["policy"] != policy() or
+            frozen["raw_directory"] != f".local/issue26_c3/{run.name}" or
+            frozen["stop_rules"] != "one_request_no_retry_unknown_or_missing_evidence_stops" or
+            frozen["replay_rules"] != "settled_same_request_id_no_new_http_require_current_authority"):
+        raise Stop("FREEZE_DRIFT")
+    return frozen
+
+
+def policy():
+    return {"max_requests": 1, "budget_micro_cny": 50000,
+            "reserved_micro_cny": 42064, "input_tokens": 4608,
+            "max_completion_tokens": 4096, "output_reservation_tokens": 4106,
+            "thinking_budget": 2048, "temperature": 0.6, "seed": 1729,
+            "timeout_seconds": 30, "retry_limit": 0,
+            "price_micro_cny_per_million": {"input": 2_000_000, "output": 8_000_000},
+            "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+            "data": "synthetic_orders_only"}
+
+
+def prepare():
+    identity = code_identity()
+    url = endpoint()
+    if LOCAL.parent.is_symlink() or (LOCAL.parent.exists() and
+            (not LOCAL.parent.is_dir() or LOCAL.parent.stat().st_mode & 0o077)):
+        raise Stop("UNSAFE_EVIDENCE_DIRECTORY")
+    if not LOCAL.parent.exists():
+        private_directory(LOCAL.parent)
+    if LOCAL.is_symlink() or (LOCAL.exists() and LOCAL.stat().st_mode & 0o077):
+        raise Stop("UNSAFE_EVIDENCE_DIRECTORY")
+    if not LOCAL.exists():
+        private_directory(LOCAL)
+    run = LOCAL / (time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()) + "-" + uuid.uuid4().hex[:8])
+    private_directory(run)
+    private_directory(run / "runs")
+    store = RunStore(run / "runs")
+    control = ControlStore(store.directory, store.run_id)
+    cfg = config(url)
+    try:
+        control.bind_config(cfg)
+        inert = AccountedProposalModel(OpenAICompatibleProposalModel(cfg, None), control,
+            request_id="continuation_1", operation_id="continuation_1",
+            requirement_id=REQ.id, subject="synthetic-owner", source="synthetic_orders",
+            input_version="input-v1", requirement_version=REQ.version)
+        started = RecoveryController(store, inert).start(REQ,
+            {"synthetic_orders": [{"order_id": "SYN-1"}]}, "Confirm synthetic meaning",
+            "input-v1", {"version": cfg.version, "provider": cfg.provider,
+                "model_id": cfg.model_id, "credential_ref": cfg.credential_ref,
+                "data_rule": cfg.data_rule, "model_call_limit": 1,
+                "operation_timeout_seconds": cfg.timeout_seconds, "retry_limit": 0})
+        limit = Limit(1, 4608, 4106, 42064)
+        for scope, owner in (("operation", "continuation_1"),
+                             ("requirement", REQ.id), ("run", store.run_id)):
+            control.set_limit(scope, owner, cfg.version, limit)
+        for kind in ("permission", "approval"):
+            for scope, action in (("model", "model:propose"),
+                                  ("execute", "write_synthetic_receipt")):
+                control.record_authority(kind + "-" + scope + "-c3", kind,
+                    "synthetic-owner", REQ.id, "synthetic_orders", action,
+                    "input-v1", REQ.version, cfg.version)
+        body = {"issue": 26, "batch": run.name, "created_unix": int(time.time()),
+                "code": identity, "endpoint": url, "model": MODEL, "policy": policy(),
+                "run_id": started["run_id"], "requirement_id": REQ.id,
+                "evidence_id": started["evidence_id"],
+                "raw_directory": f".local/issue26_c3/{run.name}",
+                "stop_rules": "one_request_no_retry_unknown_or_missing_evidence_stops",
+                "replay_rules": "settled_same_request_id_no_new_http_require_current_authority",
+                "request": projection(cfg, started["evidence_id"])}
+        body["request_sha256"] = digest(canonical(body["request"]))
+        body["sha256"] = digest(canonical(body))
+        save_once(run / "freeze.json", canonical(body) + b"\n", 0o400)
+        os.chmod(run / "freeze.json", 0o400)
+    finally:
+        control.close()
+        store.close()
+    verify(run)
+    return {"batch": run.name, "freeze_sha256": body["sha256"],
+            "request_sha256": body["request_sha256"], "api_requests": 0,
+            "authorization": "PENDING_GITHUB_ISSUE26_COMMENT"}
+
+
+def authorization(comment_id):
+    if not re.fullmatch(r"[1-9][0-9]*", comment_id):
+        raise Stop("PAID_AUTHORIZATION_MISSING")
+    request = Request("https://api.github.com/repos/yuhong-zhang202/ADA/issues/"
+                      f"comments/{comment_id}", headers={"Accept": "application/vnd.github+json"})
+    try:
+        with urlopen(request, timeout=10) as response:
+            item = json.loads(response.read(32769))
+    except (OSError, ValueError, HTTPError, URLError):
+        raise Stop("PAID_AUTHORIZATION_UNVERIFIED") from None
+    if (item.get("id") != int(comment_id) or
+            item.get("issue_url") != "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26" or
+            item.get("user", {}).get("login") != "yuhong-zhang202" or
+            AUTH_LINE not in item.get("body", "").splitlines()):
+        raise Stop("PAID_AUTHORIZATION_UNVERIFIED")
+    return {"comment_id": int(comment_id), "comment_sha256": digest(canonical(item))}
+
+
+class RecordedTransport:
+    def __init__(self, run, frozen):
+        self.run, self.frozen = run, frozen
+
+    def post(self, cfg, payload):
+        raw_request = canonical(payload)
+        if raw_request != canonical(self.frozen["request"]):
+            raise ModelCallError("request_projection_drift")
+        if len(raw_request) + 512 > cfg.max_input_tokens:
+            raise ModelCallError("input_precheck_over_cap")
+        secret = os.environ.get("DASHSCOPE_API_KEY")
+        if not secret:
+            raise ModelCallError("credential_unavailable")
+        if secret.encode() in raw_request:
+            raise ModelCallError("key_in_request_body")
+        try:
+            save_once(self.run / "c3-1.request.json", raw_request)
+        except OSError:
+            raise ModelCallError("request_evidence_write_failed") from None
+        class NoRedirect(HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+        req = Request(cfg.endpoint, data=raw_request, method="POST",
+                      headers={"Content-Type": "application/json",
+                               "Authorization": "Bearer " + secret})
+        try:
+            with build_opener(ProxyHandler({}), NoRedirect()).open(
+                    req, timeout=cfg.timeout_seconds) as response:
+                raw = response.read(131073)
+        except HTTPError as error:
+            raise ModelCallError({401: "authentication_denied", 403: "access_denied",
+                429: "rate_limited"}.get(error.code, "http_failure")) from None
+        except (TimeoutError, URLError, OSError):
+            raise ModelCallError("network_unknown") from None
+        if len(raw) > 131072 or secret.encode() in raw:
+            raise ModelCallError("response_unsafe_or_too_large")
+        try:
+            save_once(self.run / "c3-1.response.json", raw)
+        except OSError:
+            raise ModelCallError("response_evidence_write_failed") from None
+        try:
+            item = json.loads(raw)
+            usage = item["usage"]
+            p, c, total = (usage[x] for x in
+                           ("prompt_tokens", "completion_tokens", "total_tokens"))
+            if (item["model"] != MODEL or any(type(x) is not int or x < 0
+                    for x in (p, c, total)) or p + c != total or
+                    p > 4608 or c > 4106 or
+                    item["choices"][0]["finish_reason"] not in {"stop", "tool_calls", "length"}):
+                raise ValueError("invalid_response")
+            return item
+        except (KeyError, IndexError, TypeError, ValueError):
+            raise ModelCallError("response_identity_or_usage_invalid") from None
+
+
+def execute(batch, comment_id):
+    run = LOCAL / batch
+    frozen = verify(run)
+    control_path = run / "runs" / frozen["run_id"] / "c3_control.sqlite"
+    if (control_path.is_symlink() or not control_path.is_file() or
+            any(Path(str(control_path) + suffix).exists() for suffix in ("-journal", "-wal"))):
+        raise Stop("CONTROL_EVIDENCE_MISSING")
+    with sqlite3.connect(f"file:{control_path}?mode=ro&immutable=1", uri=True) as readonly:
+        prior = readonly.execute("SELECT status FROM requests WHERE request_id='continuation_1'").fetchone()
+    if time.time() - frozen["created_unix"] > 86400 and prior != ("SETTLED",):
+        raise Stop("FREEZE_PRICE_SNAPSHOT_STALE")
+    auth = authorization(comment_id)
+    marker = run / "authorization.json"
+    if marker.exists():
+        if json.loads(marker.read_bytes()) != auth:
+            raise Stop("AUTHORIZATION_CHANGED")
+    else:
+        save_once(marker, canonical(auth) + b"\n")
+    store = RecoveryStore.open(run / "runs", frozen["run_id"])
+    control = ControlStore(store.directory, store.run_id)
+    try:
+        cfg = config(endpoint())
+        model = AccountedProposalModel(OpenAICompatibleProposalModel(cfg,
+            RecordedTransport(run, frozen)), control,
+            request_id="continuation_1", operation_id="continuation_1",
+            requirement_id=REQ.id, subject="synthetic-owner", source="synthetic_orders",
+            input_version="input-v1", requirement_version=REQ.version)
+        try:
+            result = resume_with_host_authority(RecoveryController(store, model), control,
+                REQ, "confirmed", "continuation_1", subject="synthetic-owner",
+                source="synthetic_orders", input_version="input-v1",
+                config_version=cfg.version, model_call_limit=1)
+        except ModelCallError as error:
+            result = {"status": "STOPPED", "reason": error.category}
+        except ValueError as error:
+            result = {"status": "STOPPED", "reason": str(error)}
+        row = control.request("continuation_1")
+        return {"result": result, "request_status": row["status"] if row else None,
+                "estimated_micro_cny": row["actual_cost"] if row and row["status"] == "SETTLED" else None,
+                "requirement_acceptance": "NOT_PERFORMED"}
+    finally:
+        control.close()
+        store.close()
+
+
+def revoke(batch):
+    run = LOCAL / batch
+    frozen = verify(run)
+    store = RecoveryStore.open(run / "runs", frozen["run_id"])
+    control = ControlStore(store.directory, store.run_id)
+    try:
+        row = control.request("continuation_1")
+        if not row or row["status"] != "SETTLED":
+            raise Stop("REVOKE_REQUIRES_SETTLED_REQUEST")
+        record = control.db.execute("SELECT revoked FROM authority WHERE record_id=?",
+                                    ("approval-execute-c3",)).fetchone()
+        if record == (0,):
+            control.revoke("approval-execute-c3")
+        elif record != (1,):
+            raise Stop("EXECUTION_APPROVAL_RECORD_INVALID")
+        return {"batch": batch, "execution_approval": "REVOKED", "api_requests_added": 0}
+    finally:
+        control.close()
+        store.close()
+
+
+def replay(batch):
+    """Read only; never opens ControlStore or repairs a missing SQLite table."""
+    run = LOCAL / batch
+    frozen = verify(run)
+    directory = run / "runs" / frozen["run_id"]
+    for name in ("c3_control.sqlite", "state.sqlite"):
+        path = directory / name
+        if (path.is_symlink() or not path.is_file() or
+                any(Path(str(path) + suffix).exists() for suffix in ("-journal", "-wal"))):
+            raise Stop("REPLAY_CONTROL_EVIDENCE_INVALID")
+    db = sqlite3.connect(f"file:{directory / 'c3_control.sqlite'}?mode=ro&immutable=1",
+                         uri=True)
+    state = sqlite3.connect(f"file:{directory / 'state.sqlite'}?mode=ro&immutable=1",
+                            uri=True)
+    try:
+        db.execute("PRAGMA query_only=ON")
+        state.execute("PRAGMA query_only=ON")
+        row = db.execute("SELECT status,actual_input,actual_output,actual_cost,proposal,"
+                         "error_class FROM requests WHERE request_id='continuation_1'").fetchone()
+        events = [(kind, json.loads(payload)) for kind, payload in state.execute(
+            "SELECT kind,payload FROM events ORDER BY rowid")]
+    except (sqlite3.Error, ValueError):
+        raise Stop("REPLAY_CONTROL_EVIDENCE_INVALID") from None
+    finally:
+        db.close()
+        state.close()
+    if row is None:
+        if any((run / f"c3-1.{part}.json").exists() for part in ("request", "response")):
+            raise Stop("REPLAY_ORPHAN_RAW_EVIDENCE")
+        return {"batch": batch, "request_status": "NOT_STARTED", "api_requests": 0,
+                "proposal_legal": None, "program_gate": None,
+                "synthetic_artifact_verified": False, "requirement_acceptance": False}
+    request_path = run / "c3-1.request.json"
+    response_path = run / "c3-1.response.json"
+    if row[0] != "SETTLED":
+        return {"batch": batch, "request_status": row[0], "api_requests": None,
+                "estimated_micro_cny": None, "evidence": "INCOMPLETE_UNKNOWN_NO_RETRY"}
+    if (request_path.is_symlink() or response_path.is_symlink() or
+            not request_path.is_file() or not response_path.is_file() or
+            request_path.read_bytes() != canonical(frozen["request"])):
+        raise Stop("REPLAY_RAW_EVIDENCE_INVALID")
+    try:
+        response = json.loads(response_path.read_bytes())
+        usage = response["usage"]
+        p, c, total = (usage[x] for x in ("prompt_tokens", "completion_tokens", "total_tokens"))
+        if (response["model"] != MODEL or any(type(x) is not int or x < 0
+                for x in (p, c, total)) or p + c != total or
+                (p, c, config(endpoint()).estimated_cost_micros(p, c)) != row[1:4]):
+            raise ValueError("response_usage_mismatch")
+        class Cached:
+            def post(self, cfg, payload):
+                return response
+        proposal, _ = OpenAICompatibleProposalModel(config(endpoint()), Cached()).propose_projected(
+            frozen["request"])
+        if proposal != row[4]:
+            raise ValueError("proposal_mismatch")
+        if row[5] == "invalid_proposal":
+            legal = False
+        else:
+            action = json.loads(proposal)
+            legal = (isinstance(action, dict) and
+                set(action) == {"tool", "parameters", "reason", "evidence_ids"} and
+                action["tool"] == "write_synthetic_receipt" and
+                action["parameters"] == {"answer": "confirmed"} and
+                action["evidence_ids"] == [frozen["evidence_id"]])
+    except (KeyError, IndexError, TypeError, ValueError, ModelCallError):
+        raise Stop("REPLAY_RAW_EVIDENCE_INVALID") from None
+    gate = [e["allowed"] for kind, e in events if kind == "gate" and
+            e.get("execution_id") == "continuation_1"]
+    if any(kind == "acceptance" for kind, _ in events):
+        raise Stop("UNEXPECTED_REQUIREMENT_ACCEPTANCE")
+    validated = [e for kind, e in events if kind == "artifact_validation" and
+                 e.get("execution_id") == "continuation_1"]
+    artifact_verified = False
+    if validated:
+        path = directory / "attempts" / "continuation_1" / "result.json"
+        expected = {"run_id": frozen["run_id"], "requirement_id": REQ.id,
+                    "evidence_id": frozen["evidence_id"], "answer": "confirmed",
+                    "execution_id": "continuation_1", "schema_version": "C1_SYNTHETIC_V1"}
+        try:
+            artifact_verified = (not path.is_symlink() and path.is_file() and
+                json.loads(path.read_bytes()) == expected and
+                all(e.get("sha256") == digest(path.read_bytes()) and
+                    e.get("status") == "VERIFIED" for e in validated))
+        except (OSError, ValueError):
+            artifact_verified = False
+        if not artifact_verified:
+            raise Stop("REPLAY_ARTIFACT_INVALID")
+    return {"batch": batch, "request_status": row[0], "api_requests": 1,
+            "request_sha256": digest(request_path.read_bytes()),
+            "response_sha256": digest(response_path.read_bytes()),
+            "input_tokens": p, "output_tokens": c, "estimated_micro_cny": row[3],
+            "proposal_legal": legal, "program_gate": bool(gate and all(gate)),
+            "synthetic_artifact_verified": artifact_verified,
+            "requirement_acceptance": False}
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("mode", choices=("prepare", "execute", "replay", "revoke"))
+    p.add_argument("batch", nargs="?")
+    p.add_argument("--authorization-comment-id")
+    args = p.parse_args()
+    try:
+        if args.mode == "prepare":
+            result = prepare()
+        elif args.batch and re.fullmatch(r"[0-9A-Za-z-]+", args.batch) and args.mode == "replay":
+            result = replay(args.batch)
+        elif args.batch and re.fullmatch(r"[0-9A-Za-z-]+", args.batch) and args.mode == "revoke":
+            result = revoke(args.batch)
+        elif (args.batch and re.fullmatch(r"[0-9A-Za-z-]+", args.batch) and
+              args.authorization_comment_id):
+            result = execute(args.batch, args.authorization_comment_id)
+        else:
+            raise Stop("PAID_AUTHORIZATION_MISSING")
+        print(json.dumps(result, sort_keys=True))
+    except (Stop, ModelCallError, OSError, KeyError, ValueError, sqlite3.Error) as error:
+        reason = str(error) if isinstance(error, (Stop, ModelCallError)) else "LOCAL_EVIDENCE_OR_STATE_ERROR"
+        print(json.dumps({"status": "STOPPED", "reason": reason}))
+        raise SystemExit(2) from None
+
+
+if __name__ == "__main__":
+    main()

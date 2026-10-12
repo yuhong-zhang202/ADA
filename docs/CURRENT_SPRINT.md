@@ -1,5 +1,9 @@
 # 当前工程阶段：开发基础与本地模型验证准备
 
+## C3 合同修订准备：Issue #26（2026-10-12）
+
+PR #25 已由负责人合并至 `main` `a54bc97bf94c016685bdadaaee879ed309241ed5`。Issue #24 的三次付费调用、S00 PASS、C3 `MODEL_PROPOSAL_FAIL` 和程序估算 ¥0.014916 保留为历史。Issue #26 只授权新模型输入合同、离线门控回归和单次 C3 新批准备；新费用授权尚无，状态 `PAID_CALL_BLOCKED_PENDING_AUTHORIZATION`。本轮工作及 Docker 环境检查见[Issue #26 准备记录](reports/c3_issue26_preparation_20261012.md)。本任务 PR/Review 待完成；不能据此宣称真实模型 Proposal、业务 Acceptance 或生产资格通过。
+
 ## C3 新工程准备：Issue #22（2026-10-12）
 
 PR #21 已合并为 `main` `9690f73a0e2c402c471ef9d82da36b4d5163f93b`。负责人按 [Issue #22](https://github.com/yuhong-zhang202/ADA/issues/22) 重新授权 C3 的**无付费工程部分**：可替换云端 Adapter、程序侧合成授权／批准与三层累计预算、Mock／假 HTTP 联调及真实调用预算方案。旧 Issue #5 的双本地 4B C-AC-06 仍 DEFERRED，Issue #5 OPEN；C1/C2/C4 合并不表示 C 整体完成。暂定 `qwen3.7-plus-2026-05-26` 仅为 Development Model，未通过生产资格。

@@ -1,0 +1,44 @@
+# Issue #26｜C3 单次新合同准备（不收费）
+
+**结论：** 本轮只准备新批，真实模型 Proposal **NOT RUN**，程序 Gate 的合法／非法路径只做 Mock／假 HTTP 验证，Requirement 业务 Acceptance **NOT PERFORMED**。Issue #24 的三次请求和失败结论不变。新批付费状态 `PAID_CALL_BLOCKED_PENDING_AUTHORIZATION`。
+
+## 基线与修订
+
+- 起点为 `origin/main` `a54bc97bf94c016685bdadaaee879ed309241ed5`，独立分支 `issue26-c3-contract-20261012`。历史 [Issue #24 报告](c3_live_issue24_20261012.md)、Freeze、raw、脱敏收据未改；无 Key 的原始证据只读 replay 再次核实三次已结算、S00 PASS、C3 `action_denied`、程序费用估算 ¥0.014916，平台账单仍未核。
+- 只改未来 `OpenAICompatibleProposalModel.project()` 的 system 输入合同：顶层恰有 `tool, parameters, reason, evidence_ids`；`write_synthetic_receipt.parameters` 只含投影指定的 `answer`；`source` 仅是上下文，`evidence_id` 在顶层 `evidence_ids` 数组。Adapter 不删字段，原 `RecoveryController.gate()` 的精确参数、证据和执行权限检查不变。
+- 新 eval-only 脚本 [issue26_c3.py](../../eval/issue26_c3.py) 用独立 Run/Requirement/请求编号、三层各一次预算、零重试与合成投影。准备阶段不读取 Key；代码提交后 `prepare` 产生新批 0400 Freeze、0700/0600 本地目录并回读。Freeze 锁定代码、依赖、Prompt/完整请求字节哈希、端点、模型、价格假设、预算和停止／重放规则。新批准后才可 `execute`；`replay` 以 SQLite 只读方式核对 raw、账本、Gate 与合成产物。脚本不引入 S00 或 GT。
+
+## 单次费用与授权门槛
+
+固定模型 `qwen3.7-plus-2026-05-26`、北京 HTTPS OpenAI-compatible Chat；thinking 开、preserve 关、thinking budget 2048、temperature 0.6、seed 1729、非流式、30 秒、零重试。输入最多 4608 token、`max_completion_tokens=4096` 另预留 10 token。按 2026-10-12 查看[阿里云北京地域固定快照公开原价](https://help.aliyun.com/zh/model-studio/model-pricing)输入 ¥2／百万、输出含思考 ¥8／百万，预留 `(4608×2+4106×8)/1,000,000 = ¥0.042064`，低于待批准上限 ¥0.05。价格、模型可用性须在真正首次调用前复核；这是程序估算，不是平台账单硬封顶。
+
+GitHub Issue #26 必须先出现负责人账号 `yuhong-zhang202` 独立授权评论，其一整行必须为：
+
+```text
+ADA-ISSUE26-C3-AUTHORIZE model=qwen3.7-plus-2026-05-26 max_requests=1 max_cny=0.05
+```
+
+脚本在付费前经 GitHub API 核对评论 ID、作者、Issue 和精确上限；失败即 STOP。当前评论不存在，不能使用旧 Issue #24 余额。执行前还必须回读新 Freeze、工作树 clean、代码身份不漂移，且 Freeze 的价格快照不超过 24 小时；过期须重新核价并准备**新**批。预算和请求槽由三层持久化账本限制，超时／扣费不明不重试。
+
+拟执行命令（仅在上述批准及前置检查完成后）：
+
+```bash
+PYTHONPATH=src python -m eval.issue26_c3 prepare
+PYTHONPATH=src python -m eval.issue26_c3 execute <NEW_BATCH> --authorization-comment-id <OWNER_COMMENT_ID>
+env -u DASHSCOPE_API_KEY PYTHONPATH=src python -m eval.issue26_c3 replay <NEW_BATCH>
+env -u DASHSCOPE_API_KEY PYTHONPATH=src python -m eval.issue26_c3 execute <NEW_BATCH> --authorization-comment-id <OWNER_COMMENT_ID>
+PYTHONPATH=src python -m eval.issue26_c3 revoke <NEW_BATCH>
+env -u DASHSCOPE_API_KEY PYTHONPATH=src python -m eval.issue26_c3 execute <NEW_BATCH> --authorization-comment-id <OWNER_COMMENT_ID>
+```
+
+重复 `execute` 只重用同一已结算 Proposal，不发第二次；合成批准撤销后应 STOP。raw 仅留 `.local/issue26_c3/<NEW_BATCH>/`，不含认证头或 Key，不上传 GitHub；对外只发哈希、用量、估算费用和分项结果。若真实模型再次输出非法 Proposal，保留失败，不调 Prompt 追分。即使产物得到外部哈希验证，也仍无 Requirement 业务 Acceptance。
+
+## 离线与 Docker 状态
+
+适用回归涵盖合法 Proposal 生成受控合成收据、额外参数／错误证据／越权动作被原 Gate 拒绝、权限撤销、三层预算、跨进程同 ID 免费回放、产物哈希与缺损拒绝。测试使用 Mock 或假 HTTP，不代替真实模型联调。`PYTHONPATH=src <项目 Python 3.12 venv>/bin/python -m pytest -q` 在交付前为 **392 passed**；后续若有实质修改，按 PR 最终提交复测。`git diff --check` 与按当前环境 Key 字节及常见凭据形态扫描本次暂存文件均通过。
+
+本机只读检查：`docker context ls` 只有默认 `/var/run/docker.sock` 与 `colima-memory-pilot`；`colima list` 仅显示已停止的 `memory-pilot` profile，默认 daemon 不可连接。没有 ADA 自有可安全复用的 daemon/image；未启动其他项目 profile、创建 VM 或下载镜像。新增 Key 白名单的**真实容器增量补证 BLOCKED**；现有纯宿主侧假 subprocess 测试不能算 Docker 实测。Docker 阻断与未来一次宿主侧 C3 请求分开。
+
+## 状态边界
+
+C1/C2/C4 已在 PR #21 合并并经历史验收；本轮没有重新验收它们。C3 宿主侧离线 Gate、合成授权、预算和恢复可做工程准备；新合同的**真实模型合法性、真实 Gate 通过、产物验证均未发生**。产品 Gate A 仍需独立实现数据需求到调查、证据、沙盒修复、Acceptance 与报告的业务闭环；生产模型资格仍未通过。本 PR 不自动推进 Gate A、合并或关闭 Issue。

@@ -1,0 +1,154 @@
+"""No paid requests: future C3 contract and one-call preparation."""
+import json
+
+import pytest
+
+from eval import issue26_c3 as c3
+
+
+ENDPOINT = "https://dashscope.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions"
+
+
+def setup_batch(tmp_path, monkeypatch):
+    monkeypatch.setattr(c3, "LOCAL", tmp_path / ".local" / "issue26_c3")
+    monkeypatch.setattr(c3, "endpoint", lambda: ENDPOINT)
+    monkeypatch.setattr(c3, "code_identity", lambda: {"commit": "test", "tree": "test", "files": {}})
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
+    result = c3.prepare()
+    return c3.LOCAL / result["batch"], result
+
+
+def test_contract_discloses_exact_parameter_mapping():
+    payload = c3.projection(c3.config(ENDPOINT), "a" * 32)
+    system = payload["messages"][0]["content"]
+    assert "parameters must contain exactly one field: answer" in system
+    assert "source is context only" in system
+    assert "top-level evidence_ids array" in system
+    assert "do not put evidence_id in parameters" in system
+    assert json.loads(payload["messages"][1]["content"]) == {
+        "answer": "confirmed", "evidence_id": "a" * 32, "source": "synthetic_orders"}
+    assert payload["model"] == c3.MODEL and payload["max_completion_tokens"] == 4096
+
+
+def test_offline_prepare_freezes_exact_projection_without_key(tmp_path, monkeypatch):
+    run, result = setup_batch(tmp_path, monkeypatch)
+    frozen = c3.verify(run)
+    assert result["api_requests"] == 0
+    assert result["authorization"] == "PENDING_GITHUB_ISSUE26_COMMENT"
+    assert frozen["request_sha256"] == c3.digest(c3.canonical(frozen["request"]))
+    assert frozen["policy"]["max_requests"] == 1
+    assert frozen["policy"]["budget_micro_cny"] == 50000
+    assert frozen["policy"]["reserved_micro_cny"] == 42064
+    assert run.stat().st_mode & 0o777 == 0o700
+    assert (run / "freeze.json").stat().st_mode & 0o777 == 0o400
+    assert not (run / "c3-1.request.json").exists()
+    assert "DASHSCOPE_API_KEY" not in (run / "freeze.json").read_text()
+    assert c3.replay(run.name)["request_status"] == "NOT_STARTED"
+    with pytest.raises(c3.Stop, match="FREEZE_HASH_MISMATCH"):
+        (run / "freeze.json").chmod(0o600)
+        frozen["request"]["messages"][0]["content"] = "altered"
+        (run / "freeze.json").write_bytes(c3.canonical(frozen))
+        (run / "freeze.json").chmod(0o400)
+        c3.verify(run)
+
+
+def test_execute_without_verified_owner_authorization_never_reserves(tmp_path, monkeypatch):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    monkeypatch.setattr(c3, "authorization", lambda _: (_ for _ in ()).throw(
+        c3.Stop("PAID_AUTHORIZATION_UNVERIFIED")))
+    with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
+        c3.execute(run.name, "123")
+    assert not (run / "authorization.json").exists()
+    assert not (run / "c3-1.request.json").exists()
+
+
+def test_readonly_replay_does_not_create_missing_control_database(tmp_path, monkeypatch):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    control = run / "runs" / c3.freeze_read(run)["run_id"] / "c3_control.sqlite"
+    control.unlink()
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_EVIDENCE_INVALID"):
+        c3.replay(run.name)
+    assert not control.exists()
+
+
+def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp_path, monkeypatch):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    monkeypatch.setattr(c3, "authorization", lambda _: {"comment_id": 123,
+        "comment_sha256": "a" * 64})
+    calls = []
+
+    class FakeTransport:
+        def __init__(self, run, frozen):
+            self.run, self.frozen = run, frozen
+
+        def post(self, cfg, payload):
+            calls.append(payload)
+            item = json.loads(payload["messages"][1]["content"])
+            action = {"tool": "write_synthetic_receipt",
+                "parameters": {"answer": item["answer"]},
+                "reason": "synthetic", "evidence_ids": [item["evidence_id"]]}
+            response = {"model": cfg.model_id, "choices": [{"finish_reason": "stop",
+                "message": {"content": json.dumps(action)}}],
+                "usage": {"prompt_tokens": 105, "completion_tokens": 100,
+                          "total_tokens": 205}}
+            c3.save_once(self.run / "c3-1.request.json", c3.canonical(payload))
+            c3.save_once(self.run / "c3-1.response.json", c3.canonical(response))
+            return response
+
+    monkeypatch.setattr(c3, "RecordedTransport", FakeTransport)
+    first = c3.execute(run.name, "123")
+    second = c3.execute(run.name, "123")
+    assert first["result"]["status"] == second["result"]["status"] == "RECEIPT_VERIFIED"
+    assert first["request_status"] == "SETTLED"
+    assert first["requirement_acceptance"] == "NOT_PERFORMED"
+    assert len(calls) == 1
+    replay = c3.replay(run.name)
+    assert replay["api_requests"] == 1 and replay["proposal_legal"] is True
+    assert replay["program_gate"] is True
+    assert replay["synthetic_artifact_verified"] is True
+    assert replay["requirement_acceptance"] is False
+    assert c3.revoke(run.name)["execution_approval"] == "REVOKED"
+    denied = c3.execute(run.name, "123")
+    assert denied["result"] == {"status": "STOPPED", "reason": "approval_invalid"}
+    assert len(calls) == 1
+    (run / "c3-1.response.json").unlink()
+    with pytest.raises(c3.Stop, match="REPLAY_RAW_EVIDENCE_INVALID"):
+        c3.replay(run.name)
+    artifact = run / "runs" / c3.freeze_read(run)["run_id"] / "attempts" / "continuation_1" / "result.json"
+    assert artifact.is_file() and json.loads(artifact.read_text())["answer"] == "confirmed"
+
+
+def test_one_call_budget_and_identity_settings():
+    cfg = c3.config(ENDPOINT)
+    assert cfg.estimated_cost_micros(cfg.max_input_tokens, cfg.output_reservation_tokens) == 42064
+    assert cfg.retry_limit == 0 and cfg.timeout_seconds == 30
+    assert cfg.model_id == c3.MODEL
+    assert cfg.provider_parameters == (("enable_thinking", True),
+        ("preserve_thinking", False), ("thinking_budget", 2048), ("seed", 1729))
+
+
+def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
+    item = {"id": 123,
+        "issue_url": "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26",
+        "user": {"login": "yuhong-zhang202"}, "body": c3.AUTH_LINE}
+
+    class Reply:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def read(self, size):
+            return c3.canonical(item)
+
+    monkeypatch.setattr(c3, "urlopen", lambda request, timeout: Reply())
+    assert c3.authorization("123")["comment_id"] == 123
+    for field, wrong in (("body", "max_requests=2 max_cny=0.05"),
+                         ("issue_url", "https://api.github.com/repos/yuhong-zhang202/ADA/issues/24"),
+                         ("user", {"login": "someone-else"})):
+        valid = item[field]
+        item[field] = wrong
+        with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
+            c3.authorization("123")
+        item[field] = valid
