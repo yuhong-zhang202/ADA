@@ -750,11 +750,15 @@ def check_readonly_schema(db, expected):
 
 def verify_c3_durable(run, freeze, status, by_label):
     phase = status["c3"]
-    if phase not in {"MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_PENDING_REPLAY",
-                     "RECEIPT_VERIFIED_PENDING_REVOCATION", "RECEIPT_VERIFIED_AND_REPLAYED"}:
+    completed = {"MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_PENDING_REPLAY",
+                 "RECEIPT_VERIFIED_PENDING_REVOCATION", "RECEIPT_VERIFIED_AND_REPLAYED"}
+    prepared_only = status["s00"] == "PASS" and phase == "NOT_STARTED"
+    if phase not in completed and not prepared_only:
         return
-    run_directory = run / "runs" / freeze["run_id"]
-    if run_directory.is_symlink() or not run_directory.is_dir():
+    runs_directory = run / "runs"
+    run_directory = runs_directory / freeze["run_id"]
+    if (run.is_symlink() or runs_directory.is_symlink() or
+            run_directory.is_symlink() or not run_directory.is_dir()):
         raise StopBatch("REPLAY_C3_RUN_DIRECTORY_INVALID")
     control_path = run_directory / "c3_control.sqlite"
     if control_path.is_symlink() or not control_path.is_file():
@@ -787,6 +791,8 @@ def verify_c3_durable(run, freeze, status, by_label):
             try:
                 check_readonly_schema(control.db, CONTROL_DDL_SHA)
                 control.check_config(cloud_config(freeze["endpoint"]))
+                if prepared_only:
+                    return
                 request = control.request("continuation_1")
                 if not request or request["status"] not in {"SETTLED", "UNKNOWN"}:
                     raise StopBatch("REPLAY_C3_CONTROL_REQUEST")
@@ -859,6 +865,13 @@ def replay(run, *, allow_interrupted=False):
         ledger.close()
     by_label = {row["label"]: row for row in rows}
     stage_status = status_read(run)
+    allowed_labels = {"s00-1", "s00-2", "c3-1"}
+    if (len(by_label) != len(rows) or not by_label.keys() <= allowed_labels or
+            any(row["stage"] != ("c3" if row["label"] == "c3-1" else "s00")
+                for row in rows) or
+            ("s00-2" in by_label and "s00-1" not in by_label) or
+            ("c3-1" in by_label and stage_status["s00"] != "PASS")):
+        raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")
     if (stage_status["s00"] == "PASS" and
             not {"s00-1", "s00-2"} <= by_label.keys()):
         raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")

@@ -127,6 +127,14 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
     assert len(rows) == 3 and all(x["status"] == "SETTLED" for x in rows)
     assert live.summary(run)["api_requests"] == 3
     assert live.summary(run)["api_request_count_status"] == "EXACT_ALL_SETTLED"
+    with sqlite3.connect(run / "batch.sqlite") as db:
+        db.execute("INSERT INTO requests SELECT 'c3-2',stage,status,reserved,charge,"
+                   "request_sha,response_sha,input_tokens,output_tokens,finish_reason,"
+                   "thinking_present,error_class FROM requests WHERE label='c3-1'")
+    with pytest.raises(live.StopBatch, match="REPLAY_STAGE_LEDGER_MISMATCH"):
+        live.replay(run)
+    with sqlite3.connect(run / "batch.sqlite") as db:
+        db.execute("DELETE FROM requests WHERE label='c3-2'")
     frozen = live.read_freeze(run / "c3.freeze.json")
     for database in (run / "batch.sqlite",
                      run / "runs" / frozen["run_id"] / "state.sqlite",
@@ -168,6 +176,14 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
     moved = control_file.parent.with_name("moved-run")
     control_file.parent.rename(moved)
     control_file.parent.symlink_to(moved, target_is_directory=True)
+    with pytest.raises(live.StopBatch, match="REPLAY_C3_RUN_DIRECTORY_INVALID"):
+        live.replay(run)
+    control_file.parent.unlink()
+    moved.rename(control_file.parent)
+    runs = run / "runs"
+    relocated = run / "relocated-runs"
+    runs.rename(relocated)
+    runs.symlink_to(relocated, target_is_directory=True)
     with pytest.raises(live.StopBatch, match="REPLAY_C3_RUN_DIRECTORY_INVALID"):
         live.replay(run)
 
@@ -489,6 +505,20 @@ def test_settled_s00_recovers_from_raw_without_another_request(
     assert reached == ([True] if valid_final else [])
     assert len(live.replay(run)) == 2
     assert live.summary(run)["api_requests"] == 2
+    if valid_final:
+        state = live.status_read(run)
+        state["c3"] = "NOT_STARTED"
+        live.status_write(run, state)
+        frozen = live.read_freeze(run / "c3.freeze.json")
+        control_file = run / "runs" / frozen["run_id"] / "c3_control.sqlite"
+        with sqlite3.connect(control_file) as db:
+            db.execute("DROP TABLE audit")
+        reached.clear()
+        stopped = live.execute(run)
+        assert stopped["stop_category"] == "REPLAY_C3_CONTROL_SCHEMA"
+        assert reached == []
+        with sqlite3.connect(control_file) as db:
+            assert db.execute("SELECT name FROM sqlite_master WHERE name='audit'").fetchone() is None
 
 
 @pytest.mark.parametrize("failure", ["exclusive", "replace"])
