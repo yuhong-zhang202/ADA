@@ -1,6 +1,7 @@
 """Issue #24 preflight: synthetic HTTP substitute; no provider request."""
 import json
 import sqlite3
+import subprocess
 
 import pytest
 
@@ -385,3 +386,55 @@ def test_restarted_s00_pass_requires_raw_replay_before_c3_child(tmp_path, monkey
     stopped = live.execute(run)
     assert stopped["c3"] == "STOPPED"
     assert stopped["stop_category"] == "REPLAY_STAGE_LEDGER_MISMATCH"
+
+
+def test_child_timeout_is_structured_stop(tmp_path, monkeypatch):
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+    monkeypatch.setattr(live.subprocess, "run", timeout)
+    with pytest.raises(live.StopBatch, match="CHILD_RESUME_TIMEOUT_UNKNOWN"):
+        live.child(tmp_path / "synthetic-batch", "resume")
+
+
+def test_verified_receipt_survives_revocation_child_timeout(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    state = live.status_read(run)
+    state["s00"] = "PASS"
+    live.status_write(run, state)
+    monkeypatch.setattr(live, "replay", lambda run: [{"stage": "c3"}])
+    receipt = {"run_id": "r", "requirement_id": "req", "execution_id": "continuation_1",
+        "status": "RECEIPT_VERIFIED", "sha256": "a" * 64, "evidence_id": "b" * 32,
+        "requirement_outcome": None}
+    calls = iter((receipt, receipt, live.StopBatch("CHILD_RESUME_TIMEOUT_UNKNOWN"),
+                  {"status": "STOPPED", "reason": "approval_invalid"}))
+    def fake_child(run, mode):
+        value = next(calls)
+        if isinstance(value, Exception):
+            raise value
+        return value
+    monkeypatch.setattr(live, "child", fake_child)
+    revoked = []
+    monkeypatch.setattr(live, "revoke_execution", lambda run: revoked.append(True))
+    interrupted = live.execute(run)
+    assert interrupted["c3"] == "RECEIPT_VERIFIED_PENDING_REVOCATION"
+    assert interrupted["stop_category"] == "CHILD_RESUME_TIMEOUT_UNKNOWN"
+    finished = live.execute(run)
+    assert finished["c3"] == "RECEIPT_VERIFIED_AND_REPLAYED"
+    assert finished["stop_category"] is None
+    assert len(revoked) == 2
+
+
+def test_revocation_can_be_reconciled_after_restart(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    live.revoke_execution(run)
+    live.revoke_execution(run)

@@ -645,7 +645,18 @@ def revoke_execution(run):
     store = RecoveryStore.open(run / "runs", freeze["run_id"])
     control = ControlStore(store.directory, store.run_id)
     try:
-        control.revoke("approval-execute-c3")
+        row = control.db.execute("SELECT revoked FROM authority WHERE record_id=?",
+                                 ("approval-execute-c3",)).fetchone()
+        if row == (0,):
+            try:
+                control.revoke("approval-execute-c3")
+            except ValueError:
+                latest = control.db.execute("SELECT revoked FROM authority WHERE record_id=?",
+                                            ("approval-execute-c3",)).fetchone()
+                if latest != (1,):
+                    raise StopBatch("REVOCATION_RECORD_INVALID") from None
+        elif row != (1,):
+            raise StopBatch("REVOCATION_RECORD_INVALID")
     finally:
         control.close()
         store.close()
@@ -653,11 +664,22 @@ def revoke_execution(run):
 
 def child(run, mode):
     command = [sys.executable, "-m", "eval.c3_live", mode, run.name]
-    process = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
-        timeout=75, env=dict(os.environ, PYTHONPATH=str(ROOT / "src") + os.pathsep + str(ROOT)))
+    try:
+        process = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+            timeout=75, env=dict(os.environ, PYTHONPATH=str(ROOT / "src") + os.pathsep + str(ROOT)))
+    except subprocess.TimeoutExpired:
+        raise StopBatch("CHILD_" + mode.upper() + "_TIMEOUT_UNKNOWN") from None
+    except OSError:
+        raise StopBatch("CHILD_" + mode.upper() + "_LAUNCH_FAILED") from None
     if process.returncode:
         raise StopBatch("CHILD_" + mode.upper() + "_FAILED")
-    return json.loads(process.stdout)
+    try:
+        value = json.loads(process.stdout)
+        if not isinstance(value, dict):
+            raise ValueError("not_object")
+        return value
+    except (ValueError, TypeError):
+        raise StopBatch("CHILD_" + mode.upper() + "_OUTPUT_INVALID") from None
 
 
 def replay(run, *, allow_interrupted=False):
@@ -674,13 +696,15 @@ def replay(run, *, allow_interrupted=False):
     if (stage_status["s00"] == "PASS" and
             not {"s00-1", "s00-2"} <= by_label.keys()):
         raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")
-    if (stage_status["c3"] in {"MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_AND_REPLAYED"} and
+    completed_c3 = {"MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_PENDING_REPLAY",
+        "RECEIPT_VERIFIED_PENDING_REVOCATION", "RECEIPT_VERIFIED_AND_REPLAYED"}
+    if (stage_status["c3"] in completed_c3 and
             "c3-1" not in by_label):
         raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")
     if (stage_status["s00"] == "PASS" and
             any(by_label[label]["status"] != "SETTLED" for label in ("s00-1", "s00-2"))):
         raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")
-    if (stage_status["c3"] in {"MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_AND_REPLAYED"} and
+    if (stage_status["c3"] in completed_c3 and
             by_label["c3-1"]["status"] != "SETTLED"):
         raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")
     for row in rows:
@@ -741,6 +765,47 @@ def c3_result_status(result, batch_request_status):
     return "MODEL_PROPOSAL_FAIL" if rejected_by_host_gate or rejected_model_response else "STOPPED"
 
 
+def receipt_identity(result):
+    keys = ("run_id", "requirement_id", "execution_id", "status", "sha256",
+            "evidence_id", "requirement_outcome")
+    if not isinstance(result, dict) or any(key not in result for key in keys):
+        raise StopBatch("C3_RECEIPT_SHAPE")
+    return {key: result[key] for key in keys}
+
+
+def finish_c3_revocation(run):
+    state = status_read(run)
+    if state["c3"] != "RECEIPT_VERIFIED_PENDING_REVOCATION":
+        raise StopBatch("C3_PHASE_INVALID")
+    replay(run)
+    revoke_execution(run)
+    denied = child(run, "resume")
+    if denied.get("status") != "STOPPED" or denied.get("reason") != "approval_invalid":
+        raise StopBatch("C3_REVOKE_GATE_FAIL")
+    state = status_read(run)
+    state["c3"] = "RECEIPT_VERIFIED_AND_REPLAYED"
+    state["revocation"] = "STOPPED"
+    state["stop_category"] = None
+    status_write(run, state)
+    replay(run)
+    return state
+
+
+def finish_c3_replay(run):
+    state = status_read(run)
+    if state["c3"] != "RECEIPT_VERIFIED_PENDING_REPLAY":
+        raise StopBatch("C3_PHASE_INVALID")
+    rows = replay(run)
+    second = child(run, "resume")
+    if (receipt_identity(second) != state.get("receipt_identity") or
+            len([x for x in rows if x["stage"] == "c3"]) != 1):
+        raise StopBatch("C3_REPLAY_MISMATCH")
+    state = status_read(run)
+    state["c3"] = "RECEIPT_VERIFIED_PENDING_REVOCATION"
+    status_write(run, state)
+    return finish_c3_revocation(run)
+
+
 def execute(run):
     verify(run)
     try:
@@ -756,7 +821,12 @@ def execute(run):
             run_s00(run)
         elif state["s00"] != "PASS":
             return state
-        if status_read(run)["c3"] != "NOT_STARTED":
+        c3_phase = status_read(run)["c3"]
+        if c3_phase == "RECEIPT_VERIFIED_PENDING_REPLAY":
+            return finish_c3_replay(run)
+        if c3_phase == "RECEIPT_VERIFIED_PENDING_REVOCATION":
+            return finish_c3_revocation(run)
+        if c3_phase != "NOT_STARTED":
             return status_read(run)
         # A restored PASS marker alone cannot authorize the next paid stage.
         replay(run)
@@ -773,25 +843,18 @@ def execute(run):
             state["stop_category"] = c3_effective_reason(first) or "C3_NOT_VERIFIED"
             status_write(run, state)
             return state
-        second = child(run, "resume")
-        if (second != first or len([x for x in replay(run) if x["stage"] == "c3"]) != 1):
-            raise StopBatch("C3_REPLAY_MISMATCH")
-        revoke_execution(run)
-        denied = child(run, "resume")
-        if denied.get("status") != "STOPPED" or denied.get("reason") != "approval_invalid":
-            raise StopBatch("C3_REVOKE_GATE_FAIL")
         state = status_read(run)
-        state["c3"] = "RECEIPT_VERIFIED_AND_REPLAYED"
-        state["revocation"] = "STOPPED"
+        state["receipt_identity"] = receipt_identity(first)
+        state["c3"] = "RECEIPT_VERIFIED_PENDING_REPLAY"
         status_write(run, state)
-        replay(run)
-        return state
+        return finish_c3_replay(run)
     except (StopBatch, ModelCallError) as error:
         state = status_read(run)
         state["stop_category"] = str(error)
         if state["s00"] != "PASS":
             state["s00"] = "STOPPED"
-        else:
+        elif state["c3"] not in {"RECEIPT_VERIFIED_PENDING_REPLAY",
+                                  "RECEIPT_VERIFIED_PENDING_REVOCATION"}:
             state["c3"] = "STOPPED"
         status_write(run, state)
         return state
