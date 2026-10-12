@@ -370,27 +370,29 @@ def read_freeze(path):
     return value
 
 
-def verify(run):
-    current = identity()
+def verify(run, *, require_commit=True):
+    current = identity() if require_commit else None
     files = file_hashes()
     hashes = legacy_hashes()
-    url = endpoint()
+    url = endpoint() if require_commit else None
     freezes = {}
     for stage in ("s00", "c3"):
         path = run / (stage + ".freeze.json")
         if path.stat().st_mode & 0o777 != 0o400:
             raise StopBatch("FREEZE_PERMISSIONS")
         f = read_freeze(path)
-        if (f["batch"] != run.name or f["stage"] != stage or f["git"] != current or
+        if (f["batch"] != run.name or f["stage"] != stage or
+                (require_commit and f["git"] != current) or
                 f["files_sha256"] != files or f["legacy_contract_sha256"] != hashes or
-                f["policy"] != POLICY or f["endpoint"] != url or
+                f["policy"] != POLICY or (require_commit and f["endpoint"] != url) or
                 f["s00_first_request"] != first_s00_payload() or
                 f["s00_final_schema"] != S00_SCHEMA or
                 f["s00_first_request_sha256"] != sha(canonical(first_s00_payload())) or
                 f["c3_request_sha256"] != sha(canonical(f["c3_request"]))):
             raise StopBatch("FREEZE_DRIFT")
         freezes[stage] = f
-    if freezes["s00"]["run_id"] != freezes["c3"]["run_id"]:
+    if (freezes["s00"]["run_id"] != freezes["c3"]["run_id"] or
+            freezes["s00"]["endpoint"] != freezes["c3"]["endpoint"]):
         raise StopBatch("FREEZE_RUN_ID_MISMATCH")
     return freezes
 
@@ -623,7 +625,9 @@ def child(run, mode):
 
 
 def replay(run):
-    freezes = verify(run)
+    # Reporting may add a later commit; the frozen execution files and raw hashes
+    # remain mandatory, while only a network send requires the exact Git commit.
+    freezes = verify(run, require_commit=False)
     ledger = BatchLedger(run)
     try:
         rows = ledger.rows()
