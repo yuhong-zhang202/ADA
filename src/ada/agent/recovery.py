@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, TypedDict
@@ -178,6 +179,11 @@ class RecoveryController:
                 self.store.append(requirement, "resume_denied", {"reason": reason, "execution_id": execution_id})
                 return {"status": "STOPPED", "reason": reason}
             if intents:
+                check_authority = getattr(self.model, "check_execution_authority", None)
+                if callable(check_authority) and not check_authority():
+                    self.store.append(requirement, "resume_denied", {"reason":
+                        "execution_authority_invalid", "execution_id": execution_id})
+                    return {"status": "STOPPED", "reason": "execution_authority_invalid"}
                 digest = self._verify_output(execution_id, expected)
                 if digest is None:
                     self.store.append(requirement, "resume_uncertain", {"execution_id": execution_id,
@@ -204,16 +210,21 @@ class RecoveryController:
 
             def gate(state):
                 action = state["action"]
-                allowed = (action.tool == "write_synthetic_receipt" and
+                action_allowed = (action.tool == "write_synthetic_receipt" and
                            action.parameters == {"answer": state["answer"]} and
                            action.evidence_ids == [state["evidence_id"]])
+                check_authority = getattr(self.model, "check_execution_authority", None)
+                authority_allowed = check_authority() if callable(check_authority) else True
+                allowed = action_allowed and authority_allowed
+                reason = ("synthetic_only" if allowed else "action_denied" if not action_allowed
+                          else "execution_authority_invalid")
                 self.store.append(requirement, "gate", {"execution_id": execution_id,
-                    "allowed": allowed, "reason": "synthetic_only" if allowed else "action_denied"})
+                    "allowed": allowed, "reason": reason})
                 if not allowed:
-                    raise ValueError("action_denied")
+                    raise ValueError(reason)
                 return {}
 
-            def execute(state):
+            def do_execute(state):
                 self.store.append(requirement, "human_answer", {"answer": state["answer"],
                     "execution_id": execution_id})
                 self.store.append(requirement, "execution_intent", {"execution_id": execution_id,
@@ -250,6 +261,18 @@ class RecoveryController:
                 if digest is None:
                     raise ValueError("synthetic_output_invalid")
                 return {"output": {"sha256": digest}}
+
+            def execute(state):
+                make_guard = getattr(self.model, "execution_guard", None)
+                guard = make_guard() if callable(make_guard) else nullcontext()
+                try:
+                    with guard:
+                        return do_execute(state)
+                except ValueError as error:
+                    if str(error) == "execution_authority_invalid":
+                        self.store.append(requirement, "gate", {"execution_id": execution_id,
+                            "allowed": False, "reason": "execution_authority_invalid"})
+                    raise
 
             def accept(state):
                 return {"result": self._finish(requirement, execution_id, expected,

@@ -13,6 +13,17 @@ class AccountedProposalModel:
         self.requirement_id, self.subject, self.source = requirement_id, subject, source
         self.input_version, self.requirement_version = input_version, requirement_version
 
+    def check_execution_authority(self):
+        records = self.control.authority_status(self.subject, self.requirement_id,
+            self.source, "write_synthetic_receipt", self.input_version,
+            self.requirement_version, self.model.config.version)
+        return bool(records["permission"] and records["approval"])
+
+    def execution_guard(self):
+        return self.control.execution_guard(self.subject, self.requirement_id,
+            self.source, "write_synthetic_receipt", self.input_version,
+            self.requirement_version, self.model.config.version)
+
     def propose(self, messages):
         config = self.model.config
         self.control.check_config(config)
@@ -62,8 +73,11 @@ def resume_with_host_authority(controller, control, requirement, answer, executi
                                config_version: str, model_call_limit: int):
     """C1 integration: derive authorization booleans from durable host records."""
     from ada.agent.recovery import ResumeConditions
-    status = control.authority_status(subject, requirement.id, source, "model:propose",
+    model_status = control.authority_status(subject, requirement.id, source, "model:propose",
         input_version, requirement.version, config_version)
+    execution_status = control.authority_status(subject, requirement.id, source,
+        "write_synthetic_receipt", input_version, requirement.version, config_version)
     return controller.resume(requirement, answer, execution_id,
-        ResumeConditions(bool(status["permission"]), bool(status["approval"]),
+        ResumeConditions(bool(model_status["permission"] and execution_status["permission"]),
+            bool(model_status["approval"] and execution_status["approval"]),
             input_version, requirement.version, model_call_limit, config_version))

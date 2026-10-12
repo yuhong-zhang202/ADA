@@ -1,11 +1,13 @@
 """No network: fake transport and real SQLite transactions for C3."""
 import json
 from concurrent.futures import ThreadPoolExecutor
+from urllib.error import HTTPError, URLError
 
 import pytest
 
 from ada.adapters.accounted import AccountedProposalModel
-from ada.adapters.cloud import CloudConfig, ModelCallError, OpenAICompatibleProposalModel
+from ada.adapters.cloud import (CloudConfig, HTTPSJSONTransport, ModelCallError,
+                                OpenAICompatibleProposalModel)
 from ada.domain.contracts import Requirement
 from ada.state.control import ControlStore, Limit, Reservation
 from ada.state.store import RunStore
@@ -192,6 +194,23 @@ def test_pending_reservation_after_process_loss_is_not_resent(setup):
     reopened.close()
 
 
+def test_reused_request_id_cannot_replay_another_authorized_scope(setup):
+    _, control = setup
+    fake = FakeTransport(response())
+    accounted(control, fake).propose(MESSAGE)
+    for kind in ("permission", "approval"):
+        control.record_authority(kind + "-v2", kind, "synthetic-owner", REQ.id,
+            "synthetic_orders", "model:propose", "input-v2", REQ.version, "cfg-v1")
+    cfg = config()
+    amount = Reservation(cfg.max_input_tokens, cfg.output_reservation_tokens,
+        cfg.estimated_cost_micros(cfg.max_input_tokens, cfg.output_reservation_tokens))
+    with pytest.raises(ValueError, match="request_identity_mismatch"):
+        control.reserve("request-1", REQ.id, "op-1", cfg.provider, cfg.model_id,
+            cfg.version, "synthetic-owner", "synthetic_orders", "model:propose",
+            "input-v2", REQ.version, amount)
+    assert fake.calls == 1
+
+
 def test_requirement_and_run_limits_are_cumulative(setup):
     store, control = setup
     fake = FakeTransport(response())
@@ -244,3 +263,19 @@ def test_tool_call_is_only_a_proposal_and_thinking_is_ignored():
     proposal, usage = OpenAICompatibleProposalModel(cfg, fake).propose(MESSAGE)
     assert json.loads(proposal) == ACTION and usage == {"input_tokens": 40, "output_tokens": 30}
     assert fake.calls == 1
+
+
+@pytest.mark.parametrize("error,category", [
+    (HTTPError(config().endpoint, 403, "forbidden", {}, None), "access_denied"),
+    (HTTPError(config().endpoint, 429, "limited", {}, None), "rate_limited"),
+    (URLError(TimeoutError("timed out")), "timeout_unknown")])
+def test_real_transport_maps_fake_http_failures_without_leaking_secret(monkeypatch, error, category):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-KEY-FOR-TEST-ONLY")
+    class FakeOpener:
+        def open(self, request, timeout):
+            assert request.get_header("Authorization") == "Bearer FAKE-KEY-FOR-TEST-ONLY"
+            raise error
+    monkeypatch.setattr("ada.adapters.cloud.build_opener", lambda *handlers: FakeOpener())
+    with pytest.raises(ModelCallError, match=category) as caught:
+        HTTPSJSONTransport().post(config(), {"model": config().model_id})
+    assert "FAKE-KEY" not in str(caught.value)

@@ -42,17 +42,61 @@ def test_new_process_resume_replay_and_program_gate(tmp_path):
     assert event_kinds(directory).count("acceptance") == 0
 
 
-@pytest.mark.parametrize("kind", ["permission", "approval"])
-def test_revocation_in_new_process_stops_before_http(tmp_path, kind):
+def test_revoke_after_verified_receipt_blocks_further_resume_without_mutation(tmp_path):
     runs = tmp_path / "runs"
     start = invoke(runs, "start")
     directory = runs / start["run_id"]
-    invoke(runs, "revoke", "--run-id", start["run_id"], "--revoke-kind", kind)
+    assert invoke(runs, "resume", "--run-id", start["run_id"])["status"] == "RECEIPT_VERIFIED"
+    artifact = directory / "attempts" / "continuation_1" / "result.json"
+    before = artifact.read_bytes()
+    invoke(runs, "revoke", "--run-id", start["run_id"], "--revoke-kind", "approval",
+           "--revoke-scope", "execute")
+    denied = invoke(runs, "resume", "--run-id", start["run_id"])
+    assert denied["status"] == "STOPPED" and denied["reason"] == "approval_invalid"
+    assert artifact.read_bytes() == before
+    assert (directory / "fake_http_calls.log").read_text().count("fake HTTP call") == 1
+
+
+@pytest.mark.parametrize("kind", ["permission", "approval"])
+@pytest.mark.parametrize("scope", ["model", "execute"])
+def test_revocation_in_new_process_stops_before_http(tmp_path, kind, scope):
+    runs = tmp_path / "runs"
+    start = invoke(runs, "start")
+    directory = runs / start["run_id"]
+    invoke(runs, "revoke", "--run-id", start["run_id"], "--revoke-kind", kind,
+           "--revoke-scope", scope)
     result = invoke(runs, "resume", "--run-id", start["run_id"])
     assert result["status"] == "STOPPED" and result["reason"] in {
         "permission_invalid", "approval_invalid"}
     assert result["request"] is None
     assert not (directory / "fake_http_calls.log").exists()
+    assert not (directory / "attempts").exists()
+
+
+def test_execution_approval_revoked_during_fake_http_is_rechecked_at_gate(tmp_path):
+    runs = tmp_path / "runs"
+    start = invoke(runs, "start")
+    directory = runs / start["run_id"]
+    result = invoke(runs, "resume", "--run-id", start["run_id"],
+                    "--scenario", "revoke_during_call")
+    assert result["status"] == "STOPPED"
+    assert result["reason"] == "execution_authority_invalid"
+    assert result["request"]["status"] == "SETTLED"
+    assert (directory / "fake_http_calls.log").read_text().count("fake HTTP call") == 1
+    assert "execution_intent" not in event_kinds(directory)
+    assert not (directory / "attempts").exists()
+
+
+def test_execution_guard_closes_gate_to_effect_revocation_window(tmp_path):
+    runs = tmp_path / "runs"
+    start = invoke(runs, "start")
+    directory = runs / start["run_id"]
+    result = invoke(runs, "resume", "--run-id", start["run_id"],
+                    "--scenario", "revoke_between_gate_and_execute")
+    assert result["status"] == "STOPPED"
+    assert result["reason"] == "execution_authority_invalid"
+    assert result["request"]["status"] == "SETTLED"
+    assert "execution_intent" not in event_kinds(directory)
     assert not (directory / "attempts").exists()
 
 

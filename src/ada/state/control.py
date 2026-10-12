@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import sqlite3
+from contextlib import contextmanager
 from dataclasses import asdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -65,7 +66,10 @@ class ControlStore:
             CREATE TABLE IF NOT EXISTS requests (
                 request_id TEXT PRIMARY KEY, requirement_id TEXT NOT NULL,
                 operation_id TEXT NOT NULL, provider TEXT NOT NULL, model_id TEXT NOT NULL,
-                config_version TEXT NOT NULL, status TEXT NOT NULL,
+                config_version TEXT NOT NULL, subject TEXT NOT NULL,
+                source TEXT NOT NULL, action TEXT NOT NULL,
+                input_version TEXT NOT NULL, requirement_version TEXT NOT NULL,
+                status TEXT NOT NULL,
                 reserve_input INTEGER NOT NULL, reserve_output INTEGER NOT NULL,
                 reserve_cost INTEGER NOT NULL, actual_input INTEGER,
                 actual_output INTEGER, actual_cost INTEGER, proposal TEXT,
@@ -168,6 +172,22 @@ class ControlStore:
         return self._authorized(subject, requirement_id, source, action, input_version,
                                 requirement_version, config_version)
 
+    @contextmanager
+    def execution_guard(self, subject, requirement_id, source, action, input_version,
+                        requirement_version, config_version):
+        """Serialize revocation with the small synthetic effect after a fresh check."""
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            authority = self._authorized(subject, requirement_id, source, action,
+                input_version, requirement_version, config_version)
+            if not authority["permission"] or not authority["approval"]:
+                raise ValueError("execution_authority_invalid")
+            yield
+            self.db.execute("COMMIT")
+        except BaseException:
+            self.db.execute("ROLLBACK")
+            raise
+
     def _usage(self, scope, owner):
         where = {"operation": "operation_id", "requirement": "requirement_id"}.get(scope)
         if scope == "run":
@@ -195,13 +215,16 @@ class ControlStore:
             if not authority["permission"] or not authority["approval"]:
                 raise ValueError("authority_invalid")
             old = self.db.execute("SELECT requirement_id,operation_id,provider,model_id,"
-                "config_version,status,proposal,reserve_input,reserve_output,reserve_cost "
+                "config_version,subject,source,action,input_version,requirement_version,"
+                "status,proposal,reserve_input,reserve_output,reserve_cost "
                 "FROM requests WHERE request_id=?", (request_id,)).fetchone()
             if old:
-                if (old[:5] != (requirement_id, operation_id, provider, model_id, config_version)
-                        or old[7:] != (amount.input_tokens, amount.output_tokens, amount.cost_micros)):
+                if (old[:10] != (requirement_id, operation_id, provider, model_id,
+                        config_version, subject, source, action, input_version,
+                        requirement_version) or old[12:] != (amount.input_tokens,
+                            amount.output_tokens, amount.cost_micros)):
                     raise ValueError("request_identity_mismatch")
-                return {"status": old[5], "proposal": old[6]}
+                return {"status": old[10], "proposal": old[11]}
             for scope, owner in (("operation", operation_id), ("requirement", requirement_id),
                                  ("run", self.run_id)):
                 row = self.db.execute("SELECT config_version,calls,input_tokens,output_tokens,"
@@ -212,9 +235,10 @@ class ControlStore:
                 if any(used[i] + requested > row[i + 1] for i, requested in enumerate(
                         (1, amount.input_tokens, amount.output_tokens, amount.cost_micros))):
                     raise ValueError("budget_exhausted_" + scope)
-            self.db.execute("INSERT INTO requests VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            self.db.execute("INSERT INTO requests VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (request_id, requirement_id, operation_id, provider, model_id,
-                 config_version, "PENDING", amount.input_tokens, amount.output_tokens,
+                 config_version, subject, source, action, input_version,
+                 requirement_version, "PENDING", amount.input_tokens, amount.output_tokens,
                  amount.cost_micros, None, None, None, None, None))
             self.db.execute("INSERT INTO audit(kind,reference,detail) VALUES (?,?,?)",
                             ("request_reserved", request_id, "before_transport"))
