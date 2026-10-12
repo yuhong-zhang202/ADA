@@ -253,6 +253,12 @@ def private_directory(path):
     os.chmod(path, 0o700)
 
 
+def check_local_root():
+    if (LOCAL.parent.is_symlink() or LOCAL.is_symlink() or
+            (LOCAL.exists() and not LOCAL.is_dir())):
+        raise StopBatch("LOCAL_EVIDENCE_ROOT_UNSAFE")
+
+
 def exclusive(path, data, mode=0o600):
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
     with os.fdopen(fd, "wb") as out:
@@ -268,7 +274,13 @@ def status_write(run, value):
 
 
 def status_read(run):
-    return json.loads((run / "status.json").read_bytes())
+    path = run / "status.json"
+    if path.is_symlink() or not path.is_file():
+        raise StopBatch("STATUS_EVIDENCE_MISSING")
+    try:
+        return json.loads(path.read_bytes())
+    except (OSError, ValueError):
+        raise StopBatch("STATUS_EVIDENCE_INVALID") from None
 
 
 def reserve_cost(stage):
@@ -426,6 +438,7 @@ def prepare():
     url = endpoint()
     if not os.environ.get("DASHSCOPE_API_KEY"):
         raise StopBatch("KEY_UNAVAILABLE")
+    check_local_root()
     if not LOCAL.exists():
         private_directory(LOCAL)
     elif LOCAL.stat().st_mode & 0o077:
@@ -657,6 +670,19 @@ def replay(run, *, allow_interrupted=False):
     finally:
         ledger.close()
     by_label = {row["label"]: row for row in rows}
+    stage_status = status_read(run)
+    if (stage_status["s00"] == "PASS" and
+            not {"s00-1", "s00-2"} <= by_label.keys()):
+        raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")
+    if (stage_status["c3"] in {"MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_AND_REPLAYED"} and
+            "c3-1" not in by_label):
+        raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")
+    if (stage_status["s00"] == "PASS" and
+            any(by_label[label]["status"] != "SETTLED" for label in ("s00-1", "s00-2"))):
+        raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")
+    if (stage_status["c3"] in {"MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_AND_REPLAYED"} and
+            by_label["c3-1"]["status"] != "SETTLED"):
+        raise StopBatch("REPLAY_STAGE_LEDGER_MISMATCH")
     for row in rows:
         label = row["label"]
         request_path = run / (label + ".request.json")
@@ -793,6 +819,7 @@ def main():
         else:
             if not args.batch or not args.batch.replace("-", "").isalnum():
                 raise StopBatch("INVALID_BATCH_ID")
+            check_local_root()
             run = LOCAL / args.batch
             if not run.is_dir() or run.is_symlink() or run.stat().st_mode & 0o077:
                 raise StopBatch("INVALID_BATCH_DIRECTORY")

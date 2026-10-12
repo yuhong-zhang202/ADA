@@ -305,3 +305,43 @@ def test_execute_classifies_settled_adapter_rejection_as_model_output(tmp_path, 
          "control_request": {"status": "UNKNOWN"}})
     result = live.execute(run)
     assert result["c3"] == "MODEL_PROPOSAL_FAIL"
+
+
+def test_completed_stage_rejects_deleted_ledger_row(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    state = live.status_read(run)
+    state["s00"] = "PASS"
+    state["c3"] = "MODEL_PROPOSAL_FAIL"
+    live.status_write(run, state)
+    with pytest.raises(live.StopBatch, match="REPLAY_STAGE_LEDGER_MISMATCH"):
+        live.summary(run)
+    ledger = live.BatchLedger(run)
+    try:
+        for label in ("s00-1", "s00-2"):
+            ledger.reserve("s00", label, "a" * 64)
+            ledger.settle(label, "b" * 64, 10, 10, "stop", False)
+    finally:
+        ledger.close()
+    with pytest.raises(live.StopBatch, match="REPLAY_STAGE_LEDGER_MISMATCH"):
+        live.summary(run)
+
+
+def test_symlinked_local_evidence_root_is_rejected(tmp_path, monkeypatch):
+    target = tmp_path / "outside"
+    target.mkdir(mode=0o700)
+    link = tmp_path / "local"
+    link.symlink_to(target, target_is_directory=True)
+    monkeypatch.setattr(live, "LOCAL", link)
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    with pytest.raises(live.StopBatch, match="LOCAL_EVIDENCE_ROOT_UNSAFE"):
+        live.prepare()
+    assert list(target.iterdir()) == []
