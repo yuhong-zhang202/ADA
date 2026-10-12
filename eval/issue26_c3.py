@@ -234,6 +234,8 @@ def authorization(comment_id, frozen):
     if (item.get("id") != int(comment_id) or
             item.get("issue_url") != "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26" or
             item.get("user", {}).get("login") != "yuhong-zhang202" or
+            not isinstance(item.get("created_at"), str) or
+            item.get("created_at") != item.get("updated_at") or
             directives != [authorization_line(frozen)]):
         raise Stop("PAID_AUTHORIZATION_UNVERIFIED")
     return {"comment_id": int(comment_id), "comment_sha256": digest(canonical(item))}
@@ -450,7 +452,8 @@ def replay(batch):
             raise Stop("REPLAY_CONTROL_EVIDENCE_INVALID")
         rows = db.execute("SELECT request_id,status,actual_input,actual_output,actual_cost,"
             "proposal,error_class,projection_sha256,provider,model_id,config_version,"
-            "requirement_id,operation_id,reserve_input,reserve_output,reserve_cost "
+            "requirement_id,operation_id,reserve_input,reserve_output,reserve_cost,"
+            "subject,source,action,input_version,requirement_version "
             "FROM requests").fetchall()
         if any(entry[0] != "continuation_1" for entry in rows) or len(rows) > 1:
             raise Stop("REPLAY_CONTROL_REQUEST_IDENTITY")
@@ -483,6 +486,8 @@ def replay(batch):
     if (row[6:12] != (frozen["request_sha256"], "openai_compatible", MODEL,
                       "issue26-c3-contract-v1", REQ.id, "continuation_1") or
             row[12:15] != (4608, 4106, 42064) or
+            row[15:20] != ("synthetic-owner", "synthetic_orders", "model:propose",
+                           "input-v1", REQ.version) or
             row[1] is None or row[2] is None or row[3] is None or
             row[1] > 4608 or row[2] > 4106 or row[3] > 42064):
         raise Stop("REPLAY_CONTROL_REQUEST_IDENTITY")

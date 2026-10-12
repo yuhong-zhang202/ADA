@@ -203,6 +203,11 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
     with sqlite3.connect(control_path) as db:
         db.execute("UPDATE requests SET projection_sha256=?",
                    (c3.freeze_read(run)["request_sha256"],))
+        db.execute("UPDATE requests SET subject=?", ("wrong-owner",))
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_REQUEST_IDENTITY"):
+        c3.replay(run.name)
+    with sqlite3.connect(control_path) as db:
+        db.execute("UPDATE requests SET subject=?", ("synthetic-owner",))
     state_path = run / "runs" / c3.freeze_read(run)["run_id"] / "state.sqlite"
     with sqlite3.connect(state_path) as db:
         row = db.execute("SELECT id,run_id,requirement_id,version,time,payload FROM events "
@@ -230,7 +235,8 @@ def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
     item = {"id": 123,
         "issue_url": "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26",
         "user": {"login": "yuhong-zhang202"},
-        "body": c3.authorization_line(frozen)}
+        "body": c3.authorization_line(frozen),
+        "created_at": "2026-10-12T18:00:00Z", "updated_at": "2026-10-12T18:00:00Z"}
 
     class Reply:
         def __enter__(self):
@@ -258,3 +264,7 @@ def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
     item["body"] += "\n" + c3.authorization_line(other)
     with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
         c3.authorization("123", frozen)
+    item["body"] = c3.authorization_line(other)
+    item["updated_at"] = "2026-10-12T18:01:00Z"
+    with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
+        c3.authorization("123", other)

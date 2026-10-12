@@ -18,7 +18,7 @@
 ADA-ISSUE26-C3-AUTHORIZE batch=<NEW_BATCH> freeze_sha256=<NEW_FREEZE_SHA256> model=qwen3.7-plus-2026-05-26 max_requests=1 max_cny=0.05
 ```
 
-脚本在付费前经 GitHub API 核对评论 ID、作者、Issue、批次、Freeze 和精确上限；失败即 STOP。同一评论不能授权另一批。当前评论不存在，不能使用旧 Issue #24 余额。执行前还必须回读新 Freeze、工作树 clean、代码身份不漂移，且 Freeze 的价格快照不超过 24 小时；过期须重新核价、准备**新**批并取得对应新批授权。预算和请求槽由三层持久化账本限制，超时／扣费不明不重试。
+脚本在付费前经 GitHub API 核对评论 ID、作者、Issue、批次、Freeze 和精确上限；**编辑过的评论也拒绝**，因此不能把已用评论改成另一批授权。失败即 STOP。当前评论不存在，不能使用旧 Issue #24 余额。执行前还必须回读新 Freeze、工作树 clean、代码身份不漂移，且 Freeze 的价格快照不超过 24 小时；过期须重新核价、准备**新**批并取得对应新批授权。预算和请求槽由三层持久化账本限制，超时／扣费不明不重试。
 
 拟执行命令（仅在上述批准及前置检查完成后）：
 
@@ -40,6 +40,8 @@ env -u DASHSCOPE_API_KEY PYTHONPATH=src python -m eval.issue26_c3 execute <NEW_B
 PR #27 首次 Codex Review 对初始提交指出三项实质问题：授权评论可跨批重复使用、只读重放未约束 Gate 与执行产物的事件顺序、原始响应哈希未持久固定。均在本任务范围内离线修复并加定向测试；最终提交须重新 Review，首次 Review 不能代替最终审查。
 
 第二轮 Review 又指出一条评论可包含多个批次授权行，以及前置需求／证据／Manifest 缺失时 replay 可能误报产物已验证。现要求评论中恰有一条精确批次指令；replay 只读校验整段起始事件的 Run/Requirement 身份、顺序、配置、证据文件和 Manifest，再检查后续执行链。缺损故障注入已覆盖，最终提交仍待复审。
+
+第三轮 Review 指出评论编辑可转移批次，以及重放未覆盖账本中全部请求身份字段。现拒绝 `updated_at != created_at` 的评论，并核对 subject、source、action、input/requirement version；相应负例已补，仍待最终复审。
 
 本机只读检查：`docker context ls` 只有默认 `/var/run/docker.sock` 与 `colima-memory-pilot`；`colima list` 仅显示已停止的 `memory-pilot` profile，默认 daemon 不可连接。没有 ADA 自有可安全复用的 daemon/image；未启动其他项目 profile、创建 VM 或下载镜像。新增 Key 白名单的**真实容器增量补证 BLOCKED**；现有纯宿主侧假 subprocess 测试不能算 Docker 实测。Docker 阻断与未来一次宿主侧 C3 请求分开。
 
