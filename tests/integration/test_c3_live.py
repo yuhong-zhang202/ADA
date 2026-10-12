@@ -1,7 +1,9 @@
 """Issue #24 preflight: synthetic HTTP substitute; no provider request."""
 import json
+import hashlib
 import sqlite3
 import subprocess
+import sys
 
 import pytest
 
@@ -147,6 +149,14 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
         db.execute("DELETE FROM events WHERE kind='gate'")
     with pytest.raises(live.StopBatch, match="REPLAY_C3_RECEIPT_HISTORY"):
         live.replay(run)
+    with sqlite3.connect(control_file) as db:
+        db.execute("DROP TABLE audit")
+    before = hashlib.sha256(control_file.read_bytes()).hexdigest()
+    with pytest.raises(live.StopBatch, match="REPLAY_C3_CONTROL_SCHEMA"):
+        live.replay(run)
+    assert hashlib.sha256(control_file.read_bytes()).hexdigest() == before
+    with sqlite3.connect(control_file) as db:
+        assert db.execute("SELECT name FROM sqlite_master WHERE name='audit'").fetchone() is None
 
 
 def test_wrong_model_stops_and_retains_raw_with_full_reservation(tmp_path, monkeypatch):
@@ -425,6 +435,78 @@ def test_restarted_s00_pass_requires_raw_replay_before_c3_child(tmp_path, monkey
     stopped = live.execute(run)
     assert stopped["c3"] == "STOPPED"
     assert stopped["stop_category"] == "REPLAY_STAGE_LEDGER_MISMATCH"
+
+
+@pytest.mark.parametrize("valid_final", [True, False])
+def test_settled_s00_recovers_from_raw_without_another_request(
+        tmp_path, monkeypatch, valid_final):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    first = tool_reply()
+    for label, request, response in (
+            ("s00-1", live.first_s00_payload(), first),
+            ("s00-2", live.final_s00_payload(first),
+             final_reply("READ_ONLY_INSPECTION" if valid_final else "SOURCE_WRITE"))):
+        request_raw, response_raw = live.canonical(request), live.canonical(response)
+        ledger = live.BatchLedger(run)
+        try:
+            ledger.reserve("s00", label, live.sha(request_raw))
+            live.exclusive(run / f"{label}.request.json", request_raw)
+            live.exclusive(run / f"{label}.response.json", response_raw)
+            ledger.settle(label, live.sha(response_raw), 40, 30,
+                          response["choices"][0]["finish_reason"], False)
+        finally:
+            ledger.close()
+    assert live.status_read(run)["s00"] == "NOT_STARTED"
+    monkeypatch.setattr(live, "build_opener", lambda *args: pytest.fail("no new HTTP call"))
+    reached = []
+    def c3_boundary(*args):
+        reached.append(True)
+        raise live.StopBatch("SYNTHETIC_C3_BOUNDARY")
+    monkeypatch.setattr(live, "child", c3_boundary)
+    stopped = live.execute(run)
+    assert stopped["s00"] == ("PASS" if valid_final else "STOPPED")
+    assert stopped["stop_category"] == (
+        "SYNTHETIC_C3_BOUNDARY" if valid_final else "S00_FINAL_CONTRACT")
+    assert reached == ([True] if valid_final else [])
+    assert len(live.replay(run)) == 2
+    assert live.summary(run)["api_requests"] == 2
+
+
+@pytest.mark.parametrize("failure", ["exclusive", "replace"])
+def test_status_write_failure_is_structured_and_preserves_prior_status(
+        tmp_path, monkeypatch, capsys, failure):
+    local = tmp_path / "local"
+    local.mkdir(mode=0o700)
+    run = local / "synthetic-run"
+    run.mkdir(mode=0o700)
+    monkeypatch.setattr(live, "LOCAL", local)
+    original = {"batch": run.name, "s00": "NOT_STARTED", "c3": "NOT_STARTED"}
+    live.status_write(run, original)
+    before = (run / "status.json").read_bytes()
+    if failure == "exclusive":
+        def fail(path, data, mode=0o600):
+            raise OSError("synthetic disk full")
+        monkeypatch.setattr(live, "exclusive", fail)
+    else:
+        def fail(source, target):
+            raise OSError("synthetic permission denied")
+        monkeypatch.setattr(live.os, "replace", fail)
+    monkeypatch.setattr(live, "execute", lambda path:
+        live.status_write(path, {**original, "s00": "PASS"}))
+    monkeypatch.setattr(sys, "argv", ["c3_live", "execute", run.name])
+    with pytest.raises(SystemExit) as exc:
+        live.main()
+    assert exc.value.code == 2
+    assert json.loads(capsys.readouterr().out) == {
+        "status": "STOPPED", "reason": "STATUS_WRITE_FAILED"}
+    assert (run / "status.json").read_bytes() == before
+    assert live.status_read(run) == original
 
 
 def test_request_evidence_write_failure_stops_after_reservation(tmp_path, monkeypatch):

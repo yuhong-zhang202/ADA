@@ -276,8 +276,16 @@ def record_evidence(path, data):
 
 def status_write(run, value):
     temp = run / ("status-" + uuid.uuid4().hex + ".tmp")
-    exclusive(temp, canonical(value) + b"\n")
-    os.replace(temp, run / "status.json")
+    try:
+        exclusive(temp, canonical(value) + b"\n")
+        os.replace(temp, run / "status.json")
+    except OSError:
+        # The previous status remains authoritative if the atomic replace failed.
+        try:
+            temp.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise StopBatch("STATUS_WRITE_FAILED") from None
 
 
 def status_read(run):
@@ -296,19 +304,27 @@ def reserve_cost(stage):
 
 
 class BatchLedger:
-    def __init__(self, run, *, create=False):
+    def __init__(self, run, *, create=False, read_only=False):
         self.path = run / "batch.sqlite"
+        if create and read_only:
+            raise ValueError("invalid_ledger_open_mode")
+        if read_only and Path(str(self.path) + "-wal").exists():
+            raise StopBatch("REPLAY_LEDGER_WAL_PRESENT")
         if self.path.is_symlink():
             raise StopBatch("BATCH_LEDGER_SYMLINK")
         if create and self.path.exists():
             raise StopBatch("BATCH_LEDGER_ALREADY_EXISTS")
         try:
             self.db = (sqlite3.connect(self.path, timeout=5, isolation_level=None)
-                if create else sqlite3.connect(f"file:{self.path}?mode=rw", uri=True,
-                    timeout=5, isolation_level=None))
+                if create else sqlite3.connect(
+                    f"file:{self.path}?mode={'ro&immutable=1' if read_only else 'rw'}",
+                    uri=True, timeout=5, isolation_level=None))
         except sqlite3.Error:
             raise StopBatch("BATCH_LEDGER_MISSING_OR_UNAVAILABLE") from None
-        os.chmod(self.path, 0o600)
+        if not read_only:
+            os.chmod(self.path, 0o600)
+        else:
+            self.db.execute("PRAGMA query_only=ON")
         self.db.execute("PRAGMA busy_timeout=5000")
         if create:
             self.db.execute("CREATE TABLE requests (label TEXT PRIMARY KEY, "
@@ -707,6 +723,25 @@ def child(run, mode):
         raise StopBatch("CHILD_" + mode.upper() + "_OUTPUT_INVALID") from None
 
 
+CONTROL_DDL_SHA = {
+    # sqlite_master CREATE statements from the reviewed PR #23 ControlStore.
+    "audit": "2165973265e5a2d8d2bf5d0f45d18f7632812deb4c8d8113dd37a41a20a40b50",
+    "authority": "e423cbe35dea42f805285fcf3e48d946b93720178c8b27360e15d07d0b861bf6",
+    "configuration": "4c2ea0d7c7120394dd134eec2ebe1fdeca699a122c8e2049e90d3e044797af11",
+    "limits": "f2fd37fe433901a47bb74f791f027aaadad6ce5543c5c6181deb0d7673af3554",
+    "requests": "8a819ad476733fee70df3048974c73091095d3315b6cb14471fcc766349a2a63",
+}
+RUN_EVENTS_DDL_SHA = "163f3419b2d9dd7b538b3c7b07194e20b09ca8ab67e6fa3ebae927a48d1d1d9d"
+
+
+def check_readonly_schema(db, expected):
+    actual = {name: sha(statement.encode()) for name, statement in db.execute(
+        "SELECT name,sql FROM sqlite_master WHERE type='table' AND sql IS NOT NULL")}
+    if (any(actual.get(name) != digest for name, digest in expected.items()) or
+            db.execute("PRAGMA integrity_check").fetchone() != ("ok",)):
+        raise StopBatch("REPLAY_C3_CONTROL_SCHEMA")
+
+
 def verify_c3_durable(run, freeze, status, by_label):
     phase = status["c3"]
     if phase not in {"MODEL_PROPOSAL_FAIL", "RECEIPT_VERIFIED_PENDING_REPLAY",
@@ -716,12 +751,35 @@ def verify_c3_durable(run, freeze, status, by_label):
     control_path = run_directory / "c3_control.sqlite"
     if control_path.is_symlink() or not control_path.is_file():
         raise StopBatch("REPLAY_C3_CONTROL_MISSING")
+    if Path(str(control_path) + "-wal").exists():
+        raise StopBatch("REPLAY_C3_CONTROL_WAL_PRESENT")
     try:
-        store = RecoveryStore.open(run / "runs", freeze["run_id"])
+        store = RecoveryStore.__new__(RecoveryStore)
+        store.run_id = freeze["run_id"]
+        store.directory = run_directory
+        state_path = run_directory / "state.sqlite"
+        if state_path.is_symlink() or not state_path.is_file():
+            raise StopBatch("REPLAY_C3_RUN_MISSING")
+        if Path(str(state_path) + "-wal").exists():
+            raise StopBatch("REPLAY_C3_RUN_WAL_PRESENT")
+        store.connection = sqlite3.connect(f"file:{state_path}?mode=ro&immutable=1", uri=True)
+        store.connection.execute("PRAGMA query_only=ON")
         try:
+            actual = store.connection.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='events'").fetchone()
+            if (not actual or sha(actual[0].encode()) != RUN_EVENTS_DDL_SHA or
+                    store.connection.execute("PRAGMA integrity_check").fetchone() != ("ok",)):
+                raise StopBatch("REPLAY_C3_RUN_SCHEMA")
             events, _, _ = RecoveryController(store, None)._history(REQ)
-            control = ControlStore(store.directory, store.run_id)
+            # ControlStore.__init__ creates tables; replay must never repair evidence.
+            control = ControlStore.__new__(ControlStore)
+            control.path = control_path
+            control.run_id = store.run_id
+            control.db = sqlite3.connect(
+                f"file:{control_path}?mode=ro&immutable=1", uri=True)
+            control.db.execute("PRAGMA query_only=ON")
             try:
+                check_readonly_schema(control.db, CONTROL_DDL_SHA)
                 control.check_config(cloud_config(freeze["endpoint"]))
                 request = control.request("continuation_1")
                 if not request or request["status"] not in {"SETTLED", "UNKNOWN"}:
@@ -788,7 +846,7 @@ def replay(run, *, allow_interrupted=False):
     # Reporting may add a later commit; the frozen execution files and raw hashes
     # remain mandatory, while only a network send requires the exact Git commit.
     freezes = verify(run, require_commit=False)
-    ledger = BatchLedger(run)
+    ledger = BatchLedger(run, read_only=True)
     try:
         rows = ledger.rows()
     finally:
@@ -846,7 +904,7 @@ def replay(run, *, allow_interrupted=False):
         first = json.loads((run / "s00-1.response.json").read_bytes())
         if sha(canonical(final_s00_payload(first))) != by_label["s00-2"]["request_sha"]:
             raise StopBatch("REPLAY_S00_SECOND_REQUEST")
-        if status_read(run)["s00"] == "PASS":
+        if stage_status["s00"] == "PASS":
             validate_s00_final(json.loads((run / "s00-2.response.json").read_bytes()))
     if "c3-1" in by_label and by_label["c3-1"]["request_sha"] != freezes["c3"]["c3_request_sha256"]:
         raise StopBatch("REPLAY_C3_REQUEST")
@@ -917,14 +975,23 @@ def execute(run):
     try:
         state = status_read(run)
         if state["s00"] == "NOT_STARTED":
-            # Any existing S00 request is an uncertain interrupted attempt.
             ledger = BatchLedger(run)
             try:
-                if any(x["stage"] == "s00" for x in ledger.rows()):
-                    raise StopBatch("S00_INTERRUPTED_NO_RETRY")
+                existing = ledger.rows()
             finally:
                 ledger.close()
-            run_s00(run)
+            if existing:
+                # Only two fully settled, contract-valid responses can restore PASS.
+                if ({x["label"] for x in existing} != {"s00-1", "s00-2"} or
+                        any(x["stage"] != "s00" or x["status"] != "SETTLED"
+                            for x in existing)):
+                    raise StopBatch("S00_INTERRUPTED_NO_RETRY")
+                replay(run)
+                validate_s00_final(json.loads((run / "s00-2.response.json").read_bytes()))
+                state["s00"] = "PASS"
+                status_write(run, state)
+            else:
+                run_s00(run)
         elif state["s00"] != "PASS":
             return state
         c3_phase = status_read(run)["c3"]
@@ -955,6 +1022,9 @@ def execute(run):
         status_write(run, state)
         return finish_c3_replay(run)
     except (StopBatch, ModelCallError) as error:
+        if str(error) == "STATUS_WRITE_FAILED":
+            # Do not overwrite the last durable phase after a failed status write.
+            raise
         state = status_read(run)
         state["stop_category"] = str(error)
         if state["s00"] != "PASS":
