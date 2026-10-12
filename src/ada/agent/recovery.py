@@ -8,6 +8,8 @@ import fcntl
 import hashlib
 import json
 import os
+import re
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, TypedDict
@@ -67,7 +69,9 @@ class RecoveryController:
                     "model_call_limit", "operation_timeout_seconds", "retry_limit"}
         if (set(config) != required or type(config["model_call_limit"]) is not int or
                 config["model_call_limit"] < 1 or config["retry_limit"] != 0 or
-                config["credential_ref"] != "none" or config["data_rule"] != "synthetic_only" or
+                (config["credential_ref"] != "none" and not re.fullmatch(
+                    r"env:[A-Z][A-Z0-9_]*", config["credential_ref"])) or
+                config["data_rule"] != "synthetic_only" or
                 type(config["operation_timeout_seconds"]) not in (int, float) or
                 not 1 <= config["operation_timeout_seconds"] <= 30):
             raise ValueError("invalid_controlled_config")
@@ -175,6 +179,11 @@ class RecoveryController:
                 self.store.append(requirement, "resume_denied", {"reason": reason, "execution_id": execution_id})
                 return {"status": "STOPPED", "reason": reason}
             if intents:
+                check_authority = getattr(self.model, "check_execution_authority", None)
+                if callable(check_authority) and not check_authority():
+                    self.store.append(requirement, "resume_denied", {"reason":
+                        "execution_authority_invalid", "execution_id": execution_id})
+                    return {"status": "STOPPED", "reason": "execution_authority_invalid"}
                 digest = self._verify_output(execution_id, expected)
                 if digest is None:
                     self.store.append(requirement, "resume_uncertain", {"execution_id": execution_id,
@@ -184,32 +193,45 @@ class RecoveryController:
                 if completes and any(e["payload"]["sha256"] != digest for e in completes):
                     return {"status": "UNCERTAIN", "reason": "completion_hash_mismatch"}
                 return self._finish(requirement, execution_id, expected, digest)
-            used = len([e for e in events if e["kind"] == "model_call_started"])
-            if current.model_call_limit < 1 or used >= min(current.model_call_limit, config["model_call_limit"]):
+            calls_used = getattr(self.model, "calls_used", None)
+            used = (calls_used() if callable(calls_used) else
+                len([e for e in events if e["kind"] == "model_call_started"]))
+            can_replay = getattr(self.model, "can_replay", None)
+            replay = bool(can_replay()) if callable(can_replay) else False
+            if (current.model_call_limit < 1 or
+                    (used >= min(current.model_call_limit, config["model_call_limit"]) and not replay)):
                 self.store.append(requirement, "resume_denied", {"reason": "budget_exhausted", "used": used})
                 return {"status": "STOPPED", "reason": "budget_exhausted", "model_calls": used}
 
             def propose(state):
-                self.store.append(requirement, "model_call_started", {"call": used + 1,
+                self.store.append(requirement, "model_call_started", {"call": used if replay else used + 1,
                     "model_id": config["model_id"], "provider": config["provider"],
-                    "config_version": config["version"]})
+                    "config_version": config["version"], "replay": replay})
                 proposal = normalize_proposal(self.model, [{"role": "user", "content": {
-                    "answer": state["answer"], "evidence_id": state["evidence_id"]}}])
-                self.store.append(requirement, "model_usage", {"call": used + 1, "usage": proposal.usage})
+                    "answer": state["answer"], "evidence_id": state["evidence_id"],
+                    "source": "synthetic_orders"}}])
+                self.store.append(requirement, "model_usage", {"call": used if replay else used + 1,
+                    "usage": proposal.usage})
+                self.fault("after_model")
                 return {"action": proposal.action}
 
             def gate(state):
                 action = state["action"]
-                allowed = (action.tool == "write_synthetic_receipt" and
+                action_allowed = (action.tool == "write_synthetic_receipt" and
                            action.parameters == {"answer": state["answer"]} and
                            action.evidence_ids == [state["evidence_id"]])
+                check_authority = getattr(self.model, "check_execution_authority", None)
+                authority_allowed = check_authority() if callable(check_authority) else True
+                allowed = action_allowed and authority_allowed
+                reason = ("synthetic_only" if allowed else "action_denied" if not action_allowed
+                          else "execution_authority_invalid")
                 self.store.append(requirement, "gate", {"execution_id": execution_id,
-                    "allowed": allowed, "reason": "synthetic_only" if allowed else "action_denied"})
+                    "allowed": allowed, "reason": reason})
                 if not allowed:
-                    raise ValueError("action_denied")
+                    raise ValueError(reason)
                 return {}
 
-            def execute(state):
+            def do_execute(state):
                 self.store.append(requirement, "human_answer", {"answer": state["answer"],
                     "execution_id": execution_id})
                 self.store.append(requirement, "execution_intent", {"execution_id": execution_id,
@@ -246,6 +268,18 @@ class RecoveryController:
                 if digest is None:
                     raise ValueError("synthetic_output_invalid")
                 return {"output": {"sha256": digest}}
+
+            def execute(state):
+                make_guard = getattr(self.model, "execution_guard", None)
+                guard = make_guard() if callable(make_guard) else nullcontext()
+                try:
+                    with guard:
+                        return do_execute(state)
+                except ValueError as error:
+                    if str(error) == "execution_authority_invalid":
+                        self.store.append(requirement, "gate", {"execution_id": execution_id,
+                            "allowed": False, "reason": "execution_authority_invalid"})
+                    raise
 
             def accept(state):
                 return {"result": self._finish(requirement, execution_id, expected,

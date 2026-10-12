@@ -1,5 +1,11 @@
 # 当前工程阶段：开发基础与本地模型验证准备
 
+## C3 新工程准备：Issue #22（2026-10-12）
+
+PR #21 已合并为 `main` `9690f73a0e2c402c471ef9d82da36b4d5163f93b`。负责人按 [Issue #22](https://github.com/yuhong-zhang202/ADA/issues/22) 重新授权 C3 的**无付费工程部分**：可替换云端 Adapter、程序侧合成授权／批准与三层累计预算、Mock／假 HTTP 联调及真实调用预算方案。旧 Issue #5 的双本地 4B C-AC-06 仍 DEFERRED，Issue #5 OPEN；C1/C2/C4 合并不表示 C 整体完成。暂定 `qwen3.7-plus-2026-05-26` 仅为 Development Model，未通过生产资格。
+
+本轮离线实现和自检见 [C3 工程与待授权联调](reports/c3_offline_preparation_20261012.md)。**真实 Qwen 请求未获人民币预算及次数授权，状态为 `BLOCKED_PENDING_BUDGET_AUTHORIZATION`；没有新 API 调用。** C3 作者自检、专门 Review 和负责人验收以独立 PR 的实际提交与审查记录为准。产品 Gate A 未启动。下文 Issue #5 和早期 A/B 章节保留当时历史语境；不要据其中旧“C 未启动”字样推断当前状态。
+
 ## C 本轮执行：Issue #5 范围已修订（2026-10-12）
 
 [Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5) 保留原双本地 4B 联调要求为历史，负责人已授权本轮连续实施 C1 跨进程恢复、C2 受限 Docker 与外部验收、C4 五路径设计走查；C3 明确 **DEFERRED，旧 C-AC-06 不判 PASS**。正式起点为 `origin/main` `138e6999269303ca95df65b8730d227e48fa8729`，独立分支 `issue5-c1-c2-c4-20261012`；PR #17/#18/#20 仍未合并，实验代码未进入本轮运行时。暂定 `qwen3.7-plus-2026-05-26` 为受控 Development Model，仅是选型决定，本轮没有调用，也不是 Qualified Production Model。
@@ -32,7 +38,7 @@ A、B 两组均已通过云端／负责人验收并合并：A 为 PR #6 / Issue 
 | --- | --- | --- | --- |
 | A：[Issue #3](https://github.com/yuhong-zhang202/ADA/issues/3) | [PR #6](https://github.com/yuhong-zhang202/ADA/pull/6)，受审881677caaa；合并5a80ed69b3 | 云端复核与负责人验收完成 | 已验收合并，Issue completed |
 | B：[Issue #4](https://github.com/yuhong-zhang202/ADA/issues/4) | [PR #7](https://github.com/yuhong-zhang202/ADA/pull/7)，最小真实模型只读链路、程序门控、SQLite／证据与独立验收；clean rerun 10例×3次×2模型=60次 | 负责人／云端验收完成 | 已验收合并，Issue completed |
-| C：[Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5) | 本轮 C1 恢复、C2 隔离／外部验收、C4 五路径走查；原 C3 双模型整机联调暂缓 | A/B 已验收合并；负责人已授权修订范围；本轮不依赖未合并云端资格 PR | C1/C2/C4 已实现并自检，待专门 Review／负责人验收；C3 DEFERRED |
+| C：[Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5)／[Issue #22](https://github.com/yuhong-zhang202/ADA/issues/22) | PR #21 的 C1/C2/C4 已合并；旧双本地模型联调暂缓，Issue #22 的 C3 离线云端适配准备另行进行 | A/B 已验收合并；PR #21 已合并；真实云端调用仍须费用授权 | C1/C2/C4 代码已合并，Issue #5 仍 OPEN；C3 离线准备待验收，真实调用 NOT RUN |
 
 ADR-033 中的 Qwen3.5-4B 与 Qwen3-4B-Instruct-2507 是已完成的阶段历史候选；B clean rerun 后两者均已淘汰并按 Issue #8 授权删除本地权重。新候选与资格协议见 ADR-034 / LLM_QUALIFICATION；C 不再沿旧双模型范围自动推进。
 
