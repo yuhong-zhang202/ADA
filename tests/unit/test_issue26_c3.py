@@ -118,6 +118,23 @@ def test_orphaned_response_digest_cannot_hide_prior_call(tmp_path, monkeypatch):
     assert control.read_bytes() == before
 
 
+@pytest.mark.parametrize("link_component", ["runs", "run_id"])
+def test_replay_rejects_symlinked_run_ancestor_before_authorization(tmp_path, monkeypatch,
+                                                                     link_component):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    frozen = c3.freeze_read(run)
+    path = (run / "runs" if link_component == "runs" else
+            run / "runs" / frozen["run_id"])
+    relocated = tmp_path / ("relocated_" + link_component)
+    path.rename(relocated)
+    path.symlink_to(relocated, target_is_directory=True)
+    monkeypatch.setattr(c3, "authorization", lambda *_: pytest.fail(
+        "symlinked run tree must stop before authorization"))
+    with pytest.raises(c3.Stop, match="REPLAY_RUN_DIRECTORY_INVALID"):
+        c3.execute(run.name, "123")
+    assert not (run / "c3-1.request.json").exists()
+
+
 def test_replay_rejects_missing_manifest_or_changed_input_without_repair(tmp_path, monkeypatch):
     run, _ = setup_batch(tmp_path, monkeypatch)
     frozen = c3.freeze_read(run)
@@ -321,6 +338,14 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
         db.execute("INSERT INTO audit VALUES (?,?,?,?)", audit_row)
     assert c3.revoke(run.name)["execution_approval"] == "REVOKED"
     assert c3.replay(run.name)["synthetic_artifact_verified"] is True
+    with sqlite3.connect(control_path) as db:
+        settled_seq = db.execute("SELECT seq FROM audit WHERE kind='request_settled'").fetchone()[0]
+        revoked_seq = db.execute("SELECT seq FROM audit WHERE kind='authority_revoked'").fetchone()[0]
+        db.execute("UPDATE audit SET seq=? WHERE kind='request_settled'", (revoked_seq + 1,))
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_LEDGER_INVALID"):
+        c3.replay(run.name)
+    with sqlite3.connect(control_path) as db:
+        db.execute("UPDATE audit SET seq=? WHERE kind='request_settled'", (settled_seq,))
     denied = c3.execute(run.name, "123")
     assert denied["result"] == {"status": "STOPPED", "reason": "approval_invalid"}
     assert len(calls) == 1

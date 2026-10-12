@@ -496,7 +496,8 @@ def verify_control_ledger(snapshot, frozen, status, error_class=None):
     if status == "SETTLED":
         if (len(closed) != 1 or unknown or not_sent or
                 closed[0][1:] != ("continuation_1", "usage_recorded") or
-                reserved[0][0] >= closed[0][0]):
+                reserved[0][0] >= closed[0][0] or
+                any(seq <= closed[0][0] for seq, _, _, _ in revocations)):
             raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
     elif status == "PENDING":
         if closed or unknown or not_sent or error_class is not None:
@@ -531,7 +532,11 @@ def replay(batch):
     """Read only; never opens ControlStore or repairs a missing SQLite table."""
     run = LOCAL / batch
     frozen = verify(run)
-    directory = run / "runs" / frozen["run_id"]
+    runs_directory = run / "runs"
+    directory = runs_directory / frozen["run_id"]
+    if (runs_directory.is_symlink() or directory.is_symlink() or
+            not runs_directory.is_dir() or not directory.is_dir()):
+        raise Stop("REPLAY_RUN_DIRECTORY_INVALID")
     for name in ("c3_control.sqlite", "state.sqlite"):
         path = directory / name
         if (path.is_symlink() or not path.is_file() or
