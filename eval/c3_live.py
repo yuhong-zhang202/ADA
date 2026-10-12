@@ -807,7 +807,7 @@ def verify_c3_durable(run, freeze, status, by_label):
             if (not actual or sha(actual[0].encode()) != RUN_EVENTS_DDL_SHA or
                     store.connection.execute("PRAGMA integrity_check").fetchone() != ("ok",)):
                 raise StopBatch("REPLAY_C3_RUN_SCHEMA")
-            events, _, _ = RecoveryController(store, None)._history(REQ)
+            events, manifest, _ = RecoveryController(store, None)._history(REQ)
             # ControlStore.__init__ creates tables; replay must never repair evidence.
             control = ControlStore.__new__(ControlStore)
             control.path = control_path
@@ -865,7 +865,15 @@ def verify_c3_durable(run, freeze, status, by_label):
                         output.is_symlink() or not output.is_file() or
                         sha(output.read_bytes()) != completes[0]["sha256"]):
                     raise StopBatch("REPLAY_C3_RECEIPT_ARTIFACT")
-                if status.get("receipt_identity", {}).get("sha256") != completes[0]["sha256"]:
+                expected_identity = {"run_id": freeze["run_id"],
+                    "requirement_id": REQ.id, "execution_id": "continuation_1",
+                    "status": "RECEIPT_VERIFIED", "sha256": completes[0]["sha256"],
+                    "evidence_id": freeze["evidence_id"], "requirement_outcome": None}
+                if (status.get("receipt_identity") != expected_identity or
+                        manifest["evidence_id"] != freeze["evidence_id"] or
+                        completes[0].get("execution_id") != "continuation_1" or
+                        validations[0].get("execution_id") != "continuation_1" or
+                        validations[0].get("evidence_ids") != [freeze["evidence_id"]]):
                     raise StopBatch("REPLAY_C3_RECEIPT_STATUS")
                 if phase == "RECEIPT_VERIFIED_AND_REPLAYED":
                     approval = control.db.execute("SELECT revoked FROM authority WHERE record_id=?",

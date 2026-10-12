@@ -127,6 +127,14 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
     assert len(rows) == 3 and all(x["status"] == "SETTLED" for x in rows)
     assert live.summary(run)["api_requests"] == 3
     assert live.summary(run)["api_request_count_status"] == "EXACT_ALL_SETTLED"
+    original_status = live.status_read(run)
+    for field in ("run_id", "requirement_id", "execution_id", "evidence_id"):
+        damaged = json.loads(json.dumps(original_status))
+        damaged["receipt_identity"][field] = "synthetic-wrong-identity"
+        live.status_write(run, damaged)
+        with pytest.raises(live.StopBatch, match="REPLAY_C3_RECEIPT_STATUS"):
+            live.replay(run)
+    live.status_write(run, original_status)
     with sqlite3.connect(run / "batch.sqlite") as db:
         db.execute("INSERT INTO requests SELECT 'c3-2',stage,status,reserved,charge,"
                    "request_sha,response_sha,input_tokens,output_tokens,finish_reason,"
