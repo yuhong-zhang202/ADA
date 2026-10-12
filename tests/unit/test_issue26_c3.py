@@ -1,5 +1,6 @@
 """No paid requests: future C3 contract and one-call preparation."""
 import json
+import sqlite3
 
 import pytest
 
@@ -69,6 +70,19 @@ def test_readonly_replay_does_not_create_missing_control_database(tmp_path, monk
     with pytest.raises(c3.Stop, match="REPLAY_CONTROL_EVIDENCE_INVALID"):
         c3.replay(run.name)
     assert not control.exists()
+
+
+def test_execute_and_replay_refuse_missing_control_table_without_repair(tmp_path, monkeypatch):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    control = run / "runs" / c3.freeze_read(run)["run_id"] / "c3_control.sqlite"
+    with sqlite3.connect(control) as db:
+        db.execute("DROP TABLE authority")
+    before = control.read_bytes()
+    with pytest.raises(c3.Stop, match="CONTROL_SCHEMA_MISSING"):
+        c3.execute(run.name, "123")
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_EVIDENCE_INVALID"):
+        c3.replay(run.name)
+    assert control.read_bytes() == before
 
 
 def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp_path, monkeypatch):

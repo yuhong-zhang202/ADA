@@ -40,6 +40,7 @@ FILES = ("eval/issue26_c3.py", "src/ada/adapters/cloud.py",
          "src/ada/adapters/accounted.py", "src/ada/agent/recovery.py",
          "src/ada/state/control.py", "src/ada/state/recovery_store.py",
          "src/ada/state/store.py", "src/ada/domain/contracts.py", "pyproject.toml", "uv.lock")
+CONTROL_TABLES = {"authority", "configuration", "limits", "requests", "audit"}
 
 
 class Stop(Exception):
@@ -280,15 +281,28 @@ class RecordedTransport:
             raise ModelCallError("response_identity_or_usage_invalid") from None
 
 
-def execute(batch, comment_id):
-    run = LOCAL / batch
-    frozen = verify(run)
+def read_control_status(run, frozen):
+    """Inspect existing control schema without creating or repairing anything."""
     control_path = run / "runs" / frozen["run_id"] / "c3_control.sqlite"
     if (control_path.is_symlink() or not control_path.is_file() or
             any(Path(str(control_path) + suffix).exists() for suffix in ("-journal", "-wal"))):
         raise Stop("CONTROL_EVIDENCE_MISSING")
-    with sqlite3.connect(f"file:{control_path}?mode=ro&immutable=1", uri=True) as readonly:
-        prior = readonly.execute("SELECT status FROM requests WHERE request_id='continuation_1'").fetchone()
+    try:
+        with sqlite3.connect(f"file:{control_path}?mode=ro&immutable=1", uri=True) as readonly:
+            tables = {row[0] for row in readonly.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            if not CONTROL_TABLES <= tables:
+                raise Stop("CONTROL_SCHEMA_MISSING")
+            return readonly.execute("SELECT status FROM requests WHERE "
+                                    "request_id='continuation_1'").fetchone()
+    except sqlite3.Error:
+        raise Stop("CONTROL_EVIDENCE_INVALID") from None
+
+
+def execute(batch, comment_id):
+    run = LOCAL / batch
+    frozen = verify(run)
+    prior = read_control_status(run, frozen)
     if time.time() - frozen["created_unix"] > 86400 and prior != ("SETTLED",):
         raise Stop("FREEZE_PRICE_SNAPSHOT_STALE")
     auth = authorization(comment_id)
@@ -328,6 +342,7 @@ def execute(batch, comment_id):
 def revoke(batch):
     run = LOCAL / batch
     frozen = verify(run)
+    read_control_status(run, frozen)
     store = RecoveryStore.open(run / "runs", frozen["run_id"])
     control = ControlStore(store.directory, store.run_id)
     try:
@@ -363,6 +378,10 @@ def replay(batch):
     try:
         db.execute("PRAGMA query_only=ON")
         state.execute("PRAGMA query_only=ON")
+        tables = {entry[0] for entry in db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'")}
+        if not CONTROL_TABLES <= tables:
+            raise Stop("REPLAY_CONTROL_EVIDENCE_INVALID")
         row = db.execute("SELECT status,actual_input,actual_output,actual_cost,proposal,"
                          "error_class FROM requests WHERE request_id='continuation_1'").fetchone()
         events = [(kind, json.loads(payload)) for kind, payload in state.execute(
