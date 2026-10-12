@@ -12,13 +12,13 @@
 
 固定模型 `qwen3.7-plus-2026-05-26`、北京 HTTPS OpenAI-compatible Chat；thinking 开、preserve 关、thinking budget 2048、temperature 0.6、seed 1729、非流式、30 秒、零重试。输入最多 4608 token、`max_completion_tokens=4096` 另预留 10 token。按 2026-10-12 查看[阿里云北京地域固定快照公开原价](https://help.aliyun.com/zh/model-studio/model-pricing)输入 ¥2／百万、输出含思考 ¥8／百万，预留 `(4608×2+4106×8)/1,000,000 = ¥0.042064`，低于待批准上限 ¥0.05。价格、模型可用性须在真正首次调用前复核；这是程序估算，不是平台账单硬封顶。
 
-GitHub Issue #26 必须先出现负责人账号 `yuhong-zhang202` 独立授权评论，其一整行必须为：
+负责人必须先明确批准本轮人民币预算和调用次数，并在 GitHub Issue #26 留下独立授权评论；脚本核对账号 `yuhong-zhang202` 及评论中的**具体批次与 Freeze 哈希**。GitHub 账号字段本身不能替代本次负责人的明确批准。评论的一整行必须采用由该批 `prepare` 输出的精确文字，形式为：
 
 ```text
-ADA-ISSUE26-C3-AUTHORIZE model=qwen3.7-plus-2026-05-26 max_requests=1 max_cny=0.05
+ADA-ISSUE26-C3-AUTHORIZE batch=<NEW_BATCH> freeze_sha256=<NEW_FREEZE_SHA256> model=qwen3.7-plus-2026-05-26 max_requests=1 max_cny=0.05
 ```
 
-脚本在付费前经 GitHub API 核对评论 ID、作者、Issue 和精确上限；失败即 STOP。当前评论不存在，不能使用旧 Issue #24 余额。执行前还必须回读新 Freeze、工作树 clean、代码身份不漂移，且 Freeze 的价格快照不超过 24 小时；过期须重新核价并准备**新**批。预算和请求槽由三层持久化账本限制，超时／扣费不明不重试。
+脚本在付费前经 GitHub API 核对评论 ID、作者、Issue、批次、Freeze 和精确上限；失败即 STOP。同一评论不能授权另一批。当前评论不存在，不能使用旧 Issue #24 余额。执行前还必须回读新 Freeze、工作树 clean、代码身份不漂移，且 Freeze 的价格快照不超过 24 小时；过期须重新核价、准备**新**批并取得对应新批授权。预算和请求槽由三层持久化账本限制，超时／扣费不明不重试。
 
 拟执行命令（仅在上述批准及前置检查完成后）：
 

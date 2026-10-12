@@ -55,7 +55,7 @@ def test_offline_prepare_freezes_exact_projection_without_key(tmp_path, monkeypa
 
 def test_execute_without_verified_owner_authorization_never_reserves(tmp_path, monkeypatch):
     run, _ = setup_batch(tmp_path, monkeypatch)
-    monkeypatch.setattr(c3, "authorization", lambda _: (_ for _ in ()).throw(
+    monkeypatch.setattr(c3, "authorization", lambda *_: (_ for _ in ()).throw(
         c3.Stop("PAID_AUTHORIZATION_UNVERIFIED")))
     with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
         c3.execute(run.name, "123")
@@ -87,7 +87,7 @@ def test_execute_and_replay_refuse_missing_control_table_without_repair(tmp_path
 
 def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp_path, monkeypatch):
     run, _ = setup_batch(tmp_path, monkeypatch)
-    monkeypatch.setattr(c3, "authorization", lambda _: {"comment_id": 123,
+    monkeypatch.setattr(c3, "authorization", lambda *_: {"comment_id": 123,
         "comment_sha256": "a" * 64})
     calls = []
 
@@ -142,9 +142,11 @@ def test_one_call_budget_and_identity_settings():
 
 
 def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
+    frozen = {"batch": "batch-1", "sha256": "a" * 64}
     item = {"id": 123,
         "issue_url": "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26",
-        "user": {"login": "yuhong-zhang202"}, "body": c3.AUTH_LINE}
+        "user": {"login": "yuhong-zhang202"},
+        "body": c3.authorization_line(frozen)}
 
     class Reply:
         def __enter__(self):
@@ -157,12 +159,15 @@ def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
             return c3.canonical(item)
 
     monkeypatch.setattr(c3, "urlopen", lambda request, timeout: Reply())
-    assert c3.authorization("123")["comment_id"] == 123
+    assert c3.authorization("123", frozen)["comment_id"] == 123
     for field, wrong in (("body", "max_requests=2 max_cny=0.05"),
                          ("issue_url", "https://api.github.com/repos/yuhong-zhang202/ADA/issues/24"),
                          ("user", {"login": "someone-else"})):
         valid = item[field]
         item[field] = wrong
         with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
-            c3.authorization("123")
+            c3.authorization("123", frozen)
         item[field] = valid
+    other = {"batch": "batch-2", "sha256": "b" * 64}
+    with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
+        c3.authorization("123", other)

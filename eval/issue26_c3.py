@@ -34,8 +34,6 @@ LOCAL = ROOT / ".local" / "issue26_c3"
 MODEL = "qwen3.7-plus-2026-05-26"
 REQ = Requirement("req-c3-contract", "v1", "Synthetic human clarification",
                   {"kind": "semantic", "table": "synthetic_orders"})
-AUTH_LINE = ("ADA-ISSUE26-C3-AUTHORIZE model=qwen3.7-plus-2026-05-26 "
-             "max_requests=1 max_cny=0.05")
 FILES = ("eval/issue26_c3.py", "src/ada/adapters/cloud.py",
          "src/ada/adapters/accounted.py", "src/ada/agent/recovery.py",
          "src/ada/state/control.py", "src/ada/state/recovery_store.py",
@@ -147,6 +145,12 @@ def policy():
             "data": "synthetic_orders_only"}
 
 
+def authorization_line(frozen):
+    return (f"ADA-ISSUE26-C3-AUTHORIZE batch={frozen['batch']} "
+            f"freeze_sha256={frozen['sha256']} model={MODEL} "
+            "max_requests=1 max_cny=0.05")
+
+
 def prepare():
     identity = code_identity()
     url = endpoint()
@@ -205,10 +209,11 @@ def prepare():
     verify(run)
     return {"batch": run.name, "freeze_sha256": body["sha256"],
             "request_sha256": body["request_sha256"], "api_requests": 0,
-            "authorization": "PENDING_GITHUB_ISSUE26_COMMENT"}
+            "authorization": "PENDING_GITHUB_ISSUE26_COMMENT",
+            "authorization_line": authorization_line(body)}
 
 
-def authorization(comment_id):
+def authorization(comment_id, frozen):
     if not re.fullmatch(r"[1-9][0-9]*", comment_id):
         raise Stop("PAID_AUTHORIZATION_MISSING")
     request = Request("https://api.github.com/repos/yuhong-zhang202/ADA/issues/"
@@ -221,7 +226,7 @@ def authorization(comment_id):
     if (item.get("id") != int(comment_id) or
             item.get("issue_url") != "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26" or
             item.get("user", {}).get("login") != "yuhong-zhang202" or
-            AUTH_LINE not in item.get("body", "").splitlines()):
+            authorization_line(frozen) not in item.get("body", "").splitlines()):
         raise Stop("PAID_AUTHORIZATION_UNVERIFIED")
     return {"comment_id": int(comment_id), "comment_sha256": digest(canonical(item))}
 
@@ -305,7 +310,7 @@ def execute(batch, comment_id):
     prior = read_control_status(run, frozen)
     if time.time() - frozen["created_unix"] > 86400 and prior != ("SETTLED",):
         raise Stop("FREEZE_PRICE_SNAPSHOT_STALE")
-    auth = authorization(comment_id)
+    auth = authorization(comment_id, frozen)
     marker = run / "authorization.json"
     if marker.exists():
         if json.loads(marker.read_bytes()) != auth:
