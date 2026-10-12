@@ -25,7 +25,10 @@ def main():
         raise SystemExit("ADA_DOCKER_SOCKET_REQUIRED")
     socket = Path(args.docker_host.removeprefix("unix://"))
     expected_socket = Path.home() / ".colima" / "ada" / "docker.sock"
-    if socket != expected_socket or socket.is_symlink() or not socket.is_socket():
+    # A symlink in any parent component could otherwise redirect the exact
+    # text path to another project's daemon.
+    if (socket != expected_socket or not socket.is_socket()
+            or socket.resolve(strict=True) != expected_socket):
         raise SystemExit("ADA_DOCKER_SOCKET_REQUIRED")
     docker = shutil.which("docker")
     if docker is None:
