@@ -1,5 +1,13 @@
 # 当前工程阶段：开发基础与本地模型验证准备
 
+## C 本轮执行：Issue #5 范围已修订（2026-10-12）
+
+[Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5) 保留原双本地 4B 联调要求为历史，负责人已授权本轮连续实施 C1 跨进程恢复、C2 受限 Docker 与外部验收、C4 五路径设计走查；C3 明确 **DEFERRED，旧 C-AC-06 不判 PASS**。正式起点为 `origin/main` `138e6999269303ca95df65b8730d227e48fa8729`，独立分支 `issue5-c1-c2-c4-20261012`；PR #17/#18/#20 仍未合并，实验代码未进入本轮运行时。暂定 `qwen3.7-plus-2026-05-26` 为受控 Development Model，仅是选型决定，本轮没有调用，也不是 Qualified Production Model。
+
+C1 已实现限定的 LangGraph＋SQLite 新进程合成恢复路径，17 个相关测试通过；独立收据记录 Run/Evidence／产物哈希与重复请求无重复影响。收据验证不签发 Requirement PASS。C2 使用既有 Colima `a` 与缓存 Alpine 镜像，六次受限容器尝试完成正反例、网络、资源／超时、路径／链接、异常清理、8 MiB 输出总量限制及容器外验收实测；C4 五路径设计走查已记录实现与缺口。细节见 [C1/C2 自检](reports/c1_c2_execution_20261012.md)和 [C4 走查](reports/c_workflow_walkthrough_20261012.md)。前三轮专门 Review 的八项实质问题均已修复并复测；**最终 head 重审、云端复核与负责人验收尚待完成**。C 整体未验收，产品 Gate A 未启动。
+
+下文 Issue #10/#8 章节与 A/B 历史中的“C 未启动”描述记录的是当时状态；本节和 C 行给出本轮当前状态。
+
 ## B 后、C 前的模型资格执行：Issue #10
 
 Issue #10 在独立分支按最终统一 S00/parser 协议重新执行：8B、9B 依序于 cold S00 超时，均未进入资格；两者 Smoke FAIL 后按原规则触发 3B。3B 新 cold/warm Smoke PASS，随后在新资格 Freeze 下从零完成 R01–R08 8×1；R03/R04/R05 出现 Critical Hard Failure，按规则不进入稳定性轮。**本机此次无合格候选**，不改变产品默认模型。旧 Freeze、结果及 raw 哈希保持为历史诊断；新旧身份/资源/逐例证据见 [执行记录](reports/llm_qualification_20261008.md)。C / Issue #5 未启动，PR 待最终 head 专门 Review 与负责人验收。
@@ -24,7 +32,7 @@ A、B 两组均已通过云端／负责人验收并合并：A 为 PR #6 / Issue 
 | --- | --- | --- | --- |
 | A：[Issue #3](https://github.com/yuhong-zhang202/ADA/issues/3) | [PR #6](https://github.com/yuhong-zhang202/ADA/pull/6)，受审881677caaa；合并5a80ed69b3 | 云端复核与负责人验收完成 | 已验收合并，Issue completed |
 | B：[Issue #4](https://github.com/yuhong-zhang202/ADA/issues/4) | [PR #7](https://github.com/yuhong-zhang202/ADA/pull/7)，最小真实模型只读链路、程序门控、SQLite／证据与独立验收；clean rerun 10例×3次×2模型=60次 | 负责人／云端验收完成 | 已验收合并，Issue completed |
-| C：[Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5) | 跨进程恢复、幂等、半成品与当前约束复核；Docker真实负向边界测试；两模型必要整机负载下逐一验证；五路线设计走查 | A验收并获准合并、负责人启动；独立机制测试不依赖赢家，最终联调依赖已审查合并的B版本 | 未启动 |
+| C：[Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5) | 本轮 C1 恢复、C2 隔离／外部验收、C4 五路径走查；原 C3 双模型整机联调暂缓 | A/B 已验收合并；负责人已授权修订范围；本轮不依赖未合并云端资格 PR | C1/C2/C4 已实现并自检，待专门 Review／负责人验收；C3 DEFERRED |
 
 ADR-033 中的 Qwen3.5-4B 与 Qwen3-4B-Instruct-2507 是已完成的阶段历史候选；B clean rerun 后两者均已淘汰并按 Issue #8 授权删除本地权重。新候选与资格协议见 ADR-034 / LLM_QUALIFICATION；C 不再沿旧双模型范围自动推进。
 
