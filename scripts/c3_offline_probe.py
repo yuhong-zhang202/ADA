@@ -31,6 +31,9 @@ class FakeTransport:
         self.directory, self.scenario, self.control = directory, scenario, control
 
     def post(self, config, payload):
+        if self.scenario == "credential_unavailable":
+            # This fake transport simulates a failure before the request is opened.
+            raise ModelCallError("credential_unavailable")
         with (self.directory / "fake_http_calls.log").open("a") as file:
             file.write("one synthetic fake HTTP call\n")
         if self.scenario in {"403", "timeout"}:
@@ -105,7 +108,7 @@ def run(args):
             input_version="input-v1", requirement_version=REQ.version)
         controller = RecoveryController(store, model)
         try:
-            result = resume_with_host_authority(controller, control, REQ, "confirmed",
+            result = resume_with_host_authority(controller, control, REQ, args.answer,
                 "continuation_1", subject="synthetic-owner", source="synthetic_orders",
                 input_version="input-v1", config_version=config.version, model_call_limit=1)
         except ModelCallError as error:
@@ -124,9 +127,11 @@ def main():
     parser.add_argument("mode", choices=["start", "resume", "revoke"])
     parser.add_argument("--runs", type=Path, required=True)
     parser.add_argument("--run-id")
+    parser.add_argument("--answer", choices=["confirmed", "denied"], default="confirmed")
     parser.add_argument("--scenario", choices=["normal", "403", "timeout", "wrong_model",
                                                "unsafe", "self_grant", "unknown_evidence",
-                                               "revoke_during_call", "revoke_between_gate_and_execute"],
+                                               "revoke_during_call", "revoke_between_gate_and_execute",
+                                               "credential_unavailable"],
                         default="normal")
     parser.add_argument("--revoke-kind", choices=["permission", "approval"], default="permission")
     parser.add_argument("--revoke-scope", choices=["model", "execute"], default="model")

@@ -193,7 +193,9 @@ class RecoveryController:
                 if completes and any(e["payload"]["sha256"] != digest for e in completes):
                     return {"status": "UNCERTAIN", "reason": "completion_hash_mismatch"}
                 return self._finish(requirement, execution_id, expected, digest)
-            used = len([e for e in events if e["kind"] == "model_call_started"])
+            calls_used = getattr(self.model, "calls_used", None)
+            used = (calls_used() if callable(calls_used) else
+                len([e for e in events if e["kind"] == "model_call_started"]))
             if current.model_call_limit < 1 or used >= min(current.model_call_limit, config["model_call_limit"]):
                 self.store.append(requirement, "resume_denied", {"reason": "budget_exhausted", "used": used})
                 return {"status": "STOPPED", "reason": "budget_exhausted", "model_calls": used}

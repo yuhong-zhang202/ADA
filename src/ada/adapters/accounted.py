@@ -1,4 +1,7 @@
 """Budgeted ProposalModel wrapper; provider calls occur only after host-side reserve."""
+import hashlib
+import json
+
 from ada.adapters.cloud import ModelCallError
 from ada.state.control import Reservation
 
@@ -24,9 +27,19 @@ class AccountedProposalModel:
             self.source, "write_synthetic_receipt", self.input_version,
             self.requirement_version, self.model.config.version)
 
+    def calls_used(self):
+        return self.control.usage("operation", self.operation_id)[0]
+
     def propose(self, messages):
         config = self.model.config
         self.control.check_config(config)
+        payload = self.model.project(messages)
+        try:
+            projection = json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                separators=(",", ":"), allow_nan=False).encode("utf-8")
+        except (TypeError, ValueError):
+            raise ModelCallError("synthetic_projection_required") from None
+        projection_sha256 = hashlib.sha256(projection).hexdigest()
         # Fixed worst-case reservation. The provider's actual invoice remains external.
         amount = Reservation(config.max_input_tokens, config.output_reservation_tokens,
             config.estimated_cost_micros(config.max_input_tokens,
@@ -34,7 +47,7 @@ class AccountedProposalModel:
         existing = self.control.reserve(self.request_id, self.requirement_id,
             self.operation_id, config.provider, config.model_id, config.version,
             self.subject, self.source, "model:propose", self.input_version,
-            self.requirement_version, amount)
+            self.requirement_version, projection_sha256, amount)
         if existing["status"] == "SETTLED":
             row = self.control.request(self.request_id)
             if row["error_class"]:
@@ -44,7 +57,7 @@ class AccountedProposalModel:
         if existing["status"] != "NEW":
             raise ModelCallError("request_status_unknown")
         try:
-            proposal, usage = self.model.propose(messages)
+            proposal, usage = self.model.propose_projected(payload)
             cost = config.estimated_cost_micros(usage["input_tokens"], usage["output_tokens"])
             overrun = self.control.settle(self.request_id, usage["input_tokens"],
                 usage["output_tokens"], cost, proposal,
@@ -56,7 +69,11 @@ class AccountedProposalModel:
             return proposal, usage
         except ModelCallError as error:
             if self.control.request(self.request_id)["status"] == "PENDING":
-                self.control.unknown(self.request_id, error.category)
+                if error.category in {"synthetic_projection_required", "input_projection_too_large",
+                                      "credential_unavailable"}:
+                    self.control.release_unsent(self.request_id, error.category)
+                else:
+                    self.control.unknown(self.request_id, error.category)
             raise
         except (KeyError, TypeError, ValueError):
             if self.control.request(self.request_id)["status"] == "PENDING":

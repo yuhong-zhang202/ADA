@@ -1,4 +1,5 @@
 """No network: fake transport and real SQLite transactions for C3."""
+import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 from urllib.error import HTTPError, URLError
@@ -29,6 +30,12 @@ def config():
         1_000_000, 2_000_000,
         (("enable_thinking", True), ("preserve_thinking", False),
          ("thinking_budget", 50), ("seed", 1729)))
+
+
+def projected_sha256():
+    payload = OpenAICompatibleProposalModel(config(), None).project(MESSAGE)
+    return hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+        separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 
 class FakeTransport:
@@ -157,7 +164,7 @@ def test_budget_exhaustion_and_missing_limit_stop_before_send(setup):
         control.reserve("other", REQ.id, "op-unconfigured", config().provider,
             config().model_id, "cfg-v1", "synthetic-owner", "synthetic_orders",
             "model:propose", "input-v1", REQ.version,
-            Reservation(1, 1, 1))
+            projected_sha256(), Reservation(1, 1, 1))
 
 
 def test_concurrent_reservation_allows_one_send(setup):
@@ -184,7 +191,7 @@ def test_pending_reservation_after_process_loss_is_not_resent(setup):
         cfg.estimated_cost_micros(cfg.max_input_tokens, cfg.output_reservation_tokens))
     assert control.reserve("request-1", REQ.id, "op-1", cfg.provider, cfg.model_id,
         cfg.version, "synthetic-owner", "synthetic_orders", "model:propose",
-        "input-v1", REQ.version, amount)["status"] == "NEW"
+        "input-v1", REQ.version, projected_sha256(), amount)["status"] == "NEW"
     control.close()
     reopened = ControlStore(store.directory, store.run_id)
     fake = FakeTransport(response())
@@ -207,8 +214,75 @@ def test_reused_request_id_cannot_replay_another_authorized_scope(setup):
     with pytest.raises(ValueError, match="request_identity_mismatch"):
         control.reserve("request-1", REQ.id, "op-1", cfg.provider, cfg.model_id,
             cfg.version, "synthetic-owner", "synthetic_orders", "model:propose",
-            "input-v2", REQ.version, amount)
+            "input-v2", REQ.version, projected_sha256(), amount)
     assert fake.calls == 1
+
+
+@pytest.mark.parametrize("changed", [
+    [{"role": "user", "content": {"answer": "denied", "evidence_id": EVIDENCE,
+                                  "source": "synthetic_orders"}}],
+    [{"role": "user", "content": {"answer": "confirmed", "evidence_id": "b" * 32,
+                                  "source": "synthetic_orders"}}],
+])
+def test_replay_rejects_changed_projected_input(setup, changed):
+    _, control = setup
+    fake = FakeTransport(response())
+    accounted(control, fake).propose(MESSAGE)
+    with pytest.raises(ValueError, match="request_identity_mismatch"):
+        accounted(control, fake).propose(changed)
+    assert fake.calls == 1
+
+
+def test_replay_rejects_changed_system_projection_with_same_human_input(setup):
+    _, control = setup
+    fake = FakeTransport(response())
+    accounted(control, fake).propose(MESSAGE)
+    class DifferentPrompt(OpenAICompatibleProposalModel):
+        def project(self, messages):
+            payload = super().project(messages)
+            payload["messages"][0]["content"] += " altered"
+            return payload
+    changed = AccountedProposalModel(DifferentPrompt(config(), fake), control,
+        request_id="request-1", operation_id="op-1", requirement_id=REQ.id,
+        subject="synthetic-owner", source="synthetic_orders",
+        input_version="input-v1", requirement_version=REQ.version)
+    with pytest.raises(ValueError, match="request_identity_mismatch"):
+        changed.propose(MESSAGE)
+    assert fake.calls == 1
+
+
+def test_known_unsent_invalid_projection_releases_budget_for_same_request(setup):
+    _, control = setup
+    fake = FakeTransport(response())
+    with pytest.raises(ModelCallError, match="synthetic_projection_required"):
+        accounted(control, fake).propose([{"role": "user", "content": {"source": "other"}}])
+    assert control.request("request-1") is None
+    assert control.usage("operation", "op-1") == (0, 0, 0, 0)
+    assert fake.calls == 0
+    accounted(control, fake).propose(MESSAGE)
+    assert fake.calls == 1 and control.usage("operation", "op-1")[0] == 1
+
+
+def test_missing_credential_is_unsent_and_can_retry_without_budget_reset(setup, monkeypatch):
+    _, control = setup
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
+    class MustNotOpen:
+        def open(self, request, timeout):
+            raise AssertionError("network_started_without_credential")
+    monkeypatch.setattr("ada.adapters.cloud.build_opener", lambda *handlers: MustNotOpen())
+    no_credential = OpenAICompatibleProposalModel(config(), HTTPSJSONTransport())
+    model = AccountedProposalModel(no_credential, control, request_id="request-1",
+        operation_id="op-1", requirement_id=REQ.id, subject="synthetic-owner",
+        source="synthetic_orders", input_version="input-v1", requirement_version=REQ.version)
+    with pytest.raises(ModelCallError, match="credential_unavailable"):
+        model.propose(MESSAGE)
+    assert control.request("request-1")["status"] == "NOT_SENT"
+    assert model.calls_used() == 0
+    audit = control.db.execute("SELECT detail FROM audit WHERE kind='request_not_sent'").fetchone()
+    assert json.loads(audit[0])["projection_sha256"] == projected_sha256()
+    fake = FakeTransport(response())
+    accounted(control, fake).propose(MESSAGE)
+    assert fake.calls == 1 and control.usage("run", control.run_id)[0] == 1
 
 
 def test_requirement_and_run_limits_are_cumulative(setup):

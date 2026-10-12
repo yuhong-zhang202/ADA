@@ -6,6 +6,7 @@ The host owns this database; model messages and sandbox mounts never include it.
 import hashlib
 import json
 import os
+import re
 import sqlite3
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -69,6 +70,7 @@ class ControlStore:
                 config_version TEXT NOT NULL, subject TEXT NOT NULL,
                 source TEXT NOT NULL, action TEXT NOT NULL,
                 input_version TEXT NOT NULL, requirement_version TEXT NOT NULL,
+                projection_sha256 TEXT NOT NULL,
                 status TEXT NOT NULL,
                 reserve_input INTEGER NOT NULL, reserve_output INTEGER NOT NULL,
                 reserve_cost INTEGER NOT NULL, actual_input INTEGER,
@@ -192,10 +194,11 @@ class ControlStore:
         where = {"operation": "operation_id", "requirement": "requirement_id"}.get(scope)
         if scope == "run":
             rows = self.db.execute("SELECT status,reserve_input,reserve_output,reserve_cost,"
-                "actual_input,actual_output,actual_cost FROM requests").fetchall()
+                "actual_input,actual_output,actual_cost FROM requests WHERE status!='NOT_SENT'").fetchall()
         else:
             rows = self.db.execute("SELECT status,reserve_input,reserve_output,reserve_cost,"
-                f"actual_input,actual_output,actual_cost FROM requests WHERE {where}=?", (owner,)).fetchall()
+                f"actual_input,actual_output,actual_cost FROM requests WHERE {where}=? "
+                "AND status!='NOT_SENT'", (owner,)).fetchall()
         return (len(rows), sum(r[4] if r[0] == "SETTLED" else r[1] for r in rows),
                 sum(r[5] if r[0] == "SETTLED" else r[2] for r in rows),
                 sum(r[6] if r[0] == "SETTLED" else r[3] for r in rows))
@@ -203,10 +206,12 @@ class ControlStore:
     def reserve(self, request_id: str, requirement_id: str, operation_id: str,
                 provider: str, model_id: str, config_version: str,
                 subject: str, source: str, action: str, input_version: str,
-                requirement_version: str, amount: Reservation):
-        if not all(isinstance(v, str) and v for v in (request_id, requirement_id,
+                requirement_version: str, projection_sha256: str, amount: Reservation):
+        if (not all(isinstance(v, str) and v for v in (request_id, requirement_id,
                 operation_id, provider, model_id, config_version, subject, source,
-                action, input_version, requirement_version)):
+                action, input_version, requirement_version)) or
+                not isinstance(projection_sha256, str) or not re.fullmatch(
+                    r"[0-9a-f]{64}", projection_sha256)):
             raise ValueError("invalid_request_identity")
         def write():
             # Even a cached response requires current authority before replay.
@@ -215,16 +220,16 @@ class ControlStore:
             if not authority["permission"] or not authority["approval"]:
                 raise ValueError("authority_invalid")
             old = self.db.execute("SELECT requirement_id,operation_id,provider,model_id,"
-                "config_version,subject,source,action,input_version,requirement_version,"
+                "config_version,subject,source,action,input_version,requirement_version,projection_sha256,"
                 "status,proposal,reserve_input,reserve_output,reserve_cost "
                 "FROM requests WHERE request_id=?", (request_id,)).fetchone()
-            if old:
-                if (old[:10] != (requirement_id, operation_id, provider, model_id,
+            if old and old[11] != "NOT_SENT":
+                if (old[:11] != (requirement_id, operation_id, provider, model_id,
                         config_version, subject, source, action, input_version,
-                        requirement_version) or old[12:] != (amount.input_tokens,
+                        requirement_version, projection_sha256) or old[13:] != (amount.input_tokens,
                             amount.output_tokens, amount.cost_micros)):
                     raise ValueError("request_identity_mismatch")
-                return {"status": old[10], "proposal": old[11]}
+                return {"status": old[11], "proposal": old[12]}
             for scope, owner in (("operation", operation_id), ("requirement", requirement_id),
                                  ("run", self.run_id)):
                 row = self.db.execute("SELECT config_version,calls,input_tokens,output_tokens,"
@@ -235,11 +240,14 @@ class ControlStore:
                 if any(used[i] + requested > row[i + 1] for i, requested in enumerate(
                         (1, amount.input_tokens, amount.output_tokens, amount.cost_micros))):
                     raise ValueError("budget_exhausted_" + scope)
-            self.db.execute("INSERT INTO requests VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            if old:
+                self.db.execute("DELETE FROM requests WHERE request_id=? AND status='NOT_SENT'",
+                                (request_id,))
+            self.db.execute("INSERT INTO requests VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (request_id, requirement_id, operation_id, provider, model_id,
                  config_version, subject, source, action, input_version,
-                 requirement_version, "PENDING", amount.input_tokens, amount.output_tokens,
-                 amount.cost_micros, None, None, None, None, None))
+                 requirement_version, projection_sha256, "PENDING", amount.input_tokens,
+                 amount.output_tokens, amount.cost_micros, None, None, None, None, None))
             self.db.execute("INSERT INTO audit(kind,reference,detail) VALUES (?,?,?)",
                             ("request_reserved", request_id, "before_transport"))
             return {"status": "NEW", "proposal": None}
@@ -278,6 +286,29 @@ class ControlStore:
                             (error_class, request_id))
             self.db.execute("INSERT INTO audit(kind,reference,detail) VALUES (?,?,?)",
                             ("request_unknown", request_id, error_class))
+        self._transaction(write)
+
+    def release_unsent(self, request_id: str, error_class: str):
+        if error_class not in {"synthetic_projection_required", "input_projection_too_large",
+                               "credential_unavailable"}:
+            raise ValueError("not_a_pre_send_failure")
+        def write():
+            row = self.db.execute("SELECT status,subject,source,action,input_version,"
+                                  "requirement_version,projection_sha256,reserve_input,"
+                                  "reserve_output,reserve_cost FROM requests WHERE request_id=?",
+                                  (request_id,)).fetchone()
+            if not row or row[0] != "PENDING":
+                raise ValueError("request_not_pending")
+            self.db.execute("UPDATE requests SET status='NOT_SENT',error_class=? WHERE request_id=?",
+                            (error_class, request_id))
+            self.db.execute("INSERT INTO audit(kind,reference,detail) VALUES (?,?,?)",
+                            ("request_not_sent", request_id, json.dumps({
+                                "error_class": error_class, "subject": row[1],
+                                "source": row[2], "action": row[3],
+                                "input_version": row[4], "requirement_version": row[5],
+                                "projection_sha256": row[6], "reserve_input": row[7],
+                                "reserve_output": row[8], "reserve_cost": row[9]},
+                                sort_keys=True)))
         self._transaction(write)
 
     def request(self, request_id):

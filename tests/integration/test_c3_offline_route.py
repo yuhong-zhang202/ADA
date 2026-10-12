@@ -100,6 +100,23 @@ def test_execution_guard_closes_gate_to_effect_revocation_window(tmp_path):
     assert not (directory / "attempts").exists()
 
 
+def test_known_unsent_failure_retries_in_new_process_without_spending_call(tmp_path):
+    runs = tmp_path / "runs"
+    start = invoke(runs, "start")
+    directory = runs / start["run_id"]
+    first = invoke(runs, "resume", "--run-id", start["run_id"],
+                   "--scenario", "credential_unavailable")
+    assert first["status"] == "STOPPED" and first["reason"] == "credential_unavailable"
+    assert first["request"]["status"] == "NOT_SENT"
+    assert not (directory / "fake_http_calls.log").exists()
+    second = invoke(runs, "resume", "--run-id", start["run_id"], "--answer", "denied")
+    assert second["status"] == "RECEIPT_VERIFIED"
+    assert second["request"]["status"] == "SETTLED"
+    assert (directory / "fake_http_calls.log").read_text().count("fake HTTP call") == 1
+    assert json.loads((directory / "attempts" / "continuation_1" / "result.json").read_text())[
+        "answer"] == "denied"
+
+
 @pytest.mark.parametrize("scenario,reason,status", [
     ("403", "access_denied", "UNKNOWN"),
     ("timeout", "timeout_unknown", "UNKNOWN"),

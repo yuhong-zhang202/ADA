@@ -126,7 +126,7 @@ class OpenAICompatibleProposalModel:
         self.config, self.transport = config, transport
         self.provider, self.model_id = config.provider, config.model_id
 
-    def propose(self, messages: list[dict]):
+    def project(self, messages: list[dict]):
         if (not isinstance(messages, list) or len(messages) != 1 or
                 not isinstance(messages[0], dict) or
                 messages[0].get("role") != "user" or
@@ -153,6 +153,13 @@ class OpenAICompatibleProposalModel:
                    "max_completion_tokens": self.config.max_output_tokens,
                    "stream": False}
         payload.update(dict(self.config.provider_parameters))
+        return payload
+
+    def propose(self, messages: list[dict]):
+        return self.propose_projected(self.project(messages))
+
+    def propose_projected(self, payload: dict):
+        """Send the exact preflighted payload whose digest the host reserved."""
         response = self.transport.post(self.config, payload)
         if not isinstance(response, dict) or response.get("model") != self.config.model_id:
             raise ModelCallError("model_identity_mismatch")
