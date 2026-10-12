@@ -127,6 +127,15 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
     assert len(rows) == 3 and all(x["status"] == "SETTLED" for x in rows)
     assert live.summary(run)["api_requests"] == 3
     assert live.summary(run)["api_request_count_status"] == "EXACT_ALL_SETTLED"
+    frozen = live.read_freeze(run / "c3.freeze.json")
+    for database in (run / "batch.sqlite",
+                     run / "runs" / frozen["run_id"] / "state.sqlite",
+                     run / "runs" / frozen["run_id"] / "c3_control.sqlite"):
+        sidecar = database.with_name(database.name + "-journal")
+        sidecar.write_bytes(b"synthetic interrupted rollback journal")
+        with pytest.raises(live.StopBatch, match="REPLAY_SQLITE_SIDECAR_PRESENT"):
+            live.replay(run)
+        sidecar.unlink()
     assert all((run / (x["label"] + ".request.json")).stat().st_mode & 0o777 == 0o600
                for x in rows)
     assert "FAKE-TEST-ONLY" not in (run / "s00-1.request.json").read_text()
@@ -137,7 +146,6 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
         live.replay(run)
     with sqlite3.connect(run / "batch.sqlite") as db:
         db.execute("UPDATE requests SET input_tokens=input_tokens-1 WHERE label='s00-1'")
-    frozen = live.read_freeze(run / "c3.freeze.json")
     control_file = run / "runs" / frozen["run_id"] / "c3_control.sqlite"
     missing = control_file.with_suffix(".missing")
     control_file.rename(missing)

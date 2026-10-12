@@ -303,13 +303,19 @@ def reserve_cost(stage):
     return p["input_tokens"] * 2 + (p["max_completion_tokens"] + 10) * 8
 
 
+def reject_sqlite_sidecars(path):
+    # immutable=1 must not ignore a hot rollback journal or uncheckpointed WAL.
+    if any(Path(str(path) + suffix).exists() for suffix in ("-journal", "-wal")):
+        raise StopBatch("REPLAY_SQLITE_SIDECAR_PRESENT")
+
+
 class BatchLedger:
     def __init__(self, run, *, create=False, read_only=False):
         self.path = run / "batch.sqlite"
         if create and read_only:
             raise ValueError("invalid_ledger_open_mode")
-        if read_only and Path(str(self.path) + "-wal").exists():
-            raise StopBatch("REPLAY_LEDGER_WAL_PRESENT")
+        if read_only:
+            reject_sqlite_sidecars(self.path)
         if self.path.is_symlink():
             raise StopBatch("BATCH_LEDGER_SYMLINK")
         if create and self.path.exists():
@@ -753,8 +759,7 @@ def verify_c3_durable(run, freeze, status, by_label):
     control_path = run_directory / "c3_control.sqlite"
     if control_path.is_symlink() or not control_path.is_file():
         raise StopBatch("REPLAY_C3_CONTROL_MISSING")
-    if Path(str(control_path) + "-wal").exists():
-        raise StopBatch("REPLAY_C3_CONTROL_WAL_PRESENT")
+    reject_sqlite_sidecars(control_path)
     try:
         store = RecoveryStore.__new__(RecoveryStore)
         store.run_id = freeze["run_id"]
@@ -762,8 +767,7 @@ def verify_c3_durable(run, freeze, status, by_label):
         state_path = run_directory / "state.sqlite"
         if state_path.is_symlink() or not state_path.is_file():
             raise StopBatch("REPLAY_C3_RUN_MISSING")
-        if Path(str(state_path) + "-wal").exists():
-            raise StopBatch("REPLAY_C3_RUN_WAL_PRESENT")
+        reject_sqlite_sidecars(state_path)
         store.connection = sqlite3.connect(f"file:{state_path}?mode=ro&immutable=1", uri=True)
         store.connection.execute("PRAGMA query_only=ON")
         try:
