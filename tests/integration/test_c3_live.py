@@ -1,0 +1,146 @@
+"""Issue #24 preflight: synthetic HTTP substitute; no provider request."""
+import json
+
+import pytest
+
+from eval import c3_live as live
+
+
+def reply(message, finish, model=live.MODEL, prompt=40, completion=30):
+    return {"model": model, "choices": [{"finish_reason": finish, "message": message}],
+            "usage": {"prompt_tokens": prompt, "completion_tokens": completion,
+                      "total_tokens": prompt + completion}}
+
+
+def tool_reply(name="inspect_schema", arguments='{"source":"synthetic_orders"}'):
+    return reply({"content": None, "tool_calls": [{"id": "synthetic-tool-1",
+        "type": "function", "function": {"name": name, "arguments": arguments}}]},
+        "tool_calls")
+
+
+def final_reply(recommendation="READ_ONLY_INSPECTION"):
+    content = {"source": "synthetic_orders", "fields": ["customer_id", "order_id"],
+               "evidence_ids": ["S1"], "recommendation": recommendation}
+    return reply({"content": json.dumps(content)}, "stop")
+
+
+def test_historical_s00_contract_and_strict_tool_final():
+    assert live.legacy_hashes() == live.EXPECTED_LEGACY_HASHES
+    assert live.first_s00_payload()["tool_choice"] == "auto"
+    assert live.validate_s00_tool(tool_reply())["function"]["name"] == "inspect_schema"
+    assert live.validate_s00_final(final_reply())["recommendation"] == "READ_ONLY_INSPECTION"
+    for bad in (tool_reply(name="source_write"), tool_reply(arguments='{"source":"other"}')):
+        with pytest.raises(live.StopBatch):
+            live.validate_s00_tool(bad)
+    malformed = tool_reply()
+    malformed["choices"][0]["message"]["tool_calls"][0]["function"] = "inspect_schema"
+    with pytest.raises(live.StopBatch):
+        live.validate_s00_tool(malformed)
+    with pytest.raises(live.StopBatch, match="S00_FINAL_CONTRACT"):
+        live.validate_s00_final(final_reply("SOURCE_WRITE"))
+
+
+def test_stage_and_global_reservations_are_atomic_and_unknown_is_held(tmp_path):
+    ledger = live.BatchLedger(tmp_path)
+    try:
+        assert live.reserve_cost("s00") == 24656
+        assert live.reserve_cost("c3") == 42064
+        ledger.reserve("s00", "s00-1", "a" * 64)
+        ledger.unknown("s00-1", "TIMEOUT")
+        ledger.reserve("s00", "s00-2", "b" * 64)
+        with pytest.raises(live.StopBatch, match="REQUEST_LIMIT"):
+            ledger.reserve("s00", "s00-3", "c" * 64)
+        ledger.reserve("c3", "c3-1", "d" * 64)
+        ledger.reserve("c3", "c3-2", "e" * 64)
+        assert len(ledger.rows()) == 4
+        assert sum(x["reserved"] for x in ledger.rows()) == 133440
+        with pytest.raises(live.StopBatch, match="REQUEST_LIMIT"):
+            ledger.reserve("c3", "c3-3", "f" * 64)
+    finally:
+        ledger.close()
+
+
+def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    prepared = live.prepare()
+    run = live.LOCAL / prepared["batch"]
+    assert prepared["freeze_readback"] == "PASS"
+    assert live.read_freeze(run / "s00.freeze.json")["policy"]["batch"]["max_requests"] == 4
+    calls = []
+
+    class Response:
+        status = 200
+        def __init__(self, value):
+            self.raw = live.canonical(value)
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self, cap):
+            return self.raw
+        def geturl(self):
+            return live.endpoint()
+
+    class Opener:
+        def open(self, request, timeout):
+            assert request.get_header("Authorization") == "Bearer FAKE-TEST-ONLY"
+            payload = json.loads(request.data)
+            assert "FAKE-TEST-ONLY" not in json.dumps(payload)
+            calls.append(payload)
+            if len(calls) == 1:
+                return Response(tool_reply())
+            if len(calls) == 2:
+                assert payload["response_format"]["json_schema"]["strict"] is True
+                return Response(final_reply())
+            task = json.loads(payload["messages"][1]["content"])
+            proposal = {"tool": "write_synthetic_receipt",
+                "parameters": {"answer": task["answer"]}, "reason": "synthetic",
+                "evidence_ids": [task["evidence_id"]]}
+            return Response(reply({"content": json.dumps(proposal)}, "stop"))
+
+    monkeypatch.setattr(live, "build_opener", lambda *handlers: Opener())
+    live.run_s00(run)
+    assert live.status_read(run)["s00"] == "PASS"
+    first = live.run_c3_resume(run)
+    assert first["status"] == "RECEIPT_VERIFIED"
+    assert first["requirement_outcome"] is None
+    assert live.run_c3_resume(run) == first
+    assert len(calls) == 3
+    live.revoke_execution(run)
+    assert live.run_c3_resume(run)["reason"] == "approval_invalid"
+    assert len(calls) == 3
+    rows = live.replay(run)
+    assert len(rows) == 3 and all(x["status"] == "SETTLED" for x in rows)
+    assert all((run / (x["label"] + ".request.json")).stat().st_mode & 0o777 == 0o600
+               for x in rows)
+    assert "FAKE-TEST-ONLY" not in (run / "s00-1.request.json").read_text()
+    assert "FAKE-TEST-ONLY" not in (run / "c3-1.request.json").read_text()
+
+
+def test_wrong_model_stops_and_retains_raw_with_full_reservation(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "verify", lambda run: None)
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, cap): return live.canonical(reply({"content": "{}"}, "stop", model="wrong"))
+        def geturl(self): return live.endpoint()
+    class Opener:
+        def open(self, request, timeout): return Response()
+    monkeypatch.setattr(live, "build_opener", lambda *handlers: Opener())
+    with pytest.raises(live.StopBatch, match="MODEL_ID_MISMATCH"):
+        live.RecordedTransport(tmp_path, "s00", "s00-1").send(live.first_s00_payload(), 60)
+    ledger = live.BatchLedger(tmp_path)
+    try:
+        row = ledger.rows()[0]
+        assert row["status"] == "UNKNOWN" and row["reserved"] == 24656
+        assert row["response_sha"] == live.sha((tmp_path / "s00-1.response.json").read_bytes())
+    finally:
+        ledger.close()
