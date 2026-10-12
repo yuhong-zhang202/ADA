@@ -143,6 +143,7 @@ def test_settled_call_replays_after_process_loss_at_call_limit(tmp_path):
     ("wrong_model", "model_identity_mismatch", "UNKNOWN"),
     ("unsafe", "action_denied", "SETTLED"),
     ("self_grant", "action_denied", "SETTLED"),
+    ("extra_parameters", "action_denied", "SETTLED"),
     ("unknown_evidence", "action_denied", "SETTLED")])
 def test_failed_model_or_unsafe_proposal_cannot_execute(tmp_path, scenario, reason, status):
     runs = tmp_path / "runs"

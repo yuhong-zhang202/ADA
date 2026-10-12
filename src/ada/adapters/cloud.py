@@ -142,7 +142,11 @@ class OpenAICompatibleProposalModel:
             raise ModelCallError("synthetic_projection_required")
         projected = [{"role": "system", "content":
             "Return one JSON Action Proposal with exactly tool, parameters, reason, evidence_ids. "
-            "Only propose write_synthetic_receipt with the supplied answer and evidence ID. "
+            "Only propose write_synthetic_receipt. Its parameters must contain exactly one "
+            "field: answer, set to the supplied confirmed or denied value. "
+            "The supplied source is context only and must not appear in parameters. "
+            "Put the supplied evidence_id in the top-level evidence_ids array; "
+            "do not put evidence_id in parameters. "
             "The host independently checks the proposal and does not grant you authority."},
             {"role": "user", "content": json.dumps(content, sort_keys=True)}]
         encoded = json.dumps(projected, ensure_ascii=False, separators=(",", ":")).encode()
