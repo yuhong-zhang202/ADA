@@ -308,7 +308,9 @@ def read_control_status(run, frozen):
     """Inspect existing control schema without creating or repairing anything."""
     control_path = run / "runs" / frozen["run_id"] / "c3_control.sqlite"
     if (control_path.is_symlink() or not control_path.is_file() or
-            any(Path(str(control_path) + suffix).exists() for suffix in ("-journal", "-wal"))):
+            any(Path(str(control_path) + suffix).is_symlink() or
+                Path(str(control_path) + suffix).exists()
+                for suffix in ("-journal", "-wal"))):
         raise Stop("CONTROL_EVIDENCE_MISSING")
     try:
         with sqlite3.connect(f"file:{control_path}?mode=ro&immutable=1", uri=True) as readonly:
@@ -540,7 +542,9 @@ def replay(batch):
     for name in ("c3_control.sqlite", "state.sqlite"):
         path = directory / name
         if (path.is_symlink() or not path.is_file() or
-                any(Path(str(path) + suffix).exists() for suffix in ("-journal", "-wal"))):
+                any(Path(str(path) + suffix).is_symlink() or
+                    Path(str(path) + suffix).exists()
+                    for suffix in ("-journal", "-wal"))):
             raise Stop("REPLAY_CONTROL_EVIDENCE_INVALID")
     db = sqlite3.connect(f"file:{directory / 'c3_control.sqlite'}?mode=ro&immutable=1",
                          uri=True)
@@ -680,12 +684,16 @@ def replay(batch):
                 validations[0][1].get("validator") != "C1_SYNTHETIC_V1" or
                 validations[0][1].get("evidence_ids") != [frozen["evidence_id"]]):
             raise Stop("REPLAY_EXECUTION_CHAIN_INVALID")
-        path = directory / "attempts" / "continuation_1" / "result.json"
+        attempts = directory / "attempts"
+        attempt = attempts / "continuation_1"
+        path = attempt / "result.json"
         expected = {"run_id": frozen["run_id"], "requirement_id": REQ.id,
                     "evidence_id": frozen["evidence_id"], "answer": "confirmed",
                     "execution_id": "continuation_1", "schema_version": "C1_SYNTHETIC_V1"}
         try:
-            artifact_verified = (not path.is_symlink() and path.is_file() and
+            artifact_verified = (not attempts.is_symlink() and attempts.is_dir() and
+                not attempt.is_symlink() and attempt.is_dir() and
+                not path.is_symlink() and path.is_file() and
                 json.loads(path.read_bytes()) == expected and
                 validations[0][1].get("sha256") == digest(path.read_bytes()) and
                 validations[0][1].get("status") == "VERIFIED")

@@ -73,6 +73,15 @@ def test_readonly_replay_does_not_create_missing_control_database(tmp_path, monk
     assert not control.exists()
 
 
+@pytest.mark.parametrize("name", ["c3_control.sqlite-wal", "state.sqlite-journal"])
+def test_replay_rejects_dangling_sqlite_sidecars(tmp_path, monkeypatch, name):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    frozen = c3.freeze_read(run)
+    (run / "runs" / frozen["run_id"] / name).symlink_to(tmp_path / "missing-sidecar")
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_EVIDENCE_INVALID"):
+        c3.replay(run.name)
+
+
 @pytest.mark.parametrize("prior_work", ["model_call_started", "model_usage",
     "resume.lock", "dangling_lock", "dangling_attempts", "dangling_request",
     "dangling_response"])
@@ -291,6 +300,17 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
     assert replay["program_gate"] is True
     assert replay["synthetic_artifact_verified"] is True
     assert replay["requirement_acceptance"] is False
+    attempts = run / "runs" / c3.freeze_read(run)["run_id"] / "attempts"
+    for name, path in (("attempts", attempts),
+                       ("attempt", attempts / "continuation_1")):
+        relocated = tmp_path / ("relocated_" + name)
+        path.rename(relocated)
+        path.symlink_to(relocated, target_is_directory=True)
+        with pytest.raises(c3.Stop, match="REPLAY_ARTIFACT_INVALID"):
+            c3.replay(run.name)
+        path.unlink()
+        relocated.rename(path)
+    assert c3.replay(run.name)["synthetic_artifact_verified"] is True
     control_path = run / "runs" / c3.freeze_read(run)["run_id"] / "c3_control.sqlite"
     request_raw = (run / "c3-1.request.json").read_bytes()
     response_raw = (run / "c3-1.response.json").read_bytes()

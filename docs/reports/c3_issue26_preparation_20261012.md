@@ -35,7 +35,7 @@ env -u DASHSCOPE_API_KEY PYTHONPATH=src python -m eval.issue26_c3 execute <NEW_B
 
 ## 离线与 Docker 状态
 
-适用回归涵盖合法 Proposal 生成受控合成收据、额外参数／错误证据／越权动作被原 Gate 拒绝、权限撤销、三层预算、跨进程同 ID 免费回放、原始响应哈希、完整起始历史、授权／配置／预算／审计账本、Gate→意图→完成→验证顺序、产物哈希与缺损拒绝。测试使用 Mock 或假 HTTP，不代替真实模型联调。`PYTHONPATH=src <项目 Python 3.12 venv>/bin/python -m pytest -q` 在当前代码为 **412 passed**；后续若有实质修改，按 PR 最终提交复测。`git diff --check` 与按当前环境 Key 字节及常见凭据形态扫描本次暂存文件均通过。
+适用回归涵盖合法 Proposal 生成受控合成收据、额外参数／错误证据／越权动作被原 Gate 拒绝、权限撤销、三层预算、跨进程同 ID 免费回放、原始响应哈希、完整起始历史、授权／配置／预算／审计账本、Gate→意图→完成→验证顺序、产物哈希与缺损拒绝。测试使用 Mock 或假 HTTP，不代替真实模型联调。`PYTHONPATH=src <项目 Python 3.12 venv>/bin/python -m pytest -q` 在当前代码为 **414 passed**；后续若有实质修改，按 PR 最终提交复测。`git diff --check` 与按当前环境 Key 字节及常见凭据形态扫描本次暂存文件均通过。
 
 PR #27 首次 Codex Review 对初始提交指出三项实质问题：授权评论可跨批重复使用、只读重放未约束 Gate 与执行产物的事件顺序、原始响应哈希未持久固定。均在本任务范围内离线修复并加定向测试；最终提交须重新 Review，首次 Review 不能代替最终审查。
 
@@ -52,6 +52,8 @@ PR #27 首次 Codex Review 对初始提交指出三项实质问题：授权评�
 第七轮 Review 指出悬空恢复符号链接不被 `Path.exists()` 检出，以及响应哈希表中非本请求 ID 可能被忽略。现明确拒绝恢复锁、尝试目录和原始请求／响应位置的悬空符号链接及任意既有路径，且只读检查整张响应哈希表最多一个精确请求 ID；悬空链接和错误 ID 的故障注入已覆盖。
 
 第八轮 Review 指出 `runs` 祖先目录可被替换为符号链接，以及已结算请求的撤销审计可被排序在结算之前。现只读 replay 在授权前逐层拒绝 `runs` 与具体 Run 目录链接；对 `SETTLED` 要求所有撤销审计严格晚于请求结算。两种链接替换与结算／撤销顺序篡改均已离线注入验证。
+
+第九轮 Review 指出产物文件虽是普通文件，父级 `attempts` 或具体尝试目录仍可能指向外部。现只读 replay 在认定产物验证成功前检查两层父目录均为非链接真实目录；两层链接替换负例均在假 HTTP 合法产物测试中拒绝。同时检查 SQLite sidecar 悬空链接，避免只靠 `exists()` 判断其不存在。
 
 本机只读检查：`docker context ls` 只有默认 `/var/run/docker.sock` 与 `colima-memory-pilot`；`colima list` 仅显示已停止的 `memory-pilot` profile，默认 daemon 不可连接。没有 ADA 自有可安全复用的 daemon/image；未启动其他项目 profile、创建 VM 或下载镜像。新增 Key 白名单的**真实容器增量补证 BLOCKED**；现有纯宿主侧假 subprocess 测试不能算 Docker 实测。Docker 阻断与未来一次宿主侧 C3 请求分开。
 
