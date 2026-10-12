@@ -1,0 +1,52 @@
+{
+  "docker_cli_audit": {
+    "rows": [
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT",
+      "ABSENT"
+    ],
+    "sha256": "7721b4e9c64c686326fe210b2e038bf35ffc7395d323e5f2579e01d8097add03"
+  },
+  "evidence_limit": "Author-observed sanitized receipt; physical Docker execution requires local raw inspection or rerun.",
+  "execution_commit": "afcd79dbf6289bc08d0421658854041c15f03625",
+  "guest_observations": {
+    "boundary": "KEY_AND_SOCKET_ABSENT",
+    "boundary_sha256": "2f3a38b8d8f616d96a7d0e2e51bd72717479368db865a63a4dde2214b507e03b",
+    "network": "NETWORK_NONE",
+    "network_sha256": "5c21257b68f1d0667700ba998b55e5aa8821e8aae3d96dde616761f7675d045f",
+    "readback_sha256": "6cfb853151b93c583711553883ccf313bc944bcc0d5b26030a9712c33d354652"
+  },
+  "raw_summary_sha256": "b8ff8ee5782cc7e823d9172f21dd7eeb6a1193fe6a72802fe31c7374d8db8836",
+  "schema_version": 1,
+  "summary": {
+    "approved_sha256": "6cfb853151b93c583711553883ccf313bc944bcc0d5b26030a9712c33d354652",
+    "attempt_id": "ed47043fafbf48b5843c3962f74040b8",
+    "cli_invocations_checked": 17,
+    "cli_key_absent": true,
+    "container_docker_socket_absent": true,
+    "container_key_absent": true,
+    "container_network_none_observed": true,
+    "exit_code": 0,
+    "image": "alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8",
+    "profile": "ada",
+    "readback_sha256": "6cfb853151b93c583711553883ccf313bc944bcc0d5b26030a9712c33d354652",
+    "remaining_ada_c2_containers": 0,
+    "remaining_ada_c2_volumes": 0,
+    "timed_out": false
+  },
+  "synthetic_only": true
+}
