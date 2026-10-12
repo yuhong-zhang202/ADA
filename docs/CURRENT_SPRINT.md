@@ -1,6 +1,10 @@
 # 当前工程阶段：开发基础与本地模型验证准备
 
-## C3 单次真实合成联调：Issue #26 后续（2026-10-12）
+## C3 Docker 环境恢复与密钥过滤补证（2026-10-12）
+
+`origin/main` `f77f22c` 已包含负责人合并的 PR #27/#28。已在 ADA 专用、受资源约束的 Colima `ada` 实例完成[真实 Docker 密钥过滤补证](reports/c3_docker_recovery_20261012.md)：17 次 Docker CLI 调用均未继承合成 API Key 哨兵，容器内也无 Key、Docker socket 或 `eth0` 接口；合成读回及退出清理通过。Issue #26 先前的 Docker `BLOCKED` 是历史快照，本项现为**实测通过**。Requirement 业务 Acceptance 和生产模型资格仍未通过；产品 Gate A 未启动。
+
+## C3 单次真实合成联调：Issue #26 后续（历史执行快照，2026-10-12）
 
 负责人另行批准本次真实联调总额不超过 ¥10，实际新批收紧为一次、¥0.05；[Issue #26 真实调用收据](reports/c3_issue26_live_20261012.md)记录：固定模型新合同下真实 Proposal 合法、原程序 Gate 通过、合成收据外部验证通过，1 次请求，程序估算 ¥0.009222；新进程无 Key 同 ID 恢复不增加调用，撤销合成批准后拒绝。专门 Review 指出执行提交的本地 GitHub 授权收据可伪造；历史调用前的 Connector 人工核对已记录，但程序独立授权证明不足，后续代码已关闭该入口、改为私有 GitHub 实时认证核对。**Requirement 业务 Acceptance 未执行，Docker 新 Key 过滤实测 BLOCKED，生产模型资格未通过。** 执行基于尚未合并的 PR #27；本次独立 PR 待最终复审与负责人验收，不自动进入 Gate A。
 
@@ -46,7 +50,7 @@ A、B 两组均已通过云端／负责人验收并合并：A 为 PR #6 / Issue 
 | --- | --- | --- | --- |
 | A：[Issue #3](https://github.com/yuhong-zhang202/ADA/issues/3) | [PR #6](https://github.com/yuhong-zhang202/ADA/pull/6)，受审881677caaa；合并5a80ed69b3 | 云端复核与负责人验收完成 | 已验收合并，Issue completed |
 | B：[Issue #4](https://github.com/yuhong-zhang202/ADA/issues/4) | [PR #7](https://github.com/yuhong-zhang202/ADA/pull/7)，最小真实模型只读链路、程序门控、SQLite／证据与独立验收；clean rerun 10例×3次×2模型=60次 | 负责人／云端验收完成 | 已验收合并，Issue completed |
-| C：[Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5)／[Issue #22](https://github.com/yuhong-zhang202/ADA/issues/22)／[Issue #26](https://github.com/yuhong-zhang202/ADA/issues/26) | PR #21 的 C1/C2/C4 已合并；旧双本地模型联调暂缓；Issue #26 新合同真实合成 C3 一次请求完成 | A/B 已验收合并；PR #21 已合并；本批 ¥0.05/1 次授权已记录 | C1/C2/C4 代码已合并，Issue #5 仍 OPEN；C3 宿主侧真实 Proposal/Gate/产物验证已实测，业务 Acceptance、Docker 增量补证及生产资格均未通过或未验证；PR #27 和本次独立 PR 待验收 |
+| C：[Issue #5](https://github.com/yuhong-zhang202/ADA/issues/5)／[Issue #22](https://github.com/yuhong-zhang202/ADA/issues/22)／[Issue #26](https://github.com/yuhong-zhang202/ADA/issues/26) | PR #21 的 C1/C2/C4 已合并；旧双本地模型联调暂缓；Issue #26 新合同真实合成 C3 一次请求、Docker 密钥过滤实测完成 | A/B 已验收合并；PR #21/#27/#28 已合并；本批 ¥0.05/1 次授权已记录 | C1/C2/C4 代码已合并，Issue #5 仍 OPEN；C3 宿主侧 Proposal/Gate/产物与 Docker 密钥过滤已实测，业务 Acceptance 和生产资格仍未通过；本次 Docker 补证待独立 PR 审查及负责人验收 |
 
 ADR-033 中的 Qwen3.5-4B 与 Qwen3-4B-Instruct-2507 是已完成的阶段历史候选；B clean rerun 后两者均已淘汰并按 Issue #8 授权删除本地权重。新候选与资格协议见 ADR-034 / LLM_QUALIFICATION；C 不再沿旧双模型范围自动推进。
 
