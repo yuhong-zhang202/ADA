@@ -312,8 +312,14 @@ def test_aborted_pre_intent_prefix_replays_settled_request_without_http(tmp_path
 
 def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp_path, monkeypatch):
     run, _ = setup_batch(tmp_path, monkeypatch)
-    monkeypatch.setattr(c3, "authorization", lambda *_: {"comment_id": 123,
-        "comment_sha256": "a" * 64})
+    frozen = c3.freeze_read(run)
+    comment = {"id": 123,
+        "issue_url": "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26",
+        "user": {"login": "yuhong-zhang202"},
+        "body": c3.authorization_line(frozen),
+        "created_at": "2026-10-12T20:00:00Z",
+        "updated_at": "2026-10-12T20:00:00Z"}
+    c3.save_once(run / "authorization_comment.json", c3.canonical(comment))
     calls = []
 
     class FakeTransport:
@@ -340,8 +346,8 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
             return response
 
     monkeypatch.setattr(c3, "RecordedTransport", FakeTransport)
-    first = c3.execute(run.name, "123")
-    second = c3.execute(run.name, "123")
+    first = c3.execute(run.name, "123", connector_receipt=True)
+    second = c3.execute(run.name, "123", connector_receipt=True)
     assert first["result"]["status"] == second["result"]["status"] == "RECEIPT_VERIFIED"
     assert first["request_status"] == "SETTLED"
     assert first["requirement_acceptance"] == "NOT_PERFORMED"
@@ -389,10 +395,12 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
         db.execute("UPDATE requests SET status='NOT_SENT'")
     (run / "c3-1.request.json").unlink()
     (run / "c3-1.response.json").unlink()
+    real_authorization = c3.authorization
     monkeypatch.setattr(c3, "authorization", lambda *_: pytest.fail(
         "corrupt settled history must stop before authorization"))
     with pytest.raises(c3.Stop, match="REPLAY_CONTROL_LEDGER_INVALID"):
         c3.execute(run.name, "123")
+    monkeypatch.setattr(c3, "authorization", real_authorization)
     with sqlite3.connect(control_path) as db:
         db.execute("UPDATE requests SET status='SETTLED'")
     c3.save_once(run / "c3-1.request.json", request_raw)
@@ -405,8 +413,6 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
     with sqlite3.connect(control_path) as db:
         db.execute("UPDATE audit SET seq=? WHERE kind='request_reserved'", (reserved_seq,))
     assert c3.replay(run.name)["synthetic_artifact_verified"] is True
-    monkeypatch.setattr(c3, "authorization", lambda *_: {"comment_id": 123,
-        "comment_sha256": "a" * 64})
     for table, column, where in (("configuration", "sha256", ""),
                                   ("limits", "cost_micros", "WHERE scope='run'"),
                                   ("authority", "subject",
@@ -437,7 +443,7 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
         c3.replay(run.name)
     with sqlite3.connect(control_path) as db:
         db.execute("UPDATE audit SET seq=? WHERE kind='request_settled'", (settled_seq,))
-    denied = c3.execute(run.name, "123")
+    denied = c3.execute(run.name, "123", connector_receipt=True)
     assert denied["result"] == {"status": "STOPPED", "reason": "approval_invalid"}
     assert len(calls) == 1
     response_path = run / "c3-1.response.json"
@@ -521,3 +527,35 @@ def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
     item["updated_at"] = "2026-10-12T18:01:00Z"
     with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
         c3.authorization("123", other)
+
+
+def test_private_repo_connector_receipt_is_explicit_and_strict(tmp_path, monkeypatch):
+    frozen = {"batch": "new-batch", "sha256": "b" * 64}
+    item = {"id": 456,
+        "issue_url": "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26",
+        "user": {"login": "yuhong-zhang202"},
+        "body": c3.authorization_line(frozen),
+        "created_at": "2026-10-12T20:00:00Z",
+        "updated_at": "2026-10-12T20:00:00Z"}
+    receipt = tmp_path / "authorization_comment.json"
+    receipt.write_bytes(c3.canonical(item))
+    receipt.chmod(0o600)
+    monkeypatch.setattr(c3, "urlopen", lambda *_args, **_kwargs: pytest.fail(
+        "explicit connector receipt must not make an anonymous request"))
+    assert c3.authorization("456", frozen, receipt)["comment_id"] == 456
+    for key, bad in (("id", 457), ("body", "max_requests=2 max_cny=0.05"),
+                     ("updated_at", "2026-10-12T20:01:00Z")):
+        prior = item[key]
+        item[key] = bad
+        receipt.write_bytes(c3.canonical(item))
+        with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
+            c3.authorization("456", frozen, receipt)
+        item[key] = prior
+    receipt.write_bytes(c3.canonical(item))
+    receipt.chmod(0o644)
+    with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_RECEIPT_UNSAFE"):
+        c3.authorization("456", frozen, receipt)
+    receipt.unlink()
+    receipt.symlink_to(tmp_path / "missing")
+    with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_RECEIPT_UNSAFE"):
+        c3.authorization("456", frozen, receipt)
