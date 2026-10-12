@@ -129,6 +129,16 @@ def file_hashes():
     return {name: sha((ROOT / name).read_bytes()) for name in HASHED_FILES}
 
 
+def frozen_file_hashes(commit):
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise StopBatch("FROZEN_COMMIT_INVALID")
+    try:
+        return {name: sha(subprocess.check_output(
+            ["git", "show", f"{commit}:{name}"], cwd=ROOT)) for name in HASHED_FILES}
+    except subprocess.CalledProcessError:
+        raise StopBatch("FROZEN_COMMIT_UNAVAILABLE") from None
+
+
 def legacy_hashes():
     hashes = {"system": sha(legacy.S00_SYSTEM.encode()),
               "user": sha(legacy.S00_USER.encode()),
@@ -372,7 +382,7 @@ def read_freeze(path):
 
 def verify(run, *, require_commit=True):
     current = identity() if require_commit else None
-    files = file_hashes()
+    files = file_hashes() if require_commit else None
     hashes = legacy_hashes()
     url = endpoint() if require_commit else None
     freezes = {}
@@ -381,9 +391,10 @@ def verify(run, *, require_commit=True):
         if path.stat().st_mode & 0o777 != 0o400:
             raise StopBatch("FREEZE_PERMISSIONS")
         f = read_freeze(path)
+        historical_files = files if require_commit else frozen_file_hashes(f["git"]["commit"])
         if (f["batch"] != run.name or f["stage"] != stage or
                 (require_commit and f["git"] != current) or
-                f["files_sha256"] != files or f["legacy_contract_sha256"] != hashes or
+                f["files_sha256"] != historical_files or f["legacy_contract_sha256"] != hashes or
                 f["policy"] != POLICY or (require_commit and f["endpoint"] != url) or
                 f["s00_first_request"] != first_s00_payload() or
                 f["s00_final_schema"] != S00_SCHEMA or
@@ -624,7 +635,7 @@ def child(run, mode):
     return json.loads(process.stdout)
 
 
-def replay(run):
+def replay(run, *, allow_interrupted=False):
     # Reporting may add a later commit; the frozen execution files and raw hashes
     # remain mandatory, while only a network send requires the exact Git commit.
     freezes = verify(run, require_commit=False)
@@ -637,6 +648,11 @@ def replay(run):
     for row in rows:
         label = row["label"]
         request_path = run / (label + ".request.json")
+        if not request_path.is_file():
+            if allow_interrupted and row["status"] in {"PENDING", "UNKNOWN"} and not row["response_sha"]:
+                row["evidence_status"] = "MISSING_REQUEST_AFTER_RESERVATION"
+                continue
+            raise StopBatch("REPLAY_REQUEST_MISSING")
         if (request_path.stat().st_mode & 0o777 != 0o600 or
                 sha(request_path.read_bytes()) != row["request_sha"]):
             raise StopBatch("REPLAY_REQUEST_HASH")
@@ -666,6 +682,15 @@ def replay(run):
     return rows
 
 
+def c3_result_status(result):
+    model_output_reasons = {"action_denied", "invalid_proposal",
+        "incomplete_or_unsupported_finish", "unsupported_tool_call",
+        "proposal_too_large"}
+    return ("MODEL_PROPOSAL_FAIL" if result.get("reason") in model_output_reasons and
+            (result.get("control_request") or {}).get("status") == "SETTLED"
+            else "STOPPED")
+
+
 def execute(run):
     verify(run)
     try:
@@ -686,7 +711,7 @@ def execute(run):
         first = child(run, "resume")
         if first.get("status") != "RECEIPT_VERIFIED":
             state = status_read(run)
-            state["c3"] = "MODEL_PROPOSAL_FAIL" if (first.get("control_request") or {}).get("status") == "SETTLED" else "STOPPED"
+            state["c3"] = c3_result_status(first)
             state["stop_category"] = first.get("reason", "C3_NOT_VERIFIED")
             status_write(run, state)
             return state
@@ -715,14 +740,16 @@ def execute(run):
 
 
 def summary(run):
-    rows = replay(run)
+    rows = replay(run, allow_interrupted=True)
     status = status_read(run)
     return {"batch": run.name, "status": status,
+        "raw_replay": "INCOMPLETE" if any(x.get("evidence_status") for x in rows) else "VERIFIED",
         "api_requests": len(rows),
         "estimated_micro_cny": sum(x["charge"] if x["status"] == "SETTLED" else x["reserved"] for x in rows),
         "requests": [{k: x[k] for k in ("label", "stage", "status", "reserved", "charge",
             "request_sha", "response_sha", "input_tokens", "output_tokens",
-            "finish_reason", "thinking_present", "error_class")} for x in rows]}
+            "finish_reason", "thinking_present", "error_class")}
+            | {"evidence_status": x.get("evidence_status", "PRESENT")} for x in rows]}
 
 
 def main():

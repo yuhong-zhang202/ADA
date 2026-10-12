@@ -63,6 +63,7 @@ def test_stage_and_global_reservations_are_atomic_and_unknown_is_held(tmp_path):
 def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monkeypatch):
     monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
     monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
     monkeypatch.setattr(live, "endpoint", lambda:
         "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
     monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
@@ -144,3 +145,34 @@ def test_wrong_model_stops_and_retains_raw_with_full_reservation(tmp_path, monke
         assert row["response_sha"] == live.sha((tmp_path / "s00-1.response.json").read_bytes())
     finally:
         ledger.close()
+
+
+def test_interrupted_reservation_reports_incomplete_evidence_without_retry(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    ledger = live.BatchLedger(run)
+    try:
+        ledger.reserve("s00", "s00-1", live.sha(live.canonical(live.first_s00_payload())))
+    finally:
+        ledger.close()
+    result = live.execute(run)
+    assert result["s00"] == "STOPPED" and result["stop_category"] == "S00_INTERRUPTED_NO_RETRY"
+    summary = live.summary(run)
+    assert summary["api_requests"] == 1
+    assert summary["raw_replay"] == "INCOMPLETE"
+    assert summary["requests"][0]["evidence_status"] == "MISSING_REQUEST_AFTER_RESERVATION"
+    with pytest.raises(live.StopBatch, match="REPLAY_REQUEST_MISSING"):
+        live.replay(run)
+
+
+def test_host_failure_is_not_misattributed_to_model_after_settlement():
+    settled = {"status": "SETTLED"}
+    assert live.c3_result_status({"reason": "action_denied", "control_request": settled}) == "MODEL_PROPOSAL_FAIL"
+    assert live.c3_result_status({"reason": "invalid_proposal", "control_request": settled}) == "MODEL_PROPOSAL_FAIL"
+    assert live.c3_result_status({"reason": "execution_authority_invalid", "control_request": settled}) == "STOPPED"
+    assert live.c3_result_status({"reason": "unsafe_attempt_directory", "control_request": settled}) == "STOPPED"
