@@ -73,13 +73,21 @@ def test_readonly_replay_does_not_create_missing_control_database(tmp_path, monk
     assert not control.exists()
 
 
-@pytest.mark.parametrize("prior_work", ["model_call_started", "model_usage", "resume.lock"])
+@pytest.mark.parametrize("prior_work", ["model_call_started", "model_usage",
+    "resume.lock", "dangling_lock", "dangling_attempts", "dangling_request",
+    "dangling_response"])
 def test_missing_request_row_cannot_hide_prior_work(tmp_path, monkeypatch, prior_work):
     run, _ = setup_batch(tmp_path, monkeypatch)
     frozen = c3.freeze_read(run)
     directory = run / "runs" / frozen["run_id"]
     if prior_work == "resume.lock":
         (directory / prior_work).touch()
+    elif prior_work.startswith("dangling_"):
+        name = {"dangling_lock": directory / "resume.lock",
+                "dangling_attempts": directory / "attempts",
+                "dangling_request": run / "c3-1.request.json",
+                "dangling_response": run / "c3-1.response.json"}[prior_work]
+        name.symlink_to(tmp_path / "missing-target")
     else:
         store = c3.RecoveryStore.open(run / "runs", frozen["run_id"])
         try:
@@ -95,6 +103,19 @@ def test_missing_request_row_cannot_hide_prior_work(tmp_path, monkeypatch, prior
         c3.execute(run.name, "123")
     assert (control.read_bytes(), state.read_bytes()) == before
     assert not (run / "c3-1.request.json").exists()
+
+
+def test_orphaned_response_digest_cannot_hide_prior_call(tmp_path, monkeypatch):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    control = run / "runs" / c3.freeze_read(run)["run_id"] / "c3_control.sqlite"
+    with sqlite3.connect(control) as db:
+        db.execute("INSERT INTO response_evidence VALUES (?,?)", ("damaged-request-id", "a" * 64))
+    before = control.read_bytes()
+    monkeypatch.setattr(c3, "authorization", lambda *_: pytest.fail(
+        "orphaned response must stop before authorization"))
+    with pytest.raises(c3.Stop, match="REPLAY_RESPONSE_EVIDENCE_IDENTITY"):
+        c3.execute(run.name, "123")
+    assert control.read_bytes() == before
 
 
 def test_replay_rejects_missing_manifest_or_changed_input_without_repair(tmp_path, monkeypatch):

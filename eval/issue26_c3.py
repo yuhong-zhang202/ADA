@@ -556,8 +556,12 @@ def replay(batch):
         if any(entry[0] != "continuation_1" for entry in rows) or len(rows) > 1:
             raise Stop("REPLAY_CONTROL_REQUEST_IDENTITY")
         row = rows[0][1:] if rows else None
-        stored_response_hash = db.execute("SELECT response_sha256 FROM response_evidence "
-            "WHERE request_id='continuation_1'").fetchone()
+        response_rows = list(db.execute("SELECT request_id,response_sha256 "
+            "FROM response_evidence"))
+        if (len(response_rows) > 1 or
+                any(request_id != "continuation_1" for request_id, _ in response_rows)):
+            raise Stop("REPLAY_RESPONSE_EVIDENCE_IDENTITY")
+        stored_response_hash = (response_rows[0][1],) if response_rows else None
         ledger = (list(db.execute("SELECT version,sha256 FROM configuration")),
             list(db.execute("SELECT scope,owner,config_version,calls,input_tokens,"
                             "output_tokens,cost_micros FROM limits")),
@@ -579,9 +583,11 @@ def replay(batch):
     if row is None:
         verify_control_ledger(ledger, frozen, None)
         if (len(records) != 7 or stored_response_hash or
-                any((run / f"c3-1.{part}.json").exists()
+                any((run / f"c3-1.{part}.json").is_symlink() or
+                    (run / f"c3-1.{part}.json").exists()
                     for part in ("request", "response")) or
-                any((directory / name).exists() for name in ("resume.lock", "attempts"))):
+                any((directory / name).is_symlink() or (directory / name).exists()
+                    for name in ("resume.lock", "attempts"))):
             raise Stop("REPLAY_PRIOR_WORK_EVIDENCE")
         return {"batch": batch, "request_status": "NOT_STARTED", "api_requests": 0,
                 "proposal_legal": None, "program_gate": None,
