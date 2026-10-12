@@ -72,6 +72,27 @@ def test_readonly_replay_does_not_create_missing_control_database(tmp_path, monk
     assert not control.exists()
 
 
+def test_replay_rejects_missing_manifest_or_changed_input_without_repair(tmp_path, monkeypatch):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    frozen = c3.freeze_read(run)
+    state = run / "runs" / frozen["run_id"] / "state.sqlite"
+    with sqlite3.connect(state) as db:
+        db.execute("DELETE FROM events WHERE kind='manifest'")
+    before = state.read_bytes()
+    with pytest.raises(c3.Stop, match="REPLAY_RUN_HISTORY_INVALID"):
+        c3.replay(run.name)
+    assert state.read_bytes() == before
+
+    (tmp_path / "second").mkdir()
+    other, _ = setup_batch(tmp_path / "second", monkeypatch)
+    other_frozen = c3.freeze_read(other)
+    evidence = other / "runs" / other_frozen["run_id"] / (
+        other_frozen["evidence_id"] + ".json")
+    evidence.write_text('{"synthetic_orders": []}')
+    with pytest.raises(c3.Stop, match="REPLAY_RUN_HISTORY_INVALID"):
+        c3.replay(other.name)
+
+
 def test_execute_and_replay_refuse_missing_control_table_without_repair(tmp_path, monkeypatch):
     run, _ = setup_batch(tmp_path, monkeypatch)
     control = run / "runs" / c3.freeze_read(run)["run_id"] / "c3_control.sqlite"
@@ -234,3 +255,6 @@ def test_github_authorization_requires_owner_issue_and_exact_limit(monkeypatch):
     other = {"batch": "batch-2", "sha256": "b" * 64}
     with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
         c3.authorization("123", other)
+    item["body"] += "\n" + c3.authorization_line(other)
+    with pytest.raises(c3.Stop, match="PAID_AUTHORIZATION_UNVERIFIED"):
+        c3.authorization("123", frozen)

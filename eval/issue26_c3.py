@@ -226,10 +226,15 @@ def authorization(comment_id, frozen):
             item = json.loads(response.read(32769))
     except (OSError, ValueError, HTTPError, URLError):
         raise Stop("PAID_AUTHORIZATION_UNVERIFIED") from None
+    if (not isinstance(item, dict) or not isinstance(item.get("body"), str) or
+            not isinstance(item.get("user"), dict)):
+        raise Stop("PAID_AUTHORIZATION_UNVERIFIED")
+    directives = [line for line in item.get("body", "").splitlines()
+                  if line.startswith("ADA-ISSUE26-C3-AUTHORIZE ")]
     if (item.get("id") != int(comment_id) or
             item.get("issue_url") != "https://api.github.com/repos/yuhong-zhang202/ADA/issues/26" or
             item.get("user", {}).get("login") != "yuhong-zhang202" or
-            authorization_line(frozen) not in item.get("body", "").splitlines()):
+            directives != [authorization_line(frozen)]):
         raise Stop("PAID_AUTHORIZATION_UNVERIFIED")
     return {"comment_id": int(comment_id), "comment_sha256": digest(canonical(item))}
 
@@ -379,6 +384,49 @@ def revoke(batch):
         store.close()
 
 
+def verify_initial_history(records, frozen, directory):
+    """Validate the original Run/Requirement/Evidence chain without opening a writer."""
+    if not records or any(row[1:4] != (frozen["run_id"], REQ.id, REQ.version)
+                          or not isinstance(row[5], dict) for row in records):
+        raise Stop("REPLAY_RUN_HISTORY_INVALID")
+    one = lambda kind: [row for row in records if row[4] == kind]
+    expected_config = {"version": "issue26-c3-contract-v1",
+        "provider": "openai_compatible", "model_id": MODEL,
+        "credential_ref": "env:DASHSCOPE_API_KEY", "data_rule": "synthetic_only",
+        "model_call_limit": 1, "operation_timeout_seconds": 30, "retry_limit": 0}
+    required = {"use_case", "requirement", "configuration", "evidence",
+                "manifest", "human_wait"}
+    if ([row[4] for row in records[:7]] != ["use_case", "requirement",
+            "configuration", "evidence", "manifest", "human_wait", "state"] or
+            any(len(one(kind)) != 1 for kind in required) or
+            one("requirement")[0][5] != json.loads(canonical(REQ.record())) or
+            one("configuration")[0][5] != expected_config or
+            one("evidence")[0][0] != frozen["evidence_id"] or
+            one("evidence")[0][5] != {"input_version": "input-v1", "synthetic": True} or
+            one("human_wait")[0][5] != {"question": "Confirm synthetic meaning",
+                                         "evidence_id": frozen["evidence_id"]} or
+            one("use_case")[0][5] != {"task": REQ.description,
+                                      "scope": "C1_synthetic_only"}):
+        raise Stop("REPLAY_RUN_HISTORY_INVALID")
+    manifest = one("manifest")[0][5]
+    if not isinstance(manifest, dict) or manifest != {"evidence_id": frozen["evidence_id"],
+                    "evidence_file": frozen["evidence_id"] + ".json",
+                    "sha256": manifest.get("sha256"), "input_version": "input-v1"}:
+        raise Stop("REPLAY_RUN_HISTORY_INVALID")
+    path = directory / manifest["evidence_file"]
+    try:
+        if (path.is_symlink() or not path.is_file() or
+                digest(path.read_bytes()) != manifest["sha256"] or
+                json.loads(path.read_bytes()) !=
+                    {"synthetic_orders": [{"order_id": "SYN-1"}]}):
+            raise Stop("REPLAY_RUN_HISTORY_INVALID")
+    except (OSError, ValueError, TypeError):
+        raise Stop("REPLAY_RUN_HISTORY_INVALID") from None
+    states = one("state")
+    if not states or states[0][5] != {"lifecycle": "WAITING_HUMAN", "outcome": None}:
+        raise Stop("REPLAY_RUN_HISTORY_INVALID")
+
+
 def replay(batch):
     """Read only; never opens ControlStore or repairs a missing SQLite table."""
     run = LOCAL / batch
@@ -409,13 +457,17 @@ def replay(batch):
         row = rows[0][1:] if rows else None
         stored_response_hash = db.execute("SELECT response_sha256 FROM response_evidence "
             "WHERE request_id='continuation_1'").fetchone()
-        events = [(kind, json.loads(payload)) for kind, payload in state.execute(
-            "SELECT kind,payload FROM events ORDER BY rowid")]
-    except (sqlite3.Error, ValueError):
+        records = [(id, run_id, requirement_id, version, kind, json.loads(payload))
+            for id, run_id, requirement_id, version, kind, payload in state.execute(
+                "SELECT id,run_id,requirement_id,version,kind,payload "
+                "FROM events ORDER BY rowid")]
+    except (sqlite3.Error, ValueError, TypeError):
         raise Stop("REPLAY_CONTROL_EVIDENCE_INVALID") from None
     finally:
         db.close()
         state.close()
+    verify_initial_history(records, frozen, directory)
+    events = [(row[4], row[5]) for row in records]
     if row is None:
         if stored_response_hash or any((run / f"c3-1.{part}.json").exists()
                                        for part in ("request", "response")):
