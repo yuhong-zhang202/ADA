@@ -5,6 +5,7 @@ import sqlite3
 import pytest
 
 from eval import issue26_c3 as c3
+from ada.state.control import ControlStore, Reservation
 
 
 ENDPOINT = "https://dashscope.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions"
@@ -126,6 +127,31 @@ def test_damaged_preflight_ledger_stops_before_authorization_or_http(tmp_path, m
     assert not (run / "c3-1.request.json").exists()
 
 
+@pytest.mark.parametrize("status", ["PENDING", "UNKNOWN", "NOT_SENT"])
+def test_incomplete_request_never_reaches_a_second_transport(tmp_path, monkeypatch, status):
+    run, _ = setup_batch(tmp_path, monkeypatch)
+    frozen = c3.freeze_read(run)
+    directory = run / "runs" / frozen["run_id"]
+    control = ControlStore(directory, frozen["run_id"])
+    try:
+        control.reserve("continuation_1", c3.REQ.id, "continuation_1",
+            "openai_compatible", c3.MODEL, c3.config(ENDPOINT).version,
+            "synthetic-owner", "synthetic_orders", "model:propose", "input-v1",
+            c3.REQ.version, frozen["request_sha256"], Reservation(4608, 4106, 42064))
+        if status == "UNKNOWN":
+            control.unknown("continuation_1", "network_unknown")
+        elif status == "NOT_SENT":
+            control.release_unsent("continuation_1", "credential_unavailable")
+    finally:
+        control.close()
+    assert c3.replay(run.name)["request_status"] == status
+    monkeypatch.setattr(c3, "authorization", lambda *_: pytest.fail(
+        "authorization must not run for an incomplete request"))
+    with pytest.raises(c3.Stop, match="REQUEST_INCOMPLETE_NO_RETRY"):
+        c3.execute(run.name, "123")
+    assert not (run / "c3-1.request.json").exists()
+
+
 def test_recorded_transport_persists_original_response_digest(tmp_path, monkeypatch):
     run, _ = setup_batch(tmp_path, monkeypatch)
     frozen = c3.freeze_read(run)
@@ -204,6 +230,30 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
     assert replay["synthetic_artifact_verified"] is True
     assert replay["requirement_acceptance"] is False
     control_path = run / "runs" / c3.freeze_read(run)["run_id"] / "c3_control.sqlite"
+    request_raw = (run / "c3-1.request.json").read_bytes()
+    response_raw = (run / "c3-1.response.json").read_bytes()
+    with sqlite3.connect(control_path) as db:
+        db.execute("UPDATE requests SET status='NOT_SENT'")
+    (run / "c3-1.request.json").unlink()
+    (run / "c3-1.response.json").unlink()
+    monkeypatch.setattr(c3, "authorization", lambda *_: pytest.fail(
+        "corrupt settled history must stop before authorization"))
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_LEDGER_INVALID"):
+        c3.execute(run.name, "123")
+    with sqlite3.connect(control_path) as db:
+        db.execute("UPDATE requests SET status='SETTLED'")
+    c3.save_once(run / "c3-1.request.json", request_raw)
+    c3.save_once(run / "c3-1.response.json", response_raw)
+    with sqlite3.connect(control_path) as db:
+        reserved_seq = db.execute("SELECT seq FROM audit WHERE kind='request_reserved'").fetchone()[0]
+        db.execute("UPDATE audit SET seq=0 WHERE kind='request_reserved'")
+    with pytest.raises(c3.Stop, match="REPLAY_CONTROL_LEDGER_INVALID"):
+        c3.replay(run.name)
+    with sqlite3.connect(control_path) as db:
+        db.execute("UPDATE audit SET seq=? WHERE kind='request_reserved'", (reserved_seq,))
+    assert c3.replay(run.name)["synthetic_artifact_verified"] is True
+    monkeypatch.setattr(c3, "authorization", lambda *_: {"comment_id": 123,
+        "comment_sha256": "a" * 64})
     for table, column, where in (("configuration", "sha256", ""),
                                   ("limits", "cost_micros", "WHERE scope='run'"),
                                   ("authority", "subject",

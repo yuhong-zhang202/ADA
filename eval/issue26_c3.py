@@ -330,6 +330,8 @@ def execute(batch, comment_id):
     frozen = verify(run)
     replay(batch)
     prior = read_control_status(run, frozen)
+    if prior is not None and prior != ("SETTLED",):
+        raise Stop("REQUEST_INCOMPLETE_NO_RETRY")
     if time.time() - frozen["created_unix"] > 86400 and prior != ("SETTLED",):
         raise Stop("FREEZE_PRICE_SNAPSHOT_STALE")
     auth = authorization(comment_id, frozen)
@@ -432,7 +434,7 @@ def verify_initial_history(records, frozen, directory):
         raise Stop("REPLAY_RUN_HISTORY_INVALID")
 
 
-def verify_control_ledger(snapshot, frozen, settled):
+def verify_control_ledger(snapshot, frozen, status, error_class=None):
     """Check host authority, immutable config/limits, and request audit evidence."""
     configurations, limits, authority, audit = snapshot
     cfg = config(frozen["endpoint"])
@@ -456,32 +458,72 @@ def verify_control_ledger(snapshot, frozen, settled):
     for row in authority:
         if row[1:9] != expected_authority[row[0]] or row[9] not in (0, 1):
             raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
-    grants = [(kind, reference, detail) for _, kind, reference, detail in audit
+    grants = [(seq, kind, reference, detail) for seq, kind, reference, detail in audit
               if kind == "authority_granted"]
-    if grants != [("authority_granted", key, expected_authority[key][0])
-                  for key in expected_authority]:
+    if grants != [(seq, "authority_granted", key, expected_authority[key][0])
+                  for seq, key in enumerate(expected_authority, start=1)]:
         raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
-    revocations = [(kind, reference, detail) for _, kind, reference, detail in audit
+    revocations = [(seq, kind, reference, detail) for seq, kind, reference, detail in audit
                    if kind == "authority_revoked"]
     expected_revocations = [("authority_revoked", row[0], "host_controlled")
                             for row in authority if row[9] == 1]
-    if sorted(revocations) != sorted(expected_revocations):
+    if (sorted((kind, reference, detail) for _, kind, reference, detail in revocations)
+            != sorted(expected_revocations) or
+            any(seq <= next(grant[0] for grant in grants if grant[2] == reference)
+                for seq, _, reference, _ in revocations)):
         raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
     allowed_audit = {"authority_granted", "authority_revoked", "request_reserved",
-                     "request_settled"}
+                     "request_settled", "request_unknown", "request_not_sent"}
     if any(kind not in allowed_audit for _, kind, _, _ in audit):
         raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
     reserved = [(seq, reference, detail) for seq, kind, reference, detail in audit
                 if kind == "request_reserved"]
     closed = [(seq, reference, detail) for seq, kind, reference, detail in audit
               if kind == "request_settled"]
-    if settled:
-        if (len(reserved) != 1 or len(closed) != 1 or
-                reserved[0][1:] != ("continuation_1", "before_transport") or
+    unknown = [(seq, reference, detail) for seq, kind, reference, detail in audit
+               if kind == "request_unknown"]
+    not_sent = [(seq, reference, detail) for seq, kind, reference, detail in audit
+                if kind == "request_not_sent"]
+    if status is None:
+        if reserved or closed or unknown or not_sent:
+            raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+        return
+    if (len(reserved) != 1 or
+            reserved[0][1:] != ("continuation_1", "before_transport") or
+            any(grant[0] >= reserved[0][0] for grant in grants) or
+            any(seq <= reserved[0][0] for seq, _, _, _ in revocations)):
+        raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    if status == "SETTLED":
+        if (len(closed) != 1 or unknown or not_sent or
                 closed[0][1:] != ("continuation_1", "usage_recorded") or
                 reserved[0][0] >= closed[0][0]):
             raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
-    elif reserved or closed:
+    elif status == "PENDING":
+        if closed or unknown or not_sent or error_class is not None:
+            raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    elif status == "UNKNOWN":
+        if (closed or not_sent or len(unknown) != 1 or not error_class or
+                unknown[0][1:] != ("continuation_1", error_class) or
+                unknown[0][0] <= reserved[0][0]):
+            raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+    elif status == "NOT_SENT":
+        expected_detail = {"error_class": error_class, "subject": "synthetic-owner",
+            "source": "synthetic_orders", "action": "model:propose",
+            "input_version": "input-v1", "requirement_version": REQ.version,
+            "projection_sha256": frozen["request_sha256"], "reserve_input": 4608,
+            "reserve_output": 4106, "reserve_cost": 42064}
+        if (closed or unknown or len(not_sent) != 1 or
+                error_class not in {"synthetic_projection_required",
+                    "input_projection_too_large", "credential_unavailable"} or
+                not_sent[0][1] != "continuation_1" or
+                not_sent[0][0] <= reserved[0][0]):
+            raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+        try:
+            if json.loads(not_sent[0][2]) != expected_detail:
+                raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
+        except (TypeError, ValueError):
+            raise Stop("REPLAY_CONTROL_LEDGER_INVALID") from None
+    else:
         raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
 
 
@@ -535,7 +577,7 @@ def replay(batch):
     verify_initial_history(records, frozen, directory)
     events = [(row[4], row[5]) for row in records]
     if row is None:
-        verify_control_ledger(ledger, frozen, settled=False)
+        verify_control_ledger(ledger, frozen, None)
         if stored_response_hash or any((run / f"c3-1.{part}.json").exists()
                                        for part in ("request", "response")):
             raise Stop("REPLAY_ORPHAN_RAW_EVIDENCE")
@@ -544,16 +586,21 @@ def replay(batch):
                 "synthetic_artifact_verified": False, "requirement_acceptance": False}
     request_path = run / "c3-1.request.json"
     response_path = run / "c3-1.response.json"
-    if row[0] != "SETTLED":
-        return {"batch": batch, "request_status": row[0], "api_requests": None,
-                "estimated_micro_cny": None, "evidence": "INCOMPLETE_UNKNOWN_NO_RETRY"}
-    verify_control_ledger(ledger, frozen, settled=True)
     if (row[6:12] != (frozen["request_sha256"], "openai_compatible", MODEL,
                       "issue26-c3-contract-v1", REQ.id, "continuation_1") or
             row[12:15] != (4608, 4106, 42064) or
             row[15:20] != ("synthetic-owner", "synthetic_orders", "model:propose",
-                           "input-v1", REQ.version) or
-            row[1] is None or row[2] is None or row[3] is None or
+                           "input-v1", REQ.version)):
+        raise Stop("REPLAY_CONTROL_REQUEST_IDENTITY")
+    verify_control_ledger(ledger, frozen, row[0], row[5])
+    if row[0] != "SETTLED":
+        if (any(value is not None for value in row[1:5]) or
+                (row[0] == "NOT_SENT" and (stored_response_hash or
+                    request_path.exists() or response_path.exists()))):
+            raise Stop("REPLAY_CONTROL_EVIDENCE_INVALID")
+        return {"batch": batch, "request_status": row[0], "api_requests": None,
+                "estimated_micro_cny": None, "evidence": "INCOMPLETE_UNKNOWN_NO_RETRY"}
+    if (row[1] is None or row[2] is None or row[3] is None or
             row[1] > 4608 or row[2] > 4106 or row[3] > 42064):
         raise Stop("REPLAY_CONTROL_REQUEST_IDENTITY")
     if (request_path.is_symlink() or response_path.is_symlink() or

@@ -35,7 +35,7 @@ env -u DASHSCOPE_API_KEY PYTHONPATH=src python -m eval.issue26_c3 execute <NEW_B
 
 ## 离线与 Docker 状态
 
-适用回归涵盖合法 Proposal 生成受控合成收据、额外参数／错误证据／越权动作被原 Gate 拒绝、权限撤销、三层预算、跨进程同 ID 免费回放、原始响应哈希、完整起始历史、授权／配置／预算／审计账本、Gate→意图→完成→验证顺序、产物哈希与缺损拒绝。测试使用 Mock 或假 HTTP，不代替真实模型联调。`PYTHONPATH=src <项目 Python 3.12 venv>/bin/python -m pytest -q` 在当前代码为 **399 passed**；后续若有实质修改，按 PR 最终提交复测。`git diff --check` 与按当前环境 Key 字节及常见凭据形态扫描本次暂存文件均通过。
+适用回归涵盖合法 Proposal 生成受控合成收据、额外参数／错误证据／越权动作被原 Gate 拒绝、权限撤销、三层预算、跨进程同 ID 免费回放、原始响应哈希、完整起始历史、授权／配置／预算／审计账本、Gate→意图→完成→验证顺序、产物哈希与缺损拒绝。测试使用 Mock 或假 HTTP，不代替真实模型联调。`PYTHONPATH=src <项目 Python 3.12 venv>/bin/python -m pytest -q` 在当前代码为 **402 passed**；后续若有实质修改，按 PR 最终提交复测。`git diff --check` 与按当前环境 Key 字节及常见凭据形态扫描本次暂存文件均通过。
 
 PR #27 首次 Codex Review 对初始提交指出三项实质问题：授权评论可跨批重复使用、只读重放未约束 Gate 与执行产物的事件顺序、原始响应哈希未持久固定。均在本任务范围内离线修复并加定向测试；最终提交须重新 Review，首次 Review 不能代替最终审查。
 
@@ -44,6 +44,8 @@ PR #27 首次 Codex Review 对初始提交指出三项实质问题：授权评�
 第三轮 Review 指出评论编辑可转移批次，以及重放未覆盖账本中全部请求身份字段。现拒绝 `updated_at != created_at` 的评论，并核对 subject、source、action、input/requirement version；相应负例已补，仍待最终复审。
 
 第四轮 Review 指出表结构仍不足以证明原授权、配置、三层预算和审计行未损坏。现对既有控制库做只读逐行核验，允许有配套审计的合成撤销；付费前同样先运行只读 replay。配置／预算／授权／审计删除或篡改均在发送前 STOP，已结算产物的 replay 也拒绝。最终提交仍待复审。
+
+第五轮 Review 指出：受损账本可把已结算请求伪装成 `NOT_SENT` 并尝试再次发送；授权审计也可能被改成请求预留早于授予。现对 `PENDING`／`UNKNOWN`／`NOT_SENT` 分别核对请求身份、状态、审计及证据；只要曾有请求行且未结算，`execute` 一律 STOP、不自动重发。四份授权审计必须先于预留，撤销必须晚于预留。已用假响应和 SQLite 故障注入覆盖，仍待最终复审。
 
 本机只读检查：`docker context ls` 只有默认 `/var/run/docker.sock` 与 `colima-memory-pilot`；`colima list` 仅显示已停止的 `memory-pilot` profile，默认 daemon 不可连接。没有 ADA 自有可安全复用的 daemon/image；未启动其他项目 profile、创建 VM 或下载镜像。新增 Key 白名单的**真实容器增量补证 BLOCKED**；现有纯宿主侧假 subprocess 测试不能算 Docker 实测。Docker 阻断与未来一次宿主侧 C3 请求分开。
 
