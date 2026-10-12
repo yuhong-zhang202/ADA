@@ -2,7 +2,7 @@
 
 ## C3 Docker 环境恢复与密钥过滤补证（2026-10-12）
 
-`origin/main` `f77f22c` 已包含负责人合并的 PR #27/#28。已在 ADA 专用、受资源约束的 Colima `ada` 实例完成[真实 Docker 密钥过滤补证](reports/c3_docker_recovery_20261012.md)：17 次 Docker CLI 调用均未继承合成 API Key 哨兵，容器内也无 Key、Docker socket 或 `eth0` 接口；合成读回及退出清理通过。Issue #26 先前的 Docker `BLOCKED` 是历史快照，本项现为**实测通过**。Requirement 业务 Acceptance 和生产模型资格仍未通过；产品 Gate A 未启动。
+`origin/main` `f77f22c` 已包含负责人合并的 PR #27/#28。已在 ADA 专用、受资源约束的 Colima `ada` 实例完成[真实 Docker 密钥过滤补证](reports/c3_docker_recovery_20261012.md)：17 次 Docker CLI 调用均未继承合成 API Key 哨兵，容器内也无 Key、Docker socket，且只见回环网络接口；合成读回及退出清理通过。Issue #26 先前的 Docker `BLOCKED` 是历史快照，本项现为**实测通过**。Requirement 业务 Acceptance 和生产模型资格仍未通过；产品 Gate A 未启动。
 
 ## C3 单次真实合成联调：Issue #26 后续（历史执行快照，2026-10-12）
 

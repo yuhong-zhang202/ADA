@@ -10,13 +10,14 @@
 
 ## 固定代码后的真实测试
 
-执行代码提交：`8f978667ed18217b2363b21c2fce107c5c02c35b`。从该提交以全新目录运行：
+最终执行代码提交：`e59bffe9d39f967d27d8a5b37378cbde770cea51`。该提交将 Docker socket 限定为本机 `.colima/ada/docker.sock`，移除继承的 Docker context/配置覆盖，并要求容器内只有回环网络接口。从该提交以全新目录运行，并故意设置一个无效的继承 Docker context：
 
 ```bash
-env -u DASHSCOPE_API_KEY -u OPENAI_API_KEY PYTHONPATH=src \
+env -u DASHSCOPE_API_KEY -u OPENAI_API_KEY \
+  DOCKER_CONTEXT=nonexistent-probe-context PYTHONPATH=src \
   <项目 Python 3.12 venv>/bin/python scripts/c3_docker_key_probe.py \
   --docker-host unix://<用户目录>/.colima/ada/docker.sock \
-  --root .local/issue26_docker_recovery_20261012/attempt2
+  --root .local/issue26_docker_recovery_20261012/attempt4
 ```
 
 脚本先把两个 API Key 变量置为**假哨兵**，再通过真实 `SandboxRunner` 执行；包装器逐次检查 Docker CLI 进程环境，受限容器自己检查 Key 变量、Docker socket 和网络接口。容器输入只有 `synthetic_orders`，不接触企业数据。观测：
@@ -24,10 +25,10 @@ env -u DASHSCOPE_API_KEY -u OPENAI_API_KEY PYTHONPATH=src \
 | 检查 | 结果 |
 | --- | --- |
 | Docker CLI 环境 | 17 次调用全部 `ABSENT`，没有传入 `DASHSCOPE_API_KEY` 或 `OPENAI_API_KEY` |
-| 受限容器 | 两个 Key 变量与 Docker socket 均不可见；`/proc/net/dev` 无 `eth0`，网络状态 `NETWORK_NONE` |
+| 受限容器 | 两个 Key 变量与 Docker socket 均不可见；`/proc/net/dev` 仅有回环接口 `lo`，网络状态 `NETWORK_NONE` |
 | 合成输入与退出 | 读回 SHA-256 与输入同为 `6cfb853151b93c583711553883ccf313bc944bcc0d5b26030a9712c33d354652`；退出码 0，未超时 |
 | 清理 | 同前缀剩余容器 0、volume 0；宿主独立查询 `docker ps -a` 与 `docker volume ls` 也为空 |
 
-本地受控收据为 `.local/issue26_docker_recovery_20261012/attempt2/summary.json`，SHA-256 `42fb2e1cb71a390fec67b23578f06222952a191022d695251097b13648333664`；完整尝试日志及输出仅在 Git 忽略目录。检查该目录未含当前真实 `DASHSCOPE_API_KEY` 字节。把 `--docker-host` 指向其他项目 `memory-pilot` 的负例在创建目录或调用 Docker 前返回 `ADA_DOCKER_SOCKET_REQUIRED`。离线相关回归：`PYTHONPATH=src <项目 venv>/bin/python -m pytest -q tests/unit/test_c3_sandbox_boundary.py tests/unit/test_c2_artifacts.py` → **4 passed**；`git diff --check` 通过。真实测试与 Mock 测试分开记录。
+本地受控收据为 `.local/issue26_docker_recovery_20261012/attempt4/summary.json`，SHA-256 `4a06ef3720ce0938b99c553e2bada2e791db55fdeadd7afb9de5f7e46026d251`；完整尝试日志及输出仅在 Git 忽略目录。检查该目录未含当前真实 `DASHSCOPE_API_KEY` 字节。把 `--docker-host` 指向其他项目 `memory-pilot` 的负例在创建目录或调用 Docker 前返回 `ADA_DOCKER_SOCKET_REQUIRED`。离线相关回归：`PYTHONPATH=src <项目 venv>/bin/python -m pytest -q tests/unit/test_c3_sandbox_boundary.py tests/unit/test_c2_artifacts.py` → **4 passed**；`git diff --check` 通过。真实测试与 Mock 测试分开记录。此前 `attempt2` 是初始脚本的成功记录，仍保留在本地，但最终结论以增强检查后的 `attempt4` 为准。
 
 本轮只补证**新增密钥过滤**及伴随的无网络、无 socket、清理行为，没有重新宣称旧 C2 全套六次隔离实验被重新执行。真实模型 Proposal 的历史批次、费用和授权证据限制不变；Requirement 业务 Acceptance 仍未执行，生产模型资格仍未通过。ADA VM 留作本项目后续受控使用，不启动产品 Gate A。
