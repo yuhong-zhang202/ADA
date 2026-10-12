@@ -116,6 +116,8 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
     assert len(calls) == 3
     rows = live.replay(run)
     assert len(rows) == 3 and all(x["status"] == "SETTLED" for x in rows)
+    assert live.summary(run)["api_requests"] == 3
+    assert live.summary(run)["api_request_count_status"] == "EXACT_ALL_SETTLED"
     assert all((run / (x["label"] + ".request.json")).stat().st_mode & 0o777 == 0o600
                for x in rows)
     assert "FAKE-TEST-ONLY" not in (run / "s00-1.request.json").read_text()
@@ -163,11 +165,31 @@ def test_interrupted_reservation_reports_incomplete_evidence_without_retry(tmp_p
     result = live.execute(run)
     assert result["s00"] == "STOPPED" and result["stop_category"] == "S00_INTERRUPTED_NO_RETRY"
     summary = live.summary(run)
-    assert summary["api_requests"] == 1
+    assert summary["api_requests"] is None
+    assert summary["api_request_count_status"] == "UNKNOWN_RESERVED_ATTEMPT"
+    assert summary["request_slots_used"] == 1 and summary["confirmed_responses"] == 0
     assert summary["raw_replay"] == "INCOMPLETE"
     assert summary["requests"][0]["evidence_status"] == "MISSING_REQUEST_AFTER_RESERVATION"
     with pytest.raises(live.StopBatch, match="REPLAY_REQUEST_MISSING"):
         live.replay(run)
+
+
+def test_unknown_row_missing_request_is_evidence_loss(tmp_path, monkeypatch):
+    monkeypatch.setattr(live, "LOCAL", tmp_path / "local")
+    monkeypatch.setattr(live, "identity", lambda: {"commit": "test-commit", "tree": "test-tree"})
+    monkeypatch.setattr(live, "frozen_file_hashes", lambda commit: live.file_hashes())
+    monkeypatch.setattr(live, "endpoint", lambda:
+        "https://test.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "FAKE-TEST-ONLY")
+    run = live.LOCAL / live.prepare()["batch"]
+    ledger = live.BatchLedger(run)
+    try:
+        ledger.reserve("s00", "s00-1", live.sha(live.canonical(live.first_s00_payload())))
+        ledger.unknown("s00-1", "NETWORK_OR_TIMEOUT_UNKNOWN")
+    finally:
+        ledger.close()
+    with pytest.raises(live.StopBatch, match="REPLAY_REQUEST_MISSING"):
+        live.summary(run)
 
 
 def test_host_failure_is_not_misattributed_to_model_after_settlement():

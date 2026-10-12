@@ -649,7 +649,7 @@ def replay(run, *, allow_interrupted=False):
         label = row["label"]
         request_path = run / (label + ".request.json")
         if not request_path.is_file():
-            if allow_interrupted and row["status"] in {"PENDING", "UNKNOWN"} and not row["response_sha"]:
+            if allow_interrupted and row["status"] == "PENDING" and not row["response_sha"]:
                 row["evidence_status"] = "MISSING_REQUEST_AFTER_RESERVATION"
                 continue
             raise StopBatch("REPLAY_REQUEST_MISSING")
@@ -742,9 +742,14 @@ def execute(run):
 def summary(run):
     rows = replay(run, allow_interrupted=True)
     status = status_read(run)
+    all_settled = all(x["status"] == "SETTLED" for x in rows)
     return {"batch": run.name, "status": status,
-        "raw_replay": "INCOMPLETE" if any(x.get("evidence_status") for x in rows) else "VERIFIED",
-        "api_requests": len(rows),
+        "raw_replay": "VERIFIED" if all_settled else "INCOMPLETE",
+        "api_requests": len(rows) if all_settled else None,
+        "api_request_count_status": "EXACT_ALL_SETTLED" if all_settled else "UNKNOWN_RESERVED_ATTEMPT",
+        "request_slots_used": len(rows),
+        "confirmed_responses": sum(bool(x["response_sha"]) for x in rows),
+        "cost_status": "USAGE_SETTLED_ESTIMATE" if all_settled else "RESERVATION_EXPOSURE_UPPER_BOUND",
         "estimated_micro_cny": sum(x["charge"] if x["status"] == "SETTLED" else x["reserved"] for x in rows),
         "requests": [{k: x[k] for k in ("label", "stage", "status", "reserved", "charge",
             "request_sha", "response_sha", "input_tokens", "output_tokens",
