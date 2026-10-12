@@ -12,7 +12,6 @@ import json
 import os
 import re
 import sqlite3
-import stat
 import subprocess
 import sys
 import time
@@ -21,7 +20,7 @@ from dataclasses import asdict
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen, build_opener, ProxyHandler, HTTPRedirectHandler
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 
 from ada.adapters.accounted import AccountedProposalModel, resume_with_host_authority
 from ada.adapters.cloud import CloudConfig, ModelCallError, OpenAICompatibleProposalModel
@@ -218,31 +217,23 @@ def prepare():
             "authorization_line": authorization_line(body)}
 
 
-def authorization(comment_id, frozen, receipt_path=None):
+def authorization(comment_id, frozen):
     if not re.fullmatch(r"[1-9][0-9]*", comment_id):
         raise Stop("PAID_AUTHORIZATION_MISSING")
-    if receipt_path is None:
-        request = Request("https://api.github.com/repos/yuhong-zhang202/ADA/issues/"
-                          f"comments/{comment_id}", headers={"Accept": "application/vnd.github+json"})
-        try:
-            with urlopen(request, timeout=10) as response:
-                item = json.loads(response.read(32769))
-        except (OSError, ValueError, HTTPError, URLError):
-            raise Stop("PAID_AUTHORIZATION_UNVERIFIED") from None
-    else:
-        # Private GitHub repositories can be read through the authenticated
-        # connector even when the local CLI has no GitHub token. The operator
-        # exports only the comment identity fields into this owner-only file.
-        # This route explicitly trusts that connector export; the file is not
-        # a cryptographic substitute for a live GitHub API read.
-        try:
-            meta = receipt_path.lstat()
-            if (not stat.S_ISREG(meta.st_mode) or meta.st_uid != os.getuid() or
-                    meta.st_mode & 0o777 != 0o600 or meta.st_size > 8192):
-                raise Stop("PAID_AUTHORIZATION_RECEIPT_UNSAFE")
-            item = json.loads(receipt_path.read_bytes())
-        except (OSError, ValueError, TypeError):
-            raise Stop("PAID_AUTHORIZATION_RECEIPT_UNSAFE") from None
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        raise Stop("GITHUB_AUTH_CREDENTIAL_MISSING")
+    request = Request("https://api.github.com/repos/yuhong-zhang202/ADA/issues/"
+                      f"comments/{comment_id}", headers={"Accept": "application/vnd.github+json",
+                      "Authorization": "Bearer " + token})
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            return None
+    try:
+        with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=10) as response:
+            item = json.loads(response.read(32769))
+    except (OSError, ValueError, HTTPError, URLError):
+        raise Stop("PAID_AUTHORIZATION_UNVERIFIED") from None
     if (not isinstance(item, dict) or not isinstance(item.get("body"), str) or
             not isinstance(item.get("user"), dict)):
         raise Stop("PAID_AUTHORIZATION_UNVERIFIED")
@@ -343,7 +334,7 @@ def read_control_status(run, frozen):
         raise Stop("CONTROL_EVIDENCE_INVALID") from None
 
 
-def execute(batch, comment_id, *, connector_receipt=False):
+def execute(batch, comment_id):
     run = LOCAL / batch
     frozen = verify(run)
     replay(batch)
@@ -352,8 +343,7 @@ def execute(batch, comment_id, *, connector_receipt=False):
         raise Stop("REQUEST_INCOMPLETE_NO_RETRY")
     if time.time() - frozen["created_unix"] > 86400 and prior != ("SETTLED",):
         raise Stop("FREEZE_PRICE_SNAPSHOT_STALE")
-    auth = authorization(comment_id, frozen,
-        run / "authorization_comment.json" if connector_receipt else None)
+    auth = authorization(comment_id, frozen)
     marker = run / "authorization.json"
     if marker.exists():
         if json.loads(marker.read_bytes()) != auth:
@@ -801,7 +791,6 @@ def main():
     p.add_argument("mode", choices=("prepare", "execute", "replay", "revoke"))
     p.add_argument("batch", nargs="?")
     p.add_argument("--authorization-comment-id")
-    p.add_argument("--connector-receipt", action="store_true")
     args = p.parse_args()
     try:
         if args.mode == "prepare":
@@ -812,8 +801,7 @@ def main():
             result = revoke(args.batch)
         elif (args.batch and re.fullmatch(r"[0-9A-Za-z-]+", args.batch) and
               args.authorization_comment_id):
-            result = execute(args.batch, args.authorization_comment_id,
-                             connector_receipt=args.connector_receipt)
+            result = execute(args.batch, args.authorization_comment_id)
         else:
             raise Stop("PAID_AUTHORIZATION_MISSING")
         print(json.dumps(result, sort_keys=True))
