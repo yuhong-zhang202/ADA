@@ -157,6 +157,11 @@ def test_prepared_freezes_fake_http_s00_c3_replay_and_revocation(tmp_path, monke
     assert hashlib.sha256(control_file.read_bytes()).hexdigest() == before
     with sqlite3.connect(control_file) as db:
         assert db.execute("SELECT name FROM sqlite_master WHERE name='audit'").fetchone() is None
+    moved = control_file.parent.with_name("moved-run")
+    control_file.parent.rename(moved)
+    control_file.parent.symlink_to(moved, target_is_directory=True)
+    with pytest.raises(live.StopBatch, match="REPLAY_C3_RUN_DIRECTORY_INVALID"):
+        live.replay(run)
 
 
 def test_wrong_model_stops_and_retains_raw_with_full_reservation(tmp_path, monkeypatch):

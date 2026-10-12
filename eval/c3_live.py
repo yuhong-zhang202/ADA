@@ -748,6 +748,8 @@ def verify_c3_durable(run, freeze, status, by_label):
                      "RECEIPT_VERIFIED_PENDING_REVOCATION", "RECEIPT_VERIFIED_AND_REPLAYED"}:
         return
     run_directory = run / "runs" / freeze["run_id"]
+    if run_directory.is_symlink() or not run_directory.is_dir():
+        raise StopBatch("REPLAY_C3_RUN_DIRECTORY_INVALID")
     control_path = run_directory / "c3_control.sqlite"
     if control_path.is_symlink() or not control_path.is_file():
         raise StopBatch("REPLAY_C3_CONTROL_MISSING")
