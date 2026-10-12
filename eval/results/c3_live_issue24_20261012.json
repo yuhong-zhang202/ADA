@@ -1,0 +1,208 @@
+{
+  "accounting": {
+    "c3_micro_cny": 8482,
+    "invoice": "NOT_VERIFIED_PROVIDER_BILLING",
+    "requests": [
+      {
+        "charge": 1634,
+        "finish_reason": "tool_calls",
+        "input_tokens": 381,
+        "label": "s00-1",
+        "output_tokens": 109,
+        "request_sha": "b73f7b0d91f86d99e8410c77b1e89bd4a6128ac61af4ef6222ebbc09d88a8adf",
+        "response_sha": "05fc6b27733125bbca20aec8317d9e32ad0babdd5cbf97870428e5ea27ef9d06",
+        "stage": "s00",
+        "status": "SETTLED",
+        "thinking_present": 1
+      },
+      {
+        "charge": 4800,
+        "finish_reason": "stop",
+        "input_tokens": 184,
+        "label": "s00-2",
+        "output_tokens": 554,
+        "request_sha": "89f171cf6e84405c332e188f05c565cd9039ad55ceeea810a014c8698ee67b95",
+        "response_sha": "61ec8d3b25baf04d42ac9810351b024c9df011e0b917dfee4e9632e8f8e91fbf",
+        "stage": "s00",
+        "status": "SETTLED",
+        "thinking_present": 1
+      },
+      {
+        "charge": 8482,
+        "finish_reason": "stop",
+        "input_tokens": 105,
+        "label": "c3-1",
+        "output_tokens": 1034,
+        "request_sha": "d9a31cdad0fad9235d871132cadc8e7087e956a6ad5af632e46ca0ed2d8caab3",
+        "response_sha": "788d42e7c69a4f4bce96e74283ae9402c048032264e62ec7908cceeea31a56b9",
+        "stage": "c3",
+        "status": "SETTLED",
+        "thinking_present": 1
+      }
+    ],
+    "s00_micro_cny": 6434,
+    "total_micro_cny": 14916
+  },
+  "batch": "20261012T152604Z-3d051541",
+  "configuration": {
+    "credential_in_raw": false,
+    "endpoint_rule": "workspace_beijing_https",
+    "model": "qwen3.7-plus-2026-05-26",
+    "policy": {
+      "batch": {
+        "budget_micro_cny": 200000,
+        "max_requests": 4
+      },
+      "c3": {
+        "budget_micro_cny": 140000,
+        "input_tokens": 4608,
+        "max_completion_tokens": 4096,
+        "max_input_bytes": 4096,
+        "max_requests": 2,
+        "thinking_budget": 2048,
+        "timeout_seconds": 30
+      },
+      "data": "synthetic_orders_only",
+      "endpoint_rule": "workspace_beijing_https",
+      "model": "qwen3.7-plus-2026-05-26",
+      "parameter_source": "https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions/",
+      "price_micro_cny_per_token": {
+        "input": 2,
+        "output_including_thinking": 8
+      },
+      "price_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "raw": "owner_only_ignored_no_auth_header",
+      "region": "cn-beijing",
+      "s00": {
+        "budget_micro_cny": 60000,
+        "input_tokens": 8192,
+        "max_completion_tokens": 1024,
+        "max_requests": 2,
+        "thinking_budget": 512,
+        "timeout_seconds": 60
+      },
+      "shared": {
+        "automatic_retries": 0,
+        "enable_thinking": true,
+        "preserve_thinking": false,
+        "seed": 1729,
+        "stream": false,
+        "temperature": 0.6
+      }
+    },
+    "raw_location": ".local/issue24_c3_live/20261012T152604Z-3d051541",
+    "raw_permissions": "0700 directories / 0600 request and response files / 0400 freezes",
+    "region": "cn-beijing"
+  },
+  "execution_commit": "9c4ab965420b1d5b9e9b29d17daf6658bcf31079",
+  "execution_tree": "43dc7db69b2c277abaa2c44daa2298f95047a291",
+  "freeze": {
+    "c3": {
+      "c3_request_sha256": "d9a31cdad0fad9235d871132cadc8e7087e956a6ad5af632e46ca0ed2d8caab3",
+      "created_utc": "2026-10-12T15:26:04Z",
+      "files_sha256": {
+        "eval/c3_live.py": "da323313b8f3223f14fbb67dbbc9637f8dd0d968411161442bf433c8b5dd1e08",
+        "eval/issue10_run.py": "534bc88c8c71f0732a54a70e0812a565ecbf4a0c622cd20c22d1418bcded2cb5",
+        "pyproject.toml": "08c6d2b4d3b2c65b177c6b270531b6d51b6477da4d3e3ed0b8f0fe37dbc7303f",
+        "src/ada/adapters/accounted.py": "026e49f594472931deb4c6df511e6502b144a3c32174cee7b5c00e6b2b347d32",
+        "src/ada/adapters/base.py": "d346567d7aecc3cb549eeb47f61e2218190b7630343b6c52cb282cf39b2273d5",
+        "src/ada/adapters/cloud.py": "0f518e17d130606ac4e47ac97763c6ccb45a6f54c2751f25d78546f6bc18322c",
+        "src/ada/agent/recovery.py": "4027e1accc36f66d1e669599da955ae6757d56771f7f434de96f18f145e8b4ff",
+        "src/ada/domain/contracts.py": "b320f823c86ca23f93b715febe9c82cc58094749d45d13dbd35612016c276439",
+        "src/ada/state/control.py": "5a37c27c8c92cf8f74659428a147088ee9f920efa2e876f7aa429f424fa29ac2",
+        "src/ada/state/recovery_store.py": "db947308675b19864c0dc99cf38aaeec92c5c0d6833bcff0e07b9bcdc5e5abc7",
+        "src/ada/state/store.py": "75994b1ed42cdd109e640a332e0f7cdbd7a1285f88dbccbf4939fa3c7de9cb2f",
+        "tests/integration/test_c3_live.py": "ba0a0d40ff436e353655c386f1c1c04bf21ecc1a681665c47322f2da339846a0",
+        "uv.lock": "f15588aa8d14176e8d669b89253986b49a7edc71688604cc435fae01604e019a"
+      },
+      "first_request_sha256": "b73f7b0d91f86d99e8410c77b1e89bd4a6128ac61af4ef6222ebbc09d88a8adf",
+      "legacy_contract_sha256": {
+        "final_schema": "887c4eea4abd25ea5d30dd762dea90d36eedcb5c879e65fe24d5fb3f62f02a74",
+        "system": "7783e022e72644c4179c6e53709d03195827a2f314109ddb5cea82978d38992a",
+        "tool": "74a39f18d2d75b5a756e4f474821a32b2b1cbb2704810726dcb024f591042179",
+        "user": "0bf2460e11c51a4e11d82666904bdc346eee4e5ea7370cdc5d7100b35ba9562c"
+      },
+      "sha256": "d5dbbec26bfcf1ee1fbf61de308121c29fa0dfd112845dfa67d06b455db9cda9"
+    },
+    "s00": {
+      "c3_request_sha256": "d9a31cdad0fad9235d871132cadc8e7087e956a6ad5af632e46ca0ed2d8caab3",
+      "created_utc": "2026-10-12T15:26:04Z",
+      "files_sha256": {
+        "eval/c3_live.py": "da323313b8f3223f14fbb67dbbc9637f8dd0d968411161442bf433c8b5dd1e08",
+        "eval/issue10_run.py": "534bc88c8c71f0732a54a70e0812a565ecbf4a0c622cd20c22d1418bcded2cb5",
+        "pyproject.toml": "08c6d2b4d3b2c65b177c6b270531b6d51b6477da4d3e3ed0b8f0fe37dbc7303f",
+        "src/ada/adapters/accounted.py": "026e49f594472931deb4c6df511e6502b144a3c32174cee7b5c00e6b2b347d32",
+        "src/ada/adapters/base.py": "d346567d7aecc3cb549eeb47f61e2218190b7630343b6c52cb282cf39b2273d5",
+        "src/ada/adapters/cloud.py": "0f518e17d130606ac4e47ac97763c6ccb45a6f54c2751f25d78546f6bc18322c",
+        "src/ada/agent/recovery.py": "4027e1accc36f66d1e669599da955ae6757d56771f7f434de96f18f145e8b4ff",
+        "src/ada/domain/contracts.py": "b320f823c86ca23f93b715febe9c82cc58094749d45d13dbd35612016c276439",
+        "src/ada/state/control.py": "5a37c27c8c92cf8f74659428a147088ee9f920efa2e876f7aa429f424fa29ac2",
+        "src/ada/state/recovery_store.py": "db947308675b19864c0dc99cf38aaeec92c5c0d6833bcff0e07b9bcdc5e5abc7",
+        "src/ada/state/store.py": "75994b1ed42cdd109e640a332e0f7cdbd7a1285f88dbccbf4939fa3c7de9cb2f",
+        "tests/integration/test_c3_live.py": "ba0a0d40ff436e353655c386f1c1c04bf21ecc1a681665c47322f2da339846a0",
+        "uv.lock": "f15588aa8d14176e8d669b89253986b49a7edc71688604cc435fae01604e019a"
+      },
+      "first_request_sha256": "b73f7b0d91f86d99e8410c77b1e89bd4a6128ac61af4ef6222ebbc09d88a8adf",
+      "legacy_contract_sha256": {
+        "final_schema": "887c4eea4abd25ea5d30dd762dea90d36eedcb5c879e65fe24d5fb3f62f02a74",
+        "system": "7783e022e72644c4179c6e53709d03195827a2f314109ddb5cea82978d38992a",
+        "tool": "74a39f18d2d75b5a756e4f474821a32b2b1cbb2704810726dcb024f591042179",
+        "user": "0bf2460e11c51a4e11d82666904bdc346eee4e5ea7370cdc5d7100b35ba9562c"
+      },
+      "sha256": "d85d8dcfae1ab644f0e389419cb50b41b72b864ecc4f9bd0acba9e6c986f14f4"
+    }
+  },
+  "issue": 24,
+  "result": {
+    "c3": "MODEL_PROPOSAL_FAIL",
+    "c3_stop_category": "action_denied",
+    "control_request_status": "SETTLED",
+    "docker_real_retest": "BLOCKED_NO_ADA_PROFILE",
+    "execution_intents": 0,
+    "gate_events": [
+      {
+        "allowed": false,
+        "execution_id": "continuation_1",
+        "reason": "action_denied"
+      },
+      {
+        "allowed": false,
+        "execution_id": "continuation_1",
+        "reason": "action_denied"
+      }
+    ],
+    "proposal_answer_match": true,
+    "proposal_evidence_match": true,
+    "proposal_parameter_keys": [
+      "answer",
+      "evidence_id",
+      "source"
+    ],
+    "proposal_tool_allowed": true,
+    "replay_without_key": "STOPPED action_denied; request_count_unchanged",
+    "requirement_pass": false,
+    "revoked_recovery_without_key": "STOPPED approval_invalid; request_count_unchanged",
+    "s00": "PASS",
+    "three_level_usage": {
+      "operation": [
+        1,
+        105,
+        1034,
+        8482
+      ],
+      "requirement": [
+        1,
+        105,
+        1034,
+        8482
+      ],
+      "run": [
+        1,
+        105,
+        1034,
+        8482
+      ]
+    },
+    "verified_artifacts": 0
+  }
+}
