@@ -530,6 +530,57 @@ def verify_control_ledger(snapshot, frozen, status, error_class=None):
         raise Stop("REPLAY_CONTROL_LEDGER_INVALID")
 
 
+def verify_verified_event_history(records, frozen, input_tokens, output_tokens, artifact_sha):
+    """Match the deterministic successful continuation before trusting its artifact."""
+    tail = [(record[4], record[5]) for record in records[7:]]
+    cursor = 0
+    attempts = 0
+    last_usage = False
+    while cursor < len(tail) and tail[cursor][0] == "model_call_started":
+        replayed = attempts > 0
+        expected_start = {"call": 1, "model_id": MODEL,
+            "provider": "openai_compatible", "config_version": "issue26-c3-contract-v1",
+            "replay": replayed}
+        if tail[cursor][1] != expected_start:
+            raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        cursor += 1
+        last_usage = False
+        if cursor < len(tail) and tail[cursor][0] == "model_usage":
+            usage = {"input_tokens": input_tokens, "output_tokens": output_tokens}
+            if replayed:
+                usage["replayed"] = True
+            if tail[cursor][1] != {"call": 1, "usage": usage}:
+                raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+            cursor += 1
+            last_usage = True
+        attempts += 1
+    if not attempts or not last_usage:
+        raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+    required = [
+        ("gate", {"execution_id": "continuation_1", "allowed": True,
+                  "reason": "synthetic_only"}),
+        ("human_answer", {"answer": "confirmed", "execution_id": "continuation_1"}),
+        ("execution_intent", {"execution_id": "continuation_1", "answer": "confirmed",
+                              "effect": "verifiable_synthetic_file"}),
+        ("execution_complete", {"execution_id": "continuation_1",
+                                "artifact": "attempts/continuation_1/result.json",
+                                "sha256": artifact_sha}),
+        ("artifact_validation", {"execution_id": "continuation_1", "status": "VERIFIED",
+                                 "validator": "C1_SYNTHETIC_V1", "sha256": artifact_sha,
+                                 "evidence_ids": [frozen["evidence_id"]]}),
+    ]
+    if tail[cursor:cursor + len(required)] != required:
+        raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+    cursor += len(required)
+    if cursor < len(tail) and tail[cursor][0] == "state":
+        if tail[cursor][1] != {"lifecycle": "INVESTIGATING", "outcome": None}:
+            raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+        cursor += 1
+    if any(item != ("resume_denied", {"reason": "approval_invalid",
+                 "execution_id": "continuation_1"}) for item in tail[cursor:]):
+        raise Stop("REPLAY_VERIFIED_EVENT_HISTORY_INVALID")
+
+
 def replay(batch):
     """Read only; never opens ControlStore or repairs a missing SQLite table."""
     run = LOCAL / batch
@@ -684,6 +735,8 @@ def replay(batch):
                 validations[0][1].get("validator") != "C1_SYNTHETIC_V1" or
                 validations[0][1].get("evidence_ids") != [frozen["evidence_id"]]):
             raise Stop("REPLAY_EXECUTION_CHAIN_INVALID")
+        verify_verified_event_history(records, frozen, p, c,
+                                      validations[0][1].get("sha256"))
         attempts = directory / "attempts"
         attempt = attempts / "continuation_1"
         path = attempt / "result.json"

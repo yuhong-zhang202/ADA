@@ -55,6 +55,8 @@ PR #27 首次 Codex Review 对初始提交指出三项实质问题：授权评�
 
 第九轮 Review 指出产物文件虽是普通文件，父级 `attempts` 或具体尝试目录仍可能指向外部。现只读 replay 在认定产物验证成功前检查两层父目录均为非链接真实目录；两层链接替换负例均在假 HTTP 合法产物测试中拒绝。同时检查 SQLite sidecar 悬空链接，避免只靠 `exists()` 判断其不存在。
 
+第十轮 Review 指出成功产物可缺少模型调用、用量、人工答复事件，或 Gate 原因被篡改而仍误报验证通过。现 `synthetic_artifact_verified=true` 前逐项核对冻结初始事件后的模型调用／用量、精确 Gate、人工答复、执行意图、完成、外部验证与可选恢复状态；允许同一已结算请求的受控 replay 前缀，拒绝缺行和参数漂移。失败 Proposal 仍保留原失败，不靠补写事件制造成功。
+
 本机只读检查：`docker context ls` 只有默认 `/var/run/docker.sock` 与 `colima-memory-pilot`；`colima list` 仅显示已停止的 `memory-pilot` profile，默认 daemon 不可连接。没有 ADA 自有可安全复用的 daemon/image；未启动其他项目 profile、创建 VM 或下载镜像。新增 Key 白名单的**真实容器增量补证 BLOCKED**；现有纯宿主侧假 subprocess 测试不能算 Docker 实测。Docker 阻断与未来一次宿主侧 C3 请求分开。
 
 ## 状态边界

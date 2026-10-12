@@ -300,6 +300,26 @@ def test_legal_proposal_verifies_synthetic_artifact_and_replays_without_http(tmp
     assert replay["program_gate"] is True
     assert replay["synthetic_artifact_verified"] is True
     assert replay["requirement_acceptance"] is False
+    state_path = run / "runs" / c3.freeze_read(run)["run_id"] / "state.sqlite"
+    for kind in ("model_call_started", "model_usage", "human_answer"):
+        with sqlite3.connect(state_path) as db:
+            row_id = db.execute("SELECT id FROM events WHERE kind=?", (kind,)).fetchone()[0]
+            db.execute("UPDATE events SET kind='damaged' WHERE id=?", (row_id,))
+        with pytest.raises(c3.Stop, match="REPLAY_VERIFIED_EVENT_HISTORY_INVALID"):
+            c3.replay(run.name)
+        with sqlite3.connect(state_path) as db:
+            db.execute("UPDATE events SET kind=? WHERE id=?", (kind, row_id))
+    with sqlite3.connect(state_path) as db:
+        gate_id, gate_payload = db.execute("SELECT id,payload FROM events WHERE kind='gate' ")\
+            .fetchone()
+        damaged_gate = json.loads(gate_payload)
+        damaged_gate["reason"] = "tampered"
+        db.execute("UPDATE events SET payload=? WHERE id=?",
+                   (json.dumps(damaged_gate), gate_id))
+    with pytest.raises(c3.Stop, match="REPLAY_VERIFIED_EVENT_HISTORY_INVALID"):
+        c3.replay(run.name)
+    with sqlite3.connect(state_path) as db:
+        db.execute("UPDATE events SET payload=? WHERE id=?", (gate_payload, gate_id))
     attempts = run / "runs" / c3.freeze_read(run)["run_id"] / "attempts"
     for name, path in (("attempts", attempts),
                        ("attempt", attempts / "continuation_1")):
