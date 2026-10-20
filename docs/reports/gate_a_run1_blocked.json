@@ -1,0 +1,72 @@
+{
+  "kind": "actual_paid_workflow_attempt_failed_before_first_proposal",
+  "run_id": "1d777451f3774261a53707a6ef0511d8",
+  "commit": "4c4ec5228f4e42856fc067ffe2564667c2691de8",
+  "plan_sha256": "90c77699c5f475a0e1982fe7a30e9a1d0c014a14a393bd122a3cf74c1cfa4dd6",
+  "authorization": {
+    "author": "yuhong-zhang202",
+    "body_sha256": "e30c373a3abf3d0d2c4261679f596ea3a6b037597f2aa923073e7e3c3eae3670",
+    "issue_url": "https://github.com/yuhong-zhang202/ADA/issues/30"
+  },
+  "source_version": "20a78837d911ac86d56632fbe3ebacec076c0bf221b35fbbf4a350256bc07d58",
+  "events": [
+    {
+      "kind": "use_case",
+      "time": "2026-10-20T16:57:42.312916+00:00"
+    },
+    {
+      "kind": "manifest",
+      "time": "2026-10-20T16:57:42.313864+00:00"
+    },
+    {
+      "kind": "model_error",
+      "time": "2026-10-20T16:58:13.485444+00:00"
+    },
+    {
+      "kind": "report",
+      "time": "2026-10-20T16:58:13.496874+00:00"
+    }
+  ],
+  "report": {
+    "run_id": "1d777451f3774261a53707a6ef0511d8",
+    "source_version": "20a78837d911ac86d56632fbe3ebacec076c0bf221b35fbbf4a350256bc07d58",
+    "requirements": [],
+    "before": null,
+    "after": null,
+    "artifact": null,
+    "stop_reason": "INCOMPLETE_MODEL_timeout_unknown",
+    "model_proposals": 0,
+    "tool_calls": 0,
+    "whole_target_ready": false,
+    "limitation": "Limited manufacturing development slice; uncovered abilities and production qualification remain unverified.",
+    "evidence_ids": [],
+    "cost_estimate_and_reserved_usage": [
+      1,
+      24576,
+      8202,
+      114768
+    ]
+  },
+  "stage_requests": [
+    {
+      "id": "1d777451f3774261a53707a6ef0511d8:ada:0",
+      "run_id": "1d777451f3774261a53707a6ef0511d8",
+      "role": "ada",
+      "status": "UNKNOWN",
+      "reserve_input": 24576,
+      "reserve_output": 8202,
+      "reserve_cost": 114768,
+      "actual_input": null,
+      "actual_output": null,
+      "actual_cost": null,
+      "error": "timeout_unknown"
+    }
+  ],
+  "billing": "UNKNOWN; reservation is not a provider charge; no retry or connectivity probe",
+  "stage_budget_cny": 10,
+  "ledger_scope": "one repository-common directory, all roles and worktrees",
+  "raw_evidence_sha256": {
+    "state.sqlite": "27154b3bfa6f013897eabf5bd0c53d88306e155a53c727e494b047938c1b0d34",
+    "report.json": "b8a1c8e004bc373982d7848c39a1bcf8cecfa00829127074c83ec0005e526d24"
+  }
+}

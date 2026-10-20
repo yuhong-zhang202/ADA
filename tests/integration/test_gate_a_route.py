@@ -107,3 +107,37 @@ def test_all_contexts_fit_versioned_adapter_and_exclude_gt(tmp_path):
             return scripted.propose(envelope,*args)
     result=run(source,Checking(),tools,store,{},offline_owner=True)
     assert result['after']['passed'],result['stop_reason']
+
+
+@pytest.mark.parametrize('mutation',['delete','change','malformed'])
+def test_completed_replay_rechecks_actual_artifact(tmp_path,mutation):
+    source,runner,tools,store,model=setup(tmp_path)
+    result=run(source,model,tools,store,{},offline_owner=True)
+    assert result['requirements'][0]['outcome']=='FIXED'
+    path=Path(result['artifact']['view_path'])
+    if mutation=='delete': path.unlink()
+    elif mutation=='change': path.write_text(path.read_text().splitlines()[0]+'\n')
+    else: path.write_text('invalid')
+    calls=model.calls
+    result=run(source,model,tools,store,{},offline_owner=True)
+    assert result['stop_reason']=='SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED'
+    assert result['requirements'][0]['outcome']=='INCOMPLETE'
+    assert model.calls==calls and runner.calls==1
+
+
+def test_run_has_one_process_owner_and_safe_resume_id(tmp_path):
+    store=ReadinessStore(tmp_path)
+    with pytest.raises(ValueError,match='run_already_active'):
+        ReadinessStore(tmp_path,store.run_id)
+    with pytest.raises(ValueError,match='unsafe_run_id'):
+        ReadinessStore(tmp_path,'../escape')
+    run_id=store.run_id;store.close()
+    reopened=ReadinessStore(tmp_path,run_id);reopened.close()
+
+
+def test_report_updates_preserving_previous_evidence(tmp_path):
+    from ada.cli_gate_a import save_report
+    save_report(tmp_path,{'state':'paused'})
+    save_report(tmp_path,{'state':'complete'})
+    assert json.loads((tmp_path/'report.json').read_text())=={'state':'complete'}
+    assert len(list(tmp_path.glob('report-*.json')))==2

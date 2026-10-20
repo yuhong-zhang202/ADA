@@ -128,9 +128,9 @@ def prepare(destination, source=None, variant='repairable'):
   ]}},
  {'id':'contract-boundary','kind':'predicate','source':'orders','predicate':{'all':[{'eq':['contract','whole_order']},{'eq':['priority','normal']},{'gt':['quantity',0]}]}},
  {'id':'production-plan','kind':'predicate','source':'production','predicate':{'all':[{'eq':['department','production']},{'eq':['confirmed',True]},{'eq':['actual_finish',None]},{'gt':['quantity',0]}]}},
- {'id':'quality-plan','kind':'reference','source':'quality','field':'work_order','target':'production','target_field':'id','ordered_fields':['planned_finish','planned_release']},
+ {'id':'quality-plan','kind':'reference','source':'quality','field':'work_order','target':'production','target_field':'id','identity_authority':'identities','ordered_fields':['planned_finish','planned_release']},
  {'id':'quality-status','kind':'predicate','source':'quality','predicate':{'all':[{'eq':['department','quality']},{'eq':['confirmed',True]},{'eq':['actual_release',None]},{'eq':['release_status','planned']}]}},
- {'id':'dispatch-order','kind':'reference','source':'dispatch','field':'order','target':'orders','target_field':'id'},
+ {'id':'dispatch-order','kind':'reference','source':'dispatch','field':'order','target':'orders','target_field':'id','identity_authority':'identities'},
  {'id':'dispatch-status','kind':'predicate','source':'dispatch','predicate':{'all':[{'eq':['department','shipping']},{'eq':['confirmed',True]},{'eq':['actual_dispatch',None]}]}},
  {'id':'release-before-dispatch','kind':'canonical_sequence','source':'quality','target':'dispatch','authority_source':'identities','left_date':'planned_release','right_date':'planned_dispatch'}
  ])

@@ -41,6 +41,20 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             state['stop_reason']='SYSTEM_BLOCKED_UNKNOWN_EFFECT'; store.save(state)
             return report(state,store.run_id)
         if state.get('done'):
+            # A historic PASS is not evidence that today's artifact still exists.
+            if state.get('acceptance'):
+                previous=state['acceptance']
+                try:
+                    current=tools.accept(state.get('artifact',{}).get('view_path'))
+                    valid=current==previous
+                except (ValueError,OSError,KeyError,TypeError):
+                    current=None; valid=False
+                if not valid:
+                    state['acceptance']=current
+                    state['acceptance_invalidated']=True
+                    state['stop_reason']='SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED'
+                    store.append(identity,'acceptance_invalidated',{'previous':previous,'current':current})
+                    store.save(state)
             return report(state,store.run_id)
     else:
         state={'manifest':manifest,'source_version':source.version,'phase':'requirements','requirements':[],

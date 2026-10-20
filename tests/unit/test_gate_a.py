@@ -140,7 +140,14 @@ def test_atomic_reservation_new_process(tmp_path):
     x=ledger(tmp_path);x.close();ctx=multiprocessing.get_context('spawn');q=ctx.Queue()
     ps=[ctx.Process(target=reserve_process,args=(tmp_path,q)) for _ in range(2)]
     for p in ps:p.start()
-    for p in ps:p.join(10);assert p.exitcode==0
+    try:
+        # Spawn imports the locked runtime before entering SQLite's 10s lock wait.
+        for p in ps:
+            p.join(60)
+            assert p.exitcode==0
+    finally:
+        for p in ps:
+            if p.is_alive(): p.terminate(); p.join(5)
     assert sorted(q.get(timeout=2) for _ in ps)==['reserved','stopped']
     y=StageLedger(tmp_path,PLAN);assert y.usage()[0]==1;y.close()
 
@@ -212,3 +219,31 @@ def test_expired_authority_not_accepted(source,tmp_path):
     rows=source.read('identities')['rows'];rows[0]['valid_from']='2027-01-01T00:00:00Z'
     index=identity_index(rows,'master-data-office',source.manifest['as_of'])
     assert tuple(rows[0][k] for k in ('namespace','code','spec','unit','version')) not in index
+
+
+def test_known_usage_overrun_stays_blocked_and_counts_actual(tmp_path):
+    x=ledger(tmp_path)
+    x.reserve('one','run','r','ada','projection',Reservation(100,20,360))
+    assert not x.settle('one',{'input_tokens':200,'output_tokens':30},640,'response')
+    assert x.usage()==(1,200,30,640)
+    with pytest.raises(ValueError,match='stage_billing_unknown'):
+        x.reserve('two','run','r','planning_owner','projection',Reservation(100,20,360))
+    x.close()
+
+
+@pytest.mark.parametrize('table,field,wrong',[('quality','work_order','WO2'),('dispatch','order','O2')])
+def test_reference_to_different_product_is_not_ready(tmp_path,table,field,wrong):
+    # Make a new legitimate source version with an inconsistent business link;
+    # source hashing alone must not establish business correctness.
+    import hashlib
+    root=tmp_path/'env';prepare(root)
+    path=root/'sources'/f'{table}.json';data=json.loads(path.read_text())
+    data['rows'][0][field]=wrong;path.chmod(0o600);path.write_bytes(canonical(data))
+    manifest_path=root/'manifest.json';manifest=json.loads(manifest_path.read_text())
+    manifest['files'][str(path.relative_to(root))]=hashlib.sha256(path.read_bytes()).hexdigest()
+    manifest_path.chmod(0o600);manifest_path.write_bytes(canonical(manifest))
+    source=CatalogSource(root)
+    result=accept(source,view(source,tmp_path/'view.tsv'))
+    check_id='quality-plan' if table=='quality' else 'dispatch-order'
+    assert not next(c for c in result['checks'] if c['check_id']==check_id)['passed']
+    assert not result['passed']

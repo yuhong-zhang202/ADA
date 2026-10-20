@@ -95,6 +95,19 @@ def code_manifest(root,source):
             'conditions_sha256':digest(source.conditions),'specification_sha256':digest(source.specification)}
 
 
+def save_report(directory,result):
+    # Preserve every report version, and publish the current view atomically.
+    directory=Path(directory)
+    payload=json.dumps(result,ensure_ascii=False,indent=2)
+    snapshot=directory/('report-'+digest(result)+'.json')
+    if snapshot.is_symlink(): raise ValueError('unsafe_report')
+    if not snapshot.exists():
+        with snapshot.open('x') as f: f.write(payload)
+    temporary=directory/'report.next'
+    with temporary.open('x') as f: f.write(payload)
+    temporary.replace(directory/'report.json')
+
+
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--environment',type=Path,required=True)
@@ -125,9 +138,7 @@ def main(argv=None):
             tools=ReadinessTools(source,sandbox,model)
             result=run(source,model,tools,store,manifest)
             result['cost_estimate_and_reserved_usage']=ledger.usage()
-            output=store.directory/'report.json'
-            if not output.exists():
-                with output.open('x') as f: json.dump(result,f,ensure_ascii=False,indent=2)
+            save_report(store.directory,result)
             print(json.dumps(result,ensure_ascii=False,indent=2))
         finally: store.close()
     finally: ledger.close()

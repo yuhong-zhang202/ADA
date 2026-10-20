@@ -21,7 +21,8 @@ PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment -
 
 ```sh
 set +x
-source "$HOME/.config/ada/dashscope.env"
+source "$HOME/.config/ada/dashscope.env" >/dev/null 2>&1
+export DASHSCOPE_BASE_URL="https://ws-izkra8ywxhtnx7ig.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
 PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment
 # 上一命令只作零调用前置检查；检查通过后正式运行：
 PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment --execute
@@ -29,7 +30,7 @@ PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment 
 
 凭据只存在宿主进程；Docker CLI 通过白名单新环境启动，无 API Key。使用 ADA 专用 socket、固定 Alpine digest，无网络、非 root、只读输入、8 MiB 输出卷、资源与时间上限。模型提议基于权威源的 identity view，host Gate 批准后运行固定通用变换，不执行模型任意宿主代码。
 
-同代码/依赖/源/条件/授权版本下 `--resume RUN_ID --execute` 可继续一致检查点。已结算请求按相同 ID 重放不重发；已完成 run 只读返回；沙盒执行是否完成不明时拒绝重做并保留半成品。输入/批准改变拒绝旧恢复，技术修复需新 run/Manifest，保留旧证据，阶段预算不重置。
+同代码/依赖/源/条件/授权版本下 `--resume RUN_ID --execute` 可继续一致检查点。已结算请求按相同 ID 重放不重发；同一 run 仅允许一个进程持锁；已完成 run 重新读取产物验收，缺失或变化撤销当前通过状态；沙盒执行是否完成不明时拒绝重做并保留半成品。输入/批准改变拒绝旧恢复，技术修复需新 run/Manifest，保留旧证据，阶段预算不重置。
 
 ## 软件测试、真实容器和模型评估分开
 
@@ -40,6 +41,11 @@ PYTHONPATH=src:. python scripts/gate_a_docker_probe.py --environment .local/gate
 
 测试中的 scripted model / deterministic owner 明确是替身，不能证明自主调查质量。Docker probe 实际变换和外部验收，但调用方仍为确定性程序，不能冒充真实 LLM E2E。正式结果只从 `acceptance` 的实际数据检查生成；语言模型的解释或负责人自然语言不能签发通过。当前未评估能力保持 coverage 状态，不计作数据缺失。
 
-正式运行产物留在 `.local/gate-a/runs/RUN_ID/`：SQLite checkpoint/events、获准输入、独立 sandbox attempts、before/after acceptance、report。报告不能替代原产物，源/条件与产物哈希用于指定版本复核。历史失败和不明费用保留，费用是按量估算，平台账单另核。
+正式运行产物留在 `.local/gate-a/runs/RUN_ID/`：SQLite checkpoint/events、获准输入、独立 sandbox attempts、before/after acceptance、report。每次报告保留按内容哈希命名的快照，`report.json` 原子更新为当前结果。报告不能替代原产物，源/条件与产物哈希用于指定版本复核。历史失败和不明费用保留，费用是按量估算，平台账单另核。
 
 交付前对全部 GA-AC-01～10 分项报告、提交六栏 PR 并完成专门 Review；不自动合并或关闭。单次闭环不代表稳定性或生产资格。
+
+
+## 当前真实阻断（2026-10-20）
+
+首次正式请求 `1d777451f3774261a53707a6ef0511d8:ada:0` 在 30 秒后超时，未收到模型结果或 usage。总账保留 UNKNOWN 及 ¥0.114768 的最坏预留；这不是平台实扣。共享全阶段总额仍 ¥10，所有新请求已停。不能换运行目录或工作树绕过，也不发送连通性探测。需要平台请求／用量记录核清状态与实际费用；没有这些证据不能将 UNKNOWN 改为 SETTLED。详见[失败收据](reports/gate_a_run1_blocked.json)和[逐项交付报告](reports/gate_a_issue30.md)。

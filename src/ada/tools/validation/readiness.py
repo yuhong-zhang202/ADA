@@ -100,6 +100,11 @@ def accept(source,view_path=None):
             def linked(r):
                 matches=target[r[c['field']]]
                 if len(matches)!=1: return False
+                if 'identity_authority' in c:
+                    index=indexes[c['identity_authority']]
+                    left=index.get(tuple(r[k] for k in KEYS),set())
+                    right=index.get(tuple(matches[0][k] for k in KEYS),set())
+                    if len(left)!=1 or left!=right: return False
                 if 'ordered_fields' in c:
                     left,right=c['ordered_fields']
                     return matches[0][left]<=r[right]

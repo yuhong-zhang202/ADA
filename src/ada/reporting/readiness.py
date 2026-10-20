@@ -9,7 +9,7 @@ def report(state,run_id):
               'specification_refs':r['specification_refs'],'outcome':None,'lifecycle':'PENDING','holds':[]}
         if r['coverage']=='not_evaluated':
             item['holds']=[{'kind':'coverage','reason':'not evaluated in this run; not evidence of missing data'}]
-        elif plan and after:
+        elif plan and after and not state.get('acceptance_invalidated'):
             ids=plan['bindings'].get(r['id'],[])
             checked={c['check_id']:c['passed'] for c in after['checks']}
             previous={c['check_id']:c['passed'] for c in before['checks']} if before else {}
