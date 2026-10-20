@@ -109,3 +109,13 @@
 2026-10-20，代码 `8448348332c0efb018c8ff37cb9c7829b41c82aa`、environment-v4：Docker probe v3 的5秒输入准备超时，退出清理还残留一只输出卷；保留[失败记录](gate_a_docker_probe_v3_failure.json)，精确检查该次卷无使用者后移除。相同代码与有限超时的唯一复跑 probe v4 成功，实际视图23项检查通过，源哈希未变，边界断言成功，见[成功记录](gate_a_docker_probe_v4.json)。两次均无模型 API 调用。超时可靠性限制仍保留，不据成功复跑删除失败或宣称稳定。
 
 负责人未能查到平台记录并授权实现方判断是否重试；判断为不重试，遵守冻结计划的未知计费停止规则。该 UNKNOWN 继续保留，不伪造零费用或已结算状态。专门 PR Review 继续，真实模型闭环仍受阻。
+
+
+## 第一轮专门 Review 与修复
+
+[GitHub Review](https://github.com/yuhong-zhang202/ADA/pull/31#pullrequestreview-5588845907) 审查 `ba51a48`，提出两项 P1。已接受并实施修复：
+
+1. [环境未绑定授权](https://github.com/yuhong-zhang202/ADA/pull/31#discussion_r4327976862)：正式 CLI 在授权／总账注册前核对代码固定的 environment-v4 及说明书、规则、条件哈希；替换后自洽的 manifest 不能取得正式运行资格。旧首请求的授权环境绑定不足属于历史实现缺口，保留其失败收据，不回写成已具备新保护。
+2. [UNKNOWN 无可审计核对终态](https://github.com/yuhong-zhang202/ADA/pull/31#discussion_r4327976877)：新增操作员核对入口与 RECONCILED 状态，保留原错误、真实平台导出哈希、人工核对信息及实际用量费用；无响应不能重放，预算仍跨运行累计。当前没有平台证据，因此真实 UNKNOWN 未变。新功能只在隔离测试账本验证。
+
+最终修复提交、回归结果和复审结论见 PR 第4／5栏。上述工程修复没有补足正式模型 E2E，不降低 GA-AC 条件。

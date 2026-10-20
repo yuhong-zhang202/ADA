@@ -247,3 +247,98 @@ def test_reference_to_different_product_is_not_ready(tmp_path,table,field,wrong)
     check_id='quality-plan' if table=='quality' else 'dispatch-order'
     assert not next(c for c in result['checks'] if c['check_id']==check_id)['passed']
     assert not result['passed']
+
+
+def billing_evidence():
+    return {'provider':'aliyun_bailian','provider_request_id':'test-provider-request',
+            'model_id':PLAN['model'],'record_sha256':'a'*64,'reference':'test invoice 1',
+            'verified_by':'test operator','verified_at':'2026-10-19T00:00:00Z','disposition':'billed'}
+
+
+def test_reconcile_known_bill_without_response_preserves_audit_and_no_replay(tmp_path):
+    x=ledger(tmp_path);amount=Reservation(100,20,360)
+    x.reserve('one','run','r','ada','projection',amount);x.unknown('one','timeout_unknown')
+    with pytest.raises(ValueError,match='stage_billing_unknown'):
+        x.reserve('two','run','r','planning_owner','other',amount)
+    evidence=billing_evidence();usage={'input_tokens':80,'output_tokens':10}
+    x.reconcile('one',usage,240,evidence)
+    assert x.request('one')['status']=='RECONCILED' and x.usage()==(1,80,10,240)
+    assert x.db.execute('SELECT previous_error FROM reconciliations').fetchone()[0]=='timeout_unknown'
+    x.reconcile('one',usage,240,evidence)  # Same evidence is idempotent, not a second charge.
+    with pytest.raises(ValueError,match='reconciliation_immutable'):
+        x.reconcile('one',usage,0,evidence)
+    with pytest.raises(ValueError,match='request_reconciled_without_response'):
+        x.reserve('one','run','r','ada','projection',amount)
+    x.reserve('two','run','r','planning_owner','other',amount)
+    assert x.usage()==(2,180,30,600)
+    x.close()
+
+
+def test_reconciliation_requires_evidence_and_preserves_cost_ceiling(tmp_path):
+    x=ledger(tmp_path);amount=Reservation(100,20,360)
+    x.reserve('one','run','r','ada','projection',amount)
+    with pytest.raises(ValueError,match='reconciliation_requires_unknown'):
+        x.reconcile('one',{'input_tokens':0,'output_tokens':0},0,billing_evidence())
+    x.unknown('one','timeout_unknown')
+    with pytest.raises(ValueError,match='reconciliation_evidence_required'):
+        x.reconcile('one',{'input_tokens':0,'output_tokens':0},0,{})
+    with pytest.raises(ValueError,match='unbilled_record_has_usage'):
+        x.reconcile('one',{'input_tokens':1,'output_tokens':0},0,dict(billing_evidence(),disposition='not_billed'))
+    assert x.request('one')['status']=='UNKNOWN' and x.usage()[3]==360
+    x.reconcile('one',{'input_tokens':100,'output_tokens':20},10000000,billing_evidence())
+    with pytest.raises(ValueError,match='stage_budget_exhausted'):
+        x.reserve('two','run','r','ada','other',amount)
+    assert x.usage()[3]==10000000
+    x.close()
+
+
+def test_unapproved_environment_rejected_before_authorization_or_ledger(source,monkeypatch):
+    import ada.cli_gate_a as cli
+    def forbidden(*args): pytest.fail('authorization or stage creation before environment gate')
+    monkeypatch.setattr(cli,'authenticated_authorization',forbidden)
+    monkeypatch.setattr(cli,'StageLedger',forbidden)
+    with pytest.raises(ValueError,match='environment_not_approved'):
+        cli.main(['--environment',str(source.root),'--execute'])
+
+
+@pytest.mark.parametrize('replacement',['rules','conditions','specification','sources/orders'])
+def test_self_consistent_replacement_is_not_authorization(source,monkeypatch,replacement):
+    import ada.cli_gate_a as cli
+    import hashlib
+    monkeypatch.setattr(cli,'APPROVED_ENVIRONMENT',source.version)
+    cli.check_approved_environment(source)
+    path=source.root/(replacement+'.json');value=json.loads(path.read_text())
+    if replacement=='conditions': value['checks']=[]
+    elif replacement=='rules': value['actor']['scope'].append('source_write')
+    elif replacement=='specification': value['clauses']=value['clauses'][:1]
+    else:value['rows'][0]['quantity']=1
+    path.chmod(0o600);path.write_bytes(canonical(value))
+    mp=source.root/'manifest.json';m=json.loads(mp.read_text())
+    m['files'][replacement+'.json']=hashlib.sha256(path.read_bytes()).hexdigest()
+    mp.chmod(0o600);mp.write_bytes(canonical(m))
+    replacement_source=CatalogSource(source.root)  # Self-consistency alone passes.
+    with pytest.raises(ValueError,match='environment_not_approved'):
+        cli.check_approved_environment(replacement_source)
+
+
+def test_reconciliation_cli_requires_matching_export_and_explicit_apply(tmp_path,monkeypatch,capsys):
+    import hashlib
+    import ada.cli_gate_a as cli
+    stage=tmp_path/'shared';x=StageLedger(stage,PLAN)
+    auth={'issue_url':'test','author':'test','body_sha256':'test'}
+    x.register_run('run',{'authorization':auth})
+    x.reserve('one','run','r','ada','projection',Reservation(100,20,360));x.unknown('one','timeout_unknown');x.close()
+    provider=tmp_path/'provider.txt';provider.write_text('SYNTHETIC PROVIDER RECORD FOR TEST ONLY')
+    evidence=dict(billing_evidence(),record_sha256=hashlib.sha256(provider.read_bytes()).hexdigest())
+    record=tmp_path/'record.json';record.write_text(json.dumps({'request_id':'one',
+        'usage':{'input_tokens':80,'output_tokens':10},'charged_cost_micros':240,'evidence':evidence}))
+    monkeypatch.setattr(cli,'shared_stage',lambda root:stage)
+    def authorize(expected): assert expected==auth;return expected
+    monkeypatch.setattr(cli,'authenticated_authorization',authorize)
+    args=['reconcile','--record',str(record),'--provider-evidence',str(provider)]
+    cli.main(args);assert json.loads(capsys.readouterr().out)['status']=='UNKNOWN'
+    provider.write_text('WRONG EXPORT')
+    with pytest.raises(ValueError,match='provider_evidence_hash_mismatch'):cli.main(args+['--apply'])
+    provider.write_text('SYNTHETIC PROVIDER RECORD FOR TEST ONLY')
+    cli.main(args+['--apply']);output=json.loads(capsys.readouterr().out)
+    assert output['status']=='RECONCILED' and output['model_api_calls']==0

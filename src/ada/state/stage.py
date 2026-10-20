@@ -6,8 +6,10 @@ Prices are estimates, not provider invoices. No implicit retries.
 """
 import json
 import os
+import re
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 from ada.state.control import Limit, Reservation
@@ -33,6 +35,9 @@ class StageLedger:
             reserve_input INTEGER NOT NULL, reserve_output INTEGER NOT NULL,
             reserve_cost INTEGER NOT NULL, actual_input INTEGER, actual_output INTEGER,
             actual_cost INTEGER, response TEXT, error TEXT);
+          CREATE TABLE IF NOT EXISTS reconciliations (
+            request_id TEXT PRIMARY KEY, evidence TEXT NOT NULL,
+            previous_error TEXT, recorded_at TEXT NOT NULL);
         """)
         encoded = json.dumps(plan, sort_keys=True)
         with self.transaction():
@@ -77,9 +82,9 @@ class StageLedger:
             "SELECT status,reserve_input,reserve_output,reserve_cost,"
             "actual_input,actual_output,actual_cost FROM requests " + where, args).fetchall()
         return (len(rows),
-                sum(r[4] if r[0] == "SETTLED" else max(r[1], r[4] or 0) for r in rows),
-                sum(r[5] if r[0] == "SETTLED" else max(r[2], r[5] or 0) for r in rows),
-                sum(r[6] if r[0] == "SETTLED" else max(r[3], r[6] or 0) for r in rows))
+                sum(r[4] if r[0] in {"SETTLED","RECONCILED"} else max(r[1], r[4] or 0) for r in rows),
+                sum(r[5] if r[0] in {"SETTLED","RECONCILED"} else max(r[2], r[5] or 0) for r in rows),
+                sum(r[6] if r[0] in {"SETTLED","RECONCILED"} else max(r[3], r[6] or 0) for r in rows))
 
     def request(self, request_id):
         self.db.row_factory = sqlite3.Row
@@ -99,12 +104,14 @@ class StageLedger:
                         "reserve_output": amount.output_tokens,
                         "reserve_cost": amount.cost_micros}.items()):
                     raise ValueError("request_identity_changed")
+                if old["status"] == "RECONCILED":
+                    raise ValueError("request_reconciled_without_response")
                 if old["status"] != "SETTLED":
                     raise ValueError("request_billing_unknown")
                 return old
             if not self.db.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone():
                 raise ValueError("run_unregistered")
-            if self.db.execute("SELECT 1 FROM requests WHERE status!='SETTLED'").fetchone():
+            if self.db.execute("SELECT 1 FROM requests WHERE status NOT IN ('SETTLED','RECONCILED')").fetchone():
                 raise ValueError("stage_billing_unknown")
             for scope in ("stage", "run", "requirement"):
                 limit = Limit(**self.plan["limits"][scope])
@@ -139,6 +146,45 @@ class StageLedger:
         with self.transaction():
             self.db.execute("UPDATE requests SET status='UNKNOWN',error=? WHERE id=? AND status='PENDING'",
                             (category, request_id))
+
+    def reconcile(self, request_id, usage, cost, evidence):
+        """Operator-only accounting transition, never a model tool.
+
+        The operator verifies the provider record; its hash and attestation are
+        retained. This settles billing, not the missing response or business task.
+        """
+        fields={"provider","provider_request_id","model_id","record_sha256",
+                "reference","verified_by","verified_at","disposition"}
+        if (not isinstance(evidence,dict) or set(evidence)!=fields or
+            any(not isinstance(v,str) or not 1<=len(v)<=500 for v in evidence.values()) or
+            evidence["provider"]!="aliyun_bailian" or evidence["model_id"]!=self.plan["model"] or
+            evidence["disposition"] not in {"billed","not_billed"} or
+            not re.fullmatch(r"[a-f0-9]{64}",evidence["record_sha256"])):
+            raise ValueError("reconciliation_evidence_required")
+        verified=datetime.fromisoformat(evidence["verified_at"].replace("Z","+00:00"))
+        if verified.tzinfo is None or verified>datetime.now(timezone.utc):
+            raise ValueError("reconciliation_verification_time")
+        if not isinstance(usage,dict) or set(usage)!={"input_tokens","output_tokens"}:
+            raise ValueError("reconciliation_usage_required")
+        i,o=usage["input_tokens"],usage["output_tokens"]
+        if any(type(v) is not int or v<0 for v in (i,o,cost)):
+            raise ValueError("invalid_usage")
+        if evidence["disposition"]=="not_billed" and (i or o or cost):
+            raise ValueError("unbilled_record_has_usage")
+        encoded=json.dumps({"evidence":evidence,"usage":usage,"charged_cost_micros":cost},sort_keys=True)
+        with self.transaction():
+            row=self.request(request_id)
+            prior=self.db.execute("SELECT evidence FROM reconciliations WHERE request_id=?",(request_id,)).fetchone()
+            if prior:
+                if prior[0]!=encoded: raise ValueError("reconciliation_immutable")
+                return
+            if not row or row["status"]!="UNKNOWN":
+                raise ValueError("reconciliation_requires_unknown")
+            self.db.execute("INSERT INTO reconciliations VALUES(?,?,?,?)",
+                            (request_id,encoded,row["error"],datetime.now(timezone.utc).isoformat()))
+            self.db.execute("UPDATE requests SET status='RECONCILED',actual_input=?,actual_output=?,"
+                            "actual_cost=?,error='billing_reconciled_without_response' WHERE id=?",
+                            (i,o,cost,request_id))
 
     def close(self):
         self.db.close()

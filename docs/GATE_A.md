@@ -49,3 +49,19 @@ PYTHONPATH=src:. python scripts/gate_a_docker_probe.py --environment .local/gate
 ## 当前真实阻断（2026-10-20）
 
 首次正式请求 `1d777451f3774261a53707a6ef0511d8:ada:0` 在 30 秒后超时，未收到模型结果或 usage。总账保留 UNKNOWN 及 ¥0.114768 的最坏预留；这不是平台实扣。共享全阶段总额仍 ¥10，所有新请求已停。不能换运行目录或工作树绕过，也不发送连通性探测。需要平台请求／用量记录核清状态与实际费用；没有这些证据不能将 UNKNOWN 改为 SETTLED。详见[失败收据](reports/gate_a_run1_blocked.json)和[逐项交付报告](reports/gate_a_issue30.md)。
+
+
+## 正式环境固定与计费核对入口
+
+正式入口同时核对代码内 `APPROVED_ENVIRONMENT` 和说明书／规则／条件摘要，当前对应 environment-v4。自造 manifest 即使自洽，也不能替换已审查范围；本地数据负例使用测试入口。该固定仅约束授权数据版本，不规定模型调查顺序或把 GT 放进上下文。改变业务规则、权限或验收条件需要重新取得对应授权和审查，不能只改 manifest。
+
+取得并人工核对真实平台导出后，操作员才可准备 `record.json`（不含密钥），字段为：`request_id`（原阶段请求ID）、`usage`（整数 input_tokens、output_tokens）、`charged_cost_micros`（实际人民币微元），以及 `evidence`。后者必须包含 provider=`aliyun_bailian`、provider_request_id、model_id、record_sha256（原导出SHA256）、reference、verified_by、verified_at（带时区）、disposition（billed 或 not_billed；not_billed 要求用量和费用均0）。该结构是操作员核对记录，不声称自动验证了百炼账单真实性。
+
+```sh
+# 不加载模型凭据，不发送模型请求；先核对所选请求和导出哈希：
+PYTHONPATH=src python -m ada.cli gate-a reconcile --record record.json --provider-evidence provider-export.json
+# 仅在真实平台证据和用量已人工核对后写入阶段审计记录：
+PYTHONPATH=src python -m ada.cli gate-a reconcile --record record.json --provider-evidence provider-export.json --apply
+```
+
+入口还会经认证核对原运行绑定的 GitHub 授权；导出只在本地读取和取哈希，不上传。核对后状态为 RECONCILED，保留原错误、操作员证明、平台证据摘要和时间；实际费用计入同一阶段总账，无响应的原请求仍不能重放。实际费用超限仍阻止新调用；同一核对记录可幂等提交，不能覆盖成另一套数字。此入口不暴露给 ADA／模拟负责人，也不会推进原业务运行。**当前真实 UNKNOWN 尚无平台记录，未执行任何实际核对写入。**

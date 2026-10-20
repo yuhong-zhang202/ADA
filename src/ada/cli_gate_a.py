@@ -18,6 +18,13 @@ from ada.tools.sandbox.runner import SandboxRunner
 
 MODEL='qwen3.7-plus-2026-05-26'
 REPO='yuhong-zhang202/ADA'
+# Reviewed environment-v4 for Issue #30. Self-authored manifests alone cannot
+# authorize different business rules, actor scopes, data or acceptance criteria.
+APPROVED_ENVIRONMENT='63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e'
+APPROVED_COMPONENTS={
+ 'specification':'0e9baddb29bd5e1a5e4d0edc06f1b5d76df237b43f29f222ffd3655f77da9c38',
+ 'rules':'fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00',
+ 'conditions':'46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986'}
 PLAN={
  'version':'gate-a-stage-plan-v1','issue':30,'budget_cny':'10.00','max_runs':3,
  'model':MODEL,'max_input_bytes':23000,'max_input_tokens':24576,
@@ -87,12 +94,47 @@ def runner(directory):
 
 
 def code_manifest(root,source):
+    check_approved_environment(source)
     if git(root,'status','--porcelain'): raise ValueError('formal_run_requires_committed_clean_code')
     paths=[p for group in ('src/ada','testbed/manufacturing') for p in (root/group).rglob('*.py')]
     paths += [root/'pyproject.toml',root/'uv.lock']
     return {'commit':git(root,'rev-parse','HEAD'),'code':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
             'source_manifest':source.manifest,'plan':PLAN,'plan_sha256':digest(PLAN),
             'conditions_sha256':digest(source.conditions),'specification_sha256':digest(source.specification)}
+
+def check_approved_environment(source):
+    source.check_unchanged()
+    if (source.version!=APPROVED_ENVIRONMENT or
+        any(digest(getattr(source,k))!=v for k,v in APPROVED_COMPONENTS.items())):
+        raise ValueError('environment_not_approved_for_issue30')
+
+
+def reconcile_main(argv):
+    p=argparse.ArgumentParser(description='Operator-only billing reconciliation; no model request.')
+    p.add_argument('--record',type=Path,required=True,help='Normalized verified billing record JSON')
+    p.add_argument('--provider-evidence',type=Path,required=True,help='Locally retained provider export, never uploaded')
+    p.add_argument('--apply',action='store_true',help='Apply the verified operator record to the shared ledger')
+    args=p.parse_args(argv)
+    for path in (args.record,args.provider_evidence):
+        if path.is_symlink() or not path.is_file() or path.stat().st_size>1048576:
+            raise ValueError('unsafe_reconciliation_record')
+    record=json.loads(args.record.read_bytes())
+    if not isinstance(record,dict) or set(record)!={'request_id','usage','charged_cost_micros','evidence'}:
+        raise ValueError('reconciliation_record_contract')
+    if hashlib.sha256(args.provider_evidence.read_bytes()).hexdigest()!=record['evidence'].get('record_sha256'):
+        raise ValueError('provider_evidence_hash_mismatch')
+    ledger=StageLedger(shared_stage(project_root()),PLAN)
+    try:
+        request=ledger.request(record['request_id'])
+        if not request: raise ValueError('request_missing')
+        manifest=json.loads(ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(request['run_id'],)).fetchone()[0])
+        authenticated_authorization(manifest['authorization'])
+        if args.apply:
+            ledger.reconcile(record['request_id'],record['usage'],record['charged_cost_micros'],record['evidence'])
+        print(json.dumps({'applied':args.apply,'request_id':record['request_id'],
+                          'status':ledger.request(record['request_id'])['status'],
+                          'stage_usage':ledger.usage(),'model_api_calls':0}))
+    finally: ledger.close()
 
 
 def save_report(directory,result):
@@ -109,6 +151,8 @@ def save_report(directory,result):
 
 
 def main(argv=None):
+    if argv and argv[0]=='reconcile':
+        return reconcile_main(argv[1:])
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--environment',type=Path,required=True)
     p.add_argument('--runs',type=Path,default=Path('.local/gate-a/runs'))
@@ -116,6 +160,7 @@ def main(argv=None):
     p.add_argument('--execute',action='store_true',help='Run the authorized paid E2E; omission is zero-call preflight')
     args=p.parse_args(argv)
     root=project_root(); source=CatalogSource(args.environment)
+    check_approved_environment(source)
     cfg=cloud_config(); auth=authenticated_authorization()
     manifest=code_manifest(root,source); manifest['authorization']=auth
     from dataclasses import asdict
