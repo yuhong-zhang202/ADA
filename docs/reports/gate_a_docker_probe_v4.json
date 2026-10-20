@@ -1,0 +1,454 @@
+{
+  "mode": "real Docker; deterministic caller/owner, not autonomous LLM evidence",
+  "before": {
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "conditions_version": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "artifact_sha256": null,
+    "source_unchanged": true,
+    "records_conserved": true,
+    "checks": [
+      {
+        "check_id": "orders-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "orders-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "orders-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "inventory-complete",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "missing_rows": 0,
+          "unique_ids": 18
+        }
+      },
+      {
+        "check_id": "inventory-identity",
+        "passed": false,
+        "observations": {
+          "rows": 18,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 18,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "inventory-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 18
+        }
+      },
+      {
+        "check_id": "production-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "production-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "production-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "quality-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "quality-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "quality-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "dispatch-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "dispatch-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "dispatch-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "stock-conservation",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "contract-boundary",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "production-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "quality-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "quality-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "dispatch-order",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "dispatch-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "release-before-dispatch",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_identity_or_invalid_sequence": 0
+        }
+      }
+    ],
+    "passed": false,
+    "validator": "external-readiness-v1"
+  },
+  "artifact": {
+    "attempt_id": "969e29f6fd9f4ed48c7ea2c7405ed1c8",
+    "view_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/.local/gate-a/docker-probe-v4/sandbox/969e29f6fd9f4ed48c7ea2c7405ed1c8/output/view.tsv",
+    "mapping_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/.local/gate-a/docker-probe-v4/sandbox/969e29f6fd9f4ed48c7ea2c7405ed1c8/output/mapping.tsv",
+    "boundary": "NONROOT_NO_KEYS_NO_SOCKET_READONLY_NETWORK_NONE",
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e"
+  },
+  "after": {
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "conditions_version": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "artifact_sha256": "fd83f88233408cb8ac7047b8a0e4db31a2d2f6e2e46ba674eed83099541ac80e",
+    "source_unchanged": true,
+    "records_conserved": true,
+    "checks": [
+      {
+        "check_id": "orders-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "orders-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "orders-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "inventory-complete",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "missing_rows": 0,
+          "unique_ids": 18
+        }
+      },
+      {
+        "check_id": "inventory-identity",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "inventory-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 18
+        }
+      },
+      {
+        "check_id": "production-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "production-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "production-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "quality-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "quality-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "quality-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "dispatch-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "dispatch-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "dispatch-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "stock-conservation",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "contract-boundary",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "production-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "quality-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "quality-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "dispatch-order",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "dispatch-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "release-before-dispatch",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_identity_or_invalid_sequence": 0
+        }
+      }
+    ],
+    "passed": true,
+    "validator": "external-readiness-v1"
+  },
+  "model_api_calls": 0,
+  "commit": "8448348332c0efb018c8ff37cb9c7829b41c82aa",
+  "environment": "environment-v4",
+  "scope": "engineering only; no autonomous LLM acceptance"
+}
