@@ -1,0 +1,46 @@
+"""Versioned Gate A proposal contract; no business answers or source paths."""
+from dataclasses import dataclass
+import re
+
+VERSION='readiness-action-v1'
+TOOLS={
+ 'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). Derive the complete target-agent needs from specification; deep only for the requested validation scope. Do not invent business thresholds.'},
+ 'discover_sources': {},
+ 'inspect_source': {'source':'authorized catalog id','where':'object of up to 3 field:value equality filters; {} for all. Returns counts and first 6 samples, not whole source.'},
+ 'profile_source': {'source':'authorized catalog id','keys':'nonempty list of known fields; counts distinct complete key tuples'},
+ 'test_relationship': {'source':'catalog id','target':'catalog id','keys':'list of source fields','target_keys':'same-length target fields; exact tuple equality, not a semantic match'},
+ 'retrieve_evidence': {'evidence_id':'previous observation id'},
+ 'align_plan': {'questions':'list of consolidated questions','bindings':'object mapping every deep requirement id to nonempty list of discovered acceptance check ids. Cover all current scoped checks; not_evaluated requirements have no binding.', 'mapping_source':'catalog id of authoritative identity evidence','data_sources':'list of catalog ids requiring data views','unresolved':'list of unresolved uncertainties; use [] only if none'},
+ 'prepare_view': {'plan_id':'exact approved plan id'},
+ 'accept_requirements': {},
+ 'finish': {'reason':'evidence-based explanation of stopping; does not sign PASS/FIXED'},
+}
+
+
+@dataclass(frozen=True)
+class DataRequirement:
+    id: str
+    version: str
+    body: dict
+
+    @classmethod
+    def parse(cls, body, spec_refs):
+        fields={'id','capability','description','entities','information','relationships','freshness','source_conditions','dependencies','acceptance','criticality','alternative','specification_refs','coverage'}
+        if not isinstance(body,dict) or set(body)!=fields:
+            raise ValueError('requirement_contract')
+        if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,39}',body['id']):
+            raise ValueError('requirement_id')
+        for name in fields-{'criticality','coverage','id'}:
+            value=body[name]
+            if name in {'capability','description','freshness','alternative'}:
+                if not isinstance(value,str) or not 1<=len(value)<=800: raise ValueError('requirement_text')
+            elif not isinstance(value,list) or len(value)>20 or any(not isinstance(x,str) or not x or len(x)>300 for x in value):
+                raise ValueError('requirement_list')
+        if (body['coverage'] not in {'deep','not_evaluated'} or body['criticality'] not in {'critical','normal'} or
+            not body['specification_refs'] or not set(body['specification_refs'])<=set(spec_refs)):
+            raise ValueError('requirement_scope')
+        from ada.adapters.catalog import digest
+        return cls(body['id'],digest(body),body)
+
+    def record(self):
+        return dict(self.body,version=self.version)

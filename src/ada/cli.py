@@ -1,5 +1,6 @@
 """Explicit-input local read-only entry point; no evaluation imports."""
 import argparse
+import sys
 import json
 from pathlib import Path
 from ada.domain.contracts import Requirement, Budget
@@ -11,6 +12,9 @@ from ada.agent.orchestrator import run
 
 
 def main():
+    if len(sys.argv)>1 and sys.argv[1]=="gate-a":
+        from ada.cli_gate_a import main as gate_a
+        return gate_a(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("requirement", type=Path)
     parser.add_argument("source", type=Path)

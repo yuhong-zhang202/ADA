@@ -1,0 +1,109 @@
+"""Explicit scripted-model regression; not evidence of autonomous LLM performance."""
+import json
+from pathlib import Path
+import pytest
+from ada.adapters.catalog import CatalogSource
+from ada.agent.readiness import run
+from ada.state.readiness_store import ReadinessStore
+from ada.tools.readiness import ReadinessTools
+from testbed.manufacturing.prepare import prepare
+from tests.unit.test_gate_a import view
+
+
+def requirements():
+    common={'entities':['business entities'],'information':['required business facts'],'relationships':['cross-source identity'],
+        'freshness':'confirm documented freshness','source_conditions':['authorized sources'],
+        'dependencies':[],'acceptance':['independent actual-data checks'],'criticality':'critical','alternative':'seek authorized alternative evidence'}
+    return [dict(common,id='R1',capability='发货判断',description='Shipping data conditions',specification_refs=['S1','S2'],coverage='deep'),
+            dict(common,id='R2',capability='其余完整能力',description='Coordination, approval, changes and historical risk',specification_refs=['S3','S4','S5','S6','S7','S8'],coverage='not_evaluated')]
+
+
+class Scripted:
+    def __init__(self,source,order=None):
+        self.source=source;self.calls=0
+        self.order=order or ['orders','inventory','production','quality','dispatch','identities']
+
+    def propose(self,envelope,request_id,requirement_id):
+        state=envelope['state'];n=int(request_id.split(':')[-1]);self.calls+=1
+        if n==0: tool,p='draft_requirements',{'requirements':requirements()}
+        elif n==1: tool,p='discover_sources',{}
+        elif n<8: tool,p='inspect_source',{'source':self.order[n-2],'where':{}}
+        elif n==8:
+            tool,p='align_plan',{'questions':['Confirm sandbox scope'], 'bindings':{'R1':state['acceptance_check_ids']}, 'mapping_source':'identities','data_sources':['orders','inventory','production','quality','dispatch'],'unresolved':[]}
+        elif n==9:tool,p='prepare_view',{'plan_id':state['plan_id']}
+        elif n==10:tool,p='accept_requirements',{}
+        else:tool,p='finish',{'reason':'Independent acceptance completed'}
+        refs=[x['id'] for x in state['known_evidence']][-1:]
+        return json.dumps({'tool':tool,'parameters':p,'reason':'Resolve current data uncertainty using the declared tool','evidence_ids':refs}),{'offline':True}
+
+
+class OfflineRunner:
+    """Only a unit/integration test double. Real Docker tested separately."""
+    def __init__(self,source,directory):self.source,self.directory,self.calls=source,directory,0
+    def run_tabular(self,*args):
+        from types import SimpleNamespace
+        self.calls+=1;self.directory.mkdir()
+        view(self.source,self.directory/'view.tsv')
+        (self.directory/'mapping.tsv').write_text('test-double')
+        (self.directory/'boundary.txt').write_text('OFFLINE_TEST_DOUBLE')
+        return SimpleNamespace(exit_code=0,timed_out=False,attempt_id='offline-attempt',output_dir=self.directory)
+
+
+def setup(tmp_path):
+    prepare(tmp_path/'environment');source=CatalogSource(tmp_path/'environment')
+    runner=OfflineRunner(source,tmp_path/'artifact');tools=ReadinessTools(source,runner)
+    store=ReadinessStore(tmp_path/'runs');model=Scripted(source)
+    return source,runner,tools,store,model
+
+
+def test_cli_harness_route_offline_and_resume(tmp_path):
+    source,runner,tools,store,model=setup(tmp_path)
+    manifest={'source':source.version,'code':'test'}
+    result=run(source,model,tools,store,manifest,offline_owner=True,pause_after=9)
+    assert result['stop_reason']=='PAUSED_CHECKPOINT' and runner.calls==0
+    run_id=store.run_id;store.close()
+    store=ReadinessStore(tmp_path/'runs',run_id)
+    result=run(source,model,tools,store,manifest,offline_owner=True)
+    assert result['after']['passed'] and result['requirements'][0]['outcome']=='FIXED'
+    assert result['requirements'][1]['coverage']=='not_evaluated' and result['requirements'][1]['outcome'] is None
+    calls=model.calls
+    replay=run(source,model,tools,store,manifest,offline_owner=True)
+    assert replay==result and model.calls==calls and runner.calls==1
+    events=store.events()
+    assert any(e['kind']=='gate' for e in events) and any(e['kind']=='before_acceptance' for e in events)
+
+
+def test_alternative_investigation_order(tmp_path):
+    source,runner,tools,store,model=setup(tmp_path)
+    model.order=list(reversed(model.order))
+    assert run(source,model,tools,store,{},offline_owner=True)['after']['passed']
+
+
+def test_pending_effect_never_repeats(tmp_path):
+    source,runner,tools,store,model=setup(tmp_path)
+    run(source,model,tools,store,{},offline_owner=True,pause_after=9)
+    state=store.load();state['pending_effect']=True;store.save(state)
+    result=run(source,model,tools,store,{},offline_owner=True)
+    assert result['stop_reason']=='SYSTEM_BLOCKED_UNKNOWN_EFFECT' and runner.calls==0
+
+
+def test_changed_approval_rejected_before_effect(tmp_path):
+    source,runner,tools,store,model=setup(tmp_path)
+    run(source,model,tools,store,{},offline_owner=True,pause_after=9)
+    state=store.load();state['approval']['plan_id']='different';store.save(state)
+    result=run(source,model,tools,store,{},offline_owner=True)
+    assert not result['after'] and runner.calls==0
+
+
+def test_all_contexts_fit_versioned_adapter_and_exclude_gt(tmp_path):
+    from ada.adapters.readiness_model import ReadinessModel
+    from tests.unit.test_gate_a import config
+    source,runner,tools,store,scripted=setup(tmp_path)
+    class Checking:
+        def propose(self,envelope,*args):
+            payload=ReadinessModel(config(),None).project(envelope)
+            encoded=json.dumps(payload)
+            assert 'canonical_mapping' not in encoded and 'raw_reference' not in encoded
+            return scripted.propose(envelope,*args)
+    result=run(source,Checking(),tools,store,{},offline_owner=True)
+    assert result['after']['passed'],result['stop_reason']

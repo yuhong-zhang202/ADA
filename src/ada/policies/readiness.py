@@ -1,0 +1,32 @@
+"""Exact tool, stage, reference and scoped plan gates for readiness-v1."""
+from ada.domain.readiness import TOOLS
+
+
+def check(action,state):
+    if action.tool not in TOOLS:
+        return False,'tool_not_allowed'
+    if set(action.parameters)!=set(TOOLS[action.tool]):
+        return False,'exact_parameters_required'
+    known={e['id'] for e in state['evidence']}
+    if not set(action.evidence_ids)<=known:
+        return False,'unknown_evidence_reference'
+    if not action.reason.strip(): return False,'specific_uncertainty_required'
+    if state['phase']=='requirements':
+        return (action.tool=='draft_requirements','requirements_first')
+    if not state['discovered']:
+        return (action.tool=='discover_sources','discovery_required')
+    if action.tool in {'draft_requirements','discover_sources'}:
+        return False,'phase_already_completed'
+    if action.tool not in {'retrieve_evidence','finish'} and not action.evidence_ids:
+        return False,'evidence_required'
+    if action.tool=='prepare_view':
+        if not state.get('plan') or not state.get('approval') or action.parameters['plan_id']!=state['plan']['id']:
+            return False,'approved_plan_required'
+        if state.get('artifact'): return False,'effect_already_completed'
+    if action.tool=='align_plan' and state.get('artifact'):
+        return False,'prepared_run_requires_new_version'
+    if action.tool=='accept_requirements' and not state.get('plan'):
+        return False,'confirmed_requirement_bindings_required'
+    if state['tool_calls']>=40:
+        return False,'tool_budget_exhausted'
+    return True,'allowed'

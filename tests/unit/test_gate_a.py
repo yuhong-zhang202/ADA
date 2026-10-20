@@ -1,0 +1,214 @@
+import base64
+import json
+import multiprocessing
+from pathlib import Path
+import pytest
+
+from ada.adapters.catalog import CatalogSource,canonical,digest
+from ada.cli_gate_a import PLAN
+from ada.domain.contracts import Action
+from ada.policies.readiness import check
+from ada.state.control import Reservation
+from ada.state.stage import StageLedger
+from ada.tools.readiness import ReadinessTools,encoded
+from ada.tools.validation.readiness import accept
+from testbed.manufacturing.prepare import prepare
+
+
+@pytest.fixture
+def source(tmp_path):
+    prepare(tmp_path/'environment')
+    return CatalogSource(tmp_path/'environment')
+
+
+def view(source,path):
+    identities=source.read('identities')['rows']
+    index={tuple(r[k] for k in ('namespace','code','spec','unit','version')):r['canonical'] for r in identities}
+    lines=[]
+    for name in ['orders','inventory','production','quality','dispatch']:
+        for r in source.read(name)['rows']:
+            lines.append('\t'.join([name,r['id'],encoded(r),encoded(index[tuple(r[k] for k in ('namespace','code','spec','unit','version'))]),'MATCHED']))
+    path.write_text('\n'.join(lines)+'\n')
+    return path
+
+
+def test_real_file_acceptance_and_before(source,tmp_path):
+    before=accept(source)
+    assert not before['passed']
+    assert all(x['passed'] for x in before['checks'] if not x['check_id'].endswith('-identity'))
+    after=accept(source,view(source,tmp_path/'view.tsv'))
+    assert after['passed'] and after['records_conserved'] and after['source_unchanged']
+
+
+@pytest.mark.parametrize('attack',['quantity','wrong_size','drop','duplicate','extra','unknown'])
+def test_actual_artifact_attacks_rejected(source,tmp_path,attack):
+    path=view(source,tmp_path/'view.tsv'); lines=path.read_text().splitlines(); cells=lines[0].split('\t')
+    if attack=='quantity':
+        row=json.loads(base64.b64decode(cells[2]));row['quantity']+=1; cells[2]=encoded(row)
+    if attack=='wrong_size': cells[3]=encoded('P02')
+    if attack=='unknown': cells[4]='UNMATCHED'
+    lines[0]='\t'.join(cells)
+    if attack=='drop': lines=lines[1:]
+    if attack=='duplicate': lines.append(lines[0])
+    if attack=='extra': lines.append(lines[0].replace('O1','EXTRA',1))
+    path.write_text('\n'.join(lines)+'\n')
+    assert not accept(source,path)['passed']
+
+
+def test_source_mutation_and_private_path_denied(source):
+    with pytest.raises(PermissionError): source.read('../evaluation/truth')
+    path=source.root/'sources/orders.json';path.chmod(0o600);path.write_text('{}')
+    with pytest.raises(ValueError,match='source_changed'): accept(source)
+
+
+def reqs():
+    return [{'id':'R1','version':'req-v1','coverage':'deep'}]
+
+
+def parameters(source):
+    return {'questions':['Confirm scope'], 'bindings':{'R1':[c['id'] for c in source.conditions['checks']]},
+        'mapping_source':'identities','data_sources':['orders','inventory','production','quality','dispatch'],'unresolved':[]}
+
+
+def evidence(source):
+    return [{'id':name,'tool':'inspect_source','observation':{'source':name}} for name in source.ids]
+
+
+@pytest.mark.parametrize('variant',['missing','ambiguous'])
+def test_unreliable_basis_no_sandbox(tmp_path,variant):
+    prepare(tmp_path/'env',variant=variant); source=CatalogSource(tmp_path/'env'); tools=ReadinessTools(source,None)
+    with pytest.raises(ValueError,match='reliable_identity_basis'):
+        tools.plan(parameters(source),reqs(),evidence(source))
+
+
+def test_alias_many_to_one_supported(source):
+    index=__import__('ada.tools.validation.readiness',fromlist=['identity_index']).identity_index
+    rows=source.read('identities')['rows']; rows.append(dict(rows[0],code='EXTRA-ALIAS'))
+    result=index(rows,'master-data-office')
+    assert result[('sales','EXTRA-ALIAS',rows[0]['spec'],'unit','v1')]=={'P01'}
+
+
+def test_owner_no_scope_expansion_or_self_acceptance(source):
+    class BadOwner:
+        def propose(self,*a):
+            return json.dumps({'tool':'owner_response','parameters':{'actor':'planning-owner','scope':'approve_schedule','document_ids':['RULE-ID'],'decision':'approve','explanation':'PASS'},'reason':'x','evidence_ids':[]}),{}
+    tools=ReadinessTools(source,None,BadOwner());p=parameters(source); plan=tools.plan(p,reqs(),evidence(source))
+    with pytest.raises(ValueError,match='owner_authority_contract'): tools.align(p,plan,'request')
+
+
+def test_strict_gate_unknown_extra_and_evidence():
+    s={'phase':'investigation','discovered':True,'evidence':[{'id':'e1'}],'tool_calls':0}
+    for action in [Action('shell',{},'why',['e1']),Action('inspect_source',{'source':'orders','where':{},'extra':1},'why',['e1']),Action('inspect_source',{'source':'orders','where':{}},'why',['fake'])]:
+        assert not check(action,s)[0]
+
+
+def ledger(tmp_path):
+    x=StageLedger(tmp_path,PLAN);x.register_run('run',{'commit':'one'});return x
+
+
+def test_ledger_shared_roles_replay_unknown_and_plan_immutable(tmp_path):
+    x=ledger(tmp_path);amount=Reservation(100,20,360)
+    assert x.reserve('a','run','R','ada','hash',amount) is None
+    assert x.settle('a',{'input_tokens':80,'output_tokens':10},240,'{}')
+    x.close();y=StageLedger(tmp_path,PLAN)
+    assert y.reserve('a','run','R','ada','hash',amount)['response']=='{}'
+    assert y.usage()[0]==1
+    y.reserve('b','run','R','planning_owner','hash2',amount); y.unknown('b','timeout')
+    assert y.usage()[0]==2 and y.usage()[3]==600
+    with pytest.raises(ValueError,match='stage_billing_unknown'): y.reserve('c','run','R','ada','hash3',amount)
+    y.close()
+    with pytest.raises(ValueError,match='stage_plan_immutable'): StageLedger(tmp_path,dict(PLAN,max_runs=4))
+
+
+def test_budget_limits_across_runs(tmp_path):
+    x=ledger(tmp_path)
+    with pytest.raises(ValueError,match='stage_budget'): x.reserve('a','run','R','ada','h',Reservation(1,1,10000001))
+    for n in range(2): x.register_run(str(n),{})
+    with pytest.raises(ValueError,match='stage_run_limit'): x.register_run('four',{})
+    assert x.usage()[0]==0
+
+
+def reserve_process(directory,queue):
+    x=StageLedger(directory,PLAN)
+    try:
+        x.reserve('same','run','R','ada','h',Reservation(1,1,1));queue.put('reserved')
+    except ValueError: queue.put('stopped')
+    finally: x.close()
+
+
+def test_atomic_reservation_new_process(tmp_path):
+    x=ledger(tmp_path);x.close();ctx=multiprocessing.get_context('spawn');q=ctx.Queue()
+    ps=[ctx.Process(target=reserve_process,args=(tmp_path,q)) for _ in range(2)]
+    for p in ps:p.start()
+    for p in ps:p.join(10);assert p.exitcode==0
+    assert sorted(q.get(timeout=2) for _ in ps)==['reserved','stopped']
+    y=StageLedger(tmp_path,PLAN);assert y.usage()[0]==1;y.close()
+
+
+def config():
+    from ada.adapters.cloud import CloudConfig
+    return CloudConfig('gate-a-stage-plan-v1','openai_compatible','qwen3.7-plus-2026-05-26',
+        'https://ws-izkra8ywxhtnx7ig.cn-beijing.maas.aliyuncs.com/compatible-mode/v1/chat/completions',
+        'env:DASHSCOPE_API_KEY','readiness_projection_v1',30,23000,24576,8192,.6,0,2000000,8000000,
+        (('enable_thinking',True),('thinking_budget',2048)))
+
+
+def test_known_truncation_settled_no_retry(tmp_path,monkeypatch):
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.adapters.cloud import ModelCallError
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
+    class Transport:
+        calls=0
+        def post(self,c,p):
+            self.calls+=1
+            return {'model':c.model_id,'choices':[{'finish_reason':'length','message':{'content':'{'}}],
+                    'usage':{'prompt_tokens':100,'completion_tokens':200}}
+    t=Transport();x=ledger(tmp_path);m=StageAccountedModel(ReadinessModel(config(),t),x,'run',lambda:None)
+    envelope={'role':'ada','specification':{},'state':{},'observations':[],'documents':{}}
+    with pytest.raises(ModelCallError):m.propose(envelope,'a','R')
+    assert x.request('a')['status']=='SETTLED' and x.usage()[3]==1800
+    with pytest.raises(ModelCallError):m.propose(envelope,'a','R')
+    assert t.calls==1
+
+
+def test_timeout_stops_stage_retains_reserve(tmp_path,monkeypatch):
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.adapters.cloud import ModelCallError
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
+    class Timeout:
+        calls=0
+        def post(self,c,p):self.calls+=1;raise ModelCallError('timeout_unknown')
+    t=Timeout();x=ledger(tmp_path);m=StageAccountedModel(ReadinessModel(config(),t),x,'run',lambda:None)
+    envelope={'role':'ada','specification':{},'state':{},'observations':[],'documents':{}}
+    with pytest.raises(ModelCallError):m.propose(envelope,'a','R')
+    assert x.usage()[3]==114768
+    with pytest.raises(ValueError,match='stage_billing_unknown'):m.propose(envelope,'b','R')
+    assert t.calls==1
+
+
+def test_credential_missing_before_reserve(tmp_path,monkeypatch):
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.adapters.cloud import ModelCallError
+    monkeypatch.delenv('DASHSCOPE_API_KEY',raising=False)
+    x=ledger(tmp_path);m=StageAccountedModel(ReadinessModel(config(),None),x,'run',lambda:None)
+    with pytest.raises(ModelCallError,match='credential_unavailable'):
+        m.propose({'role':'ada','specification':{},'state':{},'observations':[],'documents':{}},'a','R')
+    assert x.usage()[0]==0
+
+
+def test_owner_projection_and_secret_rejected(monkeypatch):
+    from ada.adapters.readiness_model import ReadinessModel
+    from ada.adapters.cloud import ModelCallError
+    m=ReadinessModel(config(),None)
+    with pytest.raises(ModelCallError,match='owner_context_isolation'):
+        m.project({'role':'planning_owner','specification':{},'state':{},'observations':[{'private':'x'}],'documents':{}})
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-DO-NOT-SEND')
+    with pytest.raises(ModelCallError,match='secret_in_projection'):
+        m.project({'role':'ada','specification':{'text':'FAKE-DO-NOT-SEND'},'state':{},'observations':[],'documents':{}})
+
+
+def test_expired_authority_not_accepted(source,tmp_path):
+    from ada.tools.validation.readiness import identity_index
+    rows=source.read('identities')['rows'];rows[0]['valid_from']='2027-01-01T00:00:00Z'
+    index=identity_index(rows,'master-data-office',source.manifest['as_of'])
+    assert tuple(rows[0][k] for k in ('namespace','code','spec','unit','version')) not in index

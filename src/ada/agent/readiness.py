@@ -1,0 +1,170 @@
+"""Gate A route in the existing single-agent LangGraph architecture."""
+import json
+from typing import TypedDict
+from langgraph.graph import StateGraph,START,END
+from ada.adapters.catalog import digest
+from ada.domain.contracts import Action
+from ada.domain.readiness import DataRequirement
+from ada.policies.readiness import check
+from ada.reporting.readiness import report
+
+
+class GraphState(TypedDict):
+    data: dict
+    stop: bool
+
+
+class RunIdentity:
+    id='readiness-run'
+    version='v1'
+
+
+def context(source,state):
+    # Persist all observations; only recent, bounded evidence enters a model call.
+    return {'role':'ada','specification':source.specification,
+            'state':{'phase':state['phase'],'requirements':[{'id':r['id'],'description':r['description'],'coverage':r['coverage']} for r in state['requirements']],
+                     'known_evidence':[{'id':e['id'],'tool':e['tool'],'source':e['observation'].get('source')} for e in state['evidence']],
+                     'acceptance_check_ids':[c['id'] for c in source.conditions['checks']] if state['discovered'] else [],
+                     'plan_id':state.get('plan',{}).get('id'),'last_error':state.get('last_error'),
+                     'calls_remaining':24-state['model_calls'],'scope':'data readiness only'},
+            'observations':state['evidence'][-2:], 'documents':{}}
+
+
+def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None):
+    identity=RunIdentity()
+    state=store.load()
+    if state:
+        if state['manifest']!=manifest or state['source_version']!=source.version:
+            raise ValueError('resume_version_changed')
+        source.check_unchanged()
+        if state.get('pending_effect'):
+            state['stop_reason']='SYSTEM_BLOCKED_UNKNOWN_EFFECT'; store.save(state)
+            return report(state,store.run_id)
+        if state.get('done'):
+            return report(state,store.run_id)
+    else:
+        state={'manifest':manifest,'source_version':source.version,'phase':'requirements','requirements':[],
+               'evidence':[],'model_calls':0,'tool_calls':0,'discovered':False,'gate_denials':0,
+               'alignments':0,'pending_effect':False,'done':False}
+        store.append(identity,'use_case',source.specification)
+        store.append(identity,'manifest',manifest)
+        store.save(state)
+
+    def propose(s):
+        d=s['data']; source.check_unchanged()
+        if d.get('action'): return {'data':d,'stop':False}
+        if d['model_calls']>=22:
+            d['stop_reason']='INCOMPLETE_CALL_LIMIT'; return {'data':d,'stop':True}
+        try:
+            req=d['requirements'][0]['id'] if d['requirements'] else 'requirements'
+            raw,usage=model.propose(context(source,d),f'{store.run_id}:ada:{d["model_calls"]}',req)
+            store.append(identity,'model_usage',usage)
+            # Settled request can be replayed after interruption before this checkpoint.
+            action=Action.parse(json.loads(raw))
+            d['model_calls']+=1
+            d['action']=vars(action)
+            d['action_id']=store.append(identity,'action',dict(vars(action),call=d['model_calls']))
+            store.save(d)
+            return {'data':d,'stop':False}
+        except Exception as exc:
+            d['stop_reason']='INCOMPLETE_MODEL_'+getattr(exc,'category',type(exc).__name__)
+            store.append(identity,'model_error',{'category':d['stop_reason']})
+            return {'data':d,'stop':True}
+
+    def gate(s):
+        d=s['data']; action=Action.parse(d['action'])
+        allowed,reason=check(action,d)
+        d['gate_id']=store.append(identity,'gate',{'action_id':d['action_id'],'allowed':allowed,'reason':reason})
+        if not allowed:
+            d['gate_denials']+=1; d['last_error']=reason; d.pop('action',None)
+            if d['gate_denials']>=2:
+                d['stop_reason']='INCOMPLETE_GATE_'+reason
+            store.save(d)
+        return {'data':d,'stop':not allowed and d['gate_denials']>=2}
+
+    def execute(s):
+        d=s['data']
+        if not d.get('action'): return {'data':d,'stop':False}
+        action=Action.parse(d['action']); p=action.parameters; tool=action.tool
+        stop=False
+        d['tool_calls']+=1
+        try:
+            source.check_unchanged()
+            if tool=='draft_requirements':
+                values=p['requirements']
+                if not isinstance(values,list) or not 1<=len(values)<=20: raise ValueError('requirement_count')
+                refs={c['id'] for c in source.specification['clauses']}
+                reqs=[DataRequirement.parse(x,refs).record() for x in values]
+                ids={r['id'] for r in reqs}
+                if len(ids)!=len(reqs) or any(not set(r['dependencies'])<=ids or r['id'] in r['dependencies'] for r in reqs): raise ValueError('requirement_dependencies')
+                if set(x for r in reqs for x in r['specification_refs'])!=refs: raise ValueError('specification_coverage_missing')
+                if not any(r['coverage']=='deep' for r in reqs): raise ValueError('deep_scope_missing')
+                d['requirements']=reqs; d['phase']='discovery'
+                for r in reqs: store.append(DataRequirement(r['id'],r['version'],r),'requirement',r)
+                observation={'requirements_version':digest(reqs),'count':len(reqs),'coverage':'clause references checked; semantic coverage needs independent evaluation'}
+            elif tool=='discover_sources':
+                observation=source.discover(); d['discovered']=True; d['phase']='investigation'
+            elif tool=='inspect_source': observation=source.inspect(p['source'],p['where'])
+            elif tool=='profile_source': observation=source.profile(p['source'],p['keys'])
+            elif tool=='test_relationship': observation=source.relationship(p['source'],p['target'],p['keys'],p['target_keys'])
+            elif tool=='retrieve_evidence':
+                found=[e for e in d['evidence'] if e['id']==p['evidence_id']]
+                if len(found)!=1: raise ValueError('evidence_missing')
+                observation=found[0]['observation']
+            elif tool=='align_plan':
+                if d['alignments']>=2: raise ValueError('alignment_limit')
+                plan=tools.plan(p,d['requirements'],d['evidence'])
+                d['phase']='resolution'
+                observation,approval=tools.align(p,plan,f'{store.run_id}:owner:{d["alignments"]}',offline_owner)
+                d['alignments']+=1; d['plan']=plan; d['approval']=approval
+                d['before']=tools.accept()
+                store.append(identity,'before_acceptance',d['before'])
+                store.append(identity,'plan',plan); store.append(identity,'approval',approval)
+                d['phase']='ready_for_sandbox' if approval else 'resolution'
+                observation=dict(observation,plan_id=plan['id'],approved=bool(approval),before=d['before'])
+            elif tool=='prepare_view':
+                d['pending_effect']=True; store.save(d)
+                observation=tools.prepare(d['plan'],d['approval'],store.directory)
+                d['artifact']=observation; d['pending_effect']=False; d['phase']='validating'
+            elif tool=='accept_requirements':
+                observation=tools.accept(d.get('artifact',{}).get('view_path'))
+                d['acceptance']=observation; d['phase']='reporting'
+                store.append(identity,'acceptance',observation)
+            elif tool=='finish':
+                observation={'model_explanation':p['reason'],'formal_result':'external acceptance only'}
+                d['stop_reason']='RESOLVED' if d.get('acceptance',{}).get('passed') else 'INCOMPLETE_OR_UNRESOLVED'
+                stop=True
+            else: raise ValueError('tool_not_implemented')
+            d['last_error']=None
+            result=store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':True,'tool':tool})
+            evidence_id=store.append(identity,'evidence',{'tool':tool,'observation':observation,'execution_id':result,'source_version':source.version})
+            d['evidence'].append({'id':evidence_id,'tool':tool,'observation':observation})
+        except Exception as exc:
+            reason=str(exc) if isinstance(exc,(ValueError,PermissionError)) else type(exc).__name__
+            # Tools use categorical errors only; never persist transport exception text.
+            category='ACCESS_BLOCKED' if isinstance(exc,PermissionError) else 'TOOL_CONTRACT_OR_SYSTEM'
+            store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':False,'category':category,'reason':reason[:120]})
+            d['last_error']={'category':category,'reason':reason[:120]}
+            if d['pending_effect'] or tool=='align_plan' or category=='ACCESS_BLOCKED':
+                d['stop_reason']=category; stop=True
+        d.pop('action',None); store.save(d)
+        if pause_after and d['tool_calls']>=pause_after and not stop:
+            d['stop_reason']='PAUSED_CHECKPOINT'; stop=True
+        return {'data':d,'stop':stop}
+
+    def reporting(s):
+        d=s['data']
+        if d.get('stop_reason')!='PAUSED_CHECKPOINT': d['done']=True
+        store.save(d); result=report(d,store.run_id)
+        store.append(identity,'report',result)
+        return {'data':d,'stop':True}
+
+    graph=StateGraph(GraphState)
+    for name,node in [('propose',propose),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
+    graph.add_edge(START,'propose')
+    graph.add_conditional_edges('propose',lambda s:'report' if s['stop'] else 'gate')
+    graph.add_conditional_edges('gate',lambda s:'report' if s['stop'] else 'execute')
+    graph.add_conditional_edges('execute',lambda s:'report' if s['stop'] else 'propose')
+    graph.add_edge('report',END)
+    final=graph.compile().invoke({'data':state,'stop':False},{'recursion_limit':180})
+    return report(final['data'],store.run_id)

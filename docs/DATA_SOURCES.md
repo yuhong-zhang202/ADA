@@ -41,3 +41,14 @@
 本次B沿用A已核实的Enterprise固定ZIP，仅在本地投影account_id连接标识：accounts 42条、tickets 32,768条。原ZIP SHA256 `24d6d134067ffc763c953fab8ec28022c98bb4da11aa0e4456798d7f9bb656bc`；投影SHA256 `4d0121c2993117ff061ffaaa76a05a9a7734a6f5ed5f571b9da23a102f5fc642`。prepare_b.py仅新建输出、不覆盖原文件；主测受控缺值／空表另存，仅统计结果进入模型。不是完整基准评测，不使用Enterprise业务标准答案训练／提示模型。
 
 两模型官方权重仅.local；Git仅保存模型身份、哈希、统计轨迹与[比较报告](reports/local_model_comparison.md)。MaDI本次B不新增下载或模型使用，A的限定本地配对读取声明及统一许可未明确等限制保持，不扩大为商用、再分发或云端权限。
+
+
+## Gate A 制造业候选：实际核验，真实全流程 PARTIAL（2026-10-20）
+
+[Order Picking Dataset v1](https://data.mendeley.com/datasets/pf2w725pw3/1)，Rodrigo Furlan de Assis，2024-12-24，DOI 10.17632/pf2w725pw3.1，CC BY 4.0。发布方说明为 WMS SQL 提取后匿名化/随机化，并非未经处理的企业原始台账。实际下载 README、Product、Customer_Order 三个必要文件共 9,468,999 bytes，均匹配官方 SHA256；未下载 CAD、导航、全量环境。标准 Python 下载曾遇 403，普通 curl 官方重定向成功；没有绕过登录/权限。
+
+[脱敏核验记录](reports/gate_a_source_inspection.json)保存下载入口、大小、哈希和实际统计：208 唯一产品引用；122,370 订单行、32,634 订单号、2,517 产品/尺码组合；引用无未匹配，16 行缺尺码、33 行数量非正数。单位是 units，不推断为双。原记录完整只读保存；异常不消除或假装通过。
+
+只选择 3 个各含两个合法尺码的产品结构作为小切片，派生别名，不外发原客户/操作员/产品代码。来源行链只留本地 evaluation 目录；模型工具无法访问。模拟合同、数量、库存占用/待检、生产、质检、发运和时间/权限规则全部显式标记，模拟时点 2026-10-20T08:00:00Z；不从仓库存储策略推断可分配量。缺少真实制造过程数据，所以只证明公开身份结构的部分复用，GA-AC-04 PARTIAL，不是原企业全流程验证。
+
+复现：`PYTHONPATH=. python testbed/manufacturing/acquire.py .local/gate-a/source`，然后 `PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment --source .local/gate-a/source`。首次下载核验、不覆盖已有文件；环境目标必须新建。实际 alias/size/units 与模拟事实在 lineage 区分。来源署名与 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)保留；不声称发布者认可 ADA。

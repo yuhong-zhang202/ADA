@@ -4,6 +4,12 @@
 
 **上游约束：** [`PRODUCT_SCOPE.md`](../PRODUCT_SCOPE.md) 是冻结的产品范围基线；[`DECISIONS.md`](DECISIONS.md) 记录设计选择与未决项。本文将已确认的选择组合成可实施的运行时架构，不扩大产品范围。讨论来源见文末。
 
+## Gate A 实现定位（Issue #30）
+
+产品 Gate A 在既有 LangGraph runtime 内扩展 `ada.cli gate-a` 路由：`agent/readiness.py` 提议／门控／工具／报告节点，`domain/readiness.py` 版本化合同，`adapters/catalog.py` 只读源适配，`adapters/readiness_model.py` 受控上下文和共享计费入口，`state/stage.py` 阶段原子预留，`tools/readiness.py` 五类操作，`tools/validation/readiness.py` 容器外数据验收。原 B/C 路由与历史评估保持。场景生成与隔离 GT 留在 testbed，src 不读取 eval/GT。
+
+本轮批准的模型是既有北京固定 Qwen 开发快照，取代旧阶段起步顺序的限制；不是重新选型或生产资格。实际验证状态见 Gate A 报告，下面的历史设计文本不作为通过证据。
+
 ## 1. 目标与边界
 
 ADA 从目标 Agent / Use Case（智能体／业务用例）的数据需求出发，按 Requirement（数据需求）调查、收集证据、处理沙盒前问题、在获准范围内准备数据、独立验收并报告。V1 是 Python package + CLI（命令行入口），一个主智能体配合确定性服务和工具；不是 Web 服务、多智能体系统、生产数据库写入器或跨项目长期记忆系统。

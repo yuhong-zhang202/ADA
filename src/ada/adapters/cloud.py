@@ -47,7 +47,7 @@ class CloudConfig:
                 not parsed.path.endswith("/chat/completions") or
                 not self.credential_ref.startswith("env:") or
                 not re.fullmatch(r"[A-Z][A-Z0-9_]*", self.credential_ref[4:]) or
-                self.data_rule != "synthetic_only" or
+                self.data_rule not in {"synthetic_only", "readiness_projection_v1"} or
                 type(self.timeout_seconds) is not int or not 1 <= self.timeout_seconds <= 30 or
                 type(self.max_input_bytes) is not int or not 1 <= self.max_input_bytes <= 65536 or
                 type(self.max_input_tokens) is not int or self.max_input_tokens < 1 or
