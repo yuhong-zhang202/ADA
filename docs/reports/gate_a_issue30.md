@@ -119,3 +119,6 @@
 2. [UNKNOWN 无可审计核对终态](https://github.com/yuhong-zhang202/ADA/pull/31#discussion_r4327976877)：新增操作员核对入口与 RECONCILED 状态，保留原错误、真实平台导出哈希、人工核对信息及实际用量费用；无响应不能重放，预算仍跨运行累计。当前没有平台证据，因此真实 UNKNOWN 未变。新功能只在隔离测试账本验证。
 
 最终修复提交、回归结果和复审结论见 PR 第4／5栏。上述工程修复没有补足正式模型 E2E，不降低 GA-AC 条件。
+
+
+第二轮[复审](https://github.com/yuhong-zhang202/ADA/pull/31#pullrequestreview-5588930575) 针对 `ef9f680` 新增 P1：[禁止复用平台证据核对另一请求](https://github.com/yuhong-zhang202/ADA/pull/31#discussion_r4328047568)。已在核对写入的同一 BEGIN IMMEDIATE 事务内拒绝重复 provider/request_id 或单请求导出哈希，新增三种重复证据负例；同一请求的相同记录仍幂等，另一 UNKNOWN 保留且继续阻止新调用。实际总账不变，最终测试／复审记录见 PR。

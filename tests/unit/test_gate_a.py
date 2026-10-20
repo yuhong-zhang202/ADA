@@ -342,3 +342,25 @@ def test_reconciliation_cli_requires_matching_export_and_explicit_apply(tmp_path
     provider.write_text('SYNTHETIC PROVIDER RECORD FOR TEST ONLY')
     cli.main(args+['--apply']);output=json.loads(capsys.readouterr().out)
     assert output['status']=='RECONCILED' and output['model_api_calls']==0
+
+
+@pytest.mark.parametrize('reuse',['both','provider_id','export_hash'])
+def test_provider_record_cannot_clear_another_unknown(tmp_path,reuse):
+    x=ledger(tmp_path);amount=Reservation(100,20,360)
+    x.reserve('one','run','r','ada','first',amount);x.unknown('one','timeout_unknown')
+    evidence=billing_evidence();usage={'input_tokens':80,'output_tokens':10}
+    x.reconcile('one',usage,240,evidence)
+    x.reserve('two','run','r','ada','second',amount);x.unknown('two','timeout_unknown')
+    second=dict(evidence)
+    if reuse=='provider_id': second['record_sha256']='b'*64
+    if reuse=='export_hash': second['provider_request_id']='different'
+    with pytest.raises(ValueError,match='provider_evidence_already_used'):
+        x.reconcile('two',usage,240,second)
+    assert x.request('two')['status']=='UNKNOWN'
+    assert x.db.execute('SELECT count(*) FROM reconciliations').fetchone()[0]==1
+    assert x.usage()==(2,180,30,600)
+    with pytest.raises(ValueError,match='stage_billing_unknown'):
+        x.reserve('three','run','r','ada','third',amount)
+    x.reconcile('two',usage,240,dict(evidence,provider_request_id='distinct',record_sha256='c'*64))
+    assert x.usage()==(2,160,20,480)
+    x.close()

@@ -180,6 +180,14 @@ class StageLedger:
                 return
             if not row or row["status"]!="UNKNOWN":
                 raise ValueError("reconciliation_requires_unknown")
+            # BEGIN IMMEDIATE serializes this cross-request check with insertion.
+            # One request-specific provider record cannot clear two unknowns.
+            for prior_record, in self.db.execute("SELECT evidence FROM reconciliations"):
+                previous=json.loads(prior_record)["evidence"]
+                if ((previous["provider"],previous["provider_request_id"])==
+                    (evidence["provider"],evidence["provider_request_id"]) or
+                    previous["record_sha256"]==evidence["record_sha256"]):
+                    raise ValueError("provider_evidence_already_used")
             self.db.execute("INSERT INTO reconciliations VALUES(?,?,?,?)",
                             (request_id,encoded,row["error"],datetime.now(timezone.utc).isoformat()))
             self.db.execute("UPDATE requests SET status='RECONCILED',actual_input=?,actual_output=?,"

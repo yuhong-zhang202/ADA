@@ -64,4 +64,4 @@ PYTHONPATH=src python -m ada.cli gate-a reconcile --record record.json --provide
 PYTHONPATH=src python -m ada.cli gate-a reconcile --record record.json --provider-evidence provider-export.json --apply
 ```
 
-入口还会经认证核对原运行绑定的 GitHub 授权；导出只在本地读取和取哈希，不上传。核对后状态为 RECONCILED，保留原错误、操作员证明、平台证据摘要和时间；实际费用计入同一阶段总账，无响应的原请求仍不能重放。实际费用超限仍阻止新调用；同一核对记录可幂等提交，不能覆盖成另一套数字。此入口不暴露给 ADA／模拟负责人，也不会推进原业务运行。**当前真实 UNKNOWN 尚无平台记录，未执行任何实际核对写入。**
+入口还会经认证核对原运行绑定的 GitHub 授权；导出只在本地读取和取哈希，不上传。核对后状态为 RECONCILED，保留原错误、操作员证明、平台证据摘要和时间；实际费用计入同一阶段总账，无响应的原请求仍不能重放。实际费用超限仍阻止新调用；同一核对记录可幂等提交，不能覆盖成另一套数字。一个平台请求ID或单请求导出哈希只能用于一个阶段请求，重复证据不能解除另一条 UNKNOWN；并发写入在同一数据库事务内互斥。此入口不暴露给 ADA／模拟负责人，也不会推进原业务运行。**当前真实 UNKNOWN 尚无平台记录，未执行任何实际核对写入。**
