@@ -122,3 +122,6 @@
 
 
 第二轮[复审](https://github.com/yuhong-zhang202/ADA/pull/31#pullrequestreview-5588930575) 针对 `ef9f680` 新增 P1：[禁止复用平台证据核对另一请求](https://github.com/yuhong-zhang202/ADA/pull/31#discussion_r4328047568)。已在核对写入的同一 BEGIN IMMEDIATE 事务内拒绝重复 provider/request_id 或单请求导出哈希，新增三种重复证据负例；同一请求的相同记录仍幂等，另一 UNKNOWN 保留且继续阻止新调用。实际总账不变，最终测试／复审记录见 PR。
+
+
+第三轮[复审](https://github.com/yuhong-zhang202/ADA/pull/31#pullrequestreview-5589010751) 针对 `ac1237d` 提出 P1 [崩溃后 PENDING 恢复](https://github.com/yuhong-zhang202/ADA/pull/31#discussion_r4328108896) 和 P2 [报告临时文件阻断](https://github.com/yuhong-zhang202/ADA/pull/31#discussion_r4328108910)。均接受修复：模型发送全程持阶段排他锁，操作员只在无活动发送者且有协议记录/实际计费证据时核对PENDING，恢复证明入账；报告采用唯一临时文件。真实子进程 `os._exit` 崩溃、活动发送者拒绝核对、遗留临时文件恢复均补回归。旧无锁协议的 PENDING 仍需查证，不猜测安全；真实 UNKNOWN 保留不动。

@@ -145,7 +145,8 @@ def save_report(directory,result):
     if snapshot.is_symlink(): raise ValueError('unsafe_report')
     if not snapshot.exists():
         with snapshot.open('x') as f: f.write(payload)
-    temporary=directory/'report.next'
+    from uuid import uuid4
+    temporary=directory/('report.'+uuid4().hex+'.next')
     with temporary.open('x') as f: f.write(payload)
     temporary.replace(directory/'report.json')
 

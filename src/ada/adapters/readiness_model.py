@@ -92,6 +92,10 @@ class StageAccountedModel:
         self.model,self.ledger,self.run_id,self.authority=model,ledger,run_id,authority
 
     def propose(self,envelope,request_id,requirement_id):
+        with self.ledger.sender_guard():
+            return self._propose_guarded(envelope,request_id,requirement_id)
+
+    def _propose_guarded(self,envelope,request_id,requirement_id):
         cfg=self.model.config
         payload=self.model.project(envelope)
         # Byte envelope conservatively reserves one token per byte + message framing.

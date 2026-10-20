@@ -141,3 +141,13 @@ def test_report_updates_preserving_previous_evidence(tmp_path):
     save_report(tmp_path,{'state':'complete'})
     assert json.loads((tmp_path/'report.json').read_text())=={'state':'complete'}
     assert len(list(tmp_path.glob('report-*.json')))==2
+
+
+
+def test_abandoned_report_temporary_does_not_block_resume(tmp_path):
+    from ada.cli_gate_a import save_report
+    stale=tmp_path/'report.next';stale.write_text('interrupted partial report')
+    save_report(tmp_path,{'state':'invalidated'})
+    assert json.loads((tmp_path/'report.json').read_text())=={'state':'invalidated'}
+    assert stale.read_text()=='interrupted partial report'
+    assert len(list(tmp_path.glob('report-*.json')))==1

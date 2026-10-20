@@ -277,7 +277,7 @@ def test_reconcile_known_bill_without_response_preserves_audit_and_no_replay(tmp
 def test_reconciliation_requires_evidence_and_preserves_cost_ceiling(tmp_path):
     x=ledger(tmp_path);amount=Reservation(100,20,360)
     x.reserve('one','run','r','ada','projection',amount)
-    with pytest.raises(ValueError,match='reconciliation_requires_unknown'):
+    with pytest.raises(ValueError,match='legacy_pending_sender_unverified'):
         x.reconcile('one',{'input_tokens':0,'output_tokens':0},0,billing_evidence())
     x.unknown('one','timeout_unknown')
     with pytest.raises(ValueError,match='reconciliation_evidence_required'):
@@ -364,3 +364,43 @@ def test_provider_record_cannot_clear_another_unknown(tmp_path,reuse):
     x.reconcile('two',usage,240,dict(evidence,provider_request_id='distinct',record_sha256='c'*64))
     assert x.usage()==(2,160,20,480)
     x.close()
+
+
+
+def crash_after_guarded_reservation(directory):
+    import os
+    x=StageLedger(directory,PLAN)
+    with x.sender_guard():
+        x.reserve('crashed','run','r','ada','projection',Reservation(100,20,360))
+        os._exit(7)  # No finally, UNKNOWN handler, or explicit lock release.
+
+
+def test_actual_process_death_allows_audited_pending_reconciliation(tmp_path):
+    x=ledger(tmp_path);x.close()
+    p=multiprocessing.get_context('spawn').Process(target=crash_after_guarded_reservation,args=(tmp_path,))
+    p.start()
+    try:
+        p.join(60);assert p.exitcode==7
+    finally:
+        if p.is_alive():p.terminate();p.join(5)
+    x=StageLedger(tmp_path,PLAN)
+    assert x.request('crashed')['status']=='PENDING'
+    x.reconcile('crashed',{'input_tokens':80,'output_tokens':10},240,billing_evidence())
+    assert x.request('crashed')['status']=='RECONCILED'
+    assert x.db.execute('SELECT previous_status,proof FROM recovery_events').fetchone()==('PENDING','exclusive_sender_guard_acquired')
+    assert x.db.execute('SELECT previous_error FROM reconciliations').fetchone()[0]=='orphaned_pending_no_active_sender'
+    x.reserve('next','run','r','ada','next',Reservation(100,20,360))
+    assert x.usage()==(2,180,30,600)
+    x.close()
+
+
+def test_active_sender_cannot_be_reconciled(tmp_path):
+    x=ledger(tmp_path);y=StageLedger(tmp_path,PLAN)
+    with x.sender_guard():
+        x.reserve('active','run','r','ada','projection',Reservation(100,20,360))
+        with pytest.raises(ValueError,match='stage_sender_active'):
+            y.reconcile('active',{'input_tokens':80,'output_tokens':10},240,billing_evidence())
+        assert x.request('active')['status']=='PENDING'
+    x.unknown('active','timeout_unknown')
+    y.reconcile('active',{'input_tokens':80,'output_tokens':10},240,billing_evidence())
+    x.close();y.close()

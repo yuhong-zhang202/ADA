@@ -5,6 +5,7 @@ Unknown requests retain their full reservation and stop all new stage calls.
 Prices are estimates, not provider invoices. No implicit retries.
 """
 import json
+import fcntl
 import os
 import re
 import sqlite3
@@ -21,6 +22,8 @@ class StageLedger:
         if directory.is_symlink():
             raise ValueError("stage_directory_symlink")
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.directory=directory
+        self._sender_guard_active=False
         path = directory / "gate-a-issue30.sqlite"
         if path.is_symlink():
             raise ValueError("stage_database_symlink")
@@ -38,6 +41,11 @@ class StageLedger:
           CREATE TABLE IF NOT EXISTS reconciliations (
             request_id TEXT PRIMARY KEY, evidence TEXT NOT NULL,
             previous_error TEXT, recorded_at TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS sender_guards (
+            request_id TEXT PRIMARY KEY, protocol TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS recovery_events (
+            request_id TEXT PRIMARY KEY, previous_status TEXT NOT NULL,
+            proof TEXT NOT NULL, recorded_at TEXT NOT NULL);
         """)
         encoded = json.dumps(plan, sort_keys=True)
         with self.transaction():
@@ -47,6 +55,22 @@ class StageLedger:
             if not row:
                 self.db.execute("INSERT INTO plan VALUES(1,?)", (encoded,))
         self.plan = plan
+
+    @contextmanager
+    def sender_guard(self):
+        """Held from before reservation until transport settlement; OS releases on death."""
+        if self._sender_guard_active: raise ValueError("sender_guard_reentrant")
+        fd=os.open(self.directory/"sender.lock",os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
+        try:
+            try:
+                fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise ValueError("stage_sender_active") from None
+            self._sender_guard_active=True
+            try: yield
+            finally: self._sender_guard_active=False
+        finally:
+            os.close(fd)
 
     @contextmanager
     def transaction(self):
@@ -122,6 +146,8 @@ class StageLedger:
             self.db.execute("INSERT INTO requests VALUES(?,?,?,?,?,'PENDING',?,?,?,NULL,NULL,NULL,NULL,NULL)",
                             (request_id, run_id, requirement_id, role, projection,
                              amount.input_tokens, amount.output_tokens, amount.cost_micros))
+            if self._sender_guard_active:
+                self.db.execute("INSERT INTO sender_guards VALUES(?,'flock-v1')",(request_id,))
         return None
 
     def settle(self, request_id, usage, cost, response):
@@ -172,13 +198,22 @@ class StageLedger:
         if evidence["disposition"]=="not_billed" and (i or o or cost):
             raise ValueError("unbilled_record_has_usage")
         encoded=json.dumps({"evidence":evidence,"usage":usage,"charged_cost_micros":cost},sort_keys=True)
-        with self.transaction():
+        with self.sender_guard(), self.transaction():
             row=self.request(request_id)
             prior=self.db.execute("SELECT evidence FROM reconciliations WHERE request_id=?",(request_id,)).fetchone()
             if prior:
                 if prior[0]!=encoded: raise ValueError("reconciliation_immutable")
                 return
-            if not row or row["status"]!="UNKNOWN":
+            if row and row["status"]=="PENDING":
+                guard=self.db.execute("SELECT protocol FROM sender_guards WHERE request_id=?",(request_id,)).fetchone()
+                if not guard or guard[0]!="flock-v1":
+                    raise ValueError("legacy_pending_sender_unverified")
+                # Guard acquisition proves a guarded sender no longer holds the
+                # transport. Do not guess from elapsed time or reusable PID values.
+                self.db.execute("INSERT INTO recovery_events VALUES(?,'PENDING',?,?)",
+                    (request_id,"exclusive_sender_guard_acquired",datetime.now(timezone.utc).isoformat()))
+                row["error"]="orphaned_pending_no_active_sender"
+            elif not row or row["status"]!="UNKNOWN":
                 raise ValueError("reconciliation_requires_unknown")
             # BEGIN IMMEDIATE serializes this cross-request check with insertion.
             # One request-specific provider record cannot clear two unknowns.
