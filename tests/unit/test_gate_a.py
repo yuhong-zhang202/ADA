@@ -536,3 +536,64 @@ def test_native_schema_does_not_replace_host_response_validation():
                     'usage':{'prompt_tokens':10,'completion_tokens':20}}
     raw,usage=ReadinessModel(config(),BrokenProvider()).propose_projected({})
     assert usage['error']=='invalid_proposal' and usage['input_tokens']==10
+
+
+@pytest.mark.parametrize('attack',['demote','rebind','unrelated_new_deep'])
+def test_requirement_refinement_preserves_deep_scope(attack):
+    from copy import deepcopy
+    from ada.domain.readiness import validate_revision
+    from tests.integration.test_gate_a_route import requirements
+    previous=requirements();revised=deepcopy(previous)
+    if attack=='demote': revised[0]['coverage']='not_evaluated';revised[1]['coverage']='deep'
+    elif attack=='rebind': revised[0]['specification_refs']=['S8']
+    else: revised.append(dict(revised[1],id='new_deep',coverage='deep'))
+    with pytest.raises(ValueError,match='requirement_revision_scope_changed'):
+        validate_revision(previous,revised)
+
+
+def test_one_format_repair_persists_across_restart_and_counts_budget(tmp_path,monkeypatch):
+    from ada.cli_gate_a import PLAN as current
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.adapters.cloud import ModelCallError
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
+    class Transport:
+        calls=0
+        def post(self,c,p):
+            self.calls+=1
+            action={'tool':'discover_sources','parameters':{}}
+            if self.calls==2: action.update(reason='discover permitted sources',evidence_ids=[])
+            return {'model':c.model_id,'choices':[{'finish_reason':'stop','message':{'content':json.dumps(action)}}],
+                    'usage':{'prompt_tokens':100,'completion_tokens':50}}
+    t=Transport();x=StageLedger(tmp_path,current);x.register_run('run',{})
+    m=StageAccountedModel(ReadinessModel(config(),t),x,'run',lambda:None)
+    envelope={'role':'ada','specification':{},'state':{},'observations':[],'documents':{}}
+    raw,usage=m.propose(envelope,'first','R');assert usage['format_repair']['failed_request_id']=='first'
+    assert x.usage()[0]==2 and x.usage()[3]==1200 and t.calls==2
+    x.close();x=StageLedger(tmp_path,current)
+    m=StageAccountedModel(ReadinessModel(config(),t),x,'run',lambda:None)
+    assert m.propose(envelope,'first','R')[0]==raw and t.calls==2
+    with pytest.raises(ModelCallError,match='format_repair_limit'):m.propose(envelope,'second','R')
+    assert t.calls==3 and x.usage()[0]==3
+    assert x.request('first')['error']=='invalid_proposal'
+    x.close()
+
+
+def test_format_repair_cannot_change_action(tmp_path,monkeypatch):
+    from ada.cli_gate_a import PLAN as current
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.adapters.cloud import ModelCallError
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
+    class Transport:
+        calls=0
+        def post(self,c,p):
+            self.calls+=1
+            action={'tool':'discover_sources','parameters':{}}
+            if self.calls==2: action={'tool':'finish','parameters':{'reason':'false finish'},'reason':'different action','evidence_ids':[]}
+            return {'model':c.model_id,'choices':[{'finish_reason':'stop','message':{'content':json.dumps(action)}}],
+                    'usage':{'prompt_tokens':100,'completion_tokens':50}}
+    x=StageLedger(tmp_path,current);x.register_run('run',{});t=Transport()
+    m=StageAccountedModel(ReadinessModel(config(),t),x,'run',lambda:None)
+    with pytest.raises(ModelCallError,match='format_repair_changed_action'):
+        m.propose({'role':'ada','specification':{},'state':{},'observations':[],'documents':{}},'first','R')
+    assert t.calls==2 and x.usage()[0]==2
+    x.close()

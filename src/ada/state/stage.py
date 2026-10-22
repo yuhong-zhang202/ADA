@@ -63,13 +63,15 @@ class StageLedger:
         """Operator-only revision, under sender lock; never delete request/run history."""
         allowed={'version','max_runs','timeout_seconds','price_checked_date',
                  'unknown_billing_policy','boundary','max_input_bytes','max_input_tokens',
-                 'limits','max_reservation_per_call_micros','all_72_reservations_micros'}
+                 'limits','max_reservation_per_call_micros','all_72_reservations_micros','format_repairs'}
         if (not isinstance(evidence,dict) or not evidence.get('url') or
             not re.fullmatch('[a-f0-9]{64}',evidence.get('body_sha256','')) or
             {k for k in set(self.plan)|set(new_plan) if self.plan.get(k)!=new_plan.get(k)}-allowed or
             new_plan.get('unknown_billing_policy')!='retain_reservation_and_continue' or
             type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=8 or
             type(new_plan.get('timeout_seconds')) is not int or not 1<=new_plan['timeout_seconds']<=180):
+            raise ValueError('invalid_plan_amendment')
+        if type(new_plan.get('format_repairs')) is not int or not 0<=new_plan['format_repairs']<=1:
             raise ValueError('invalid_plan_amendment')
         # Only bounded input capacity may grow; never reset or increase currency,
         # output, call, price, retry or model limits. Historical usage stays charged.

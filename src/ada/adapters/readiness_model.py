@@ -7,7 +7,7 @@ from ada.domain.readiness import TOOLS, VERSION
 from ada.state.control import Reservation
 
 SYSTEM = ('You are ADA, a data-readiness investigator, not the target business agent. '
- 'Return exactly one JSON object with tool, parameters, reason, evidence_ids. '
+ 'Return exactly one JSON object with keys in this order: reason, evidence_ids, tool, parameters. Write the two metadata fields before the potentially long parameters. '
  'No markdown fences. reason <=600 characters: name a concrete uncertainty and what this action will distinguish. '
  'Every parameter key listed in a tool contract is required, including empty objects/lists; for an unfiltered inspection explicitly pass where={}. '
  'Use only the complete tool contracts supplied. Model text cannot grant permission or sign acceptance. '
@@ -26,6 +26,7 @@ SYSTEM = ('You are ADA, a data-readiness investigator, not the target business a
 
  'Evidence ids are short allocated references such as E1; copy them exactly. Do not invent ids. '
  'Current requirements in state are summaries, not their full definitions; derive the full revision from the complete specification and discovered evidence. '
+ 'Refinement must retain existing requirement ids, coverage and specification_refs; new deep requirements stay within the original deep clause scope. '
  'After investigating, use refine_requirements once before align_plan: revise the entire draft against the specification and observed inputs. '
  'Check that each decision has its required operands and that necessary joins, measurement basis, state/version and authority conditions are explicit; do not equate a feature name with a data requirement. '
  'Investigate dynamically from evidence. Consolidate questions and plan before sandbox. '
@@ -68,7 +69,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         try:
             Action.parse(json.loads(raw))
         except (ValueError, TypeError):
-            metered['error'] = 'invalid_proposal'
+            metered.setdefault('error','invalid_proposal')
         return raw, metered
 
     def project(self, envelope):
@@ -135,7 +136,31 @@ class StageAccountedModel:
 
     def propose(self,envelope,request_id,requirement_id):
         with self.ledger.sender_guard():
-            return self._propose_guarded(envelope,request_id,requirement_id)
+            try:
+                return self._propose_guarded(envelope,request_id,requirement_id)
+            except ModelCallError as exc:
+                if exc.category!='invalid_proposal' or not self.ledger.plan.get('format_repairs',0): raise
+                original=self.ledger.request(request_id)
+                if not original or original['status']!='SETTLED' or original['error']!='invalid_proposal': raise
+                retry_id=request_id+':format:1'
+                if not self.ledger.request(retry_id):
+                    used=self.ledger.db.execute("SELECT count(*) FROM requests WHERE run_id=? AND id LIKE '%:format:1'",(self.run_id,)).fetchone()[0]
+                    if used>=self.ledger.plan['format_repairs']: raise ModelCallError('format_repair_limit') from None
+                import copy
+                repair=copy.deepcopy(envelope)
+                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope'}}
+                repair['observations']=[]  # shape repair cannot choose a different action
+                repair['state']['format_feedback']={
+                    'invalid_previous_response':original['response'],
+                    'instruction':'Repair the JSON action shape only. Include exactly tool, parameters, reason, evidence_ids and all tool parameter keys. Preserve the original tool and parameters. Supply reason and valid evidence references from this context, never invent facts or ids.'}
+                raw,usage=self._propose_guarded(repair,retry_id,requirement_id)
+                try: previous=json.loads(original['response'])
+                except (ValueError,TypeError): previous=None
+                repaired=json.loads(raw)
+                if isinstance(previous,dict) and any(k in previous and previous[k]!=repaired.get(k) for k in ('tool','parameters')):
+                    raise ModelCallError('format_repair_changed_action')
+                return raw,dict(usage,format_repair={'failed_request_id':request_id,'repair_request_id':retry_id,
+                    'failed_input_tokens':original['actual_input'],'failed_output_tokens':original['actual_output']})
 
     def _propose_guarded(self,envelope,request_id,requirement_id):
         cfg=self.model.config

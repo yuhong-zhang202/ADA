@@ -159,3 +159,11 @@
 ### v3计划与原生结构化输出前置验证
 
 61项Gate A回归通过（2.49秒）。原生Schema开销使旧输入容量不足，离线回归明确拒绝，未付费试错；按[已记录v3计划](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6350128638)增至32768输入字节/34000 token，仍72调用/¥10累计，最多8run；72次全满上界¥9.620352。原费用/次数/失败不重置。Schema仅暴露当前Workflow可用工具、公开参数形状及已存在引用，未按案例选择调查顺序；所有实际语义/权限/验收仍由原程序门控。输入不足曾使回归失败，保留该诊断而非放宽输入断言。
+
+### 正式运行6与v4有界纠正
+
+提交dff55fe，run12b451956f3e458097b7a64e6ead1980：首个原生Schema请求返回有效需求动作；第二个请求响应缺evidence_ids，适配器拒绝，未执行发现源。[运行6](gate_a_run6_incomplete.json)证明供应商接受Schema不等于严格遵守，宿主校验不能省略。
+
+[固定v4计划](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6350255273)允许每run最多一次已结算invalid_proposal的模型格式纠正，跨ADA/负责人共享并持久化；纠正先预留，计入原72次/¥10，传输重试0，原错误和usage保留。已能解析的原tool/parameters必须完全保留，否则拒绝，程序不代填模型字段。重启重放不新增额度；纠正仅用原响应、规范、已有引用及必要角色资料，减少重复大表。
+
+专门Review cb29481的[P1修订范围漂移](https://github.com/yuhong-zhang202/ADA/pull/31#discussion_r4352979477)已修复：保留旧ID的coverage和条款集合，新deep条款不得超原deep集合，补降级/改绑/新增越界负例。[P2当前阶段落后](https://github.com/yuhong-zhang202/ADA/pull/31#discussion_r4352979482)更新至run6。范围结构保护仍不等于语义质量通过，后者继续独立复核。66项回归通过。

@@ -47,3 +47,16 @@ class DataRequirement:
 
     def record(self):
         return dict(self.body,version=self.version)
+
+
+def validate_revision(previous,revised):
+    old={r['id']:r for r in previous}; new={r['id']:r for r in revised}
+    if not old.keys()<=new.keys(): raise ValueError('requirement_revision_cannot_drop_ids')
+    deep_refs={ref for r in previous if r['coverage']=='deep' for ref in r['specification_refs']}
+    for key,r in old.items():
+        if (new[key]['coverage']!=r['coverage'] or
+            set(new[key]['specification_refs'])!=set(r['specification_refs'])):
+            raise ValueError('requirement_revision_scope_changed')
+    for key in new.keys()-old.keys():
+        if new[key]['coverage']=='deep' and not set(new[key]['specification_refs'])<=deep_refs:
+            raise ValueError('requirement_revision_scope_changed')

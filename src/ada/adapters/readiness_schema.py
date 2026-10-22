@@ -43,5 +43,7 @@ def action_format(envelope):
                   'then':{'properties':{'parameters':{'type':'object','properties':properties,
                            'required':list(properties),'additionalProperties':False}}}}
                  for name,properties in parameter_sets.items()]}
+    schema['properties']={k:schema['properties'][k] for k in ('reason','evidence_ids','tool','parameters')}
+    schema['required']=['reason','evidence_ids','tool','parameters']
     if not refs: schema['properties']['evidence_ids']['maxItems']=0
     return {'type':'json_schema','json_schema':{'name':'ada_action','strict':True,'schema':schema}}

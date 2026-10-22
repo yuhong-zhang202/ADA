@@ -4,7 +4,7 @@ from typing import TypedDict
 from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
 from ada.domain.contracts import Action
-from ada.domain.readiness import DataRequirement
+from ada.domain.readiness import DataRequirement,validate_revision
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 
@@ -133,8 +133,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 if set(x for r in reqs for x in r['specification_refs'])!=refs: raise ValueError('specification_coverage_missing')
                 if not any(r['coverage']=='deep' for r in reqs): raise ValueError('deep_scope_missing')
                 if tool=='refine_requirements':
-                    if not {r['id'] for r in d['requirements']}<=ids:
-                        raise ValueError('requirement_revision_cannot_drop_ids')
+                    validate_revision(d['requirements'],reqs)
                     store.append(identity,'requirements_revised',{'previous_versions':{r['id']:r['version'] for r in d['requirements']},'new_versions':{r['id']:r['version'] for r in reqs}})
                     d['requirements_refined']=True
                 d['requirements']=reqs; d['phase']='discovery' if tool=='draft_requirements' else 'investigation'

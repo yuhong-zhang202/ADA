@@ -41,9 +41,9 @@ BASE_PLAN={
  'boundary':'Estimates without discounts; no unknown billing retries; no production qualification.'}
 
 
-CONTINUATION_COMMENT=6350128638
-CONTINUATION_HASH='560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9'
-CONTINUATION_RECORDS={6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',CONTINUATION_COMMENT:CONTINUATION_HASH}
+CONTINUATION_COMMENT=6350255273
+CONTINUATION_HASH='3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800'
+CONTINUATION_RECORDS={6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',CONTINUATION_COMMENT:CONTINUATION_HASH}
 PLAN_V2=dict(BASE_PLAN, version='gate-a-stage-plan-v2', max_runs=6,
           timeout_seconds=180, price_checked_date='2026-10-22',
           unknown_billing_policy='retain_reservation_and_continue',
@@ -54,6 +54,8 @@ PLAN.update(version='gate-a-stage-plan-v3',max_runs=8,max_input_bytes=32768,max_
             max_reservation_per_call_micros=133616,all_72_reservations_micros=9620352)
 for scope in PLAN['limits']:
     PLAN['limits'][scope]['input_tokens']=PLAN['limits'][scope]['calls']*PLAN['max_input_tokens']
+PLAN_V3=json.loads(json.dumps(PLAN))
+PLAN.update(version='gate-a-stage-plan-v4',format_repairs=1)
 
 
 def continuation_authorization(expected=None):
@@ -100,7 +102,7 @@ def existing_plan(directory):
     db=sqlite3.connect(f'file:{path}?mode=ro',uri=True)
     try: current=json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
     finally: db.close()
-    if current not in (BASE_PLAN,PLAN_V2,PLAN): raise ValueError('unsupported_plan_revision')
+    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN): raise ValueError('unsupported_plan_revision')
     return current
 
 
