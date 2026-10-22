@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from ada.adapters.catalog import CatalogSource,canonical,digest
-from ada.cli_gate_a import PLAN
+from ada.cli_gate_a import BASE_PLAN as PLAN
 from ada.domain.contracts import Action
 from ada.policies.readiness import check
 from ada.state.control import Reservation
@@ -404,3 +404,64 @@ def test_active_sender_cannot_be_reconciled(tmp_path):
     x.unknown('active','timeout_unknown')
     y.reconcile('active',{'input_tokens':80,'output_tokens':10},240,billing_evidence())
     x.close();y.close()
+
+
+def test_owner_amendment_retains_unknown_and_all_counters(tmp_path):
+    from ada.cli_gate_a import PLAN as revised
+    x=ledger(tmp_path); amount=Reservation(24576,8202,114768)
+    x.reserve('old','run','R','ada','old',amount); x.unknown('old','timeout_unknown')
+    before=x.request('old'); usage=x.usage()
+    stale=StageLedger(tmp_path,PLAN)
+    x.amend_plan(revised,{'url':'https://github.com/example/approved','body_sha256':'a'*64})
+    assert x.request('old')==before and x.usage()==usage
+    with pytest.raises(ValueError,match='stage_plan_changed'):
+        stale.reserve('stale','run','R','ada','h',amount)
+    stale.close();x.close()
+    y=StageLedger(tmp_path,revised)
+    y.register_run('new',{'commit':'two'})
+    y.reserve('next','new','R','ada','new',amount)
+    assert y.usage()==(2,49152,16404,229536)
+    assert y.db.execute('SELECT count(*) FROM plan_amendments').fetchone()[0]==1
+    # Unknown original request never becomes a replay or a fake settled response.
+    with pytest.raises(ValueError,match='request_billing_unknown'):
+        y.reserve('old','run','R','ada','old',amount)
+    # PENDING, including crashed senders, is not treated as a bounded timeout.
+    with pytest.raises(ValueError,match='stage_billing_unknown'):
+        y.reserve('concurrent','new','R','ada','h',amount)
+    y.unknown('next','timeout_unknown')
+    with pytest.raises(ValueError,match='stage_budget_exhausted'):
+        y.reserve('over','new','R','ada','h',Reservation(1,1,10000000-229536+1))
+    y.close()
+
+
+def test_amendment_cannot_raise_budget_change_model_or_touch_active_request(tmp_path):
+    from copy import deepcopy
+    from ada.cli_gate_a import PLAN as revised
+    x=ledger(tmp_path); evidence={'url':'https://example.org/approval','body_sha256':'a'*64}
+    for field,value in [('model','other-model'),('max_completion_tokens',999999)]:
+        changed=dict(revised,**{field:value})
+        with pytest.raises(ValueError,match='invalid_plan_amendment'): x.amend_plan(changed,evidence)
+    changed=deepcopy(revised);changed['limits']['stage']['cost_micros']=10000001
+    with pytest.raises(ValueError,match='invalid_plan_amendment'): x.amend_plan(changed,evidence)
+    x.reserve('pending','run','R','ada','h',Reservation(1,1,10))
+    with pytest.raises(ValueError,match='stage_pending_request'): x.amend_plan(revised,evidence)
+    x.close()
+
+
+def test_usage_overrun_still_blocks_under_continuation_policy(tmp_path):
+    from ada.cli_gate_a import PLAN as revised
+    x=StageLedger(tmp_path,revised);x.register_run('run',{})
+    x.reserve('overrun','run','R','ada','h',Reservation(10,10,100))
+    assert not x.settle('overrun',{'input_tokens':11,'output_tokens':10},102,'{}')
+    assert x.usage()[3]==102
+    with pytest.raises(ValueError,match='stage_billing_unknown'):
+        x.reserve('next','run','R','ada','h',Reservation(10,10,100))
+    x.close()
+
+
+def test_long_timeout_only_for_readiness_configuration():
+    from dataclasses import replace
+    assert replace(config(),timeout_seconds=180).timeout_seconds==180
+    with pytest.raises(ValueError,match='invalid_cloud_config'): replace(config(),timeout_seconds=181)
+    with pytest.raises(ValueError,match='invalid_cloud_config'):
+        replace(config(),timeout_seconds=180,data_rule='synthetic_only')

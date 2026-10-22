@@ -15,7 +15,7 @@ PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment -
 
 ## 调用前冻结与正式运行
 
-代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN` 固定 3 runs/72 calls/¥10，所有角色与重跑共用，未知计费停新调用。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
+代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v2` 固定最多 6 runs/72 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
 
 在同一 shell 加载凭据并启动；不打印文件或完整环境：
 
@@ -46,7 +46,7 @@ PYTHONPATH=src:. python scripts/gate_a_docker_probe.py --environment .local/gate
 交付前对全部 GA-AC-01～10 分项报告、提交六栏 PR 并完成专门 Review；不自动合并或关闭。单次闭环不代表稳定性或生产资格。
 
 
-## 当前真实阻断（2026-10-20）
+## 历史真实阻断（2026-10-20；继续规则已由下方新授权修订）
 
 首次正式请求 `1d777451f3774261a53707a6ef0511d8:ada:0` 在 30 秒后超时，未收到模型结果或 usage。总账保留 UNKNOWN 及 ¥0.114768 的最坏预留；这不是平台实扣。共享全阶段总额仍 ¥10，所有新请求已停。不能换运行目录或工作树绕过，也不发送连通性探测。需要平台请求／用量记录核清状态与实际费用；没有这些证据不能将 UNKNOWN 改为 SETTLED。详见[失败收据](reports/gate_a_run1_blocked.json)和[逐项交付报告](reports/gate_a_issue30.md)。
 
@@ -68,3 +68,15 @@ PYTHONPATH=src python -m ada.cli gate-a reconcile --record record.json --provide
 
 
 新版本实际发送从预留前到结算后持有同一阶段的操作系统互斥锁，崩溃由系统释放。PENDING 核对须同时满足：账本记录该请求使用了该锁协议、核对进程确实拿到排他锁、平台用量证据已人工核对。事务记录原PENDING及锁证明；正在发送时核对被拒绝。不用超时或PID猜测发送进程已死。旧版本缺少锁协议记录的 PENDING 拒绝自动恢复，需要另行查证；当前唯一真实请求已经 UNKNOWN，不属于该历史情形。报告发布使用唯一临时文件名，旧遗留临时文件保留且不阻断新报告。
+
+## 2026-10-22 负责人批准继续
+
+[授权补充](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6349505432)：取消未知计费必停，允许实现方自行判断，累计总额仍为¥10。采用原总账、保留全部请求/运行和原计划；不采用重置。
+
+`gate-a amend-plan --apply` 是操作员入口，认证读取固定 Issue 和补充评论摘要，在发送排他锁内写入计划修订及历史，再切换 v2。此前旧进程会因计划变化停止。该入口不发送模型请求，不改变任何旧请求状态或费用。修改后的有限计划为：6 runs、72 calls、同一 token/人民币上限，180秒响应等待，自动传输重试0。未知 timeout/network/无用量等响应仍保留预留；PENDING、用量超限、身份异常等不能保证安全费用上界的请求仍拦截。旧 UNKNOWN ID 不重放，新运行独立记录。
+
+```sh
+PYTHONPATH=src python -m ada.cli gate-a amend-plan --apply
+```
+
+这不是平台费用核清。实际账单未知仍明确展示；不得将保守预留写为实际费用。发起前预留、跨角色累计、重复请求保护及¥10硬限继续生效。

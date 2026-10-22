@@ -25,7 +25,7 @@ APPROVED_COMPONENTS={
  'specification':'0e9baddb29bd5e1a5e4d0edc06f1b5d76df237b43f29f222ffd3655f77da9c38',
  'rules':'fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00',
  'conditions':'46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986'}
-PLAN={
+BASE_PLAN={
  'version':'gate-a-stage-plan-v1','issue':30,'budget_cny':'10.00','max_runs':3,
  'model':MODEL,'max_input_bytes':23000,'max_input_tokens':24576,
  'max_completion_tokens':8192,'thinking_budget':2048,'output_reservation_tokens':8202,
@@ -39,6 +39,56 @@ PLAN={
    'requirement':{'calls':24,'input_tokens':589824,'output_tokens':196848,'cost_micros':3330000}},
  'max_reservation_per_call_micros':114768,'all_72_reservations_micros':8263296,
  'boundary':'Estimates without discounts; no unknown billing retries; no production qualification.'}
+
+
+CONTINUATION_COMMENT=6349505432
+CONTINUATION_HASH='b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a'
+PLAN=dict(BASE_PLAN, version='gate-a-stage-plan-v2', max_runs=6,
+          timeout_seconds=180, price_checked_date='2026-10-22',
+          unknown_billing_policy='retain_reservation_and_continue',
+          boundary='Unknown charges retain full reservation; no production qualification.')
+
+
+def continuation_authorization():
+    env={k:v for k,v in os.environ.items() if k not in {'DASHSCOPE_API_KEY','DASHSCOPE_BASE_URL'}}
+    p=subprocess.run(['gh','api',f'repos/{REPO}/issues/comments/{CONTINUATION_COMMENT}'],
+                     capture_output=True,text=True,timeout=20,env=env)
+    if p.returncode: raise ValueError('continuation_authorization_unavailable')
+    item=json.loads(p.stdout)
+    if (item.get('user',{}).get('login')!='yuhong-zhang202' or
+        item.get('issue_url')!=f'https://api.github.com/repos/{REPO}/issues/30' or
+        hashlib.sha256(item.get('body','').encode()).hexdigest()!=CONTINUATION_HASH):
+        raise ValueError('continuation_authorization_changed')
+    return {'url':item['html_url'],'body_sha256':CONTINUATION_HASH}
+
+
+def amend_main(argv):
+    p=argparse.ArgumentParser(description='Audited owner-authorized plan revision; no model calls.')
+    p.add_argument('--apply',action='store_true')
+    args=p.parse_args(argv)
+    authenticated_authorization(); evidence=continuation_authorization()
+    directory=shared_stage(project_root())
+    # Do not create/reset a ledger to migrate. Existing v1 must be present.
+    current=existing_plan(directory)
+    ledger=StageLedger(directory,current)
+    try:
+        if args.apply and current!=PLAN:
+            ledger.amend_plan(PLAN,evidence)
+        print(json.dumps({'applied':args.apply,'plan':ledger.plan['version'],
+                          'stage_usage':ledger.usage(),'model_api_calls':0}))
+    finally: ledger.close()
+
+
+def existing_plan(directory):
+    import sqlite3
+    path=directory/'gate-a-issue30.sqlite'
+    if directory.is_symlink() or path.is_symlink() or not path.is_file():
+        raise ValueError('existing_stage_required')
+    db=sqlite3.connect(f'file:{path}?mode=ro',uri=True)
+    try: current=json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
+    finally: db.close()
+    if current not in (BASE_PLAN,PLAN): raise ValueError('unsupported_plan_revision')
+    return current
 
 
 def git(root,*args):
@@ -68,6 +118,11 @@ def authenticated_authorization(expected=None):
         '本阶段合计人民币 ¥10 的模型 API 预算' not in body or MODEL not in body):
         raise ValueError('issue_authorization_unverified')
     receipt={'issue_url':item['html_url'],'author':item['user']['login'],'body_sha256':hashlib.sha256(body.encode()).hexdigest()}
+    continuation=continuation_authorization()
+    if expected and 'continuation' not in expected:
+        if receipt!=expected: raise ValueError('issue_authorization_changed')
+        return receipt
+    receipt['continuation']=continuation
     if expected and receipt!=expected: raise ValueError('issue_authorization_changed')
     return receipt
 
@@ -80,7 +135,7 @@ def cloud_config():
         p.path!='/compatible-mode/v1' or p.username or p.password or p.port or p.query or p.fragment):
         raise ValueError('approved_beijing_endpoint_missing_or_changed')
     return CloudConfig(PLAN['version'],'openai_compatible',MODEL,base+'/chat/completions',
-        'env:DASHSCOPE_API_KEY','readiness_projection_v1',30,23000,24576,8192,0.6,0,2000000,8000000,
+        'env:DASHSCOPE_API_KEY','readiness_projection_v1',PLAN['timeout_seconds'],23000,24576,8192,0.6,0,2000000,8000000,
         (('enable_thinking',True),('preserve_thinking',False),('thinking_budget',2048),('seed',1729)))
 
 
@@ -123,7 +178,8 @@ def reconcile_main(argv):
         raise ValueError('reconciliation_record_contract')
     if hashlib.sha256(args.provider_evidence.read_bytes()).hexdigest()!=record['evidence'].get('record_sha256'):
         raise ValueError('provider_evidence_hash_mismatch')
-    ledger=StageLedger(shared_stage(project_root()),PLAN)
+    directory=shared_stage(project_root())
+    ledger=StageLedger(directory,existing_plan(directory))
     try:
         request=ledger.request(record['request_id'])
         if not request: raise ValueError('request_missing')
@@ -152,6 +208,8 @@ def save_report(directory,result):
 
 
 def main(argv=None):
+    if argv and argv[0]=='amend-plan':
+        return amend_main(argv[1:])
     if argv and argv[0]=='reconcile':
         return reconcile_main(argv[1:])
     p=argparse.ArgumentParser(description=__doc__)

@@ -1,7 +1,7 @@
 """Cross-role/run/process budget, with atomic reservation before transport.
 
 The caller supplies the one project-level directory, never a per-run directory.
-Unknown requests retain their full reservation and stop all new stage calls.
+Unknown requests retain their full reservation; the versioned plan controls continuation.
 Prices are estimates, not provider invoices. No implicit retries.
 """
 import json
@@ -31,6 +31,9 @@ class StageLedger:
         os.chmod(path, 0o600)
         self.db.executescript("""
           CREATE TABLE IF NOT EXISTS plan (singleton INTEGER PRIMARY KEY, body TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS plan_amendments (
+            id INTEGER PRIMARY KEY, previous_plan TEXT NOT NULL, new_plan TEXT NOT NULL,
+            evidence TEXT NOT NULL, recorded_at TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS runs (id TEXT PRIMARY KEY, manifest TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS requests (
             id TEXT PRIMARY KEY, run_id TEXT NOT NULL, requirement_id TEXT NOT NULL,
@@ -55,6 +58,33 @@ class StageLedger:
             if not row:
                 self.db.execute("INSERT INTO plan VALUES(1,?)", (encoded,))
         self.plan = plan
+
+    def amend_plan(self, new_plan, evidence):
+        """Operator-only revision, under sender lock; never delete request/run history."""
+        allowed={'version','max_runs','timeout_seconds','price_checked_date',
+                 'unknown_billing_policy','boundary'}
+        if (not isinstance(evidence,dict) or not evidence.get('url') or
+            not re.fullmatch('[a-f0-9]{64}',evidence.get('body_sha256','')) or
+            {k for k in set(self.plan)|set(new_plan) if self.plan.get(k)!=new_plan.get(k)}-allowed or
+            new_plan.get('unknown_billing_policy')!='retain_reservation_and_continue' or
+            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=6 or
+            type(new_plan.get('timeout_seconds')) is not int or not 1<=new_plan['timeout_seconds']<=180):
+            raise ValueError('invalid_plan_amendment')
+        encoded=json.dumps(new_plan,sort_keys=True)
+        previous=json.dumps(self.plan,sort_keys=True)
+        with self.sender_guard(), self.transaction():
+            if self.db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0]!=previous:
+                raise ValueError('stage_plan_changed')
+            if self.db.execute("SELECT 1 FROM requests WHERE status='PENDING'").fetchone():
+                raise ValueError('stage_pending_request')
+            self.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
+                            (previous,encoded,json.dumps(evidence,sort_keys=True),datetime.now(timezone.utc).isoformat()))
+            self.db.execute('UPDATE plan SET body=? WHERE singleton=1',(encoded,))
+        self.plan=json.loads(encoded)
+
+    def _check_plan(self):
+        if self.db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0]!=json.dumps(self.plan,sort_keys=True):
+            raise ValueError('stage_plan_changed')
 
     @contextmanager
     def sender_guard(self):
@@ -85,6 +115,7 @@ class StageLedger:
     def register_run(self, run_id, manifest):
         encoded = json.dumps(manifest, sort_keys=True)
         with self.transaction():
+            self._check_plan()
             row = self.db.execute("SELECT manifest FROM runs WHERE id=?", (run_id,)).fetchone()
             if row:
                 if row[0] != encoded:
@@ -119,6 +150,7 @@ class StageLedger:
     def reserve(self, request_id, run_id, requirement_id, role, projection,
                 amount: Reservation):
         with self.transaction():
+            self._check_plan()
             old = self.request(request_id)
             if old:
                 if any(old[k] != v for k, v in {
@@ -135,7 +167,11 @@ class StageLedger:
                 return old
             if not self.db.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone():
                 raise ValueError("run_unregistered")
-            if self.db.execute("SELECT 1 FROM requests WHERE status NOT IN ('SETTLED','RECONCILED')").fetchone():
+            unresolved=self.db.execute("SELECT status,error FROM requests WHERE status NOT IN ('SETTLED','RECONCILED')").fetchall()
+            bounded_errors={'timeout_unknown','network_unknown','usage_unknown','http_failure',
+                            'rate_limited','malformed_response','response_too_large','invalid_response_shape'}
+            if unresolved and (self.plan.get('unknown_billing_policy')!='retain_reservation_and_continue' or
+                               any(status!='UNKNOWN' or error not in bounded_errors for status,error in unresolved)):
                 raise ValueError("stage_billing_unknown")
             for scope in ("stage", "run", "requirement"):
                 limit = Limit(**self.plan["limits"][scope])
