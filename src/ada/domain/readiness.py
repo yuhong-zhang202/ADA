@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v2'
+VERSION='readiness-action-v3'
 TOOLS={
  'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
  'discover_sources': {},
@@ -10,6 +10,7 @@ TOOLS={
  'profile_source': {'source':'authorized catalog id','keys':'nonempty list of known fields; counts distinct complete key tuples'},
  'test_relationship': {'source':'catalog id','target':'catalog id','keys':'list of source fields','target_keys':'same-length target fields; exact tuple equality, not a semantic match'},
  'retrieve_evidence': {'evidence_id':'previous observation id'},
+ 'read_requirement': {'requirement_id':'existing requirement id; returns the complete persisted definition and version, read only'},
  'align_plan': {'questions':'list of consolidated questions; this tool is for a complete executable plan, not early source discovery. Inspect every proposed data source and mapping source first; resolve factual uncertainties with authorized tools before requesting approval.','bindings':'object mapping every deep requirement id to nonempty list of discovered acceptance check ids. Cover all current scoped checks; not_evaluated requirements have no binding.', 'mapping_source':'catalog id of authoritative identity evidence','data_sources':'list of catalog ids requiring data views','unresolved':'list of unresolved uncertainties; use [] only if none'},
  'prepare_view': {'plan_id':'exact approved plan id'},
  'accept_requirements': {},
@@ -17,6 +18,7 @@ TOOLS={
 }
 
 TOOLS['refine_requirements']={'requirements':'Explicit upsert: each submitted item uses the full draft_requirements item schema. Submit all existing deep requirements after checking observed operands, identities/units, relations and authority/time conditions; include other revised or new requirements only when needed. Omitted requirements are retained unchanged by the host, never deleted. Existing ids, coverage and specification_refs cannot change. This is not a replacement of the full list. Do not merely copy feature descriptions.'}
+TOOLS['refine_requirements']['requirements']+=' To change an existing summarized not_evaluated item, first read_requirement and cite that current-version evidence; otherwise omit it.'
 
 @dataclass(frozen=True)
 class DataRequirement:
@@ -87,3 +89,15 @@ def merge_revision(previous,updates):
     if len(merged)>20: raise ValueError('requirement_count')
     validate_revision(previous,merged)
     return merged
+
+
+def validate_revision_access(previous,updates,evidence,cited):
+    """Do not allow a summary-only reconstruction to overwrite a full definition."""
+    old={r['id']:r for r in previous}
+    read={(e['observation']['requirement']['id'],e['observation']['requirement']['version'])
+          for e in evidence if e['id'] in cited and e['tool']=='read_requirement'}
+    for r in updates:
+        prior=old.get(r['id'])
+        if (prior and prior['coverage']=='not_evaluated' and prior['version']!=r['version']
+                and (prior['id'],prior['version']) not in read):
+            raise ValueError('requirement_revision_needs_full_definition:'+r['id'])

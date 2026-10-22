@@ -596,7 +596,7 @@ def test_v5_only_uses_original_call_and_currency_limits(tmp_path):
     assert x.plan['limits']==PLAN_V4['limits'] and x.plan['max_runs']==9
     assert x.db.execute('SELECT count(*) FROM runs').fetchone()[0]==1
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
-        x.amend_plan(dict(last,max_runs=12),ev)
+        x.amend_plan(dict(last,max_runs=13),ev)
     x.close()
 
 
@@ -685,11 +685,11 @@ def test_format_repair_rejects_unverifiable_original_without_second_call(tmp_pat
     x.close()
 
 
-@pytest.mark.parametrize("revision,historical,old_runs",[("v6",60,9),("v7",79,10)])
+@pytest.mark.parametrize("revision,historical,old_runs",[("v6",60,9),("v7",79,10),("v8",94,11)])
 def test_continuation_uses_remaining_cost_and_preserves_entire_history(tmp_path,revision,historical,old_runs):
     from copy import deepcopy
-    from ada.cli_gate_a import PLAN,PLAN_V5,PLAN_V6
-    previous,revised=(PLAN_V5,PLAN_V6) if revision=="v6" else (PLAN_V6,PLAN)
+    from ada.cli_gate_a import PLAN,PLAN_V5,PLAN_V6,PLAN_V7
+    previous,revised={"v6":(PLAN_V5,PLAN_V6),"v7":(PLAN_V6,PLAN_V7),"v8":(PLAN_V7,PLAN)}[revision]
     x=StageLedger(tmp_path,previous)
     ev={'url':'https://github.com/example/issue#v6','body_sha256':'b'*64}
     # The same 84-call plan is unsafe without already settled history.
@@ -762,3 +762,103 @@ def test_owner_receives_explicit_nested_contract_and_exact_public_identity(sourc
     assert content['response_schema']==schema
     assert content['context']['observations']==[] and content['context']['specification']=={}
     assert schema['properties']['evidence_ids']['maxItems']==0
+
+
+@pytest.mark.parametrize('failure,attempts', [('HTTP 503',2),('HTTP 403',1),('unknown denial',1)])
+def test_authorization_read_retry_is_bounded_and_never_retries_denial(monkeypatch,failure,attempts):
+    from types import SimpleNamespace
+    from ada import cli_gate_a as cli
+    calls=[]
+    def fake(*args,**kwargs):
+        calls.append(args)
+        return SimpleNamespace(returncode=1,stdout='',stderr=failure)
+    monkeypatch.setattr(cli.subprocess,'run',fake)
+    with pytest.raises(ValueError,match='github_authorization_unavailable'):
+        cli.authorization_json('repos/example/issue','github_authorization_unavailable')
+    assert len(calls)==attempts
+
+
+def test_transient_authorization_read_can_recover_without_relaxing_validation(monkeypatch):
+    from types import SimpleNamespace
+    from ada import cli_gate_a as cli
+    calls=[]
+    def fake(*args,**kwargs):
+        calls.append(args)
+        return SimpleNamespace(returncode=1,stdout='',stderr='HTTP 502') if len(calls)==1 else SimpleNamespace(returncode=0,stdout='{"id":123}',stderr='')
+    monkeypatch.setattr(cli.subprocess,'run',fake)
+    assert cli.authorization_json('repos/example/issue','unavailable')=={'id':123}
+    assert len(calls)==2
+
+
+def test_authorization_failure_keeps_category_before_any_reservation(tmp_path):
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.adapters.cloud import ModelCallError
+    x=ledger(tmp_path)
+    def unavailable(): raise ValueError('continuation_authorization_unavailable')
+    m=StageAccountedModel(ReadinessModel(config(),None),x,'run',unavailable)
+    with pytest.raises(ModelCallError,match='continuation_authorization_unavailable'):
+        m.propose({'role':'ada','specification':{},'state':{},'observations':[],'documents':{}},'first','R')
+    assert x.usage()[0]==0
+    x.close()
+
+
+@pytest.mark.parametrize('proof',['absent','uncited','stale','current'])
+def test_summarized_revision_needs_cited_full_current_definition(proof):
+    from ada.domain.readiness import DataRequirement,validate_revision_access
+    from tests.integration.test_gate_a_route import requirements
+    original=[DataRequirement.parse(r,[f'S{i}' for i in range(1,9)]).record() for r in requirements()]
+    updated=dict(original[1]);updated.pop('version');updated['information']=['explicit revised condition']
+    updated=DataRequirement.parse(updated,[f'S{i}' for i in range(1,9)]).record()
+    definition=dict(original[1]);definition['version']='stale' if proof=='stale' else definition['version']
+    evidence=[] if proof=='absent' else [{'id':'read-id','tool':'read_requirement','observation':{'requirement':definition}}]
+    cited=[] if proof=='uncited' else ['read-id']
+    if proof=='current':validate_revision_access(original,[updated],evidence,cited)
+    else:
+        with pytest.raises(ValueError,match='requirement_revision_needs_full_definition:R2'):
+            validate_revision_access(original,[updated],evidence,cited)
+    # An identical resubmission cannot erase information and needs no extra read.
+    validate_revision_access(original,[original[1]],[],[])
+
+
+def test_model_failure_category_is_diagnostic_without_raw_exception_leak():
+    from ada.agent.readiness import model_failure_category
+    from ada.adapters.cloud import ModelCallError
+    assert model_failure_category(ValueError('stage_budget_exhausted'))=='stage_budget_exhausted'
+    assert model_failure_category(ModelCallError('continuation_authorization_unavailable'))=='continuation_authorization_unavailable'
+    assert model_failure_category(ValueError('arbitrary-sensitive-exception-text'))=='ValueError'
+
+
+def test_authorization_timeout_is_bounded_and_bad_json_is_not_retried(monkeypatch):
+    from types import SimpleNamespace
+    from ada import cli_gate_a as cli
+    calls=[]
+    def timeout(*args,**kwargs):
+        calls.append(args)
+        raise cli.subprocess.TimeoutExpired('gh',20)
+    monkeypatch.setattr(cli.subprocess,'run',timeout)
+    with pytest.raises(ValueError,match='unavailable'): cli.authorization_json('repo','unavailable')
+    assert len(calls)==2
+    calls.clear()
+    def bad(*args,**kwargs):
+        calls.append(args)
+        return SimpleNamespace(returncode=0,stdout='[]',stderr='')
+    monkeypatch.setattr(cli.subprocess,'run',bad)
+    with pytest.raises(ValueError,match='unavailable'): cli.authorization_json('repo','unavailable')
+    assert len(calls)==1
+
+
+def test_projection_deduplicates_only_identical_parameter_metadata():
+    from ada.adapters.readiness_model import ReadinessModel
+    envelope={'role':'ada','specification':{},'documents':{},'state':{'known_evidence':[
+        {'id':'E1','tool':'inspect_source','parameters':{'where':{'flag':1}}},
+        {'id':'E2','tool':'inspect_source','parameters':{'where':{'flag':True}}}]},'observations':[
+        {'id':'E1','tool':'inspect_source','parameters':{'where':{'flag':1}},'observation':{'matching_rows':2}},
+        {'id':'E2','tool':'inspect_source','parameters':{'where':{'flag':1}},'observation':{'matching_rows':3}}]}
+    before=canonical(envelope)
+    payload=ReadinessModel(config(),None).project(envelope)
+    projected=json.loads(payload['messages'][1]['content'])['context']
+    assert canonical(envelope)==before
+    assert 'parameters' not in projected['observations'][0]
+    assert projected['state']['known_evidence'][0]['parameters']==envelope['observations'][0]['parameters']
+    assert projected['observations'][1]['parameters']==envelope['observations'][1]['parameters']
+    assert projected['observations'][0]['observation']=={'matching_rows':2}

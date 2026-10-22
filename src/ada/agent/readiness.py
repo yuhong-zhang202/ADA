@@ -5,7 +5,7 @@ from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
 from ada.adapters.cloud import ModelCallError
 from ada.domain.contracts import Action
-from ada.domain.readiness import DataRequirement,merge_revision,validate_scope
+from ada.domain.readiness import DataRequirement,merge_revision,validate_scope,validate_revision_access
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 
@@ -18,6 +18,16 @@ class GraphState(TypedDict):
 class RunIdentity:
     id='readiness-run'
     version='v1'
+
+
+def model_failure_category(exc):
+    if isinstance(exc,ModelCallError): return exc.category
+    safe={'sender_guard_reentrant','stage_sender_active','stage_plan_changed',
+          'request_identity_changed','request_reconciled_without_response',
+          'request_billing_unknown','run_unregistered','stage_billing_unknown',
+          'stage_budget_exhausted','run_budget_exhausted','requirement_budget_exhausted',
+          'request_not_pending','invalid_usage'}
+    return str(exc) if isinstance(exc,ValueError) and str(exc) in safe else type(exc).__name__
 
 
 def evidence_aliases(state):
@@ -40,7 +50,7 @@ def context(source,state):
     fields=('id','capability','coverage','specification_refs')
     # Preserve observed source facts beyond the two-item recent window, without
     # prescribing a source order or adding any unobserved source information.
-    investigations={'inspect_source','profile_source','test_relationship'}
+    investigations={'inspect_source','profile_source','test_relationship','read_requirement'}
     latest={}
     for e in state['evidence']:
         if e['tool'] in investigations:
@@ -131,7 +141,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             store.save(d)
             return {'data':d,'stop':False}
         except Exception as exc:
-            d['stop_reason']='INCOMPLETE_MODEL_'+getattr(exc,'category',type(exc).__name__)
+            d['stop_reason']='INCOMPLETE_MODEL_'+model_failure_category(exc)
             store.append(identity,'model_error',{'category':d['stop_reason']})
             return {'data':d,'stop':True}
 
@@ -160,7 +170,9 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 refs={c['id'] for c in source.specification['clauses']}
                 reqs=[DataRequirement.parse(x,refs).record() for x in values]
                 validate_scope(reqs,d['manifest'].get('validation_scope'))
-                if tool=='refine_requirements': reqs=merge_revision(d['requirements'],reqs)
+                if tool=='refine_requirements':
+                    validate_revision_access(d['requirements'],reqs,d['evidence'],action.evidence_ids)
+                    reqs=merge_revision(d['requirements'],reqs)
                 ids={r['id'] for r in reqs}
                 if len(ids)!=len(reqs) or any(not set(r['dependencies'])<=ids or r['id'] in r['dependencies'] for r in reqs): raise ValueError('requirement_dependencies')
                 if set(x for r in reqs for x in r['specification_refs'])!=refs: raise ValueError('specification_coverage_missing')
@@ -176,6 +188,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             elif tool=='inspect_source': observation=source.inspect(p['source'],p['where'])
             elif tool=='profile_source': observation=source.profile(p['source'],p['keys'])
             elif tool=='test_relationship': observation=source.relationship(p['source'],p['target'],p['keys'],p['target_keys'])
+            elif tool=='read_requirement':
+                matches=[r for r in d['requirements'] if r['id']==p['requirement_id']]
+                if len(matches)!=1: raise ValueError('requirement_missing')
+                observation={'requirement':matches[0],'read_only':True}
             elif tool=='retrieve_evidence':
                 found=[e for e in d['evidence'] if e['id']==p['evidence_id']]
                 if len(found)!=1: raise ValueError('evidence_missing')
@@ -208,7 +224,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             d['last_error']=None
             result=store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':True,'tool':tool})
             entry={'tool':tool,'observation':observation}
-            if tool in {'inspect_source','profile_source','test_relationship'}: entry['parameters']=p
+            if tool in {'inspect_source','profile_source','test_relationship','read_requirement'}: entry['parameters']=p
             evidence_id=store.append(identity,'evidence',dict(entry,execution_id=result,source_version=source.version))
             d['evidence'].append(dict(entry,id=evidence_id))
         except Exception as exc:

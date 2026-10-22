@@ -319,3 +319,27 @@ def test_owner_model_failure_retains_safe_category_and_never_enters_sandbox(tmp_
     assert store.load()['last_error']=={'category':'TOOL_CONTRACT_OR_SYSTEM','tool':'align_plan','reason':'format_repair_unverifiable_action'}
     assert owner.calls==1 and runner.calls==0 and result['after'] is None
     store.close()
+
+
+def test_read_requirement_survives_window_and_allows_cited_revision(tmp_path):
+    source,runner,tools,store,scripted=setup(tmp_path)
+    class Reading:
+        def propose(self,envelope,request_id,requirement_id):
+            n=int(request_id.split(':')[-1])
+            if n==2:
+                return json.dumps({'tool':'read_requirement','parameters':{'requirement_id':'R2'},'reason':'Read full definition before an explicit revision','evidence_ids':['E1']}),{'offline':True}
+            raw,usage=scripted.propose(envelope,request_id.rsplit(':',1)[0]+':'+str(n-1 if n>2 else n),requirement_id)
+            action=json.loads(raw)
+            if action['tool']=='refine_requirements':
+                reads=[e for e in envelope['observations'] if e['tool']=='read_requirement']
+                assert len(reads)==1
+                full=reads[0]['observation']['requirement']
+                assert {k:v for k,v in full.items() if k!='version'}==requirements()[1]
+                action['parameters']['requirements'][1]['information'].append('explicit newly required operand')
+                action['evidence_ids'].append(reads[0]['id'])
+            return json.dumps(action),usage
+    result=run(source,Reading(),tools,store,{},offline_owner=True)
+    assert result['after'] and result['after']['passed'],result['stop_reason']
+    assert store.load()['requirements'][1]['information'][-1]=='explicit newly required operand'
+    assert any(e['kind']=='requirements_revised' for e in store.events())
+    store.close()

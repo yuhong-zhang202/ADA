@@ -21,6 +21,7 @@ SYSTEM = (
  'Use the host validation_scope for deep coverage; other capabilities remain not_evaluated, with complete data and tool requirements. '
  'Unknown availability is not missing data. Sample values are not universal rules. Similar names/codes do not establish identity. '
  'Full deep requirement definitions are supplied; only untested requirements are summaries, with complete originals retained in the host checkpoint. '
+ 'Do not reconstruct summarized requirements. Omit them from refinement unless a specific change is needed; first read_requirement and cite its complete current-version evidence to change one. '
  'Investigation reveals available evidence, not a replacement specification: never shrink untested requirements to available sample columns. '
  'After investigation, refine once before alignment by explicit upsert: submit full definitions for all deep requirements and any other intended updates. Omitted requirements remain unchanged. Retain existing ids, coverage and specification_refs. '
  'Return exactly the requirement contract fields; version is host-generated and must not be submitted. '
@@ -91,6 +92,13 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         # No arbitrary messages or provider parameters accepted from model/tools.
         import copy
         envelope=copy.deepcopy(envelope)
+        known={e['id']:e for e in envelope['state'].get('known_evidence',[])}
+        for observation in envelope['observations']:
+            entry=known.get(observation.get('id'),{})
+            if ('parameters' in observation and 'parameters' in entry
+                    and canonical(observation['parameters'])==canonical(entry['parameters'])):
+                observation.pop('parameters')
+                envelope['state']['observation_parameters']='known_evidence, matched by id'
         content={'contract':VERSION,'context':envelope}
         from ada.adapters.readiness_schema import action_format
         output_format=action_format(envelope)
@@ -195,7 +203,13 @@ class StageAccountedModel:
         if len(canonical(payload))+512>cfg.max_input_tokens:
             raise ModelCallError('input_token_reservation_insufficient')
         if not self.ledger.request(request_id):
-            self.authority()  # live authenticated Issue read, before each new reservation
+            try:
+                self.authority()  # live authenticated Issue read, before each new reservation
+            except ValueError as exc:
+                # Preserve known safe categories; never log subprocess output.
+                known={'github_authorization_unavailable','continuation_authorization_unavailable',
+                       'issue_authorization_unverified','issue_authorization_changed','continuation_authorization_changed'}
+                raise ModelCallError(str(exc) if str(exc) in known else 'authorization_check_failed') from None
             if not os.environ.get(cfg.credential_ref[4:]):
                 raise ModelCallError('credential_unavailable')
         amount=Reservation(cfg.max_input_tokens,cfg.output_reservation_tokens,
