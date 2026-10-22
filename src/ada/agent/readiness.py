@@ -218,7 +218,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 store.append(identity,'acceptance',observation)
             elif tool=='finish':
                 observation={'model_explanation':p['reason'],'formal_result':'external acceptance only'}
-                d['stop_reason']='RESOLVED' if d.get('acceptance',{}).get('passed') else 'INCOMPLETE_OR_UNRESOLVED'
+                d['stop_reason']='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if d.get('acceptance',{}).get('passed') else 'INCOMPLETE_OR_UNRESOLVED'
                 stop=True
             else: raise ValueError('tool_not_implemented')
             d['last_error']=None

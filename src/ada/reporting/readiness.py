@@ -6,7 +6,8 @@ def report(state,run_id):
     for r in state['requirements']:
         item={'id':r['id'],'version':r['version'],'capability':r['capability'],
               'description':r['description'],'coverage':r['coverage'],
-              'specification_refs':r['specification_refs'],'outcome':None,'lifecycle':'PENDING','holds':[]}
+              'specification_refs':r['specification_refs'],'outcome':None,'lifecycle':'PENDING','holds':[],
+              'data_check_outcome':None,'semantic_coverage':'UNVERIFIED'}
         if r['coverage']=='not_evaluated':
             item['holds']=[{'kind':'coverage','reason':'not evaluated in this run; not evidence of missing data'}]
         elif plan and after and not state.get('acceptance_invalidated'):
@@ -14,8 +15,14 @@ def report(state,run_id):
             checked={c['check_id']:c['passed'] for c in after['checks']}
             previous={c['check_id']:c['passed'] for c in before['checks']} if before else {}
             if ids and all(checked.get(i) is True for i in ids):
-                item['outcome']='PASS' if all(previous.get(i) is True for i in ids) else 'FIXED'
-                item['lifecycle']='TERMINAL'; item['acceptance_check_ids']=ids
+                # Model-selected bindings establish which checks ran, not that
+                # those checks cover every free-text condition in a requirement.
+                # Never infer semantic completeness from a union of check ids.
+                item['data_check_outcome']='PASS' if all(previous.get(i) is True for i in ids) else 'FIXED'
+                item['outcome']='INCOMPLETE'; item['lifecycle']='RESOLUTION'
+                item['acceptance_check_ids']=ids
+                item['holds']=[{'kind':'semantic_coverage_unverified',
+                    'reason':'Bound data checks passed; independent coverage of the full requirement definition remains unverified.'}]
             else:
                 item['lifecycle']='RESOLUTION'; item['holds']=[{'kind':'acceptance_not_satisfied','check_ids':ids}]
         else:
@@ -26,5 +33,5 @@ def report(state,run_id):
             'before':before,'after':after,'artifact':state.get('artifact'),
             'stop_reason':state.get('stop_reason'),'model_proposals':state['model_calls'],
             'tool_calls':state['tool_calls'],'whole_target_ready':False,
-            'limitation':'Limited manufacturing development slice; uncovered abilities and production qualification remain unverified.',
+            'limitation':'Data-check outcomes apply only to the listed checks, not the full free-text requirement. Semantic completeness, uncovered abilities and production qualification remain unverified.',
             'evidence_ids':[e['id'] for e in state['evidence']]}

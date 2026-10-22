@@ -65,7 +65,8 @@ def test_cli_harness_route_offline_and_resume(tmp_path):
     run_id=store.run_id;store.close()
     store=ReadinessStore(tmp_path/'runs',run_id)
     result=run(source,model,tools,store,manifest,offline_owner=True)
-    assert result['after']['passed'] and result['requirements'][0]['outcome']=='FIXED'
+    assert result['after']['passed'] and result['requirements'][0]['data_check_outcome']=='FIXED'
+    assert result['requirements'][0]['outcome']=='INCOMPLETE'
     assert result['requirements'][1]['coverage']=='not_evaluated' and result['requirements'][1]['outcome'] is None
     calls=model.calls
     replay=run(source,model,tools,store,manifest,offline_owner=True)
@@ -78,6 +79,24 @@ def test_alternative_investigation_order(tmp_path):
     source,runner,tools,store,model=setup(tmp_path)
     model.order=list(reversed(model.order))
     assert run(source,model,tools,store,{},offline_owner=True)['after']['passed']
+
+
+def test_unchecked_free_text_condition_cannot_be_signed_fixed(tmp_path):
+    source,runner,tools,store,scripted=setup(tmp_path)
+    class ExtraCondition:
+        def propose(self,envelope,*args):
+            raw,usage=scripted.propose(envelope,*args)
+            action=json.loads(raw)
+            if action['tool'] in {'draft_requirements','refine_requirements'}:
+                action['parameters']['requirements'][0]['acceptance'].append(
+                    'Every customer has confirmed the latest proposed shipping date.')
+            return json.dumps(action),usage
+    result=run(source,ExtraCondition(),tools,store,{},offline_owner=True)
+    assert result['after']['passed']  # Real deterministic checks do not test this claim.
+    assert result['requirements'][0]['outcome']=='INCOMPLETE'
+    assert result['requirements'][0]['data_check_outcome']=='FIXED'
+    assert result['requirements'][0]['semantic_coverage']=='UNVERIFIED'
+    assert result['stop_reason']=='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING'
 
 
 def test_pending_effect_never_repeats(tmp_path):
@@ -119,7 +138,8 @@ def test_all_contexts_fit_versioned_adapter_and_exclude_gt(tmp_path):
 def test_completed_replay_rechecks_actual_artifact(tmp_path,mutation):
     source,runner,tools,store,model=setup(tmp_path)
     result=run(source,model,tools,store,{},offline_owner=True)
-    assert result['requirements'][0]['outcome']=='FIXED'
+    assert result['requirements'][0]['data_check_outcome']=='FIXED'
+    assert result['requirements'][0]['outcome']=='INCOMPLETE'
     path=Path(result['artifact']['view_path'])
     if mutation=='delete': path.unlink()
     elif mutation=='change': path.write_text(path.read_text().splitlines()[0]+'\n')
