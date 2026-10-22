@@ -15,6 +15,9 @@ SYSTEM = ('You are ADA, a data-readiness investigator, not the target business a
  'For draft_requirements, decompose every compound clause into its decisions, constraints, state transitions and permitted operations. '
  'Identify the input facts needed to make each decision, not only the desired output or topic. '
  'Self-check the draft against each clause for omissions: relevant entity identity, quantities/units, relationships, version/time, authority and interface preconditions where implied. '
+ 'For comparisons and calculations, identify all input operands and their compatible measurement/identity basis. '
+ 'For coordination or monitoring, identify the relevant records, links, state transitions, timing rules and permissions, not merely a feature label. '
+ 'coverage=not_evaluated postpones validation only: those requirements still need complete information, source conditions and proposed acceptance checks. '
  'A clause reference alone is not coverage. Preserve all stated constraints and dependencies in concise requirements, without inventing new business rules. '
  'Except draft_requirements, discover_sources, retrieve_evidence and finish, every action MUST include at least one existing observation id in top-level evidence_ids. '
  'Copy ids exactly from context.state.known_evidence or observations; [] fails the program gate. '
@@ -80,10 +83,24 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 raise ModelCallError('unexpected_document_projection')
             system=SYSTEM
         # No arbitrary messages or provider parameters accepted from model/tools.
+        import copy
+        envelope=copy.deepcopy(envelope)
         content={'contract':VERSION,'context':envelope}
         if role=='ada': content['tools']=TOOLS
         messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(content,ensure_ascii=False,separators=(',',':'))}]
         encoded=canonical(messages)
+        if len(encoded)>self.config.max_input_bytes:
+            # Full evidence stays in the checkpoint. Bound repeated row samples,
+            # never silently remove requirements, catalog, business rules or contracts.
+            for evidence in envelope['observations']:
+                observation=evidence.get('observation',{})
+                rows=observation.get('rows')
+                if isinstance(rows,list) and len(rows)>1:
+                    observation['projection_omitted_rows']=len(rows)-1
+                    observation['rows']=rows[:1]
+                    observation['sample_truncated']=True
+            messages[1]['content']=json.dumps(content,ensure_ascii=False,separators=(',',':'))
+            encoded=canonical(messages)
         if len(encoded)>self.config.max_input_bytes:
             raise ModelCallError('input_projection_too_large')
         secret=os.environ.get(self.config.credential_ref[4:])

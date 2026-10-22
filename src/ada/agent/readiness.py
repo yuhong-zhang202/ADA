@@ -26,8 +26,9 @@ def context(source,state):
                      'known_evidence':[{'id':e['id'],'tool':e['tool'],'source':e['observation'].get('source')} for e in state['evidence']],
                      'acceptance_check_ids':[c['id'] for c in source.conditions['checks']] if state['discovered'] else [],
                      'plan_id':state.get('plan',{}).get('id'),'last_error':state.get('last_error'),
-                     'calls_remaining':24-state['model_calls'],'scope':'data readiness only'},
-            'observations':state['evidence'][-2:], 'documents':{}}
+                     'calls_remaining':22-state['model_calls'],'scope':'data readiness only',
+                     'discovery':{'sources':source.catalog,'rules':source.rules,'acceptance_catalog':source.conditions} if state['discovered'] else None},
+            'observations':[e for e in state['evidence'] if e['tool']!='discover_sources'][-2:], 'documents':{}}
 
 
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None):
@@ -100,7 +101,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         d=s['data']
         if not d.get('action'): return {'data':d,'stop':False}
         action=Action.parse(d['action']); p=action.parameters; tool=action.tool
-        stop=False
+        stop=False; owner_requested=False
         d['tool_calls']+=1
         try:
             source.check_unchanged()
@@ -129,6 +130,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 if d['alignments']>=2: raise ValueError('alignment_limit')
                 plan=tools.plan(p,d['requirements'],d['evidence'])
                 d['phase']='resolution'
+                owner_requested=True
                 observation,approval=tools.align(p,plan,f'{store.run_id}:owner:{d["alignments"]}',offline_owner)
                 d['alignments']+=1; d['plan']=plan; d['approval']=approval
                 d['before']=tools.accept()
@@ -159,7 +161,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             category='ACCESS_BLOCKED' if isinstance(exc,PermissionError) else 'TOOL_CONTRACT_OR_SYSTEM'
             store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':False,'category':category,'reason':reason[:120]})
             d['last_error']={'category':category,'reason':reason[:120]}
-            if d['pending_effect'] or tool=='align_plan' or category=='ACCESS_BLOCKED':
+            d['contract_errors']=d.get('contract_errors',0)+1
+            if d['pending_effect'] or owner_requested or category=='ACCESS_BLOCKED' or d['contract_errors']>=2:
                 d['stop_reason']=category; stop=True
         d.pop('action',None); store.save(d)
         if pause_after and d['tool_calls']>=pause_after and not stop:

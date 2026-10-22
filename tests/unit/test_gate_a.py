@@ -465,3 +465,28 @@ def test_long_timeout_only_for_readiness_configuration():
     with pytest.raises(ValueError,match='invalid_cloud_config'): replace(config(),timeout_seconds=181)
     with pytest.raises(ValueError,match='invalid_cloud_config'):
         replace(config(),timeout_seconds=180,data_rule='synthetic_only')
+
+
+def test_not_evaluated_still_requires_complete_requirement_definition():
+    from ada.domain.readiness import DataRequirement
+    from tests.integration.test_gate_a_route import requirements
+    r=requirements()[1]
+    for field in ('entities','information','source_conditions','acceptance'):
+        with pytest.raises(ValueError,match='requirement_definition_incomplete'):
+            DataRequirement.parse(dict(r,**{field:[]}),r['specification_refs'])
+
+
+def test_projection_compacts_samples_without_mutating_evidence(monkeypatch):
+    from dataclasses import replace
+    from ada.adapters.readiness_model import ReadinessModel
+    envelope={'role':'ada','specification':{},'state':{},'observations':[
+        {'id':'ev1','tool':'inspect_source','observation':{'rows':[{'value':'x'*2000} for _ in range(6)],'matching_rows':100}}
+    ],'documents':{}}
+    original=json.dumps(envelope)
+    model=ReadinessModel(replace(config(),max_input_bytes=11000),None)
+    payload=model.project(envelope)
+    context=json.loads(payload['messages'][1]['content'])['context']
+    obs=context['observations'][0]['observation']
+    assert obs['matching_rows']==100 and len(obs['rows'])==1
+    assert obs['projection_omitted_rows']==5 and obs['sample_truncated']
+    assert json.dumps(envelope)==original

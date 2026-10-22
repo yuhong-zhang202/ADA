@@ -151,3 +151,33 @@ def test_abandoned_report_temporary_does_not_block_resume(tmp_path):
     assert json.loads((tmp_path/'report.json').read_text())=={'state':'invalidated'}
     assert stale.read_text()=='interrupted partial report'
     assert len(list(tmp_path.glob('report-*.json')))==1
+
+
+def test_discovery_contract_survives_recent_observation_window(tmp_path):
+    from ada.agent.readiness import context
+    source,runner,tools,store,model=setup(tmp_path)
+    run(source,model,tools,store,{},offline_owner=True,pause_after=1)
+    assert context(source,store.load())['state']['discovery'] is None
+    run(source,model,tools,store,{},offline_owner=True,pause_after=5)
+    envelope=context(source,store.load())
+    assert envelope['state']['discovery']['sources']==source.catalog
+    assert envelope['state']['discovery']['rules']==source.rules
+    assert envelope['state']['discovery']['acceptance_catalog']==source.conditions
+    assert all(e['tool']!='discover_sources' for e in envelope['observations'])
+    store.close()
+
+
+def test_plan_contract_error_can_be_corrected_before_owner_call(tmp_path):
+    source,runner,tools,store,model=setup(tmp_path)
+    class Corrected(Scripted):
+        def propose(self,envelope,request_id,requirement_id):
+            n=int(request_id.split(':')[-1])
+            raw,usage=super().propose(envelope,request_id if n<=8 else request_id.rsplit(':',1)[0]+':'+str(n-1),requirement_id)
+            if n==8:
+                data=json.loads(raw);data['parameters']['bindings']={'R1':['not-a-check']};raw=json.dumps(data)
+            return raw,usage
+    result=run(source,Corrected(source),tools,store,{},offline_owner=True)
+    assert result['after']['passed'] and runner.calls==1
+    assert store.load()['contract_errors']==1
+    assert store.load()['alignments']==1
+    store.close()

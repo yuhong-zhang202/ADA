@@ -4,13 +4,13 @@ import re
 
 VERSION='readiness-action-v1'
 TOOLS={
- 'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). Derive the complete target-agent needs from specification; deep only for the requested validation scope. Do not invent business thresholds.'},
+ 'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
  'discover_sources': {},
  'inspect_source': {'source':'authorized catalog id','where':'object of up to 3 field:value equality filters; {} for all. Returns counts and first 6 samples, not whole source.'},
  'profile_source': {'source':'authorized catalog id','keys':'nonempty list of known fields; counts distinct complete key tuples'},
  'test_relationship': {'source':'catalog id','target':'catalog id','keys':'list of source fields','target_keys':'same-length target fields; exact tuple equality, not a semantic match'},
  'retrieve_evidence': {'evidence_id':'previous observation id'},
- 'align_plan': {'questions':'list of consolidated questions','bindings':'object mapping every deep requirement id to nonempty list of discovered acceptance check ids. Cover all current scoped checks; not_evaluated requirements have no binding.', 'mapping_source':'catalog id of authoritative identity evidence','data_sources':'list of catalog ids requiring data views','unresolved':'list of unresolved uncertainties; use [] only if none'},
+ 'align_plan': {'questions':'list of consolidated questions; this tool is for a complete executable plan, not early source discovery. Inspect every proposed data source and mapping source first; resolve factual uncertainties with authorized tools before requesting approval.','bindings':'object mapping every deep requirement id to nonempty list of discovered acceptance check ids. Cover all current scoped checks; not_evaluated requirements have no binding.', 'mapping_source':'catalog id of authoritative identity evidence','data_sources':'list of catalog ids requiring data views','unresolved':'list of unresolved uncertainties; use [] only if none'},
  'prepare_view': {'plan_id':'exact approved plan id'},
  'accept_requirements': {},
  'finish': {'reason':'evidence-based explanation of stopping; does not sign PASS/FIXED'},
@@ -36,6 +36,8 @@ class DataRequirement:
                 if not isinstance(value,str) or not 1<=len(value)<=800: raise ValueError('requirement_text')
             elif not isinstance(value,list) or len(value)>20 or any(not isinstance(x,str) or not x or len(x)>300 for x in value):
                 raise ValueError('requirement_list')
+        if any(not body[k] for k in ('entities','information','source_conditions','acceptance')):
+            raise ValueError('requirement_definition_incomplete')
         if (body['coverage'] not in {'deep','not_evaluated'} or body['criticality'] not in {'critical','normal'} or
             not body['specification_refs'] or not set(body['specification_refs'])<=set(spec_refs)):
             raise ValueError('requirement_scope')
