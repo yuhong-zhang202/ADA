@@ -500,7 +500,7 @@ def test_legacy_billing_reconciliation_does_not_require_continuation_comment(mon
     item={'number':30,'user':{'login':'yuhong-zhang202'},'state':'open',
           'html_url':'https://github.com/yuhong-zhang202/ADA/issues/30','body':body}
     monkeypatch.setattr(cli.subprocess,'run',lambda *a,**k:SimpleNamespace(returncode=0,stdout=json.dumps(item)))
-    def absent(): raise ValueError('continuation_authorization_unavailable')
+    def absent(*args): raise ValueError('continuation_authorization_unavailable')
     monkeypatch.setattr(cli,'continuation_authorization',absent)
     old={'issue_url':item['html_url'],'author':item['user']['login'],
          'body_sha256':hashlib.sha256(body.encode()).hexdigest()}
@@ -509,3 +509,30 @@ def test_legacy_billing_reconciliation_does_not_require_continuation_comment(mon
         cli.authenticated_authorization()
     with pytest.raises(ValueError,match='issue_authorization_changed'):
         cli.authenticated_authorization(dict(old,body_sha256='changed'))
+
+
+def test_native_schema_binds_public_contracts_and_known_refs():
+    from ada.adapters.readiness_schema import action_format
+    from ada.domain.readiness import TOOLS
+    envelope={'role':'ada','state':{'phase':'investigation','known_evidence':[{'id':'E1'},{'id':'E2'}]}}
+    schema=action_format(envelope)['json_schema']['schema']
+    assert set(schema['required'])=={'tool','parameters','reason','evidence_ids'}
+    assert schema['properties']['evidence_ids']['items']['enum']==['E1','E2']
+    for rule in schema['allOf']:
+        name=rule['if']['properties']['tool']['const']
+        params=rule['then']['properties']['parameters']
+        assert set(params['required'])==set(TOOLS[name]) and params['additionalProperties'] is False
+    envelope['state']['phase']='requirements';envelope['state']['known_evidence']=[]
+    schema=action_format(envelope)['json_schema']['schema']
+    assert schema['properties']['tool']['enum']==['draft_requirements']
+    assert schema['properties']['evidence_ids']['maxItems']==0
+
+
+def test_native_schema_does_not_replace_host_response_validation():
+    from ada.adapters.readiness_model import ReadinessModel
+    class BrokenProvider:
+        def post(self,c,p):
+            return {'model':c.model_id,'choices':[{'finish_reason':'stop','message':{'content':'{"tool":"discover_sources","parameters":{}}'}}],
+                    'usage':{'prompt_tokens':10,'completion_tokens':20}}
+    raw,usage=ReadinessModel(config(),BrokenProvider()).propose_projected({})
+    assert usage['error']=='invalid_proposal' and usage['input_tokens']==10

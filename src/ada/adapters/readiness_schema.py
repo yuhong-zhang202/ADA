@@ -1,0 +1,47 @@
+"""Provider-native shape constraints from the public action contracts, no business answers.
+
+Host policy and actual-data acceptance remain authoritative even with strict decoding.
+"""
+from ada.domain.readiness import TOOLS
+
+
+def action_format(envelope):
+    string={'type':'string'}
+    strings={'type':'array','items':string}
+    if envelope['role']=='planning_owner':
+        parameter_sets={'owner_response':{'actor':string,'scope':string,'document_ids':strings,
+            'decision':{'type':'string','enum':['approve','unknown','deny']},'explanation':string}}
+        refs=[]
+    else:
+        types={'requirements':{'type':'array','items':{'type':'object'}},
+               'where':{'type':'object'},'bindings':{'type':'object','additionalProperties':strings}}
+        types.update({k:strings for k in ('keys','target_keys','questions','data_sources','unresolved')})
+        phase=envelope['state'].get('phase')
+        if phase=='requirements': names=['draft_requirements']
+        elif phase=='discovery': names=['discover_sources']
+        else:
+            names=[n for n in TOOLS if n not in {'draft_requirements','discover_sources'}]
+            if not envelope['state'].get('plan_id'):
+                names=[n for n in names if n not in {'prepare_view','accept_requirements'}]
+            if envelope['state'].get('requirements_review_required',True):
+                names.remove('align_plan')
+                if not any(e.get('tool')=='inspect_source' for e in envelope['state'].get('known_evidence',[])):
+                    names.remove('refine_requirements')
+            else: names.remove('refine_requirements')
+            if phase in {'validating','reporting'}:
+                names=[n for n in names if n not in {'align_plan','prepare_view'}]
+        parameter_sets={name:{key:types.get(key,string) for key in TOOLS[name]} for name in names}
+        refs=[e['id'] for e in envelope['state'].get('known_evidence',[])]
+    schema={'type':'object','properties':{
+        'tool':{'type':'string','enum':list(parameter_sets)},
+        'parameters':{'type':'object'},
+        'reason':{'type':'string','minLength':1,'maxLength':600},
+        'evidence_ids':{'type':'array','items':{'type':'string','enum':refs} if refs else string,
+                        'minItems':1 if refs else 0}},
+        'required':['tool','parameters','reason','evidence_ids'],'additionalProperties':False,
+        'allOf':[{'if':{'properties':{'tool':{'const':name}}},
+                  'then':{'properties':{'parameters':{'type':'object','properties':properties,
+                           'required':list(properties),'additionalProperties':False}}}}
+                 for name,properties in parameter_sets.items()]}
+    if not refs: schema['properties']['evidence_ids']['maxItems']=0
+    return {'type':'json_schema','json_schema':{'name':'ada_action','strict':True,'schema':schema}}

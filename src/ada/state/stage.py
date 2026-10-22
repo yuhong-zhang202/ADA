@@ -62,13 +62,29 @@ class StageLedger:
     def amend_plan(self, new_plan, evidence):
         """Operator-only revision, under sender lock; never delete request/run history."""
         allowed={'version','max_runs','timeout_seconds','price_checked_date',
-                 'unknown_billing_policy','boundary'}
+                 'unknown_billing_policy','boundary','max_input_bytes','max_input_tokens',
+                 'limits','max_reservation_per_call_micros','all_72_reservations_micros'}
         if (not isinstance(evidence,dict) or not evidence.get('url') or
             not re.fullmatch('[a-f0-9]{64}',evidence.get('body_sha256','')) or
             {k for k in set(self.plan)|set(new_plan) if self.plan.get(k)!=new_plan.get(k)}-allowed or
             new_plan.get('unknown_billing_policy')!='retain_reservation_and_continue' or
-            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=6 or
+            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=8 or
             type(new_plan.get('timeout_seconds')) is not int or not 1<=new_plan['timeout_seconds']<=180):
+            raise ValueError('invalid_plan_amendment')
+        # Only bounded input capacity may grow; never reset or increase currency,
+        # output, call, price, retry or model limits. Historical usage stays charged.
+        for key,ceiling in [('max_input_bytes',32768),('max_input_tokens',34000)]:
+            if type(new_plan.get(key)) is not int or not 1<=new_plan[key]<=ceiling:
+                raise ValueError('invalid_plan_amendment')
+        for scope,limits in self.plan['limits'].items():
+            expected=dict(limits,input_tokens=limits['calls']*new_plan['max_input_tokens'])
+            if new_plan['limits'].get(scope)!=expected: raise ValueError('invalid_plan_amendment')
+        if set(new_plan['limits'])!=set(self.plan['limits']): raise ValueError('invalid_plan_amendment')
+        per_call=new_plan['max_input_tokens']*2+new_plan['output_reservation_tokens']*8
+        total=per_call*new_plan['limits']['stage']['calls']
+        if (new_plan['max_reservation_per_call_micros']!=per_call or
+            new_plan['all_72_reservations_micros']!=total or
+            total>new_plan['limits']['stage']['cost_micros']):
             raise ValueError('invalid_plan_amendment')
         encoded=json.dumps(new_plan,sort_keys=True)
         previous=json.dumps(self.plan,sort_keys=True)

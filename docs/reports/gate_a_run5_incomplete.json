@@ -1,0 +1,455 @@
+{
+  "run_id": "1236d847b9244127bd534daaf534a52e",
+  "code_commit": "cb2948187ee5200d5233a1c1da467f885a2cd5e4",
+  "stop_reason": "INCOMPLETE_MODEL_invalid_proposal",
+  "model_proposals": 0,
+  "tool_calls": 0,
+  "request": {
+    "id": "1236d847b9244127bd534daaf534a52e:ada:0",
+    "status": "SETTLED",
+    "input_tokens": 1560,
+    "output_tokens": 3760,
+    "estimated_cost_micros": 33200,
+    "error": "invalid_proposal",
+    "response": {
+      "tool": "draft_requirements",
+      "parameters": {
+        "requirements": [
+          {
+            "id": "R1",
+            "capability": "Capture sales fixed specification requests",
+            "description": "Record the fixed product specifications, required quantities, and requested shipping dates proposed by sales.",
+            "entities": [
+              "Sales Request",
+              "Product Specification"
+            ],
+            "information": [
+              "product_spec",
+              "requested_quantity",
+              "requested_shipping_date"
+            ],
+            "relationships": [
+              "Sales Request has Product Specification"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Sales system records request with fixed spec"
+            ],
+            "dependencies": [],
+            "acceptance": [
+              "Verify sales request contains product spec, quantity, and requested date"
+            ],
+            "criticality": "critical",
+            "alternative": "Manual entry by planner",
+            "specification_refs": [
+              "S1"
+            ],
+            "coverage": "deep"
+          },
+          {
+            "id": "R2",
+            "capability": "Identify allocatable finished goods inventory",
+            "description": "Retrieve finished goods inventory that is currently allocatable for the requested specifications, excluding items pending inspection, unreleased, or allocated to other orders.",
+            "entities": [
+              "Finished Goods Inventory",
+              "Product Specification"
+            ],
+            "information": [
+              "available_quantity",
+              "inventory_status"
+            ],
+            "relationships": [
+              "Finished Goods Inventory matches Product Specification"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Inventory system provides real-time allocatable stock"
+            ],
+            "dependencies": [
+              "R1"
+            ],
+            "acceptance": [
+              "Verify inventory query filters by spec and excludes non-allocatable statuses"
+            ],
+            "criticality": "critical",
+            "alternative": "Manual stock check",
+            "specification_refs": [
+              "S1",
+              "S2"
+            ],
+            "coverage": "deep"
+          },
+          {
+            "id": "R3",
+            "capability": "Retrieve production and quality release schedules",
+            "description": "Obtain production completion dates and quality inspection release statuses for items not currently allocatable, to calculate earliest candidate shipping dates.",
+            "entities": [
+              "Production Schedule",
+              "Quality Release Record",
+              "Product Specification"
+            ],
+            "information": [
+              "expected_completion_date",
+              "quality_release_status",
+              "expected_release_date"
+            ],
+            "relationships": [
+              "Production Schedule links to Quality Release Record",
+              "Production Schedule matches Product Specification"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Production and QA systems provide scheduled and release dates"
+            ],
+            "dependencies": [
+              "R1"
+            ],
+            "acceptance": [
+              "Verify production and QA dates are retrieved for relevant specs"
+            ],
+            "criticality": "critical",
+            "alternative": "Manual inquiry to production/QA",
+            "specification_refs": [
+              "S1"
+            ],
+            "coverage": "deep"
+          },
+          {
+            "id": "R4",
+            "capability": "Evaluate shipping dates excluding transit time",
+            "description": "Calculate the confirmed or earliest candidate shipping date based on inventory availability, production, and QA release, ensuring transit time to customer is not added to the pre-shipping wait.",
+            "entities": [
+              "Shipping Date Evaluation",
+              "Product Specification"
+            ],
+            "information": [
+              "candidate_shipping_date",
+              "transit_time_excluded_flag"
+            ],
+            "relationships": [
+              "Shipping Date Evaluation derives from R2 and R3"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "System calculates date without adding logistics transit duration"
+            ],
+            "dependencies": [
+              "R2",
+              "R3"
+            ],
+            "acceptance": [
+              "Verify calculated shipping date does not include transit time"
+            ],
+            "criticality": "critical",
+            "alternative": "Manual calculation by planner",
+            "specification_refs": [
+              "S1"
+            ],
+            "coverage": "deep"
+          },
+          {
+            "id": "R5",
+            "capability": "Distinguish inventory allocation states",
+            "description": "Differentiate inventory into allocatable, pending inspection/unreleased, and allocated to other orders (ready for outbound) states.",
+            "entities": [
+              "Inventory Allocation State",
+              "Order"
+            ],
+            "information": [
+              "inventory_id",
+              "state_code",
+              "allocated_order_id"
+            ],
+            "relationships": [
+              "Inventory Allocation State links to Order"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Inventory system maintains distinct state codes for allocation"
+            ],
+            "dependencies": [],
+            "acceptance": [
+              "Verify inventory records clearly separate allocatable, pending, and allocated states"
+            ],
+            "criticality": "critical",
+            "alternative": "Manual ledger review",
+            "specification_refs": [
+              "S2"
+            ],
+            "coverage": "deep"
+          },
+          {
+            "id": "R6",
+            "capability": "Enforce contract split shipment rules",
+            "description": "Check the customer contract to determine if split shipments are allowed; do not default to allowing splits if not specified.",
+            "entities": [
+              "Customer Contract",
+              "Order"
+            ],
+            "information": [
+              "contract_id",
+              "allow_split_shipment_flag"
+            ],
+            "relationships": [
+              "Customer Contract governs Order"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Contract management system stores split shipment clauses"
+            ],
+            "dependencies": [
+              "R1"
+            ],
+            "acceptance": [
+              "Verify contract terms are checked before proposing split shipments"
+            ],
+            "criticality": "critical",
+            "alternative": "Manual contract review",
+            "specification_refs": [
+              "S2"
+            ],
+            "coverage": "deep"
+          },
+          {
+            "id": "R7",
+            "capability": "Record sales priority and urgency",
+            "description": "Capture urgency and importance flags from sales and the confirmed priority level from the planning manager.",
+            "entities": [
+              "Sales Priority Request",
+              "Planning Priority Confirmation"
+            ],
+            "information": [
+              "urgency_flag",
+              "importance_level",
+              "confirmed_priority"
+            ],
+            "relationships": [
+              "Sales Priority Request precedes Planning Priority Confirmation"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Sales and planning systems record priority attributes"
+            ],
+            "dependencies": [
+              "R1"
+            ],
+            "acceptance": [
+              "Verify priority fields are captured and confirmed"
+            ],
+            "criticality": "normal",
+            "alternative": "Verbal agreement",
+            "specification_refs": [
+              "S3"
+            ],
+            "coverage": "not_evaluated"
+          },
+          {
+            "id": "R8",
+            "capability": "Assess candidate plan impact on other orders",
+            "description": "Evaluate how a proposed shipping plan or split affects existing schedules and allocations for other orders.",
+            "entities": [
+              "Candidate Plan",
+              "Affected Order"
+            ],
+            "information": [
+              "plan_id",
+              "impacted_order_ids",
+              "impact_description"
+            ],
+            "relationships": [
+              "Candidate Plan impacts Affected Order"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Planning system can simulate plan impacts"
+            ],
+            "dependencies": [
+              "R1",
+              "R2"
+            ],
+            "acceptance": [
+              "Verify impact assessment lists affected orders"
+            ],
+            "criticality": "normal",
+            "alternative": "Manual review",
+            "specification_refs": [
+              "S3"
+            ],
+            "coverage": "not_evaluated"
+          },
+          {
+            "id": "R9",
+            "capability": "Track department coordination requests",
+            "description": "Log tool requests to production/QA, track their replies, and manage timeout escalations without assuming silence is consent.",
+            "entities": [
+              "Coordination Request",
+              "Department Reply"
+            ],
+            "information": [
+              "request_id",
+              "target_department",
+              "reply_status",
+              "timeout_threshold"
+            ],
+            "relationships": [
+              "Coordination Request receives Department Reply"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Workflow system tracks request-reply cycles"
+            ],
+            "dependencies": [
+              "R3"
+            ],
+            "acceptance": [
+              "Verify requests have explicit reply tracking and timeout rules"
+            ],
+            "criticality": "normal",
+            "alternative": "Email tracking",
+            "specification_refs": [
+              "S4"
+            ],
+            "coverage": "not_evaluated"
+          },
+          {
+            "id": "R10",
+            "capability": "Manage commitment approval states",
+            "description": "Distinguish between current estimates, candidate plans, and approved commitments, ensuring new plans do not inherit old approvals.",
+            "entities": [
+              "Commitment Record",
+              "Approval State"
+            ],
+            "information": [
+              "record_id",
+              "state_type",
+              "approval_status"
+            ],
+            "relationships": [
+              "Commitment Record has Approval State"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Order system maintains distinct commitment states"
+            ],
+            "dependencies": [
+              "R4",
+              "R9"
+            ],
+            "acceptance": [
+              "Verify states are mutually exclusive and require fresh approval"
+            ],
+            "criticality": "normal",
+            "alternative": "Manual log",
+            "specification_refs": [
+              "S5"
+            ],
+            "coverage": "not_evaluated"
+          },
+          {
+            "id": "R11",
+            "capability": "Isolate coordination writes from formal records",
+            "description": "Restrict write access to coordination requests and follow-up states, preventing automatic changes to formal orders, inventory reservations, or schedules.",
+            "entities": [
+              "Coordination State",
+              "Formal Order Record"
+            ],
+            "information": [
+              "coordination_id",
+              "write_permission_level"
+            ],
+            "relationships": [
+              "Coordination State is isolated from Formal Order Record"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "System enforces role-based write restrictions"
+            ],
+            "dependencies": [
+              "R9",
+              "R10"
+            ],
+            "acceptance": [
+              "Verify coordination writes do not alter formal order or inventory data"
+            ],
+            "criticality": "normal",
+            "alternative": "Manual process control",
+            "specification_refs": [
+              "S6"
+            ],
+            "coverage": "not_evaluated"
+          },
+          {
+            "id": "R12",
+            "capability": "Monitor multi-order changes and conflicts",
+            "description": "Provide a multi-order workbench to detect important changes, prompting re-evaluation and investigating conflicts based on version, time, and occupation rules.",
+            "entities": [
+              "Order Workbench",
+              "Change Event"
+            ],
+            "information": [
+              "workbench_id",
+              "event_type",
+              "conflict_resolution_rule"
+            ],
+            "relationships": [
+              "Order Workbench monitors Change Event"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Integration layer aggregates multi-system events"
+            ],
+            "dependencies": [
+              "R5",
+              "R10"
+            ],
+            "acceptance": [
+              "Verify workbench surfaces changes and applies authority rules"
+            ],
+            "criticality": "normal",
+            "alternative": "Manual system switching",
+            "specification_refs": [
+              "S7"
+            ],
+            "coverage": "not_evaluated"
+          },
+          {
+            "id": "R13",
+            "capability": "Utilize history for delay risk hints",
+            "description": "Use historical coordination data to flag delay risks, seeking approved alternative evidence when data is insufficient, avoiding unfounded predictions.",
+            "entities": [
+              "Coordination History",
+              "Delay Risk Hint"
+            ],
+            "information": [
+              "history_record_id",
+              "risk_flag",
+              "alternative_evidence_id"
+            ],
+            "relationships": [
+              "Coordination History informs Delay Risk Hint"
+            ],
+            "freshness": "unknown",
+            "source_conditions": [
+              "Data warehouse stores historical coordination outcomes"
+            ],
+            "dependencies": [
+              "R9",
+              "R11"
+            ],
+            "acceptance": [
+              "Verify risk hints rely on documented history or approved alternatives"
+            ],
+            "criticality": "normal",
+            "alternative": "No risk warning",
+            "specification_refs": [
+              "S8"
+            ],
+            "coverage": "not_evaluated"
+          }
+        ]
+      }
+    }
+  },
+  "formal_acceptance": null,
+  "diagnosis": "JSON response omitted required top-level reason and evidence_ids; accounted usage, rejected before workflow action."
+}

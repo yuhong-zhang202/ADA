@@ -93,8 +93,11 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         content={'contract':VERSION,'context':envelope}
         if role=='ada': content['tools']=TOOLS
         messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(content,ensure_ascii=False,separators=(',',':'))}]
+        from ada.adapters.readiness_schema import action_format
+        output_format=action_format(envelope)
+        message_budget=min(self.config.max_input_bytes,self.config.max_input_tokens-len(canonical(output_format))-1024)
         encoded=canonical(messages)
-        if len(encoded)>self.config.max_input_bytes:
+        if len(encoded)>message_budget:
             # Full evidence stays in the checkpoint. Bound repeated row samples,
             # never silently remove requirements, catalog, business rules or contracts.
             for evidence in envelope['observations']:
@@ -115,13 +118,13 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             compact_acceptance(envelope['observations'])
             messages[1]['content']=json.dumps(content,ensure_ascii=False,separators=(',',':'))
             encoded=canonical(messages)
-        if len(encoded)>self.config.max_input_bytes:
+        if len(encoded)>message_budget:
             raise ModelCallError('input_projection_too_large')
         secret=os.environ.get(self.config.credential_ref[4:])
         if secret and secret.encode() in encoded:
             raise ModelCallError('secret_in_projection')
         payload={'model':self.config.model_id,'messages':messages,'temperature':self.config.temperature,
-                 'max_completion_tokens':self.config.max_output_tokens,'stream':False}
+                 'max_completion_tokens':self.config.max_output_tokens,'stream':False,'response_format':output_format}
         payload.update(dict(self.config.provider_parameters))
         return payload
 

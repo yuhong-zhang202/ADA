@@ -99,10 +99,15 @@ def test_changed_approval_rejected_before_effect(tmp_path):
 def test_all_contexts_fit_versioned_adapter_and_exclude_gt(tmp_path):
     from ada.adapters.readiness_model import ReadinessModel
     from tests.unit.test_gate_a import config
+    from ada.cli_gate_a import PLAN as current_plan
+    from dataclasses import replace
+    cfg=replace(config(),max_input_bytes=current_plan['max_input_bytes'],max_input_tokens=current_plan['max_input_tokens'])
     source,runner,tools,store,scripted=setup(tmp_path)
     class Checking:
         def propose(self,envelope,*args):
-            payload=ReadinessModel(config(),None).project(envelope)
+            payload=ReadinessModel(cfg,None).project(envelope)
+            from ada.adapters.catalog import canonical
+            assert len(canonical(payload))+512<=cfg.max_input_tokens
             encoded=json.dumps(payload)
             assert 'canonical_mapping' not in encoded and 'raw_reference' not in encoded
             return scripted.propose(envelope,*args)

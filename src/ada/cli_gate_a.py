@@ -41,25 +41,38 @@ BASE_PLAN={
  'boundary':'Estimates without discounts; no unknown billing retries; no production qualification.'}
 
 
-CONTINUATION_COMMENT=6349505432
-CONTINUATION_HASH='b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a'
-PLAN=dict(BASE_PLAN, version='gate-a-stage-plan-v2', max_runs=6,
+CONTINUATION_COMMENT=6350128638
+CONTINUATION_HASH='560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9'
+CONTINUATION_RECORDS={6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',CONTINUATION_COMMENT:CONTINUATION_HASH}
+PLAN_V2=dict(BASE_PLAN, version='gate-a-stage-plan-v2', max_runs=6,
           timeout_seconds=180, price_checked_date='2026-10-22',
           unknown_billing_policy='retain_reservation_and_continue',
           boundary='Unknown charges retain full reservation; no production qualification.')
 
+PLAN=json.loads(json.dumps(PLAN_V2))
+PLAN.update(version='gate-a-stage-plan-v3',max_runs=8,max_input_bytes=32768,max_input_tokens=34000,
+            max_reservation_per_call_micros=133616,all_72_reservations_micros=9620352)
+for scope in PLAN['limits']:
+    PLAN['limits'][scope]['input_tokens']=PLAN['limits'][scope]['calls']*PLAN['max_input_tokens']
 
-def continuation_authorization():
+
+def continuation_authorization(expected=None):
     env={k:v for k,v in os.environ.items() if k not in {'DASHSCOPE_API_KEY','DASHSCOPE_BASE_URL'}}
-    p=subprocess.run(['gh','api',f'repos/{REPO}/issues/comments/{CONTINUATION_COMMENT}'],
+    comment=CONTINUATION_COMMENT
+    if expected:
+        matches=[n for n,h in CONTINUATION_RECORDS.items() if expected=={'url':f'https://github.com/{REPO}/issues/30#issuecomment-{n}','body_sha256':h}]
+        if len(matches)!=1: raise ValueError('continuation_authorization_changed')
+        comment=matches[0]
+    expected_hash=CONTINUATION_RECORDS[comment]
+    p=subprocess.run(['gh','api',f'repos/{REPO}/issues/comments/{comment}'],
                      capture_output=True,text=True,timeout=20,env=env)
     if p.returncode: raise ValueError('continuation_authorization_unavailable')
     item=json.loads(p.stdout)
     if (item.get('user',{}).get('login')!='yuhong-zhang202' or
         item.get('issue_url')!=f'https://api.github.com/repos/{REPO}/issues/30' or
-        hashlib.sha256(item.get('body','').encode()).hexdigest()!=CONTINUATION_HASH):
+        hashlib.sha256(item.get('body','').encode()).hexdigest()!=expected_hash):
         raise ValueError('continuation_authorization_changed')
-    return {'url':item['html_url'],'body_sha256':CONTINUATION_HASH}
+    return {'url':item['html_url'],'body_sha256':expected_hash}
 
 
 def amend_main(argv):
@@ -87,7 +100,7 @@ def existing_plan(directory):
     db=sqlite3.connect(f'file:{path}?mode=ro',uri=True)
     try: current=json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
     finally: db.close()
-    if current not in (BASE_PLAN,PLAN): raise ValueError('unsupported_plan_revision')
+    if current not in (BASE_PLAN,PLAN_V2,PLAN): raise ValueError('unsupported_plan_revision')
     return current
 
 
@@ -121,7 +134,7 @@ def authenticated_authorization(expected=None):
     if expected and 'continuation' not in expected:
         if receipt!=expected: raise ValueError('issue_authorization_changed')
         return receipt
-    receipt['continuation']=continuation_authorization()
+    receipt['continuation']=continuation_authorization(expected.get('continuation') if expected else None)
     if expected and receipt!=expected: raise ValueError('issue_authorization_changed')
     return receipt
 
@@ -134,7 +147,7 @@ def cloud_config():
         p.path!='/compatible-mode/v1' or p.username or p.password or p.port or p.query or p.fragment):
         raise ValueError('approved_beijing_endpoint_missing_or_changed')
     return CloudConfig(PLAN['version'],'openai_compatible',MODEL,base+'/chat/completions',
-        'env:DASHSCOPE_API_KEY','readiness_projection_v1',PLAN['timeout_seconds'],23000,24576,8192,0.6,0,2000000,8000000,
+        'env:DASHSCOPE_API_KEY','readiness_projection_v1',PLAN['timeout_seconds'],PLAN['max_input_bytes'],PLAN['max_input_tokens'],8192,0.6,0,2000000,8000000,
         (('enable_thinking',True),('preserve_thinking',False),('thinking_budget',2048),('seed',1729)))
 
 
