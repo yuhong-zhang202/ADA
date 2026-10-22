@@ -15,7 +15,7 @@ PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment -
 
 ## 调用前冻结与正式运行
 
-代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v4` 固定最多 8 runs/72 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
+代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v5` 固定最多 9 runs/72 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
 
 在同一 shell 加载凭据并启动；不打印文件或完整环境：
 
@@ -96,3 +96,8 @@ Qwen3.7-Plus原生JSON Schema限定动作外层必填字段、公开工具参数
 ### v4有界格式纠正与范围保护
 
 [执行记录](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6350255273)：每run最多1次针对已结算invalid_proposal的模型格式纠正，跨角色共同占用原调用次数/token/¥10。固定`:format:1`请求ID及账本查询防止重启增加额度；已成功结果重放不重发。原tool/parameters若可解析则不得变化；程序不会为模型补字段。其他模型/传输错误不走此纠正；传输重试仍0。供应商原生Schema仍保留，但实测有遗漏，宿主校验是必需的。需求修订保留旧ID的coverage和条款绑定，新增deep需求不得越出原deep条款集合；所有版本保留，语义质量仍需独立复核。
+
+
+### v5 最后一次有限技术修订
+
+[固定记录](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6350915251)：前8轮57次，原72次剩15次，仅增加第9个run以使用剩余调用；共同¥10、全部token/重试/输出预留保持。不再因普通失败自动提高限制。初稿deep范围也由CLI的Issue授权S1/S2绑定，其他能力完整推导但未评估。错误反馈包含工具名；旧调查证据统计持续可见、未评估定义完整保留，必要时显式省略旧样本，原证据不改。

@@ -64,3 +64,11 @@ def validate_revision(previous,revised):
     for key in new.keys()-old.keys():
         if new[key]['coverage']=='deep' and not set(new[key]['specification_refs'])<=deep_refs:
             raise ValueError('requirement_revision_scope_changed')
+
+
+def validate_scope(requirements,scope):
+    if not scope: return  # Legacy/offline callers; formal CLI always pins scope.
+    allowed=set(scope['deep_clause_ids'])
+    for r in requirements:
+        if r['coverage']=='deep' and not set(r['specification_refs'])<=allowed:
+            raise ValueError('deep_scope_outside_authorization:'+r['id'])

@@ -21,6 +21,9 @@ REPO='yuhong-zhang202/ADA'
 # Reviewed environment-v4 for Issue #30. Self-authored manifests alone cannot
 # authorize different business rules, actor scopes, data or acceptance criteria.
 APPROVED_ENVIRONMENT='63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e'
+# Issue #30 authorizes deep shipping-data validation, not monitoring/coordination.
+# This is a public scope boundary, not a requirement field list or evaluator answer.
+APPROVED_VALIDATION_SCOPE={'deep_clause_ids':['S1','S2'],'authority':'Issue #30 sections 2-3'}
 APPROVED_COMPONENTS={
  'specification':'0e9baddb29bd5e1a5e4d0edc06f1b5d76df237b43f29f222ffd3655f77da9c38',
  'rules':'fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00',
@@ -41,9 +44,9 @@ BASE_PLAN={
  'boundary':'Estimates without discounts; no unknown billing retries; no production qualification.'}
 
 
-CONTINUATION_COMMENT=6350255273
-CONTINUATION_HASH='3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800'
-CONTINUATION_RECORDS={6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',CONTINUATION_COMMENT:CONTINUATION_HASH}
+CONTINUATION_COMMENT=6350915251
+CONTINUATION_HASH='1764c7214017326a8937f3eab0470041276c12d4cbe94d7697b6c9ff5ab05e07'
+CONTINUATION_RECORDS={6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',6350255273:'3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800',CONTINUATION_COMMENT:CONTINUATION_HASH}
 PLAN_V2=dict(BASE_PLAN, version='gate-a-stage-plan-v2', max_runs=6,
           timeout_seconds=180, price_checked_date='2026-10-22',
           unknown_billing_policy='retain_reservation_and_continue',
@@ -56,6 +59,8 @@ for scope in PLAN['limits']:
     PLAN['limits'][scope]['input_tokens']=PLAN['limits'][scope]['calls']*PLAN['max_input_tokens']
 PLAN_V3=json.loads(json.dumps(PLAN))
 PLAN.update(version='gate-a-stage-plan-v4',format_repairs=1)
+PLAN_V4=json.loads(json.dumps(PLAN))
+PLAN.update(version='gate-a-stage-plan-v5',max_runs=9)
 
 
 def continuation_authorization(expected=None):
@@ -102,7 +107,7 @@ def existing_plan(directory):
     db=sqlite3.connect(f'file:{path}?mode=ro',uri=True)
     try: current=json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
     finally: db.close()
-    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN): raise ValueError('unsupported_plan_revision')
+    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN_V4,PLAN): raise ValueError('unsupported_plan_revision')
     return current
 
 
@@ -169,6 +174,7 @@ def code_manifest(root,source):
     paths += [root/'pyproject.toml',root/'uv.lock']
     return {'commit':git(root,'rev-parse','HEAD'),'code':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
             'source_manifest':source.manifest,'plan':PLAN,'plan_sha256':digest(PLAN),
+            'validation_scope':APPROVED_VALIDATION_SCOPE,
             'conditions_sha256':digest(source.conditions),'specification_sha256':digest(source.specification)}
 
 def check_approved_environment(source):

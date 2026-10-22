@@ -4,7 +4,7 @@ from typing import TypedDict
 from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
 from ada.domain.contracts import Action
-from ada.domain.readiness import DataRequirement,validate_revision
+from ada.domain.readiness import DataRequirement,validate_revision,validate_scope
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 
@@ -37,16 +37,32 @@ def context(source,state):
     # Full evidence and original requirement versions remain in the checkpoint.
     aliases=evidence_aliases(state)
     fields=('id','description','coverage','specification_refs')
+    # Preserve observed source facts beyond the two-item recent window, without
+    # prescribing a source order or adding any unobserved source information.
+    latest={e['observation']['source']:e for e in state['evidence'] if e['tool']=='inspect_source'}
+    recent=[e for e in state['evidence'] if e['tool']!='discover_sources'][-2:]
+    selected={e['id']:e for e in [*latest.values(),*recent]}
+    observations=[]
+    for e in state['evidence']:
+        if e['id'] not in selected: continue
+        obs=dict(e['observation'])
+        if isinstance(obs.get('rows'),list) and len(obs['rows'])>1:
+            obs.update(rows=obs['rows'][:1],projection_omitted_rows=len(obs['rows'])-1,sample_truncated=True)
+        observations.append(dict(e,id=aliases[e['id']],observation=obs))
     return {'role':'ada','specification':source.specification,
-            'state':{'phase':state['phase'],'requirements':[{k:r[k] for k in fields} for r in state['requirements']],
+            'state':{'phase':state['phase'],'requirements':[
+                {k:v for k,v in r.items() if k!='version'} if r['coverage']=='not_evaluated'
+                else {k:r[k] for k in fields} for r in state['requirements']],
+                     'validation_scope':state['manifest'].get('validation_scope'),
                      'requirements_are_summaries':True,
+                     'unevaluated_definitions_preserved':True,
                      'requirements_review_required':not state.get('requirements_refined',False),
                      'known_evidence':[{'id':aliases[e['id']],'tool':e['tool'],'source':e['observation'].get('source')} for e in state['evidence']],
                      'acceptance_check_ids':[c['id'] for c in source.conditions['checks']] if state['discovered'] else [],
                      'plan_id':state.get('plan',{}).get('id'),'last_error':state.get('last_error'),
                      'calls_remaining':22-state['model_calls'],'scope':'data readiness only',
                      'discovery':{'sources':source.catalog,'rules':source.rules,'acceptance_catalog':source.conditions} if state['discovered'] else None},
-            'observations':[dict(e,id=aliases[e['id']]) for e in state['evidence'] if e['tool']!='discover_sources'][-2:], 'documents':{}}
+            'observations':observations, 'documents':{}}
 
 
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None):
@@ -128,6 +144,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 if not isinstance(values,list) or not 1<=len(values)<=20: raise ValueError('requirement_count')
                 refs={c['id'] for c in source.specification['clauses']}
                 reqs=[DataRequirement.parse(x,refs).record() for x in values]
+                validate_scope(reqs,d['manifest'].get('validation_scope'))
                 ids={r['id'] for r in reqs}
                 if len(ids)!=len(reqs) or any(not set(r['dependencies'])<=ids or r['id'] in r['dependencies'] for r in reqs): raise ValueError('requirement_dependencies')
                 if set(x for r in reqs for x in r['specification_refs'])!=refs: raise ValueError('specification_coverage_missing')
@@ -181,8 +198,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             reason=str(exc) if isinstance(exc,(ValueError,PermissionError)) else type(exc).__name__
             # Tools use categorical errors only; never persist transport exception text.
             category='ACCESS_BLOCKED' if isinstance(exc,PermissionError) else 'TOOL_CONTRACT_OR_SYSTEM'
-            store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':False,'category':category,'reason':reason[:120]})
-            d['last_error']={'category':category,'reason':reason[:120]}
+            store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'tool':tool,'success':False,'category':category,'reason':reason[:120]})
+            d['last_error']={'category':category,'tool':tool,'reason':reason[:120]}
             d['contract_errors']=d.get('contract_errors',0)+1
             if d['pending_effect'] or owner_requested or category=='ACCESS_BLOCKED' or d['contract_errors']>=2:
                 d['stop_reason']=category; stop=True

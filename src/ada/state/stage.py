@@ -68,7 +68,7 @@ class StageLedger:
             not re.fullmatch('[a-f0-9]{64}',evidence.get('body_sha256','')) or
             {k for k in set(self.plan)|set(new_plan) if self.plan.get(k)!=new_plan.get(k)}-allowed or
             new_plan.get('unknown_billing_policy')!='retain_reservation_and_continue' or
-            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=8 or
+            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=9 or
             type(new_plan.get('timeout_seconds')) is not int or not 1<=new_plan['timeout_seconds']<=180):
             raise ValueError('invalid_plan_amendment')
         if type(new_plan.get('format_repairs')) is not int or not 0<=new_plan['format_repairs']<=1:

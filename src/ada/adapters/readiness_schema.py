@@ -20,6 +20,10 @@ def requirement_schema(envelope):
         # not evaluator answers or a prescribed investigation path.
         schema['allOf']=[{'if':{'properties':{'id':{'const':r['id']}}},
             'then':{'properties':{k:{'const':r[k]} for k in ('coverage','specification_refs')}}} for r in previous]
+    scope=envelope['state'].get('validation_scope')
+    if scope:
+        schema.setdefault('allOf',[]).append({'if':{'properties':{'coverage':{'const':'deep'}}},
+            'then':{'properties':{'specification_refs':{'items':{'enum':scope['deep_clause_ids']}}}}})
     return schema
 
 

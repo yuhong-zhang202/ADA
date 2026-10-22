@@ -558,6 +558,28 @@ def test_nested_requirement_contract_and_precise_scope_feedback():
         DataRequirement.parse(malformed,['S1','S2'])
 
 
+def test_initial_deep_scope_is_authorization_not_model_choice():
+    from ada.domain.readiness import validate_scope
+    from ada.cli_gate_a import APPROVED_VALIDATION_SCOPE
+    from tests.integration.test_gate_a_route import requirements
+    rs=requirements();validate_scope(rs,APPROVED_VALIDATION_SCOPE)
+    rs[1]['coverage']='deep'
+    with pytest.raises(ValueError,match='deep_scope_outside_authorization:R2'):
+        validate_scope(rs,APPROVED_VALIDATION_SCOPE)
+
+
+def test_v5_only_uses_original_call_and_currency_limits(tmp_path):
+    from ada.cli_gate_a import PLAN as last,PLAN_V4
+    x=StageLedger(tmp_path,PLAN_V4);x.register_run('old',{})
+    ev={'url':'https://github.com/example/issue#decision','body_sha256':'a'*64}
+    x.amend_plan(last,ev)
+    assert x.plan['limits']==PLAN_V4['limits'] and x.plan['max_runs']==9
+    assert x.db.execute('SELECT count(*) FROM runs').fetchone()[0]==1
+    with pytest.raises(ValueError,match='invalid_plan_amendment'):
+        x.amend_plan(dict(last,max_runs=10),ev)
+    x.close()
+
+
 @pytest.mark.parametrize('attack',['demote','rebind','unrelated_new_deep'])
 def test_requirement_refinement_preserves_deep_scope(attack):
     from copy import deepcopy

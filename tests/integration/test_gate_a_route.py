@@ -170,6 +170,11 @@ def test_discovery_contract_survives_recent_observation_window(tmp_path):
     assert envelope['state']['discovery']['rules']==source.rules
     assert envelope['state']['discovery']['acceptance_catalog']==source.conditions
     assert all(e['tool']!='discover_sources' for e in envelope['observations'])
+    observed={e['observation'].get('source') for e in envelope['observations'] if e['tool']=='inspect_source'}
+    assert observed=={'orders','inventory','production'}
+    assert envelope['state']['requirements'][1]['information']==requirements()[1]['information']
+    assert len(next(e for e in envelope['observations'] if e['observation'].get('source')=='orders')['observation']['rows'])==1
+    assert len(next(e for e in store.load()['evidence'] if e['observation'].get('source')=='orders')['observation']['rows'])==6
     store.close()
 
 
@@ -178,6 +183,7 @@ def test_plan_contract_error_can_be_corrected_before_owner_call(tmp_path):
     class Corrected(Scripted):
         def propose(self,envelope,request_id,requirement_id):
             n=int(request_id.split(':')[-1])
+            if n==10: assert envelope['state']['last_error']['tool']=='align_plan'
             raw,usage=super().propose(envelope,request_id if n<=9 else request_id.rsplit(':',1)[0]+':'+str(n-1),requirement_id)
             if n==9:
                 data=json.loads(raw);data['parameters']['bindings']={'R1':['not-a-check']};raw=json.dumps(data)
