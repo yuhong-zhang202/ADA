@@ -133,3 +133,9 @@ readiness-action-v3增加read_requirement(requirement_id)只读原完整定义�
 作者自检确认一个实质缺陷：向需求增加「所有客户已确认最新候选发货日期」这一没有独立检查的条件后，既有检查全部通过仍将整条需求标为FIXED。新增回归先实际失败（FIXED != INCOMPLETE），再修复报告：`data_check_outcome`只表示所列检查的PASS/FIXED；完整需求保持`INCOMPLETE`、`semantic_coverage=UNVERIFIED`，明确待独立语义覆盖核查。完成数据检查的停止原因改为`DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING`。不是把未检查条件删掉或降低验收标准，也未建立完整需求已验收的新证据。98项相关回归通过（3.29秒），包含原真实产物检查、保留失败和新增误放行反例；全部为离线软件测试，不是新的真实E2E。
 
 GitHub旧专门Review仍无完成结果。本地Codex专门Review启动被自动审批拒绝，理由是私有仓库代码向该外部审查服务的外发缺少明确授权；仓库可见性已实查为PRIVATE。没有启动本地审查，没有绕过拦截，已向负责人请求限定本次差异/相关源码/脱敏报告的补充授权，不包含密钥、原始数据或.local。v8记录要求先完成专门审查再重跑，故当前未迁移v8、未发起run12。阶段仍11run/94请求，占用¥2.522278，进度约68%，正式主例与独立完整需求验收未完成。
+
+### 2026-10-23：实际产物字段类型守恒
+
+作者追加自检复现两种误放行：产物confirmed从true变成数字1，或quantity从整数变成同值浮点数，旧Python字典相等仍认为业务字段未改。两项新增测试先失败；现以规范JSON比较完整原记录，外部验证器标识更新为external-readiness-v2，验收条件/源数据/GT均未变。100项定向回归通过（4.05秒）。
+
+对保存的真实Docker probe v4产物独立复核：原哈希不变、23项检查通过；两份改变字段类型的副本均records_conserved=false且passed=false。见[验证收据](reports/gate_a_validator_v2_regression.json)。诊断脚本首次误假设首行有quantity而KeyError，已保留该失败；第二次按实际字段选记录后完成。没有新Docker或模型请求，旧产物不改，不能宣称新正式LLM E2E。专门审查补充授权仍待回复；GitHub既有Review无新增完成结果。进度68%，11run/94请求/¥2.522278占用不变。

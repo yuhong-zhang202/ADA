@@ -64,7 +64,8 @@ def accept(source,view_path=None):
     data_sources={c['source'] for c in checks if c['kind']=='identity'}
     expected={(name,r['id']):r for name in data_sources for r in tables[name]}
     conservation=(not view_path or (set(view_index)==set(expected) and
-        all(len(view_index[k])==1 and view_index[k][0]['record']==v for k,v in expected.items())))
+        all(len(view_index[k])==1 and canonical(view_index[k][0]['record'])==canonical(v)
+            for k,v in expected.items())))
     observations=[]
     now=datetime.fromisoformat(source.manifest['as_of'].replace('Z','+00:00'))
     for c in checks:
@@ -130,4 +131,4 @@ def accept(source,view_path=None):
     return {'source_version':source.version,'conditions_version':digest(source.conditions),
             'artifact_sha256':__import__('hashlib').sha256(Path(view_path).read_bytes()).hexdigest() if view_path else None,
             'source_unchanged':True,'records_conserved':conservation,'checks':observations,
-            'passed':all(r['passed'] for r in observations),'validator':'external-readiness-v1'}
+            'passed':all(r['passed'] for r in observations),'validator':'external-readiness-v2'}

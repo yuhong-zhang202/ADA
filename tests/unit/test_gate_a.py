@@ -55,6 +55,19 @@ def test_actual_artifact_attacks_rejected(source,tmp_path,attack):
     assert not accept(source,path)['passed']
 
 
+@pytest.mark.parametrize('field,value',[('confirmed',1),('quantity',20.0)])
+def test_artifact_field_types_must_be_conserved(source,tmp_path,field,value):
+    path=view(source,tmp_path/'view.tsv')
+    lines=path.read_text().splitlines();cells=lines[0].split('\t')
+    row=json.loads(base64.b64decode(cells[2]))
+    assert row[field]==value and type(row[field]) is not type(value)
+    row[field]=value;cells[2]=encoded(row);lines[0]='\t'.join(cells)
+    path.write_text('\n'.join(lines)+'\n')
+    result=accept(source,path)
+    assert not result['records_conserved']
+    assert not result['passed']
+
+
 def test_source_mutation_and_private_path_denied(source):
     with pytest.raises(PermissionError): source.read('../evaluation/truth')
     path=source.root/'sources/orders.json';path.chmod(0o600);path.write_text('{}')
