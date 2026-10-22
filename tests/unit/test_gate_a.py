@@ -538,6 +538,26 @@ def test_native_schema_does_not_replace_host_response_validation():
     assert usage['error']=='invalid_proposal' and usage['input_tokens']==10
 
 
+def test_nested_requirement_contract_and_precise_scope_feedback():
+    from copy import deepcopy
+    from ada.domain.readiness import DataRequirement,validate_revision
+    from ada.adapters.readiness_schema import requirement_schema
+    from tests.integration.test_gate_a_route import requirements
+    old=requirements();schema=requirement_schema({'state':{'requirements':old}})
+    assert set(schema['required'])==set(old[0]) and not schema['additionalProperties']
+    assert 'version' not in schema['properties']
+    assert schema['properties']['acceptance']['minItems']==1
+    assert schema['allOf'][0]['then']['properties']['specification_refs']=={'const':old[0]['specification_refs']}
+    changed=deepcopy(old);changed[0]['specification_refs'].append('S8')
+    with pytest.raises(ValueError,match='requirement_revision_scope_changed:R1:specification_refs'):
+        validate_revision(old,changed)
+    with pytest.raises(ValueError,match='requirement_contract:unexpected_fields'):
+        DataRequirement.parse(dict(old[0],version='host-generated'),['S1','S2'])
+    malformed=deepcopy(old[0]);malformed['acceptance [']=malformed.pop('acceptance')
+    with pytest.raises(ValueError,match='requirement_contract:missing_acceptance'):
+        DataRequirement.parse(malformed,['S1','S2'])
+
+
 @pytest.mark.parametrize('attack',['demote','rebind','unrelated_new_deep'])
 def test_requirement_refinement_preserves_deep_scope(attack):
     from copy import deepcopy

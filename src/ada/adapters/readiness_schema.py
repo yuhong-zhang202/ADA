@@ -5,6 +5,24 @@ Host policy and actual-data acceptance remain authoritative even with strict dec
 from ada.domain.readiness import TOOLS
 
 
+def requirement_schema(envelope):
+    text={'type':'string','minLength':1,'maxLength':800}
+    strings={'type':'array','maxItems':20,'items':{'type':'string','minLength':1,'maxLength':300}}
+    fields={k:text for k in ('capability','description','freshness','alternative')}
+    fields.update({k:dict(strings,minItems=1) for k in ('entities','information','source_conditions','acceptance','specification_refs')})
+    fields.update({k:strings for k in ('relationships','dependencies')})
+    fields.update(id={'type':'string','pattern':'^[A-Za-z][A-Za-z0-9_-]{0,39}$'},
+                  coverage={'enum':['deep','not_evaluated']},criticality={'enum':['critical','normal']})
+    schema={'type':'object','properties':fields,'required':list(fields),'additionalProperties':False}
+    previous=envelope['state'].get('requirements',[])
+    if previous:
+        # These are existing model choices protected by the host revision contract,
+        # not evaluator answers or a prescribed investigation path.
+        schema['allOf']=[{'if':{'properties':{'id':{'const':r['id']}}},
+            'then':{'properties':{k:{'const':r[k]} for k in ('coverage','specification_refs')}}} for r in previous]
+    return schema
+
+
 def action_format(envelope):
     string={'type':'string'}
     strings={'type':'array','items':string}
@@ -13,7 +31,7 @@ def action_format(envelope):
             'decision':{'type':'string','enum':['approve','unknown','deny']},'explanation':string}}
         refs=[]
     else:
-        types={'requirements':{'type':'array','items':{'type':'object'}},
+        types={'requirements':{'type':'array','minItems':1,'maxItems':20,'items':requirement_schema(envelope)},
                'where':{'type':'object'},'bindings':{'type':'object','additionalProperties':strings}}
         types.update({k:strings for k in ('keys','target_keys','questions','data_sources','unresolved')})
         phase=envelope['state'].get('phase')

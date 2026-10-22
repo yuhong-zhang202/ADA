@@ -27,6 +27,7 @@ SYSTEM = ('You are ADA, a data-readiness investigator, not the target business a
  'Evidence ids are short allocated references such as E1; copy them exactly. Do not invent ids. '
  'Current requirements in state are summaries, not their full definitions; derive the full revision from the complete specification and discovered evidence. '
  'Refinement must retain existing requirement ids, coverage and specification_refs; new deep requirements stay within the original deep clause scope. '
+ 'version is host-generated and must never be submitted in a requirement. The output requirement fields are exactly those in the public tool contract. '
  'After investigating, use refine_requirements once before align_plan: revise the entire draft against the specification and observed inputs. '
  'Check that each decision has its required operands and that necessary joins, measurement basis, state/version and authority conditions are explicit; do not equate a feature name with a data requirement. '
  'Investigate dynamically from evidence. Consolidate questions and plan before sandbox. '

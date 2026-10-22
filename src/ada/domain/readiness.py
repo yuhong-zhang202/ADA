@@ -28,7 +28,10 @@ class DataRequirement:
     def parse(cls, body, spec_refs):
         fields={'id','capability','description','entities','information','relationships','freshness','source_conditions','dependencies','acceptance','criticality','alternative','specification_refs','coverage'}
         if not isinstance(body,dict) or set(body)!=fields:
-            raise ValueError('requirement_contract')
+            missing=sorted(fields-set(body)) if isinstance(body,dict) else []
+            # Only contract field names enter feedback, never arbitrary model keys.
+            detail='missing_'+missing[0] if missing else 'unexpected_fields'
+            raise ValueError('requirement_contract:'+detail)
         if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,39}',body['id']):
             raise ValueError('requirement_id')
         for name in fields-{'criticality','coverage','id'}:
@@ -56,7 +59,8 @@ def validate_revision(previous,revised):
     for key,r in old.items():
         if (new[key]['coverage']!=r['coverage'] or
             set(new[key]['specification_refs'])!=set(r['specification_refs'])):
-            raise ValueError('requirement_revision_scope_changed')
+            field='coverage' if new[key]['coverage']!=r['coverage'] else 'specification_refs'
+            raise ValueError('requirement_revision_scope_changed:'+key+':'+field)
     for key in new.keys()-old.keys():
         if new[key]['coverage']=='deep' and not set(new[key]['specification_refs'])<=deep_refs:
             raise ValueError('requirement_revision_scope_changed')

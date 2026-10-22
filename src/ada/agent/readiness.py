@@ -36,7 +36,7 @@ def resolve_references(action,state):
 def context(source,state):
     # Full evidence and original requirement versions remain in the checkpoint.
     aliases=evidence_aliases(state)
-    fields=('id','description','coverage','specification_refs','version')
+    fields=('id','description','coverage','specification_refs')
     return {'role':'ada','specification':source.specification,
             'state':{'phase':state['phase'],'requirements':[{k:r[k] for k in fields} for r in state['requirements']],
                      'requirements_are_summaries':True,
