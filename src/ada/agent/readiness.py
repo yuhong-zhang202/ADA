@@ -4,7 +4,7 @@ from typing import TypedDict
 from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
 from ada.domain.contracts import Action
-from ada.domain.readiness import DataRequirement,validate_revision,validate_scope
+from ada.domain.readiness import DataRequirement,merge_revision,validate_scope
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 
@@ -36,10 +36,18 @@ def resolve_references(action,state):
 def context(source,state):
     # Full evidence and original requirement versions remain in the checkpoint.
     aliases=evidence_aliases(state)
-    fields=('id','description','coverage','specification_refs')
+    fields=('id','capability','coverage','specification_refs')
     # Preserve observed source facts beyond the two-item recent window, without
     # prescribing a source order or adding any unobserved source information.
-    latest={e['observation']['source']:e for e in state['evidence'] if e['tool']=='inspect_source'}
+    investigations={'inspect_source','profile_source','test_relationship'}
+    latest={}
+    for e in state['evidence']:
+        if e['tool'] in investigations:
+            # Same query against immutable inputs is repeatable; distinct filters,
+            # keys and targets must not overwrite one another. Legacy unknown
+            # parameters cannot be treated as an unfiltered query.
+            key=digest([e['tool'],e['parameters']]) if 'parameters' in e else e['id']
+            latest[key]=e
     recent=[e for e in state['evidence'] if e['tool']!='discover_sources'][-2:]
     selected={e['id']:e for e in [*latest.values(),*recent]}
     observations=[]
@@ -51,13 +59,14 @@ def context(source,state):
         observations.append(dict(e,id=aliases[e['id']],observation=obs))
     return {'role':'ada','specification':source.specification,
             'state':{'phase':state['phase'],'requirements':[
-                {k:v for k,v in r.items() if k!='version'} if r['coverage']=='not_evaluated'
-                else {k:r[k] for k in fields} for r in state['requirements']],
+                dict({k:r[k] for k in fields},capability=r['capability'].encode()[:128].decode(errors='ignore'))
+                for r in state['requirements']],
                      'validation_scope':state['manifest'].get('validation_scope'),
                      'requirements_are_summaries':True,
-                     'unevaluated_definitions_preserved':True,
+                     'requirement_revision_mode':'upsert_preserve_omitted',
                      'requirements_review_required':not state.get('requirements_refined',False),
-                     'known_evidence':[{'id':aliases[e['id']],'tool':e['tool'],'source':e['observation'].get('source')} for e in state['evidence']],
+                     'known_evidence':[{'id':aliases[e['id']],'tool':e['tool'],'source':e['observation'].get('source'),
+                        'parameters':e.get('parameters')} for e in state['evidence']],
                      'acceptance_check_ids':[c['id'] for c in source.conditions['checks']] if state['discovered'] else [],
                      'plan_id':state.get('plan',{}).get('id'),'last_error':state.get('last_error'),
                      'calls_remaining':22-state['model_calls'],'scope':'data readiness only',
@@ -145,12 +154,12 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 refs={c['id'] for c in source.specification['clauses']}
                 reqs=[DataRequirement.parse(x,refs).record() for x in values]
                 validate_scope(reqs,d['manifest'].get('validation_scope'))
+                if tool=='refine_requirements': reqs=merge_revision(d['requirements'],reqs)
                 ids={r['id'] for r in reqs}
                 if len(ids)!=len(reqs) or any(not set(r['dependencies'])<=ids or r['id'] in r['dependencies'] for r in reqs): raise ValueError('requirement_dependencies')
                 if set(x for r in reqs for x in r['specification_refs'])!=refs: raise ValueError('specification_coverage_missing')
                 if not any(r['coverage']=='deep' for r in reqs): raise ValueError('deep_scope_missing')
                 if tool=='refine_requirements':
-                    validate_revision(d['requirements'],reqs)
                     store.append(identity,'requirements_revised',{'previous_versions':{r['id']:r['version'] for r in d['requirements']},'new_versions':{r['id']:r['version'] for r in reqs}})
                     d['requirements_refined']=True
                 d['requirements']=reqs; d['phase']='discovery' if tool=='draft_requirements' else 'investigation'
@@ -192,8 +201,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             else: raise ValueError('tool_not_implemented')
             d['last_error']=None
             result=store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':True,'tool':tool})
-            evidence_id=store.append(identity,'evidence',{'tool':tool,'observation':observation,'execution_id':result,'source_version':source.version})
-            d['evidence'].append({'id':evidence_id,'tool':tool,'observation':observation})
+            entry={'tool':tool,'observation':observation}
+            if tool in {'inspect_source','profile_source','test_relationship'}: entry['parameters']=p
+            evidence_id=store.append(identity,'evidence',dict(entry,execution_id=result,source_version=source.version))
+            d['evidence'].append(dict(entry,id=evidence_id))
         except Exception as exc:
             reason=str(exc) if isinstance(exc,(ValueError,PermissionError)) else type(exc).__name__
             # Tools use categorical errors only; never persist transport exception text.

@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v1'
+VERSION='readiness-action-v2'
 TOOLS={
  'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
  'discover_sources': {},
@@ -16,7 +16,7 @@ TOOLS={
  'finish': {'reason':'evidence-based explanation of stopping; does not sign PASS/FIXED'},
 }
 
-TOOLS['refine_requirements']={'requirements':'Same complete requirement schema as draft_requirements. After investigation and before alignment, return the complete revised requirement list. Check specification decisions against discovered data operands, identity/units, relations and authority/time conditions. Retain all capability coverage and add missing requirements; do not merely copy feature descriptions.'}
+TOOLS['refine_requirements']={'requirements':'Explicit upsert: each submitted item uses the full draft_requirements item schema. Submit all existing deep requirements after checking observed operands, identities/units, relations and authority/time conditions; include other revised or new requirements only when needed. Omitted requirements are retained unchanged by the host, never deleted. Existing ids, coverage and specification_refs cannot change. This is not a replacement of the full list. Do not merely copy feature descriptions.'}
 
 @dataclass(frozen=True)
 class DataRequirement:
@@ -72,3 +72,18 @@ def validate_scope(requirements,scope):
     for r in requirements:
         if r['coverage']=='deep' and not set(r['specification_refs'])<=allowed:
             raise ValueError('deep_scope_outside_authorization:'+r['id'])
+    if {ref for r in requirements if r['coverage']=='deep' for ref in r['specification_refs']}!=allowed:
+        raise ValueError('authorized_deep_scope_incomplete')
+
+
+def merge_revision(previous,updates):
+    """Explicit upsert contract; preserve omitted definitions byte-for-byte."""
+    updated={r['id']:r for r in updates}
+    if len(updated)!=len(updates): raise ValueError('requirement_duplicate_updates')
+    if not {r['id'] for r in previous if r['coverage']=='deep'}<=updated.keys():
+        raise ValueError('requirement_deep_revision_incomplete')
+    old_ids={r['id'] for r in previous}
+    merged=[updated.get(r['id'],r) for r in previous]+[r for r in updates if r['id'] not in old_ids]
+    if len(merged)>20: raise ValueError('requirement_count')
+    validate_revision(previous,merged)
+    return merged

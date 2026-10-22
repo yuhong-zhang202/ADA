@@ -566,6 +566,25 @@ def test_initial_deep_scope_is_authorization_not_model_choice():
     rs[1]['coverage']='deep'
     with pytest.raises(ValueError,match='deep_scope_outside_authorization:R2'):
         validate_scope(rs,APPROVED_VALIDATION_SCOPE)
+    rs=requirements();rs[0]['specification_refs']=['S1'];rs[1]['specification_refs'].append('S2')
+    with pytest.raises(ValueError,match='authorized_deep_scope_incomplete'):
+        validate_scope(rs,APPROVED_VALIDATION_SCOPE)
+
+
+def test_sparse_revision_preserves_omitted_definitions_and_requires_deep_review():
+    from copy import deepcopy
+    from ada.domain.readiness import merge_revision
+    from tests.integration.test_gate_a_route import requirements
+    old=requirements();before=deepcopy(old)
+    update=dict(old[0],information=['new observed operand'])
+    merged=merge_revision(old,[update])
+    assert merged[0]==update and merged[1]==old[1] and old==before
+    with pytest.raises(ValueError,match='requirement_deep_revision_incomplete'):
+        merge_revision(old,[old[1]])
+    with pytest.raises(ValueError,match='requirement_duplicate_updates'):
+        merge_revision(old,[update,update])
+    with pytest.raises(ValueError,match='requirement_revision_scope_changed'):
+        merge_revision(old,[dict(update,coverage='not_evaluated')])
 
 
 def test_v5_only_uses_original_call_and_currency_limits(tmp_path):

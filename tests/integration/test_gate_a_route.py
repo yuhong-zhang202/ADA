@@ -112,7 +112,7 @@ def test_all_contexts_fit_versioned_adapter_and_exclude_gt(tmp_path):
             assert 'canonical_mapping' not in encoded and 'raw_reference' not in encoded
             return scripted.propose(envelope,*args)
     result=run(source,Checking(),tools,store,{},offline_owner=True)
-    assert result['after']['passed'],result['stop_reason']
+    assert result['after'] and result['after']['passed'],result['stop_reason']
 
 
 @pytest.mark.parametrize('mutation',['delete','change','malformed'])
@@ -172,7 +172,7 @@ def test_discovery_contract_survives_recent_observation_window(tmp_path):
     assert all(e['tool']!='discover_sources' for e in envelope['observations'])
     observed={e['observation'].get('source') for e in envelope['observations'] if e['tool']=='inspect_source'}
     assert observed=={'orders','inventory','production'}
-    assert envelope['state']['requirements'][1]['information']==requirements()[1]['information']
+    assert envelope['state']['requirement_revision_mode']=='upsert_preserve_omitted'
     assert len(next(e for e in envelope['observations'] if e['observation'].get('source')=='orders')['observation']['rows'])==1
     assert len(next(e for e in store.load()['evidence'] if e['observation'].get('source')=='orders')['observation']['rows'])==6
     store.close()
@@ -221,4 +221,56 @@ def test_requirements_revised_before_alignment_and_history_retained(tmp_path):
     kinds=[e['kind'] for e in events]
     assert 'requirements_revised' in kinds
     assert kinds.index('requirements_revised')<kinds.index('approval')
+    store.close()
+
+
+def test_twenty_requirement_context_and_sparse_revision_preserve_definitions(tmp_path):
+    from dataclasses import replace
+    from ada.adapters.readiness_model import ReadinessModel
+    from ada.adapters.catalog import canonical
+    from tests.unit.test_gate_a import config
+    from ada.cli_gate_a import PLAN
+    source,runner,tools,store,scripted=setup(tmp_path)
+    original=requirements()
+    original += [dict(original[1],id=f'Additional{i}',description='测'*800) for i in range(18)]
+    adapter=ReadinessModel(replace(config(),max_input_bytes=PLAN['max_input_bytes'],max_input_tokens=PLAN['max_input_tokens']),None)
+    class Checking:
+        def propose(self,envelope,request_id,requirement_id):
+            payload=adapter.project(envelope)
+            assert len(canonical(payload))+512<=PLAN['max_input_tokens']
+            raw,usage=scripted.propose(envelope,request_id,requirement_id)
+            action=json.loads(raw)
+            if action['tool']=='draft_requirements':action['parameters']['requirements']=original
+            if action['tool']=='refine_requirements':action['parameters']['requirements']=[dict(original[0],information=['observed operand'])]
+            return json.dumps(action),usage
+    result=run(source,Checking(),tools,store,{},offline_owner=True)
+    assert result['after'] and result['after']['passed'],result['stop_reason']
+    state=store.load();assert len(state['requirements'])==20
+    for actual,expected in zip(state['requirements'][1:],original[1:]):
+        assert {k:v for k,v in actual.items() if k!='version'}==expected
+    assert state['requirements'][0]['information']==['observed operand']
+    store.close()
+
+
+def test_distinct_filters_profiles_and_joins_survive_context_window(tmp_path):
+    from ada.agent.readiness import context
+    source,runner,tools,store,model=setup(tmp_path)
+    run(source,model,tools,store,{},offline_owner=True,pause_after=2)
+    state=store.load()
+    actions=[('inspect_source',{'source':'orders','where':{'id':'O1'}}),
+             ('inspect_source',{'source':'orders','where':{'id':'O2'}}),
+             ('profile_source',{'source':'orders','keys':['code','spec']}),
+             ('test_relationship',{'source':'orders','target':'inventory','keys':['code'],'target_keys':['code']}),
+             ('inspect_source',{'source':'quality','where':{}}),
+             ('inspect_source',{'source':'dispatch','where':{}})]
+    for n,(tool,p) in enumerate(actions):
+        method={'inspect_source':source.inspect,'profile_source':source.profile,'test_relationship':source.relationship}[tool]
+        state['evidence'].append({'id':f'extra{n}','tool':tool,'parameters':p,'observation':method(**p)})
+    envelope=context(source,state)
+    observations=envelope['observations']
+    filters=[e['parameters']['where'] for e in observations if e['tool']=='inspect_source' and e['observation']['source']=='orders']
+    assert filters==[{'id':'O1'},{'id':'O2'}]
+    assert any(e['tool']=='profile_source' and 'distinct' in e['observation'] for e in observations)
+    assert any(e['tool']=='test_relationship' and 'unmatched' in e['observation'] for e in observations)
+    assert [e['parameters'] for e in envelope['state']['known_evidence'][-6:]]==[p for _,p in actions]
     store.close()
