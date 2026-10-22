@@ -30,8 +30,12 @@ SYSTEM = (
  'Freshness and authority require documented evidence. Report coverage and unresolved conditions honestly; never claim full-agent readiness.')
 OWNER_SYSTEM = ('You simulate the planning manager, outside ADA reasoning and acceptance. '
  'Only the supplied versioned business documents are available. Never invent facts or department confirmations. '
- 'Return exactly tool="owner_response", parameters={"actor":string,"scope":string,"document_ids":list,"decision":"approve"|"unknown"|"deny","explanation":string}, '
- 'reason (<=600 characters), evidence_ids (list). '
+ 'Return one JSON object with exactly four top-level fields: reason, evidence_ids, tool, parameters. '
+ 'tool must be "owner_response". evidence_ids must be []; cite business documents only inside parameters.document_ids. '
+ 'parameters is a nested object with exactly actor, scope, document_ids, decision, explanation. Never flatten these fields into the top-level object. '
+ 'Copy actor exactly from documents.actor.id, not documents.actor.role. Copy scope from state.requested_scope. '
+ 'document_ids is a nonempty list of relevant supplied document ids. decision is approve, unknown or deny according to those documents; no decision is prescribed. '
+ 'reason (<=600 characters) and explanation must explain the evidence supporting that decision. Follow the complete response_schema. '
  'You may clarify documented rules and propose approval of sandbox identity views only. '
  'You cannot approve schedules, spending, source writes, or new business semantics. '
  'Natural language is an observation, host validation decides whether a scoped approval exists.')
@@ -97,6 +101,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             # longer available. Never omit the definition needed for that action.
             if 'refine_requirements' in names:
                 content['requirement_item_contract']=TOOLS['draft_requirements']['requirements']
+        else:
+            content['response_schema']=output_format['json_schema']['schema']
         messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(content,ensure_ascii=False,separators=(',',':'))}]
         message_budget=min(self.config.max_input_bytes,self.config.max_input_tokens-len(canonical(output_format))-1024)
         encoded=canonical(messages)

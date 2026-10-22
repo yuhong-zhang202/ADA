@@ -30,6 +30,14 @@ def action_format(envelope):
     if envelope['role']=='planning_owner':
         parameter_sets={'owner_response':{'actor':string,'scope':string,'document_ids':strings,
             'decision':{'type':'string','enum':['approve','unknown','deny']},'explanation':string}}
+        owner=parameter_sets['owner_response']
+        documents=envelope.get('documents',{})
+        if documents.get('actor',{}).get('id'):
+            owner['actor']={'const':documents['actor']['id']}
+        if envelope['state'].get('requested_scope'):
+            owner['scope']={'const':envelope['state']['requested_scope']}
+        owner['document_ids']={'type':'array','minItems':1,'items':{'type':'string',
+            'enum':[d['id'] for d in documents.get('facts',[])]}}
         refs=[]
     else:
         types={'requirements':{'type':'array','minItems':1,'maxItems':20,'items':requirement_schema(envelope)},
@@ -62,6 +70,10 @@ def action_format(envelope):
                   'then':{'properties':{'parameters':{'type':'object','properties':properties,
                            'required':list(properties),'additionalProperties':False}}}}
                  for name,properties in parameter_sets.items()]}
+    if len(parameter_sets)==1:
+        # A single available action needs no conditional indirection. Keep its
+        # complete nested contract directly under parameters.
+        schema['properties']['parameters']=schema.pop('allOf')[0]['then']['properties']['parameters']
     schema['properties']={k:schema['properties'][k] for k in ('reason','evidence_ids','tool','parameters')}
     schema['required']=['reason','evidence_ids','tool','parameters']
     if not refs: schema['properties']['evidence_ids']['maxItems']=0

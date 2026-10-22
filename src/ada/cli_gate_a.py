@@ -44,9 +44,9 @@ BASE_PLAN={
  'boundary':'Estimates without discounts; no unknown billing retries; no production qualification.'}
 
 
-CONTINUATION_COMMENT=6351600724
-CONTINUATION_HASH='e856cca748727c8048f26a1fa9d7772a9470f13ce8153f80477286358107365e'
-CONTINUATION_RECORDS={6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',6350255273:'3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800',6350915251:'1764c7214017326a8937f3eab0470041276c12d4cbe94d7697b6c9ff5ab05e07',CONTINUATION_COMMENT:CONTINUATION_HASH}
+CONTINUATION_COMMENT=6352053934
+CONTINUATION_HASH='49d27c8089ccb30b2ca1cbde78d7022cc01d0e3c9a489fa43c714e7bd1069a20'
+CONTINUATION_RECORDS={6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',6350255273:'3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800',6350915251:'1764c7214017326a8937f3eab0470041276c12d4cbe94d7697b6c9ff5ab05e07',6351600724:'e856cca748727c8048f26a1fa9d7772a9470f13ce8153f80477286358107365e',CONTINUATION_COMMENT:CONTINUATION_HASH}
 PLAN_V2=dict(BASE_PLAN, version='gate-a-stage-plan-v2', max_runs=6,
           timeout_seconds=180, price_checked_date='2026-10-22',
           unknown_billing_policy='retain_reservation_and_continue',
@@ -67,6 +67,10 @@ PLAN.update(version='gate-a-stage-plan-v6',max_runs=10,
 PLAN['limits']['stage'].update(calls=84,input_tokens=84*34000,output_tokens=84*8202)
 PLAN.pop('all_72_reservations_micros')
 PLAN['all_call_reservations_micros']=84*133616  # Diagnostic only; past calls are already accounted.
+PLAN_V6=json.loads(json.dumps(PLAN))
+PLAN.update(version='gate-a-stage-plan-v7',max_runs=11)
+PLAN['limits']['stage'].update(calls=103,input_tokens=103*34000,output_tokens=103*8202)
+PLAN['all_call_reservations_micros']=103*133616
 
 
 
@@ -114,7 +118,7 @@ def existing_plan(directory):
     db=sqlite3.connect(f'file:{path}?mode=ro',uri=True)
     try: current=json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
     finally: db.close()
-    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN_V4,PLAN_V5,PLAN): raise ValueError('unsupported_plan_revision')
+    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN_V4,PLAN_V5,PLAN_V6,PLAN): raise ValueError('unsupported_plan_revision')
     return current
 
 

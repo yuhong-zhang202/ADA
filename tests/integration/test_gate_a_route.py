@@ -303,3 +303,19 @@ def test_distinct_filters_profiles_and_joins_survive_context_window(tmp_path):
     assert any(e['tool']=='test_relationship' and 'unmatched' in e['observation'] for e in observations)
     assert [e['parameters'] for e in envelope['state']['known_evidence'][-6:]]==[p for _,p in actions]
     store.close()
+
+
+def test_owner_model_failure_retains_safe_category_and_never_enters_sandbox(tmp_path):
+    from ada.adapters.cloud import ModelCallError
+    source,runner,tools,store,model=setup(tmp_path)
+    class FailedOwner:
+        calls=0
+        def propose(self,*args):
+            self.calls+=1
+            raise ModelCallError('format_repair_unverifiable_action')
+    owner=FailedOwner();tools.owner_model=owner
+    result=run(source,model,tools,store,{},offline_owner=False)
+    assert result['stop_reason']=='TOOL_CONTRACT_OR_SYSTEM'
+    assert store.load()['last_error']=={'category':'TOOL_CONTRACT_OR_SYSTEM','tool':'align_plan','reason':'format_repair_unverifiable_action'}
+    assert owner.calls==1 and runner.calls==0 and result['after'] is None
+    store.close()

@@ -3,6 +3,7 @@ import json
 from typing import TypedDict
 from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
+from ada.adapters.cloud import ModelCallError
 from ada.domain.contracts import Action
 from ada.domain.readiness import DataRequirement,merge_revision,validate_scope
 from ada.policies.readiness import check
@@ -211,7 +212,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             evidence_id=store.append(identity,'evidence',dict(entry,execution_id=result,source_version=source.version))
             d['evidence'].append(dict(entry,id=evidence_id))
         except Exception as exc:
-            reason=str(exc) if isinstance(exc,(ValueError,PermissionError)) else type(exc).__name__
+            reason=exc.category if isinstance(exc,ModelCallError) else str(exc) if isinstance(exc,(ValueError,PermissionError)) else type(exc).__name__
             # Tools use categorical errors only; never persist transport exception text.
             category='ACCESS_BLOCKED' if isinstance(exc,PermissionError) else 'TOOL_CONTRACT_OR_SYSTEM'
             store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'tool':tool,'success':False,'category':category,'reason':reason[:120]})

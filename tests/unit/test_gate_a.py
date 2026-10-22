@@ -596,7 +596,7 @@ def test_v5_only_uses_original_call_and_currency_limits(tmp_path):
     assert x.plan['limits']==PLAN_V4['limits'] and x.plan['max_runs']==9
     assert x.db.execute('SELECT count(*) FROM runs').fetchone()[0]==1
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
-        x.amend_plan(dict(last,max_runs=11),ev)
+        x.amend_plan(dict(last,max_runs=12),ev)
     x.close()
 
 
@@ -685,16 +685,18 @@ def test_format_repair_rejects_unverifiable_original_without_second_call(tmp_pat
     x.close()
 
 
-def test_v6_extension_uses_remaining_cost_and_preserves_entire_history(tmp_path):
+@pytest.mark.parametrize("revision,historical,old_runs",[("v6",60,9),("v7",79,10)])
+def test_continuation_uses_remaining_cost_and_preserves_entire_history(tmp_path,revision,historical,old_runs):
     from copy import deepcopy
-    from ada.cli_gate_a import PLAN as revised,PLAN_V5
-    x=StageLedger(tmp_path,PLAN_V5)
+    from ada.cli_gate_a import PLAN,PLAN_V5,PLAN_V6
+    previous,revised=(PLAN_V5,PLAN_V6) if revision=="v6" else (PLAN_V6,PLAN)
+    x=StageLedger(tmp_path,previous)
     ev={'url':'https://github.com/example/issue#v6','body_sha256':'b'*64}
     # The same 84-call plan is unsafe without already settled history.
     with pytest.raises(ValueError,match='amendment_remaining_budget_insufficient'):
         x.amend_plan(revised,ev)
-    for n in range(60):
-        run_id=f'old{n//7}'
+    for n in range(historical):
+        run_id=f'old{n*old_runs//historical}'
         x.register_run(run_id,{})
         amount=Reservation(24576,8202,114768) if n==0 else Reservation(1,1,10)
         x.reserve(f'old{n}',run_id,'R','ada',str(n),amount)
@@ -712,7 +714,7 @@ def test_v6_extension_uses_remaining_cost_and_preserves_entire_history(tmp_path)
         assert x.settle(f'new{n}',{'input_tokens':1,'output_tokens':1},10,'{}')
     with pytest.raises(ValueError,match='stage_budget_exhausted'):
         x.reserve('overflow','last','R','ada','end',Reservation(1,1,10))
-    changed=deepcopy(revised);changed['limits']['stage']['calls']=85
+    changed=deepcopy(revised);changed['limits']['stage']['calls']=revised['limits']['stage']['calls']+1
     with pytest.raises(ValueError,match='invalid_plan_amendment'): x.amend_plan(changed,ev)
     x.close()
 
@@ -739,3 +741,24 @@ def test_format_repair_cannot_change_json_parameter_types(tmp_path,monkeypatch,r
         m.propose({'role':'ada','specification':{},'state':{'known_evidence':[{'id':'E1'}]},'observations':[],'documents':{}},'first','R')
     assert t.calls==2 and x.usage()[0]==2
     x.close()
+
+
+def test_owner_receives_explicit_nested_contract_and_exact_public_identity(source):
+    from ada.adapters.readiness_model import ReadinessModel
+    envelope={'role':'planning_owner','specification':{},'observations':[],
+        'state':{'requested_scope':'approve_sandbox_identity_view'},'documents':source.rules}
+    payload=ReadinessModel(config(),None).project(envelope)
+    schema=payload['response_format']['json_schema']['schema']
+    assert 'allOf' not in schema
+    assert set(schema['properties'])=={'reason','evidence_ids','tool','parameters'}
+    params=schema['properties']['parameters']
+    assert set(params['required'])=={'actor','scope','document_ids','decision','explanation'}
+    assert params['properties']['actor']=={'const':source.rules['actor']['id']}
+    assert source.rules['actor']['id']!=source.rules['actor']['role']
+    assert params['properties']['scope']=={'const':envelope['state']['requested_scope']}
+    assert params['properties']['decision']['enum']==['approve','unknown','deny']
+    assert params['properties']['document_ids']['items']['enum']==[d['id'] for d in source.rules['facts']]
+    content=json.loads(payload['messages'][1]['content'])
+    assert content['response_schema']==schema
+    assert content['context']['observations']==[] and content['context']['specification']=={}
+    assert schema['properties']['evidence_ids']['maxItems']==0
