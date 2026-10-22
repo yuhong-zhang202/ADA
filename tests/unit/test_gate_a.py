@@ -715,3 +715,27 @@ def test_v6_extension_uses_remaining_cost_and_preserves_entire_history(tmp_path)
     changed=deepcopy(revised);changed['limits']['stage']['calls']=85
     with pytest.raises(ValueError,match='invalid_plan_amendment'): x.amend_plan(changed,ev)
     x.close()
+
+
+@pytest.mark.parametrize('replacement',[True,1.0])
+def test_format_repair_cannot_change_json_parameter_types(tmp_path,monkeypatch,replacement):
+    from ada.cli_gate_a import PLAN as current
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.adapters.cloud import ModelCallError
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
+    class Transport:
+        calls=0
+        def post(self,c,p):
+            self.calls+=1
+            action={'tool':'inspect_source','parameters':{'source':'orders','where':{'flag':1}}}
+            if self.calls==2:
+                action['parameters']['where']['flag']=replacement
+                action.update(reason='shape only',evidence_ids=['E1'])
+            return {'model':c.model_id,'choices':[{'finish_reason':'stop','message':{'content':json.dumps(action)}}],
+                    'usage':{'prompt_tokens':100,'completion_tokens':50}}
+    x=StageLedger(tmp_path,current);x.register_run('run',{});t=Transport()
+    m=StageAccountedModel(ReadinessModel(config(),t),x,'run',lambda:None)
+    with pytest.raises(ModelCallError,match='format_repair_changed_action'):
+        m.propose({'role':'ada','specification':{},'state':{'known_evidence':[{'id':'E1'}]},'observations':[],'documents':{}},'first','R')
+    assert t.calls==2 and x.usage()[0]==2
+    x.close()

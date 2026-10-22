@@ -177,7 +177,7 @@ class StageAccountedModel:
                     'instruction':'Repair the JSON action shape only. Include exactly tool, parameters, reason, evidence_ids and all tool parameter keys. Preserve the original tool and parameters. Supply reason and valid evidence references from this context, never invent facts or ids.'}
                 raw,usage=self._propose_guarded(repair,retry_id,requirement_id)
                 repaired=json.loads(raw)
-                if any(previous[k]!=repaired.get(k) for k in ('tool','parameters')):
+                if any(canonical(previous[k])!=canonical(repaired.get(k)) for k in ('tool','parameters')):
                     raise ModelCallError('format_repair_changed_action')
                 return raw,dict(usage,format_repair={'failed_request_id':request_id,'repair_request_id':retry_id,
                     'failed_input_tokens':original['actual_input'],'failed_output_tokens':original['actual_output']})

@@ -34,6 +34,8 @@
 [1b66317专门Review](https://github.com/yuhong-zhang202/ADA/pull/31#issuecomment-6351021152)已完成并发现两项实质问题，均接受修复：P1要求deep条款并集等于全部已批准范围（新增缺S2负例）；P2保留不同筛选/唯一性/关联统计及检索参数（新增跨窗口负例）。最终修复提交的复审另行记录，旧Review不能替代。
 
 
+aa0f3ed专门Review发现Python数值/布尔相等可能绕过格式纠正的参数不变检查（r4353730405）；已改为规范JSON字节比较，新增1→true及1→1.0负例，80项定向回归通过（2.99秒）。v6计划已写入原总账，仍60请求/¥1.618804；零API前检通过，固定源版本/专用Docker及镜像可用。
+
 以下保留 2026-10-20 证据及历次真实开发记录。
 
 2026-10-20；作者自检，不代表 Gate A 验收。授权 [Issue #30](https://github.com/yuhong-zhang202/ADA/issues/30)。独立分支 `issue30-gate-a-20261020`，基线 `0ce33b22bfb4355b7165cf5761702ede9b3b3ff7`。未合并、未关闭 Issue、未进入 Gate B/C。
