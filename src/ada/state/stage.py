@@ -63,30 +63,36 @@ class StageLedger:
         """Operator-only revision, under sender lock; never delete request/run history."""
         allowed={'version','max_runs','timeout_seconds','price_checked_date',
                  'unknown_billing_policy','boundary','max_input_bytes','max_input_tokens',
-                 'limits','max_reservation_per_call_micros','all_72_reservations_micros','format_repairs'}
+                 'limits','max_reservation_per_call_micros','all_72_reservations_micros',
+                 'all_call_reservations_micros','format_repairs'}
         if (not isinstance(evidence,dict) or not evidence.get('url') or
             not re.fullmatch('[a-f0-9]{64}',evidence.get('body_sha256','')) or
             {k for k in set(self.plan)|set(new_plan) if self.plan.get(k)!=new_plan.get(k)}-allowed or
             new_plan.get('unknown_billing_policy')!='retain_reservation_and_continue' or
-            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=9 or
+            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=10 or
             type(new_plan.get('timeout_seconds')) is not int or not 1<=new_plan['timeout_seconds']<=180):
             raise ValueError('invalid_plan_amendment')
         if type(new_plan.get('format_repairs')) is not int or not 0<=new_plan['format_repairs']<=1:
             raise ValueError('invalid_plan_amendment')
-        # Only bounded input capacity may grow; never reset or increase currency,
-        # output, call, price, retry or model limits. Historical usage stays charged.
+        # The authorized v6 continuation may extend the finite stage call window.
+        # Currency, per-call output, price, retry and model limits cannot grow.
         for key,ceiling in [('max_input_bytes',32768),('max_input_tokens',34000)]:
             if type(new_plan.get(key)) is not int or not 1<=new_plan[key]<=ceiling:
                 raise ValueError('invalid_plan_amendment')
         for scope,limits in self.plan['limits'].items():
-            expected=dict(limits,input_tokens=limits['calls']*new_plan['max_input_tokens'])
+            calls=new_plan['limits'].get(scope,{}).get('calls')
+            if scope=='stage':
+                if type(calls) is not int or not limits['calls']<=calls<=84:
+                    raise ValueError('invalid_plan_amendment')
+            elif calls!=limits['calls']: raise ValueError('invalid_plan_amendment')
+            expected=dict(limits,calls=calls,input_tokens=calls*new_plan['max_input_tokens'],
+                          output_tokens=calls*new_plan['output_reservation_tokens'])
             if new_plan['limits'].get(scope)!=expected: raise ValueError('invalid_plan_amendment')
         if set(new_plan['limits'])!=set(self.plan['limits']): raise ValueError('invalid_plan_amendment')
         per_call=new_plan['max_input_tokens']*2+new_plan['output_reservation_tokens']*8
         total=per_call*new_plan['limits']['stage']['calls']
         if (new_plan['max_reservation_per_call_micros']!=per_call or
-            new_plan['all_72_reservations_micros']!=total or
-            total>new_plan['limits']['stage']['cost_micros']):
+            new_plan.get('all_call_reservations_micros',new_plan.get('all_72_reservations_micros'))!=total):
             raise ValueError('invalid_plan_amendment')
         encoded=json.dumps(new_plan,sort_keys=True)
         previous=json.dumps(self.plan,sort_keys=True)
@@ -95,6 +101,10 @@ class StageLedger:
                 raise ValueError('stage_plan_changed')
             if self.db.execute("SELECT 1 FROM requests WHERE status='PENDING'").fetchone():
                 raise ValueError('stage_pending_request')
+            used=self.usage()
+            remaining=new_plan['limits']['stage']['calls']-used[0]
+            if remaining<0 or used[3]+remaining*per_call>new_plan['limits']['stage']['cost_micros']:
+                raise ValueError('amendment_remaining_budget_insufficient')
             self.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
                             (previous,encoded,json.dumps(evidence,sort_keys=True),datetime.now(timezone.utc).isoformat()))
             self.db.execute('UPDATE plan SET body=? WHERE singleton=1',(encoded,))

@@ -407,7 +407,7 @@ def test_active_sender_cannot_be_reconciled(tmp_path):
 
 
 def test_owner_amendment_retains_unknown_and_all_counters(tmp_path):
-    from ada.cli_gate_a import PLAN as revised
+    from ada.cli_gate_a import PLAN_V5 as revised
     x=ledger(tmp_path); amount=Reservation(24576,8202,114768)
     x.reserve('old','run','R','ada','old',amount); x.unknown('old','timeout_unknown')
     before=x.request('old'); usage=x.usage()
@@ -589,14 +589,14 @@ def test_sparse_revision_preserves_omitted_definitions_and_requires_deep_review(
 
 
 def test_v5_only_uses_original_call_and_currency_limits(tmp_path):
-    from ada.cli_gate_a import PLAN as last,PLAN_V4
+    from ada.cli_gate_a import PLAN_V5 as last,PLAN_V4
     x=StageLedger(tmp_path,PLAN_V4);x.register_run('old',{})
     ev={'url':'https://github.com/example/issue#decision','body_sha256':'a'*64}
     x.amend_plan(last,ev)
     assert x.plan['limits']==PLAN_V4['limits'] and x.plan['max_runs']==9
     assert x.db.execute('SELECT count(*) FROM runs').fetchone()[0]==1
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
-        x.amend_plan(dict(last,max_runs=10),ev)
+        x.amend_plan(dict(last,max_runs=11),ev)
     x.close()
 
 
@@ -658,4 +658,60 @@ def test_format_repair_cannot_change_action(tmp_path,monkeypatch):
     with pytest.raises(ModelCallError,match='format_repair_changed_action'):
         m.propose({'role':'ada','specification':{},'state':{},'observations':[],'documents':{}},'first','R')
     assert t.calls==2 and x.usage()[0]==2
+    x.close()
+
+
+@pytest.mark.parametrize('raw',['{"tool":"refine_requirements","parameters":',
+    '{"parameters":{}}','{"tool":"refine_requirements"}','[]'])
+def test_format_repair_rejects_unverifiable_original_without_second_call(tmp_path,monkeypatch,raw):
+    from ada.cli_gate_a import PLAN as current
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.adapters.cloud import ModelCallError
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
+    class Transport:
+        calls=0
+        def post(self,c,p):
+            self.calls+=1
+            return {'model':c.model_id,'choices':[{'finish_reason':'stop','message':{'content':raw}}],
+                    'usage':{'prompt_tokens':100,'completion_tokens':50}}
+    x=StageLedger(tmp_path,current);x.register_run('run',{});t=Transport()
+    m=StageAccountedModel(ReadinessModel(config(),t),x,'run',lambda:None)
+    envelope={'role':'ada','specification':{},'state':{},'observations':[],'documents':{}}
+    for _ in range(2):
+        with pytest.raises(ModelCallError,match='format_repair_unverifiable_action'):
+            m.propose(envelope,'first','R')
+    assert t.calls==1 and x.usage()[0]==1
+    assert x.request('first')['status']=='SETTLED' and x.request('first')['response']==raw
+    x.close()
+
+
+def test_v6_extension_uses_remaining_cost_and_preserves_entire_history(tmp_path):
+    from copy import deepcopy
+    from ada.cli_gate_a import PLAN as revised,PLAN_V5
+    x=StageLedger(tmp_path,PLAN_V5)
+    ev={'url':'https://github.com/example/issue#v6','body_sha256':'b'*64}
+    # The same 84-call plan is unsafe without already settled history.
+    with pytest.raises(ValueError,match='amendment_remaining_budget_insufficient'):
+        x.amend_plan(revised,ev)
+    for n in range(60):
+        run_id=f'old{n//7}'
+        x.register_run(run_id,{})
+        amount=Reservation(24576,8202,114768) if n==0 else Reservation(1,1,10)
+        x.reserve(f'old{n}',run_id,'R','ada',str(n),amount)
+        if n==0: x.unknown(f'old{n}','timeout_unknown')
+        else: assert x.settle(f'old{n}',{'input_tokens':1,'output_tokens':1},10,'{}')
+    before=x.usage();rows=x.db.execute('SELECT * FROM requests ORDER BY id').fetchall()
+    x.amend_plan(revised,ev)
+    assert x.usage()==before and x.db.execute('SELECT * FROM requests ORDER BY id').fetchall()==rows
+    assert x.plan['limits']['stage']['calls']-before[0]==24
+    assert before[3]+24*133616<10000000
+    x.register_run('last',{})
+    with pytest.raises(ValueError,match='stage_run_limit'): x.register_run('extra',{})
+    for n in range(24):
+        x.reserve(f'new{n}','last','R','planning_owner' if n==23 else 'ada',str(n),Reservation(1,1,10))
+        assert x.settle(f'new{n}',{'input_tokens':1,'output_tokens':1},10,'{}')
+    with pytest.raises(ValueError,match='stage_budget_exhausted'):
+        x.reserve('overflow','last','R','ada','end',Reservation(1,1,10))
+    changed=deepcopy(revised);changed['limits']['stage']['calls']=85
+    with pytest.raises(ValueError,match='invalid_plan_amendment'): x.amend_plan(changed,ev)
     x.close()

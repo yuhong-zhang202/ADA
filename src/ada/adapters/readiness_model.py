@@ -156,6 +156,14 @@ class StageAccountedModel:
                 if exc.category!='invalid_proposal' or not self.ledger.plan.get('format_repairs',0): raise
                 original=self.ledger.request(request_id)
                 if not original or original['status']!='SETTLED' or original['error']!='invalid_proposal': raise
+                # A format-only retry must have verifiable original semantics.
+                # Malformed/truncated JSON cannot safely be reconstructed.
+                try: previous=json.loads(original['response'])
+                except (ValueError,TypeError): previous=None
+                if (not isinstance(previous,dict) or not isinstance(previous.get('tool'),str)
+                        or (previous['tool'] not in TOOLS and previous['tool']!='owner_response')
+                        or not isinstance(previous.get('parameters'),dict)):
+                    raise ModelCallError('format_repair_unverifiable_action') from None
                 retry_id=request_id+':format:1'
                 if not self.ledger.request(retry_id):
                     used=self.ledger.db.execute("SELECT count(*) FROM requests WHERE run_id=? AND id LIKE '%:format:1'",(self.run_id,)).fetchone()[0]
@@ -168,10 +176,8 @@ class StageAccountedModel:
                     'invalid_previous_response':original['response'],
                     'instruction':'Repair the JSON action shape only. Include exactly tool, parameters, reason, evidence_ids and all tool parameter keys. Preserve the original tool and parameters. Supply reason and valid evidence references from this context, never invent facts or ids.'}
                 raw,usage=self._propose_guarded(repair,retry_id,requirement_id)
-                try: previous=json.loads(original['response'])
-                except (ValueError,TypeError): previous=None
                 repaired=json.loads(raw)
-                if isinstance(previous,dict) and any(k in previous and previous[k]!=repaired.get(k) for k in ('tool','parameters')):
+                if any(previous[k]!=repaired.get(k) for k in ('tool','parameters')):
                     raise ModelCallError('format_repair_changed_action')
                 return raw,dict(usage,format_repair={'failed_request_id':request_id,'repair_request_id':retry_id,
                     'failed_input_tokens':original['actual_input'],'failed_output_tokens':original['actual_output']})
