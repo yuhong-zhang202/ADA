@@ -20,7 +20,7 @@ SYSTEM = (
  'A feature label or clause reference is not a complete requirement. Do not invent formulas, thresholds or business rules. '
  'Use the host validation_scope for deep coverage; other capabilities remain not_evaluated, with complete data and tool requirements. '
  'Unknown availability is not missing data. Sample values are not universal rules. Similar names/codes do not establish identity. '
- 'Requirement summaries omit details; complete original definitions remain in the host checkpoint. '
+ 'Full deep requirement definitions are supplied; only untested requirements are summaries, with complete originals retained in the host checkpoint. '
  'Investigation reveals available evidence, not a replacement specification: never shrink untested requirements to available sample columns. '
  'After investigation, refine once before alignment by explicit upsert: submit full definitions for all deep requirements and any other intended updates. Omitted requirements remain unchanged. Retain existing ids, coverage and specification_refs. '
  'Return exactly the requirement contract fields; version is host-generated and must not be submitted. '
@@ -88,10 +88,16 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         import copy
         envelope=copy.deepcopy(envelope)
         content={'contract':VERSION,'context':envelope}
-        if role=='ada': content['tools']=TOOLS
-        messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(content,ensure_ascii=False,separators=(',',':'))}]
         from ada.adapters.readiness_schema import action_format
         output_format=action_format(envelope)
+        if role=='ada':
+            names=output_format['json_schema']['schema']['properties']['tool']['enum']
+            content['tools']={name:TOOLS[name] for name in names}
+            # Refinement shares the draft item contract even when drafting is no
+            # longer available. Never omit the definition needed for that action.
+            if 'refine_requirements' in names:
+                content['requirement_item_contract']=TOOLS['draft_requirements']['requirements']
+        messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(content,ensure_ascii=False,separators=(',',':'))}]
         message_budget=min(self.config.max_input_bytes,self.config.max_input_tokens-len(canonical(output_format))-1024)
         encoded=canonical(messages)
         if len(encoded)>message_budget:

@@ -14,12 +14,9 @@ def requirement_schema(envelope):
     fields.update(id={'type':'string','pattern':'^[A-Za-z][A-Za-z0-9_-]{0,39}$'},
                   coverage={'enum':['deep','not_evaluated']},criticality={'enum':['critical','normal']})
     schema={'type':'object','properties':fields,'required':list(fields),'additionalProperties':False}
-    previous=envelope['state'].get('requirements',[])
-    if previous:
-        # These are existing model choices protected by the host revision contract,
-        # not evaluator answers or a prescribed investigation path.
-        schema['allOf']=[{'if':{'properties':{'id':{'const':r['id']}}},
-            'then':{'properties':{k:{'const':r[k]} for k in ('coverage','specification_refs')}}} for r in previous]
+    # Per-id revision invariants are checked by the host against full checkpoint
+    # definitions. Repeating each one in the provider schema consumes context
+    # without replacing that authoritative check.
     scope=envelope['state'].get('validation_scope')
     if scope:
         schema.setdefault('allOf',[]).append({'if':{'properties':{'coverage':{'const':'deep'}}},

@@ -54,20 +54,25 @@ def context(source,state):
     for e in state['evidence']:
         if e['id'] not in selected: continue
         obs=dict(e['observation'])
+        # A shared immutable source version is stated once in context. Keep any
+        # different version explicit rather than masking conflicting evidence.
+        if obs.get('source_version')==source.version: obs.pop('source_version')
         if isinstance(obs.get('rows'),list) and len(obs['rows'])>1:
             obs.update(rows=obs['rows'][:1],projection_omitted_rows=len(obs['rows'])-1,sample_truncated=True)
         observations.append(dict(e,id=aliases[e['id']],observation=obs))
     return {'role':'ada','specification':source.specification,
             'state':{'phase':state['phase'],'requirements':[
-                dict({k:r[k] for k in fields},capability=r['capability'].encode()[:128].decode(errors='ignore'))
+                {k:v for k,v in r.items() if k!='version'} if r['coverage']=='deep'
+                else dict({k:r[k] for k in fields},capability=r['capability'].encode()[:128].decode(errors='ignore'))
                 for r in state['requirements']],
                      'validation_scope':state['manifest'].get('validation_scope'),
                      'requirements_are_summaries':True,
+                     'deep_definitions_complete':True,
                      'requirement_revision_mode':'upsert_preserve_omitted',
                      'requirements_review_required':not state.get('requirements_refined',False),
                      'known_evidence':[{'id':aliases[e['id']],'tool':e['tool'],'source':e['observation'].get('source'),
                         'parameters':e.get('parameters')} for e in state['evidence']],
-                     'acceptance_check_ids':[c['id'] for c in source.conditions['checks']] if state['discovered'] else [],
+                     'observation_source_version':source.version,
                      'plan_id':state.get('plan',{}).get('id'),'last_error':state.get('last_error'),
                      'calls_remaining':22-state['model_calls'],'scope':'data readiness only',
                      'discovery':{'sources':source.catalog,'rules':source.rules,'acceptance_catalog':source.conditions} if state['discovered'] else None},

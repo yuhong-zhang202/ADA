@@ -30,7 +30,7 @@ class Scripted:
         elif n<8: tool,p='inspect_source',{'source':self.order[n-2],'where':{}}
         elif n==8: tool,p='refine_requirements',{'requirements':requirements()}
         elif n==9:
-            tool,p='align_plan',{'questions':['Confirm sandbox scope'], 'bindings':{'R1':state['acceptance_check_ids']}, 'mapping_source':'identities','data_sources':['orders','inventory','production','quality','dispatch'],'unresolved':[]}
+            tool,p='align_plan',{'questions':['Confirm sandbox scope'], 'bindings':{'R1':[c['id'] for c in state['discovery']['acceptance_catalog']['checks']]}, 'mapping_source':'identities','data_sources':['orders','inventory','production','quality','dispatch'],'unresolved':[]}
         elif n==10:tool,p='prepare_view',{'plan_id':state['plan_id']}
         elif n==11:tool,p='accept_requirements',{}
         else:tool,p='finish',{'reason':'Independent acceptance completed'}
@@ -224,31 +224,60 @@ def test_requirements_revised_before_alignment_and_history_retained(tmp_path):
     store.close()
 
 
-def test_twenty_requirement_context_and_sparse_revision_preserve_definitions(tmp_path):
+@pytest.mark.parametrize('fixture',['twenty','actual_run9_eighteen'])
+def test_twenty_requirement_context_and_sparse_revision_preserve_definitions(tmp_path,fixture):
     from dataclasses import replace
     from ada.adapters.readiness_model import ReadinessModel
     from ada.adapters.catalog import canonical
     from tests.unit.test_gate_a import config
-    from ada.cli_gate_a import PLAN
+    from ada.cli_gate_a import PLAN,APPROVED_VALIDATION_SCOPE
     source,runner,tools,store,scripted=setup(tmp_path)
     original=requirements()
     original += [dict(original[1],id=f'Additional{i}',description='测'*800) for i in range(18)]
+    if fixture=='actual_run9_eighteen':
+        # Replay existing model definitions only for offline interface regression;
+        # no live API and no semantic-quality or formal E2E claim.
+        receipt=json.loads((Path(__file__).resolve().parents[2]/'docs/reports/gate_a_run9_incomplete.json').read_text())
+        original=[{k:v for k,v in r.items() if k!='version'} for r in receipt['requirements']]
     adapter=ReadinessModel(replace(config(),max_input_bytes=PLAN['max_input_bytes'],max_input_tokens=PLAN['max_input_tokens']),None)
+    projected_bounds=[]
     class Checking:
         def propose(self,envelope,request_id,requirement_id):
+            if envelope['state']['requirements']:
+                expected={r['id']:r for r in original}
+                for deep in envelope['state']['requirements']:
+                    if deep['coverage']!='deep': continue
+                    assert set(deep)==set(expected[deep['id']])
+                    for field in set(deep)-{'information'}:
+                        assert deep[field]==expected[deep['id']][field]
+            before=canonical(envelope)
             payload=adapter.project(envelope)
+            assert canonical(envelope)==before
+            content=json.loads(payload['messages'][1]['content'])
+            assert content['context']['state']['requirements']==envelope['state']['requirements']
+            names=payload['response_format']['json_schema']['schema']['properties']['tool']['enum']
+            assert set(content['tools'])==set(names)
+            if 'refine_requirements' in names:
+                assert 'requirement_item_contract' in content
+            projected_bounds.append(len(canonical(payload))+512)
             assert len(canonical(payload))+512<=PLAN['max_input_tokens']
             raw,usage=scripted.propose(envelope,request_id,requirement_id)
             action=json.loads(raw)
             if action['tool']=='draft_requirements':action['parameters']['requirements']=original
-            if action['tool']=='refine_requirements':action['parameters']['requirements']=[dict(original[0],information=['observed operand'])]
+            if action['tool']=='refine_requirements':action['parameters']['requirements']=[dict(r,information=r['information']+['observed operand']) for r in original if r['coverage']=='deep']
+            if action['tool']=='align_plan':
+                checks=[c['id'] for c in envelope['state']['discovery']['acceptance_catalog']['checks']]
+                action['parameters']['bindings']={r['id']:checks for r in original if r['coverage']=='deep'}
             return json.dumps(action),usage
-    result=run(source,Checking(),tools,store,{},offline_owner=True)
+    result=run(source,Checking(),tools,store,{'validation_scope':APPROVED_VALIDATION_SCOPE},offline_owner=True)
     assert result['after'] and result['after']['passed'],result['stop_reason']
-    state=store.load();assert len(state['requirements'])==20
-    for actual,expected in zip(state['requirements'][1:],original[1:]):
+    assert len(projected_bounds)==13
+    print(f'{fixture}: phases=13 max_payload_reservation={max(projected_bounds)} limit={PLAN["max_input_tokens"]}')
+    state=store.load();assert len(state['requirements'])==len(original)
+    for actual,expected in zip(state['requirements'],original):
+        expected=dict(expected)
+        if expected['coverage']=='deep':expected['information']=expected['information']+['observed operand']
         assert {k:v for k,v in actual.items() if k!='version'}==expected
-    assert state['requirements'][0]['information']==['observed operand']
     store.close()
 
 

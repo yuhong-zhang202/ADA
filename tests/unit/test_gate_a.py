@@ -547,7 +547,8 @@ def test_nested_requirement_contract_and_precise_scope_feedback():
     assert set(schema['required'])==set(old[0]) and not schema['additionalProperties']
     assert 'version' not in schema['properties']
     assert schema['properties']['acceptance']['minItems']==1
-    assert schema['allOf'][0]['then']['properties']['specification_refs']=={'const':old[0]['specification_refs']}
+    # Per-id invariants remain authoritative host checks, not duplicated schema.
+    assert 'allOf' not in schema
     changed=deepcopy(old);changed[0]['specification_refs'].append('S8')
     with pytest.raises(ValueError,match='requirement_revision_scope_changed:R1:specification_refs'):
         validate_revision(old,changed)
