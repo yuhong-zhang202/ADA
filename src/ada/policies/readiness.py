@@ -19,6 +19,13 @@ def check(action,state):
         return False,'phase_already_completed'
     if action.tool not in {'retrieve_evidence','finish'} and not action.evidence_ids:
         return False,'evidence_required'
+    if action.tool=='refine_requirements':
+        if state.get('plan') or state.get('requirements_refined'):
+            return False,'requirement_revision_phase_completed'
+        if not any(e['tool']=='inspect_source' for e in state['evidence']):
+            return False,'investigate_before_refinement'
+    if action.tool=='align_plan' and not state.get('requirements_refined'):
+        return False,'requirements_review_required'
     if action.tool=='prepare_view':
         if not state.get('plan') or not state.get('approval') or action.parameters['plan_id']!=state['plan']['id']:
             return False,'approved_plan_required'

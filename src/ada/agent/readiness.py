@@ -19,16 +19,34 @@ class RunIdentity:
     version='v1'
 
 
+def evidence_aliases(state):
+    return {e['id']:f'E{i+1}' for i,e in enumerate(state['evidence'])}
+
+
+def resolve_references(action,state):
+    # Only exact, allocated aliases are resolved. Unknown ids remain invalid.
+    reverse={alias:uid for uid,alias in evidence_aliases(state).items()}
+    action.evidence_ids=[reverse.get(ref,ref) for ref in action.evidence_ids]
+    if action.tool=='retrieve_evidence' and isinstance(action.parameters.get('evidence_id'),str):
+        ref=action.parameters['evidence_id']
+        action.parameters['evidence_id']=reverse.get(ref,ref)
+    return action
+
+
 def context(source,state):
-    # Persist all observations; only recent, bounded evidence enters a model call.
+    # Full evidence and original requirement versions remain in the checkpoint.
+    aliases=evidence_aliases(state)
+    fields=('id','description','coverage','version')
     return {'role':'ada','specification':source.specification,
-            'state':{'phase':state['phase'],'requirements':[{'id':r['id'],'description':r['description'],'coverage':r['coverage']} for r in state['requirements']],
-                     'known_evidence':[{'id':e['id'],'tool':e['tool'],'source':e['observation'].get('source')} for e in state['evidence']],
+            'state':{'phase':state['phase'],'requirements':[{k:r[k] for k in fields} for r in state['requirements']],
+                     'requirements_are_summaries':True,
+                     'requirements_review_required':not state.get('requirements_refined',False),
+                     'known_evidence':[{'id':aliases[e['id']],'tool':e['tool'],'source':e['observation'].get('source')} for e in state['evidence']],
                      'acceptance_check_ids':[c['id'] for c in source.conditions['checks']] if state['discovered'] else [],
                      'plan_id':state.get('plan',{}).get('id'),'last_error':state.get('last_error'),
                      'calls_remaining':22-state['model_calls'],'scope':'data readiness only',
                      'discovery':{'sources':source.catalog,'rules':source.rules,'acceptance_catalog':source.conditions} if state['discovered'] else None},
-            'observations':[e for e in state['evidence'] if e['tool']!='discover_sources'][-2:], 'documents':{}}
+            'observations':[dict(e,id=aliases[e['id']]) for e in state['evidence'] if e['tool']!='discover_sources'][-2:], 'documents':{}}
 
 
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None):
@@ -75,7 +93,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             raw,usage=model.propose(context(source,d),f'{store.run_id}:ada:{d["model_calls"]}',req)
             store.append(identity,'model_usage',usage)
             # Settled request can be replayed after interruption before this checkpoint.
-            action=Action.parse(json.loads(raw))
+            action=resolve_references(Action.parse(json.loads(raw)),d)
             d['model_calls']+=1
             d['action']=vars(action)
             d['action_id']=store.append(identity,'action',dict(vars(action),call=d['model_calls']))
@@ -105,7 +123,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         d['tool_calls']+=1
         try:
             source.check_unchanged()
-            if tool=='draft_requirements':
+            if tool in {'draft_requirements','refine_requirements'}:
                 values=p['requirements']
                 if not isinstance(values,list) or not 1<=len(values)<=20: raise ValueError('requirement_count')
                 refs={c['id'] for c in source.specification['clauses']}
@@ -114,7 +132,12 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 if len(ids)!=len(reqs) or any(not set(r['dependencies'])<=ids or r['id'] in r['dependencies'] for r in reqs): raise ValueError('requirement_dependencies')
                 if set(x for r in reqs for x in r['specification_refs'])!=refs: raise ValueError('specification_coverage_missing')
                 if not any(r['coverage']=='deep' for r in reqs): raise ValueError('deep_scope_missing')
-                d['requirements']=reqs; d['phase']='discovery'
+                if tool=='refine_requirements':
+                    if not {r['id'] for r in d['requirements']}<=ids:
+                        raise ValueError('requirement_revision_cannot_drop_ids')
+                    store.append(identity,'requirements_revised',{'previous_versions':{r['id']:r['version'] for r in d['requirements']},'new_versions':{r['id']:r['version'] for r in reqs}})
+                    d['requirements_refined']=True
+                d['requirements']=reqs; d['phase']='discovery' if tool=='draft_requirements' else 'investigation'
                 for r in reqs: store.append(DataRequirement(r['id'],r['version'],r),'requirement',r)
                 observation={'requirements_version':digest(reqs),'count':len(reqs),'coverage':'clause references checked; semantic coverage needs independent evaluation'}
             elif tool=='discover_sources':

@@ -16,6 +16,7 @@ TOOLS={
  'finish': {'reason':'evidence-based explanation of stopping; does not sign PASS/FIXED'},
 }
 
+TOOLS['refine_requirements']={'requirements':'Same complete requirement schema as draft_requirements. After investigation and before alignment, return the complete revised requirement list. Check specification decisions against discovered data operands, identity/units, relations and authority/time conditions. Retain all capability coverage and add missing requirements; do not merely copy feature descriptions.'}
 
 @dataclass(frozen=True)
 class DataRequirement:

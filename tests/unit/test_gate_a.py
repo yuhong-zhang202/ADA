@@ -490,3 +490,22 @@ def test_projection_compacts_samples_without_mutating_evidence(monkeypatch):
     assert obs['matching_rows']==100 and len(obs['rows'])==1
     assert obs['projection_omitted_rows']==5 and obs['sample_truncated']
     assert json.dumps(envelope)==original
+
+
+def test_legacy_billing_reconciliation_does_not_require_continuation_comment(monkeypatch):
+    import hashlib
+    from types import SimpleNamespace
+    import ada.cli_gate_a as cli
+    body='本阶段合计人民币 ¥10 的模型 API 预算 '+cli.MODEL
+    item={'number':30,'user':{'login':'yuhong-zhang202'},'state':'open',
+          'html_url':'https://github.com/yuhong-zhang202/ADA/issues/30','body':body}
+    monkeypatch.setattr(cli.subprocess,'run',lambda *a,**k:SimpleNamespace(returncode=0,stdout=json.dumps(item)))
+    def absent(): raise ValueError('continuation_authorization_unavailable')
+    monkeypatch.setattr(cli,'continuation_authorization',absent)
+    old={'issue_url':item['html_url'],'author':item['user']['login'],
+         'body_sha256':hashlib.sha256(body.encode()).hexdigest()}
+    assert cli.authenticated_authorization(old)==old
+    with pytest.raises(ValueError,match='continuation_authorization_unavailable'):
+        cli.authenticated_authorization()
+    with pytest.raises(ValueError,match='issue_authorization_changed'):
+        cli.authenticated_authorization(dict(old,body_sha256='changed'))

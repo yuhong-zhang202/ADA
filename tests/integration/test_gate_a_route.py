@@ -28,10 +28,11 @@ class Scripted:
         if n==0: tool,p='draft_requirements',{'requirements':requirements()}
         elif n==1: tool,p='discover_sources',{}
         elif n<8: tool,p='inspect_source',{'source':self.order[n-2],'where':{}}
-        elif n==8:
+        elif n==8: tool,p='refine_requirements',{'requirements':requirements()}
+        elif n==9:
             tool,p='align_plan',{'questions':['Confirm sandbox scope'], 'bindings':{'R1':state['acceptance_check_ids']}, 'mapping_source':'identities','data_sources':['orders','inventory','production','quality','dispatch'],'unresolved':[]}
-        elif n==9:tool,p='prepare_view',{'plan_id':state['plan_id']}
-        elif n==10:tool,p='accept_requirements',{}
+        elif n==10:tool,p='prepare_view',{'plan_id':state['plan_id']}
+        elif n==11:tool,p='accept_requirements',{}
         else:tool,p='finish',{'reason':'Independent acceptance completed'}
         refs=[x['id'] for x in state['known_evidence']][-1:]
         return json.dumps({'tool':tool,'parameters':p,'reason':'Resolve current data uncertainty using the declared tool','evidence_ids':refs}),{'offline':True}
@@ -59,7 +60,7 @@ def setup(tmp_path):
 def test_cli_harness_route_offline_and_resume(tmp_path):
     source,runner,tools,store,model=setup(tmp_path)
     manifest={'source':source.version,'code':'test'}
-    result=run(source,model,tools,store,manifest,offline_owner=True,pause_after=9)
+    result=run(source,model,tools,store,manifest,offline_owner=True,pause_after=10)
     assert result['stop_reason']=='PAUSED_CHECKPOINT' and runner.calls==0
     run_id=store.run_id;store.close()
     store=ReadinessStore(tmp_path/'runs',run_id)
@@ -81,7 +82,7 @@ def test_alternative_investigation_order(tmp_path):
 
 def test_pending_effect_never_repeats(tmp_path):
     source,runner,tools,store,model=setup(tmp_path)
-    run(source,model,tools,store,{},offline_owner=True,pause_after=9)
+    run(source,model,tools,store,{},offline_owner=True,pause_after=10)
     state=store.load();state['pending_effect']=True;store.save(state)
     result=run(source,model,tools,store,{},offline_owner=True)
     assert result['stop_reason']=='SYSTEM_BLOCKED_UNKNOWN_EFFECT' and runner.calls==0
@@ -89,7 +90,7 @@ def test_pending_effect_never_repeats(tmp_path):
 
 def test_changed_approval_rejected_before_effect(tmp_path):
     source,runner,tools,store,model=setup(tmp_path)
-    run(source,model,tools,store,{},offline_owner=True,pause_after=9)
+    run(source,model,tools,store,{},offline_owner=True,pause_after=10)
     state=store.load();state['approval']['plan_id']='different';store.save(state)
     result=run(source,model,tools,store,{},offline_owner=True)
     assert not result['after'] and runner.calls==0
@@ -172,12 +173,41 @@ def test_plan_contract_error_can_be_corrected_before_owner_call(tmp_path):
     class Corrected(Scripted):
         def propose(self,envelope,request_id,requirement_id):
             n=int(request_id.split(':')[-1])
-            raw,usage=super().propose(envelope,request_id if n<=8 else request_id.rsplit(':',1)[0]+':'+str(n-1),requirement_id)
-            if n==8:
+            raw,usage=super().propose(envelope,request_id if n<=9 else request_id.rsplit(':',1)[0]+':'+str(n-1),requirement_id)
+            if n==9:
                 data=json.loads(raw);data['parameters']['bindings']={'R1':['not-a-check']};raw=json.dumps(data)
             return raw,usage
     result=run(source,Corrected(source),tools,store,{},offline_owner=True)
     assert result['after']['passed'] and runner.calls==1
     assert store.load()['contract_errors']==1
     assert store.load()['alignments']==1
+    store.close()
+
+
+def test_short_refs_resolve_only_allocated_evidence_and_preserve_canonical_trace(tmp_path):
+    from ada.agent.readiness import context,resolve_references
+    from ada.domain.contracts import Action
+    from ada.policies.readiness import check
+    source,runner,tools,store,model=setup(tmp_path)
+    run(source,model,tools,store,{},offline_owner=True,pause_after=3)
+    state=store.load();env=context(source,state)
+    assert [e['id'] for e in env['state']['known_evidence']]==['E1','E2','E3']
+    action=resolve_references(Action('retrieve_evidence',{'evidence_id':'E2'},'recover context',['E3']),state)
+    assert action.parameters['evidence_id']==state['evidence'][1]['id']
+    assert action.evidence_ids==[state['evidence'][2]['id']]
+    forged=resolve_references(Action('inspect_source',{'source':'orders','where':{}},'test',['E999']),state)
+    assert check(forged,state)==(False,'unknown_evidence_reference')
+    assert all(not e['id'].startswith('E') for e in state['evidence'])
+    store.close()
+
+
+def test_requirements_revised_before_alignment_and_history_retained(tmp_path):
+    source,runner,tools,store,model=setup(tmp_path)
+    run(source,model,tools,store,{},offline_owner=True,pause_after=10)
+    state=store.load()
+    assert state['requirements_refined'] and state['approval']
+    events=store.events()
+    kinds=[e['kind'] for e in events]
+    assert 'requirements_revised' in kinds
+    assert kinds.index('requirements_revised')<kinds.index('approval')
     store.close()

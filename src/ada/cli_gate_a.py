@@ -118,11 +118,10 @@ def authenticated_authorization(expected=None):
         '本阶段合计人民币 ¥10 的模型 API 预算' not in body or MODEL not in body):
         raise ValueError('issue_authorization_unverified')
     receipt={'issue_url':item['html_url'],'author':item['user']['login'],'body_sha256':hashlib.sha256(body.encode()).hexdigest()}
-    continuation=continuation_authorization()
     if expected and 'continuation' not in expected:
         if receipt!=expected: raise ValueError('issue_authorization_changed')
         return receipt
-    receipt['continuation']=continuation
+    receipt['continuation']=continuation_authorization()
     if expected and receipt!=expected: raise ValueError('issue_authorization_changed')
     return receipt
 
