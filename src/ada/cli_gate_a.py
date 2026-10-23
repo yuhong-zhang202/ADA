@@ -282,7 +282,7 @@ def code_manifest(root,source):
             'validation_scope':APPROVED_VALIDATION_SCOPE,'requirement_draft_review':False,'clause_drafting':True,
             'candidate_continuation_required':True,
             'candidate_revalidate_before_review':True,'independent_acceptance_required':True,
-            'requirement_analysis':True,'requirement_traceability':True,'clause_requirement_review':True,'condition_review_mode':'counterexample_host_disposition_v1','analysis_reference_mode':'field_pointer_v2','execute_approved_plan':True,
+            'requirement_analysis':True,'requirement_traceability':True,'clause_requirement_review':True,'condition_review_mode':'counterexample_host_disposition_v2','analysis_reference_mode':'field_pointer_v2','execute_approved_plan':True,
             'conditions_sha256':digest(source.conditions),'specification_sha256':digest(source.specification)}
 
 def check_approved_environment(source):

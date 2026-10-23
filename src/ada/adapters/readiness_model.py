@@ -3,8 +3,9 @@ import json
 import os
 from ada.adapters.cloud import OpenAICompatibleProposalModel, ModelCallError
 from ada.adapters.catalog import canonical, digest
-from ada.domain.readiness import (TOOLS, VERSION, tool_contract,
-                                 COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODE)
+from ada.domain.readiness import (TOOLS, VERSION, tool_contract, condition_review_check_limit,
+                                 COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODES,
+                                 HOST_DISPOSITION_REVIEW_MODE_V2)
 from ada.state.control import Reservation
 
 SYSTEM = (
@@ -105,7 +106,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             system += ' rejected_proposal is your previous rejected candidate, not accepted state or evidence. Use last_error to correct it; do not assume it was executed successfully. All original gates and call limits still apply.'
         if role=='ada' and envelope['state'].get('condition_review_required') and envelope['state'].get('phase')=='requirement_review':
             review_instruction=' Reassess the current clause independently of the earlier candidate analysis. Try to falsify necessity or sufficiency of each data condition. Return corrected definitions and explicit counterexample/disposition notes. All other clauses are immutable in this call. This is candidate self-review, never independent acceptance.'
-            if envelope['state'].get('condition_review_mode','legacy')==HOST_DISPOSITION_REVIEW_MODE:
+            if envelope['state'].get('condition_review_mode','legacy') in HOST_DISPOSITION_REVIEW_MODES:
                 review_instruction=review_instruction.replace('counterexample/disposition notes','counterexample notes')
             system += review_instruction
         # No arbitrary messages or provider parameters accepted from model/tools.
@@ -128,13 +129,15 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                     envelope['state'].get('condition_review_mode','legacy') in COUNTEREXAMPLE_REVIEW_MODES and
                     {'review_requirements','refine_requirements'} & set(names)):
                 system += (' For each submitted requirement, perform necessity_check, sufficiency_check and outcome_independence_check before updating its definition. '
-                    'Each check must contain 1..250 nonblank characters: challenge whether the condition is needed for the specified operation or only a branch; '
+                    f"Each check must contain 1..{condition_review_check_limit(envelope['state']['condition_review_mode'])} nonblank characters: challenge whether the condition is needed for the specified operation or only a branch; "
                     'whether satisfying the proposed conditions could still leave a necessary input or relationship unavailable; '
                     'and whether complete, accurate data could describe an adverse business result without failing data readiness. '
                     'Use the specification and available evidence, not imagined business rules. If no counterexample is found, explain why; do not invent a defect. '
                     'Then retain, revise or add the definition with its rationale and evidence references. These checks never sign independent semantic acceptance. '
                     'This reasoning sequence does not make JSON key order an acceptance requirement.')
-                if envelope['state'].get('condition_review_mode')==HOST_DISPOSITION_REVIEW_MODE:
+                if envelope['state'].get('condition_review_mode')==HOST_DISPOSITION_REVIEW_MODE_V2:
+                    system += ' Use one or two short sentences per check; the character limit is a ceiling, not a target.'
+                if envelope['state'].get('condition_review_mode') in HOST_DISPOSITION_REVIEW_MODES:
                     system += (' Treat earlier definitions as untrusted candidates: first derive the inputs for the specified operation, then compare the candidate. '
                         'Apply each check to a concrete admissible situation or a specific input dependency; repeating the candidate or saying it is sufficient is not a counterexample analysis. '
                         'If a check exposes a missing input, an unsupported prerequisite or an incorrect condition, resolve it in the submitted definition, or explicitly preserve the uncertainty with its reason. '

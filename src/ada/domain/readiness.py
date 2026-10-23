@@ -2,12 +2,23 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v12'
+VERSION='readiness-action-v13'
 MAX_REQUIREMENTS=40
 HOST_DISPOSITION_REVIEW_MODE='counterexample_host_disposition_v1'
-COUNTEREXAMPLE_REVIEW_MODES=('counterexample_v1',HOST_DISPOSITION_REVIEW_MODE)
+HOST_DISPOSITION_REVIEW_MODE_V2='counterexample_host_disposition_v2'
+HOST_DISPOSITION_REVIEW_MODES=(HOST_DISPOSITION_REVIEW_MODE,HOST_DISPOSITION_REVIEW_MODE_V2)
+COUNTEREXAMPLE_REVIEW_MODES=('counterexample_v1',*HOST_DISPOSITION_REVIEW_MODES)
 CONDITION_REVIEW_MODES=('legacy',*COUNTEREXAMPLE_REVIEW_MODES)
 COUNTEREXAMPLE_CHECKS=('necessity_check','sufficiency_check','outcome_independence_check')
+
+
+def condition_review_check_limit(review_mode):
+    """One versioned text-payload bound shared by prompt, schema and runtime."""
+    if review_mode not in COUNTEREXAMPLE_REVIEW_MODES:
+        raise ValueError('condition_review_mode_unknown')
+    return 800 if review_mode==HOST_DISPOSITION_REVIEW_MODE_V2 else 250
+
+
 TOOLS={
  'draft_requirements': {'requirements':f'list of 1..{MAX_REQUIREMENTS} requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). All scalar text fields, including alternative, must contain 1..800 characters; if no alternative is established, explicitly state unknown and why, never use an empty string. Text lists have at most 20 items, each 1..300 characters. Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
  'discover_sources': {},
@@ -186,7 +197,7 @@ def tool_contract(name, traceability=False, clause_drafting=False, reference_mod
         if review_mode in COUNTEREXAMPLE_REVIEW_MODES:
             contract['condition_reviews']=("First perform the three checks for each submitted requirement, then update its definition and explain its disposition. "
                 "One entry for EVERY submitted requirement, exactly {necessity_check, sufficiency_check, outcome_independence_check, requirement_id, disposition, rationale, evidence_ids}. "
-                "Each check is nonblank text of 1..250 characters; rationale contains 1..800 characters. "
+                f"Each check is nonblank text of 1..{condition_review_check_limit(review_mode)} characters; rationale contains 1..800 characters. "
                 "necessity_check: could the specified operation still be correctly supported without this condition, or is the condition needed only on a stated branch? "
                 "sufficiency_check: even if all proposed input conditions hold, could the operation still lack an input, relationship, rule or authorized interface? "
                 "outcome_independence_check: could complete and accurate input data describe an adverse business result while remaining ready for the specified operation? "
@@ -197,7 +208,9 @@ def tool_contract(name, traceability=False, clause_drafting=False, reference_mod
                 "On refinement, each entry must cite an original discover_sources/inspect_source/profile_source/test_relationship evidence id and explain what it establishes and what remains unknown. "
                 "Retain unconfirmed conditions as unknown rather than shrinking requirements to observed data. "
                 "Checks are candidate self-review, never independent semantic acceptance. JSON key order is not an acceptance condition.")
-            if review_mode==HOST_DISPOSITION_REVIEW_MODE:
+            if review_mode==HOST_DISPOSITION_REVIEW_MODE_V2:
+                contract['condition_reviews'] += ' Use one or two short sentences per check; the character limit is a ceiling, not a target.'
+            if review_mode in HOST_DISPOSITION_REVIEW_MODES:
                 contract['condition_reviews']=contract['condition_reviews'].replace(
                     'then update its definition and explain its disposition.',
                     'then propose its complete definition and explain the reasons.').replace(

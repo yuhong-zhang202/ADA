@@ -253,3 +253,8 @@ PYTHONPATH=src:. python -m eval.gate_a_evidence \
 只接受已终止、无未知副作用、版本及事件链一致的运行；输出文件必须不存在。锁、SQLite只读事务、源和产物快照限制并发变化。验证器/合同源码改变时拒绝把新版检查套回旧运行。匹配历史前后检查只证明这些具体检查仍可复现，不证明自然语言需求完整；字段条目和模型选择的检查ID仅作为待审计材料。缺少历史验收不会由新检查补签，默认完整需求语义仍UNVERIFIED、正式结果INCOMPLETE。该模块不调用模型、不修改账本、不能替代Gate A阶段验收。
 
 2026-10-23：v21实际run25在S6因模型变更类别错误而终止，34项需求均未变；独立审查NOT_MET（5 P1/4 P2），见[失败与审查](reports/gate_a_local_review_run25.json)。v22新模式不接受模型的`disposition`或`disposition_origin`字段，由宿主比较完整旧/新版本的规范JSON并写入`disposition_origin=host`。三个反例检查仍由模型提出，语义验收仍为False。旧模式保留，旧失败不改写。两条实际失败回复仅做显式去除旧模型类别字段的[离线结构回放](reports/gate_a_run25_host_disposition_replay.json)，不能视为真实成功执行。
+
+
+### 2026-10-23 run27 文字载荷契约修复
+
+目标进度75%。Max首条响应7项检查超过旧版250字符上限（最大334），整条拒绝；纠错投影超限后停止，未进行语义验收。新 `counterexample_host_disposition_v2` 将三项检查文本上限统一为800字符，要求一至两句短句；原v1保持250，其他字段、证据、语义与数据验收规则不变。合同升级readiness-action-v13，正式CLI选择v2。184项定向测试通过。原响应未修改的完整离线runtime回放通过S1并可继续S2，输入投影47260/43706均小于61440；原总账/运行/父候选哈希未改。见[run27原失败](reports/gate_a_run27.json)及[回放收据](reports/gate_a_run27_v2_replay.json)。这是程序载荷修复，不证明模型语义合格。专门Review通过后才使用v23已有final_repair窗口；预算及轮次不增加。

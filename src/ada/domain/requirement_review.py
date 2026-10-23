@@ -3,8 +3,8 @@ from copy import deepcopy
 
 from ada.adapters.catalog import canonical
 from ada.domain.readiness import (CONDITION_REVIEW_MODES, COUNTEREXAMPLE_CHECKS,
-                                 COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODE,
-                                 MAX_REQUIREMENTS, validate_revision)
+                                 COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODES,
+                                 MAX_REQUIREMENTS, condition_review_check_limit, validate_revision)
 
 
 def review_clause(specification, reviewed):
@@ -35,7 +35,7 @@ def validate_condition_reviews(notes, previous, updates, evidence, cited, *, inv
     """Require explicit dispositions and real references, without judging their meaning."""
     if review_mode not in CONDITION_REVIEW_MODES:
         raise ValueError('condition_review_mode_unknown')
-    host_disposition = review_mode==HOST_DISPOSITION_REVIEW_MODE
+    host_disposition = review_mode in HOST_DISPOSITION_REVIEW_MODES
     fields = {'requirement_id', 'challenge', 'disposition', 'rationale', 'evidence_ids'}
     if review_mode in COUNTEREXAMPLE_REVIEW_MODES:
         fields = (fields-{'challenge'}) | set(COUNTEREXAMPLE_CHECKS)
@@ -65,7 +65,7 @@ def validate_condition_reviews(notes, previous, updates, evidence, cited, *, inv
         if any(not isinstance(note[k], str) or not 1 <= len(note[k]) <= 800 for k in texts):
             raise ValueError('condition_review_text')
         if review_mode in COUNTEREXAMPLE_REVIEW_MODES and any(
-                not isinstance(note[k], str) or not note[k].strip() or len(note[k]) > 250
+                not isinstance(note[k], str) or not note[k].strip() or len(note[k]) > condition_review_check_limit(review_mode)
                 for k in COUNTEREXAMPLE_CHECKS):
             raise ValueError('condition_review_text')
         refs = note['evidence_ids']

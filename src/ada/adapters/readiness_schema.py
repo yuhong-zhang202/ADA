@@ -3,7 +3,8 @@
 Host policy and actual-data acceptance remain authoritative even with strict decoding.
 """
 from ada.domain.readiness import (TOOLS,tool_contract,MAX_REQUIREMENTS,COUNTEREXAMPLE_CHECKS,
-                                 COUNTEREXAMPLE_REVIEW_MODES,HOST_DISPOSITION_REVIEW_MODE)
+                                 COUNTEREXAMPLE_REVIEW_MODES,HOST_DISPOSITION_REVIEW_MODES,
+                                 condition_review_check_limit)
 
 
 def requirement_schema(envelope):
@@ -84,9 +85,9 @@ def action_format(envelope):
             'rationale':{'type':'string','minLength':1,'maxLength':800},
             'evidence_ids':{'type':'array','maxItems':20,'items':string}}
         if state.get('condition_review_mode','legacy') in COUNTEREXAMPLE_REVIEW_MODES:
-            note_fields={**{k:{'type':'string','minLength':1,'maxLength':250} for k in COUNTEREXAMPLE_CHECKS},
+            note_fields={**{k:{'type':'string','minLength':1,'maxLength':condition_review_check_limit(state['condition_review_mode'])} for k in COUNTEREXAMPLE_CHECKS},
                          **{k:v for k,v in note_fields.items() if k!='challenge'}}
-        if state.get('condition_review_mode','legacy')==HOST_DISPOSITION_REVIEW_MODE:
+        if state.get('condition_review_mode','legacy') in HOST_DISPOSITION_REVIEW_MODES:
             note_fields.pop('disposition')
         types['condition_reviews']={'type':'array','minItems':1,'maxItems':MAX_REQUIREMENTS,
             'items':{'type':'object','properties':note_fields,'required':list(note_fields),'additionalProperties':False}}
