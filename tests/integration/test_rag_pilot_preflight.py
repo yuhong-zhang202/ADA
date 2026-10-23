@@ -54,6 +54,21 @@ def fake_ledger(path):
                         'INSERT INTO requests VALUES ("UNKNOWN",NULL,303264);')
 
 
+def test_unknown_overage_uses_each_requests_larger_obligation(tmp_path):
+    ledger = tmp_path / 'ledger.sqlite'
+    fake_ledger(ledger)
+    with sqlite3.connect(ledger) as db:
+        db.execute('DELETE FROM requests')
+        db.executemany('INSERT INTO requests VALUES (?,?,?)', [
+            ('UNKNOWN', 200, 100), ('UNKNOWN', None, 300),
+            ('SETTLED', 10, 90), ('PENDING', None, 50)])
+    before = ledger.read_bytes()
+    snapshot = pilot.ledger_snapshot(ledger)
+    assert snapshot['occupied_micros'] == 560
+    assert snapshot['balance_micros'] == 20000000 - 560
+    assert ledger.read_bytes() == before
+
+
 def test_cli_preserves_original_ledger_and_reports_full_reservations(environment, tmp_path, monkeypatch):
     ledger = tmp_path / 'accounting' / 'ledger.sqlite'
     ledger.parent.mkdir()

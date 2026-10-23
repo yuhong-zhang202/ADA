@@ -30,9 +30,12 @@ def ledger_snapshot(path):
     with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True) as db:
         db.execute('PRAGMA query_only=ON')
         rows=db.execute('SELECT status,count(*),sum(actual_cost),sum(reserve_cost) FROM requests GROUP BY status').fetchall()
+        obligations=db.execute('SELECT status,actual_cost,reserve_cost FROM requests').fetchall()
         runs=db.execute('SELECT count(*) FROM runs').fetchone()[0]
-    occupied=sum((actual or 0) if status in {'SETTLED','RECONCILED'} else reserved
-                 for status,_,actual,reserved in rows)
+    # Match StageLedger.usage per request: an overrun remains UNKNOWN but its
+    # known actual cost can exceed its reservation. Aggregated maxima lose this.
+    occupied=sum(actual if status in {'SETTLED','RECONCILED'} else max(reserved,actual or 0)
+                 for status,actual,reserved in obligations)
     return {'sha256':before,'runs':runs,'requests':sum(n for _,n,_,_ in rows),
         'by_status':rows,'occupied_micros':occupied,'balance_micros':20000000-occupied}
 

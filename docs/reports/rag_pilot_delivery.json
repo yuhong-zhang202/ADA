@@ -1,5 +1,5 @@
 {
-  "status": "OFFLINE_PREPARED_REVIEW_PENDING",
+  "status": "OFFLINE_PREPARED_REVIEW_FIX_VERIFIED_FOLLOWUP_PENDING",
   "base_commit": "68c9444883d73420ec9c812d3187bd920a3c9126",
   "gate_a_progress_percent": 75,
   "progress_meaning": "engineering tracking estimate, not accepted AC ratio",
@@ -12,10 +12,10 @@
   "runtime_window_changed": false,
   "persistent_cloud_grants_changed": false,
   "tests": {
-    "command": "PYTHONPATH=src:. python -m pytest tests/integration/test_rag_pilot_preflight.py tests/integration/test_knowledge_route.py tests/unit/test_knowledge.py -q",
-    "result": "31 passed",
+    "command": "PYTHONPATH=src:. python -m pytest tests/integration/test_rag_pilot_preflight.py tests/integration/test_knowledge_route.py tests/unit/test_knowledge.py tests/unit/test_readiness_projection.py tests/unit/test_requirement_trace.py -q",
+    "result": "87 passed",
     "transport": "fake provider, real workflow/knowledge tools/model adapter",
-    "new_tests": 7
+    "new_tests": 8
   },
   "evidence": [
     "rag_pilot_capacity.json",
@@ -50,5 +50,14 @@
     "Gate A PASS",
     "generalization",
     "merged PR"
-  ]
+  ],
+  "review": {
+    "method": "dedicated local Codex exec review, read-only sanitized copy of actual diff and related source",
+    "reviewed_commit": "7c62cb3811418d702f165f7cc5e912e29a5def5f",
+    "report": "发现一项预算占用计算错误，可能使重新测算的余额偏高。审查依据实际补丁和附带源码；未运行测试、联网或修改文件，未将离线夹具视为语义验收证据。\n\nReview comment:\n\n- [P2] 按逐笔实际费用与预留的较大值计算 UNKNOWN 占用 — /tmp/ada-rag-pilot-review-7c62cb3/scripts/rag_pilot_preflight.py:32-35\n  当账本包含实际费用超过预留的 UNKNOWN 请求时，这里只累计 reserve_cost，会低估已有占用、高估可用预算。现有 `StageLedger.settle()` 会将超额请求记为 UNKNOWN 并保留 actual_cost，而 `StageLedger.usage()` 对此逐笔采用 `max(reserve_cost, actual_cost or 0)`（`src/ada/state/stage.py:299–304,382–386`）。请沿用同一算法后再汇总，并增加超额 UNKNOWN 的回归测试；不能对按状态汇总后的两个总额简单取最大值。当前附带快照的 UNKNOWN 实际费为空，不受影响，但重新测算含超额记录的账本会产生错误预算结论。",
+    "finding_status": "Fixed and regression verified: per-request max(actual,reserved) for unsettled obligations, matching StageLedger.usage. Original snapshot unaffected.",
+    "regression_before_fix": "1 failed: observed 460, expected 560 micros",
+    "regression_after_fix": "87 passed",
+    "followup": "pending"
+  }
 }
