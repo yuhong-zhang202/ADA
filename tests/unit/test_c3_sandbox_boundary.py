@@ -11,7 +11,8 @@ import pytest
 from ada.tools.sandbox.runner import SandboxRunner
 
 
-def test_docker_cli_and_guest_receive_no_model_key_or_network(tmp_path, monkeypatch):
+@pytest.mark.parametrize("platform", ["linux/arm64", "linux/amd64"])
+def test_docker_cli_and_guest_receive_no_model_key_or_network(tmp_path, monkeypatch, platform):
     calls = []
 
     def fake_run(command, **kwargs):
@@ -21,7 +22,7 @@ def test_docker_cli_and_guest_receive_no_model_key_or_network(tmp_path, monkeypa
     monkeypatch.setattr(subprocess, "run", fake_run)
     source = tmp_path / "synthetic.json"
     source.write_text(json.dumps({"synthetic_orders": [{"order_id": "SYN-1"}]}))
-    runner = SandboxRunner(tmp_path / "attempts", environment={
+    runner = SandboxRunner(tmp_path / "attempts", platform=platform, environment={
         "PATH": "/usr/bin", "DOCKER_HOST": "unix:///fake/docker.sock",
         "DASHSCOPE_API_KEY": "FAKE-SENTINEL-NOT-A-REAL-KEY",
         "OPENAI_API_KEY": "ANOTHER-FAKE-SENTINEL"})
@@ -32,8 +33,46 @@ def test_docker_cli_and_guest_receive_no_model_key_or_network(tmp_path, monkeypa
         assert "OPENAI_API_KEY" not in environment
         assert "FAKE-SENTINEL" not in " ".join(command)
         if "run" in command:
+            assert command[command.index("--platform") + 1] == platform
+            assert command[command.index("--pull") + 1] == "never"
             assert command[command.index("--network") + 1] == "none"
             assert "--env" not in command and "-e" not in command
+
+
+@pytest.mark.parametrize("platform", ["windows/amd64", "linux/386", "linux/amd64 --privileged", ""])
+def test_unsupported_platform_rejected_before_creating_attempt(tmp_path, platform):
+    root = tmp_path / "attempts"
+    with pytest.raises(ValueError, match="invalid_sandbox_config"):
+        SandboxRunner(root, platform=platform)
+    assert not root.exists()
+
+
+@pytest.mark.parametrize("host,scope,resolved,allowed", [
+    ("unix:///var/run/docker.sock", "managed-cloud", "/run/docker.sock", True),
+    ("unix:///run/docker.sock", "managed-cloud", "/run/docker.sock", True),
+    ("unix:///var/run/docker.sock", "colima-ada", "/run/docker.sock", False),
+    ("unix:///var/run/docker.sock", "managed-cloud", "/other/docker.sock", False),
+    ("unix:///other/docker.sock", "managed-cloud", "/other/docker.sock", False),
+    ("tcp://127.0.0.1:2375", "managed-cloud", "/run/docker.sock", False),
+])
+def test_key_probe_requires_explicit_local_daemon_scope(monkeypatch, host, scope, resolved, allowed):
+    from scripts.c3_docker_key_probe import validate_socket
+
+    monkeypatch.setattr(Path, "is_socket", lambda self: True)
+    monkeypatch.setattr(Path, "resolve", lambda self, **kwargs: Path(resolved))
+    if allowed:
+        assert validate_socket(host, scope) == "unix:///run/docker.sock"
+    else:
+        with pytest.raises(SystemExit, match="ADA_DOCKER_SOCKET_REQUIRED"):
+            validate_socket(host, scope)
+
+
+def test_key_probe_rejects_missing_managed_socket(monkeypatch):
+    from scripts.c3_docker_key_probe import validate_socket
+
+    monkeypatch.setattr(Path, "is_socket", lambda self: False)
+    with pytest.raises(SystemExit, match="ADA_DOCKER_SOCKET_REQUIRED"):
+        validate_socket("unix:///run/docker.sock", "managed-cloud")
 
 
 def test_key_probe_rejects_symlinked_ada_socket_parent(monkeypatch):

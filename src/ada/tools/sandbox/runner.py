@@ -23,11 +23,15 @@ class SandboxResult:
 
 class SandboxRunner:
     def __init__(self, root: Path, image: str = ALPINE_IMAGE, docker: str = "docker",
-                 timeout_seconds: int = 5, environment: dict | None = None):
-        if not re.fullmatch(r"[a-zA-Z0-9_.:/@-]+", image) or timeout_seconds < 1 or timeout_seconds > 30:
+                 timeout_seconds: int = 5, environment: dict | None = None,
+                 platform: str = "linux/arm64"):
+        if (not re.fullmatch(r"[a-zA-Z0-9_.:/@-]+", image)
+                or platform not in {"linux/arm64", "linux/amd64"}
+                or timeout_seconds < 1 or timeout_seconds > 30):
             raise ValueError("invalid_sandbox_config")
         self.root = Path(root).resolve()
         self.image, self.docker = image, docker
+        self.platform = platform
         self.timeout_seconds = timeout_seconds
         # Docker CLI and its helpers never inherit model/provider credentials.
         # Only the local Docker connection and ordinary process basics are needed.
@@ -84,6 +88,7 @@ class SandboxRunner:
             created.append(output_volume)
             # Trusted host-controlled seeding; the generated worker remains non-root.
             trusted_seed = [self.docker, "run", "-i", "--rm", "--pull", "never",
+                "--platform", self.platform,
                 "--network", "none", "--read-only", "--cap-drop", "ALL",
                 "--security-opt", "no-new-privileges", "--user", "0:0",
                 "--pids-limit", "8", "--cpus", "0.1", "--memory", "32m",
@@ -94,6 +99,7 @@ class SandboxRunner:
             # Keep tmpfs mounted after the worker exits so a separate trusted helper
             # can inspect and export fixed files. The guest output is capped at 8 MiB.
             hold = [self.docker, "run", "-d", "--rm", "--pull", "never", "--name", holder,
+                "--platform", self.platform,
                 "--network", "none", "--read-only", "--user", "65534:65534",
                 "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                 "--pids-limit", "8", "--cpus", "0.1", "--memory", "32m",
@@ -101,7 +107,7 @@ class SandboxRunner:
                 self.image, "/bin/sh", "-c", "sleep 60"]
             subprocess.run(hold, env=self.environment, capture_output=True, check=True, timeout=5)
             command = [self.docker, "run", "--rm", "--pull", "never", "--name", container,
-                "--platform", "linux/arm64", "--network", "none", "--read-only",
+                "--platform", self.platform, "--network", "none", "--read-only",
                 "--user", "65534:65534", "--cap-drop", "ALL",
                 "--security-opt", "no-new-privileges", "--pids-limit", "32",
                 "--cpus", "0.25", "--memory", "64m", "--memory-swap", "64m",
@@ -134,6 +140,7 @@ class SandboxRunner:
                 for name in ("result.json", "readback.json", "boundary.txt", "network_status",
                              "network_probe", "host_probe", "write_error", "fs_size"):
                     helper = [self.docker, "run", "--rm", "--pull", "never", "--network", "none",
+                        "--platform", self.platform,
                         "--read-only", "--user", "65534:65534", "--cap-drop", "ALL",
                         "--security-opt", "no-new-privileges", "--pids-limit", "8",
                         "--cpus", "0.1", "--memory", "32m",

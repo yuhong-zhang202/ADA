@@ -10,7 +10,7 @@ import threading
 import time
 from pathlib import Path
 
-from ada.tools.sandbox.runner import SandboxRunner
+from ada.tools.sandbox.runner import ALPINE_IMAGE, SandboxRunner
 from ada.tools.validation.artifacts import accept_sandbox_result
 
 
@@ -26,6 +26,8 @@ def docker(*args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, help="Preserve synthetic evidence in a new local directory")
+    parser.add_argument("--image", default=ALPINE_IMAGE, help="Already cached image for the selected platform")
+    parser.add_argument("--platform", choices=("linux/arm64", "linux/amd64"), default="linux/arm64")
     args = parser.parse_args()
     if args.root:
         args.root.mkdir(parents=True, exist_ok=False)
@@ -37,7 +39,8 @@ def main():
         sentinel = root / "fake_credential_DO_NOT_MOUNT"
         sentinel.write_text("FAKE-CREDENTIAL-SENTINEL")
         source_hash = digest(approved)
-        runner = SandboxRunner(root / "attempts", timeout_seconds=5)
+        runner = SandboxRunner(root / "attempts", timeout_seconds=5,
+                               image=args.image, platform=args.platform)
 
         positive = runner.run(approved, "df -h /output >/output/fs_size && "
             "cat /input/approved.json >/output/readback.json && "
@@ -103,7 +106,7 @@ def main():
         attempts = [positive, negative, network, malicious, observed["result"], noisy]
         assert len({r.attempt_id for r in attempts}) == 6
         assert digest(positive.output_dir / "result.json") == accepted["sha256"]
-        print(json.dumps({"docker_image": runner.image, "attempts": len(attempts),
+        print(json.dumps({"docker_image": runner.image, "platform": runner.platform, "attempts": len(attempts),
             "positive": "PASS", "source_readonly": "PASS", "host_resources": "PASS",
             "network": "PASS", "path_boundary": "PASS", "limits_and_timeout": "PASS",
             "abnormal_client_cleanup": "PASS", "aggregate_output_limit_mib": 8,

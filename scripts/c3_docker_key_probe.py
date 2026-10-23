@@ -13,23 +13,39 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from ada.tools.sandbox.runner import SandboxRunner
+from ada.tools.sandbox.runner import ALPINE_IMAGE, SandboxRunner
+
+
+def validate_socket(host, scope):
+    if not host.startswith("unix://"):
+        raise SystemExit("ADA_DOCKER_SOCKET_REQUIRED")
+    socket = Path(host.removeprefix("unix://"))
+    if scope == "colima-ada":
+        expected = Path.home() / ".colima" / "ada" / "docker.sock"
+        allowed = {expected}
+    elif scope == "managed-cloud":
+        # /var/run is a standard symlink to /run in the managed Linux image.
+        # Accept only these fixed local paths, never an arbitrary redirected socket.
+        expected = Path("/run/docker.sock")
+        allowed = {expected, Path("/var/run/docker.sock")}
+    else:
+        raise SystemExit("ADA_DOCKER_SOCKET_REQUIRED")
+    if (socket not in allowed or not socket.is_socket()
+            or socket.resolve(strict=True) != expected):
+        raise SystemExit("ADA_DOCKER_SOCKET_REQUIRED")
+    return "unix://" + str(expected)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--docker-host", required=True)
     parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--docker-scope", choices=("colima-ada", "managed-cloud"),
+                        default="colima-ada", help="Explicitly select the task-owned daemon")
+    parser.add_argument("--image", default=ALPINE_IMAGE, help="Already cached image for the selected platform")
+    parser.add_argument("--platform", choices=("linux/arm64", "linux/amd64"), default="linux/arm64")
     args = parser.parse_args()
-    if not args.docker_host.startswith("unix://"):
-        raise SystemExit("ADA_DOCKER_SOCKET_REQUIRED")
-    socket = Path(args.docker_host.removeprefix("unix://"))
-    expected_socket = Path.home() / ".colima" / "ada" / "docker.sock"
-    # A symlink in any parent component could otherwise redirect the exact
-    # text path to another project's daemon.
-    if (socket != expected_socket or not socket.is_socket()
-            or socket.resolve(strict=True) != expected_socket):
-        raise SystemExit("ADA_DOCKER_SOCKET_REQUIRED")
+    docker_host = validate_socket(args.docker_host, args.docker_scope)
     docker = shutil.which("docker")
     if docker is None:
         raise SystemExit("DOCKER_CLI_MISSING")
@@ -44,7 +60,7 @@ def main():
         "  exit 97\n"
         "fi\n"
         f"printf 'ABSENT\\n' >> {shlex.quote(str(audit))}\n"
-        f"exec {shlex.quote(docker)} \"$@\"\n"
+        f"exec {shlex.quote(docker)} --host={shlex.quote(docker_host)} \"$@\"\n"
     )
     wrapper.chmod(0o700)
     approved = root / "synthetic_orders.json"
@@ -54,14 +70,15 @@ def main():
     # Override any inherited real key before constructing the runner. Only
     # fake sentinels are involved; no credential bytes enter the container.
     environment = dict(os.environ)
-    for name in ("DOCKER_CONTEXT", "DOCKER_CONFIG", "DOCKER_TLS_VERIFY",
+    for name in ("DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY",
                  "DOCKER_CERT_PATH"):
         environment.pop(name, None)
     environment["DASHSCOPE_API_KEY"] = "FAKE-C3-KEY-SENTINEL"
     environment["OPENAI_API_KEY"] = "FAKE-C3-OTHER-SENTINEL"
-    environment["DOCKER_HOST"] = args.docker_host
+    environment["DOCKER_HOST"] = docker_host
     runner = SandboxRunner(root / "attempts", docker=str(wrapper),
-                           timeout_seconds=15, environment=environment)
+                           timeout_seconds=15, environment=environment,
+                           image=args.image, platform=args.platform)
     if ("DASHSCOPE_API_KEY" in runner.environment or
             "OPENAI_API_KEY" in runner.environment):
         raise SystemExit("HOST_KEY_FILTER_FAILED")
@@ -99,7 +116,9 @@ def main():
             any(name.startswith("ada-c2-") for name in volumes.stdout.splitlines())):
         raise SystemExit("DOCKER_CLEANUP_FAILED")
     summary = {
-        "profile": "ada", "image": runner.image, "attempt_id": result.attempt_id,
+        "profile": "ada" if args.docker_scope == "colima-ada" else "managed-cloud",
+        "docker_host": docker_host, "platform": runner.platform,
+        "image": runner.image, "attempt_id": result.attempt_id,
         "cli_invocations_checked": len(audit_rows), "cli_key_absent": True,
         "container_key_absent": True, "container_docker_socket_absent": True,
         "container_network_none_observed": True, "exit_code": result.exit_code,
