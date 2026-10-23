@@ -102,6 +102,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             system += ' The supplied analysis_items are earlier model candidates, not authority. Before discovery, explicitly resolve every item into a complete requirement condition or explain its rejection against the specification. When refining, recheck all links and preserve complete general requirements and alternatives; supply changed links as needed. Structural trace validation is not semantic acceptance.'
         if role=='ada' and envelope['state'].get('rejected_proposal'):
             system += ' rejected_proposal is your previous rejected candidate, not accepted state or evidence. Use last_error to correct it; do not assume it was executed successfully. All original gates and call limits still apply.'
+        if role=='ada' and envelope['state'].get('condition_review_required') and envelope['state'].get('phase')=='requirement_review':
+            system += ' Reassess the current clause independently of the earlier candidate analysis. Try to falsify necessity or sufficiency of each data condition. Return corrected definitions and explicit counterexample/disposition notes. All other clauses are immutable in this call. This is candidate self-review, never independent acceptance.'
         # No arbitrary messages or provider parameters accepted from model/tools.
         import copy
         envelope=copy.deepcopy(envelope)
@@ -117,7 +119,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         output_format=action_format(envelope)
         if role=='ada':
             names=output_format['json_schema']['schema']['properties']['tool']['enum']
-            content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote')) for name in names}
+            content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False)) for name in names}
             # Refinement shares the draft item contract even when drafting is no
             # longer available. Never omit the definition needed for that action.
             if {'refine_requirements','review_requirements'} & set(names):
@@ -199,7 +201,7 @@ class StageAccountedModel:
                     if used>=self.ledger.plan['format_repairs']: raise ModelCallError('format_repair_limit') from None
                 import copy
                 repair=copy.deepcopy(envelope)
-                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope','requirement_traceability_required','clause_drafting','current_clause','validation_scope','current_clause_requirement_limit','analysis_reference_mode'}}
+                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope','requirement_traceability_required','clause_drafting','current_clause','validation_scope','current_clause_requirement_limit','analysis_reference_mode','condition_review_required','review_clause'}}
                 repair['observations']=[]  # shape repair cannot choose a different action
                 repair['state']['format_feedback']={
                     'invalid_previous_response':original['response'],

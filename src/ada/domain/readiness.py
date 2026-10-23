@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v11'
+VERSION='readiness-action-v12'
 MAX_REQUIREMENTS=40
 TOOLS={
  'draft_requirements': {'requirements':f'list of 1..{MAX_REQUIREMENTS} requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). All scalar text fields, including alternative, must contain 1..800 characters; if no alternative is established, explicitly state unknown and why, never use an empty string. Text lists have at most 20 items, each 1..300 characters. Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
@@ -124,7 +124,7 @@ def validate_analysis(values,spec_refs):
     if len(set(ids))!=len(ids) or set(ids)!=set(spec_refs): raise ValueError('clause_analysis_reference')
 
 
-def tool_contract(name, traceability=False, clause_drafting=False, reference_mode="quote"):
+def tool_contract(name, traceability=False, clause_drafting=False, reference_mode="quote", condition_review=False):
     contract=dict(TOOLS[name])
     if clause_drafting and name=='analyze_requirements':
         contract['analyses'] += ' No draft exists yet: work independently from the complete specification. draft_gaps may be empty. For comparisons identify both operands and their alignment; for each operation work backward to observable inputs, governing rules and authorized interfaces, not its computed outputs. Preserve conditional branches and uncertainty. Do not assume upstream computations exist.'
@@ -158,4 +158,20 @@ def tool_contract(name, traceability=False, clause_drafting=False, reference_mod
         contract['resolutions']=contract['resolutions'].replace(
             'index is zero-based for list fields, null for scalar fields.',
             'An integer index selects one zero-based list item. index=null selects the ENTIRE nonempty field, list or scalar; the host preserves all list elements without concatenating or rewriting them.')
+    if condition_review and name in {'review_requirements','refine_requirements'}:
+        contract['condition_reviews']=("One entry for every submitted requirement, exactly {requirement_id, challenge, disposition, rationale, evidence_ids}. "
+            "challenge and rationale each contain 1..800 characters; evidence_ids is at most 20 distinct known ids also cited by the action. "
+            "Use disposition retained for an identical definition, revised for a changed definition, added for a new id. "
+            "Challenge the necessity and sufficiency of input conditions with a concrete counterexample, then explain the correction or justified retention. "
+            "Distinguish input availability from a favorable business outcome and from target-agent behavior; check every operation, branch, actor and time perspective in the specification. "
+            "For a derived value, identify its underlying operands and alignment or an explicitly authorized upstream calculation. "
+            "Do not turn absent evidence into claims that a system is installed or an alternative is forbidden. "
+            "Reconsider earlier analysis candidates that do not follow from the specification. No evaluator answers or automatic semantic acceptance. "
+            "On refinement, each entry must cite an original discover_sources/inspect_source/profile_source/test_relationship evidence id and explain what it establishes and what remains unknown; "
+            "a no-change submission must say retained and justify it, never claim an unchanged definition was repaired.")
+        if name=='review_requirements':
+            contract['requirements']=("Review ONLY review_clause against the complete specification, using full current-clause definitions. "
+                "Submit all existing current-clause ids with complete definitions and any necessary new ids for that clause; "
+                "do not edit other clauses or remove ids. The host preserves other definitions and checks all existing analysis links. "
+                "Use the full draft_requirements item schema. This is a separate candidate self-review, not independent acceptance.")
     return contract

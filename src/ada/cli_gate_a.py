@@ -246,7 +246,7 @@ def code_manifest(root,source):
     return {'commit':git(root,'rev-parse','HEAD'),'code':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
             'source_manifest':source.manifest,'plan':PLAN,'plan_sha256':digest(PLAN),
             'validation_scope':APPROVED_VALIDATION_SCOPE,'requirement_draft_review':False,'clause_drafting':True,
-            'requirement_analysis':True,'requirement_traceability':True,'analysis_reference_mode':'field_pointer_v2','execute_approved_plan':True,
+            'requirement_analysis':True,'requirement_traceability':True,'clause_requirement_review':False,'analysis_reference_mode':'field_pointer_v2','execute_approved_plan':True,
             'conditions_sha256':digest(source.conditions),'specification_sha256':digest(source.specification)}
 
 def check_approved_environment(source):

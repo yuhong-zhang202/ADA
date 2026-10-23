@@ -18,8 +18,10 @@ def requirement_schema(envelope):
     # definitions. Repeating each one in the provider schema consumes context
     # without replacing that authoritative check.
     scope=envelope['state'].get('validation_scope')
-    current=envelope['state'].get('current_clause')
-    if envelope['state'].get('clause_drafting') and envelope['state'].get('phase')=='requirements' and current and scope:
+    state=envelope['state']
+    reviewing=state.get('condition_review_required') and state.get('phase')=='requirement_review'
+    current=state.get('review_clause') if reviewing else state.get('current_clause')
+    if (reviewing or state.get('clause_drafting') and state.get('phase')=='requirements') and current and scope:
         fields['specification_refs']={'type':'array','minItems':1,'maxItems':1,'items':{'const':current['id']}}
         fields['coverage']={'const':'deep' if current['id'] in scope['deep_clause_ids'] else 'not_evaluated'}
     elif scope:
@@ -68,6 +70,13 @@ def action_format(envelope):
             types['exclusions']={'type':'array','items':{'type':'object','properties':{
                 'analysis_id':string,'reason':{'type':'string','minLength':1,'maxLength':800}},
                 'required':['analysis_id','reason'],'additionalProperties':False}}
+        note_fields={'requirement_id':{'type':'string','minLength':1,'maxLength':40},
+            'challenge':{'type':'string','minLength':1,'maxLength':800},
+            'disposition':{'enum':['retained','revised','added']},
+            'rationale':{'type':'string','minLength':1,'maxLength':800},
+            'evidence_ids':{'type':'array','maxItems':20,'uniqueItems':True,'items':string}}
+        types['condition_reviews']={'type':'array','minItems':1,'maxItems':MAX_REQUIREMENTS,
+            'items':{'type':'object','properties':note_fields,'required':list(note_fields),'additionalProperties':False}}
         types.update({k:strings for k in ('keys','target_keys','questions','data_sources','unresolved')})
         phase=envelope['state'].get('phase')
         if phase=='requirements': names=['draft_requirements']
@@ -85,7 +94,7 @@ def action_format(envelope):
             else: names.remove('refine_requirements')
             if phase in {'validating','reporting'}:
                 names=[n for n in names if n not in {'align_plan','prepare_view'}]
-        parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'))} for name in names}
+        parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False))} for name in names}
         refs=[e['id'] for e in envelope['state'].get('known_evidence',[])]
     schema={'type':'object','properties':{
         'tool':{'type':'string','enum':list(parameter_sets)},

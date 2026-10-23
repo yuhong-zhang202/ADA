@@ -98,7 +98,8 @@ def test_real_analysis_and_complete_draft_trace_projection_is_bounded_and_read_o
 
 @pytest.mark.parametrize('tool',['draft_requirements','review_requirements','refine_requirements'])
 @pytest.mark.parametrize('mode',['quote','field_pointer_v1','field_pointer_v2'])
-def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_path,monkeypatch,tool,mode):
+@pytest.mark.parametrize('condition_review',[False,True])
+def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_path,monkeypatch,tool,mode,condition_review):
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.state.stage import StageLedger
     from ada.cli_gate_a import PLAN
@@ -107,6 +108,9 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
     original={'requirements':requirements(),'resolutions':[{'analysis_id':'A1','requirement_id':'R1','quote':'required business facts'}], 'exclusions':[]}
     if mode in {'field_pointer_v1','field_pointer_v2'}:
         original['resolutions']=[{'analysis_id':'A1','targets':[{'requirement_id':'R1','field':'information','index':0}]}]
+    if condition_review and tool in {'review_requirements','refine_requirements'}:
+        original['condition_reviews']=[{'requirement_id':'R1','challenge':'A complete input can describe a negative result.',
+            'disposition':'retained','rationale':'Input availability is distinct from the decision.','evidence_ids':['E1']}]
     class ShapeRespectingTransport:
         calls=0
         def __init__(self):self.formats=[]
@@ -134,6 +138,7 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
     envelope={'role':'ada','specification':{},'documents':{},'observations':[], 'state':{
         'phase':{'draft_requirements':'requirements','review_requirements':'requirement_review','refine_requirements':'investigation'}[tool],
         'clause_drafting':tool=='draft_requirements','analysis_reference_mode':mode,
+        'condition_review_required':condition_review,'review_clause':{'id':'arbitrary-clause'},
         'current_clause_requirement_limit':3,'current_clause':{'id':'arbitrary-clause'},'validation_scope':{'deep_clause_ids':['arbitrary-clause']},
         'requirement_traceability_required':True,'known_evidence':[{'id':'E1','tool':'inspect_source'}]}}
     raw,usage=adapter.propose(envelope,'first','R1')

@@ -8,6 +8,7 @@ from ada.domain.contracts import Action
 from ada.domain.readiness import MAX_REQUIREMENTS,DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision,validate_analysis
 from ada.domain.requirement_trace import analysis_items,resolve_analysis,resolve_pointer_analysis
 from ada.domain.requirement_drafting import append_clause_batch,clause_capacity
+from ada.domain.requirement_review import review_clause,merge_clause_review,validate_condition_reviews
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 
@@ -43,6 +44,10 @@ def resolve_references(action,state):
     if action.tool=='retrieve_evidence' and isinstance(action.parameters.get('evidence_id'),str):
         ref=action.parameters['evidence_id']
         action.parameters['evidence_id']=reverse.get(ref,ref)
+    if isinstance(action.parameters.get('condition_reviews'),list):
+        for note in action.parameters['condition_reviews']:
+            if isinstance(note,dict) and isinstance(note.get('evidence_ids'),list):
+                note['evidence_ids']=[reverse.get(ref,ref) if isinstance(ref,str) else ref for ref in note['evidence_ids']]
     return action
 
 
@@ -76,12 +81,23 @@ def context(source,state):
     batching=bool(state['manifest'].get('clause_drafting')) and state['phase']=='requirements'
     completed=state.get('drafted_clause_ids',[])
     current=source.specification['clauses'][len(completed)] if batching and len(completed)<len(source.specification['clauses']) else None
+    reviewing=bool(state['manifest'].get('clause_requirement_review')) and state['phase']=='requirement_review'
+    reviewed=state.get('reviewed_clause_ids',[])
+    review_current=review_clause(source.specification,reviewed) if reviewing else None
     items=state.get('analysis_items',[])
     resolution=state.get('analysis_resolution')
     projection={'scope':'all','omitted_items':0,'full_checkpoint_retained':True}
     if batching:
         items=[x for x in items if x['clause_id']==current['id']];resolution=None
         projection['scope']='current_clause'
+    elif reviewing:
+        items=[x for x in items if x['clause_id']==review_current['id']]
+        keys={x['id'] for x in items}
+        if resolution:
+            resolution=dict(resolution,projection_only=True,
+                resolutions=[x for x in resolution['resolutions'] if x['analysis_id'] in keys],
+                exclusions=[x for x in resolution['exclusions'] if x['analysis_id'] in keys])
+        projection['scope']='review_clause'
     elif state['phase'] not in {'requirement_analysis','requirement_review'}:
         # Complete definitions/trace remain in the checkpoint. Investigation only
         # needs deep clauses plus non-deep definitions explicitly read at this version.
@@ -99,23 +115,38 @@ def context(source,state):
             omitted_items=len(state.get('analysis_items',[]))-len(items),
             access='read_requirement exposes the full definition and its clause analysis; omitted trace remains checked by the host')
     projection.update(included_items=len(items),omitted_items=len(state.get('analysis_items',[]))-len(items))
+    def full_definition(r):
+        return r['specification_refs']==[review_current['id']] if reviewing else r['coverage']=='deep' or state['phase'] in {'requirement_analysis','requirement_review'}
+    rejected=state.get('rejected_proposal')
+    if rejected:
+        # Alias nested citations too; checkpoint always retains canonical ids.
+        import copy
+        rejected=copy.deepcopy(rejected)
+        rejected['evidence_ids']=[aliases.get(x,x) for x in rejected['evidence_ids']]
+        rejected_notes=rejected.get('parameters',{}).get('condition_reviews')
+        for note in rejected_notes if isinstance(rejected_notes,list) else []:
+            if isinstance(note,dict) and isinstance(note.get('evidence_ids'),list):
+                note['evidence_ids']=[aliases.get(x,x) if isinstance(x,str) else x for x in note['evidence_ids']]
     return {'role':'ada','specification':source.specification,
             'state':{'phase':state['phase'],'requirements':[
-                {k:v for k,v in r.items() if k!='version'} if r['coverage']=='deep' or state['phase'] in {'requirement_analysis','requirement_review'}
+                {k:v for k,v in r.items() if k!='version'} if full_definition(r)
                 else dict({k:r[k] for k in fields},capability=r['capability'].encode()[:128].decode(errors='ignore'))
                 for r in state['requirements']],
                      'validation_scope':state['manifest'].get('validation_scope'),
                      'requirement_traceability_required':bool(state['manifest'].get('requirement_traceability')),
                      'analysis_reference_mode':state['manifest'].get('analysis_reference_mode','quote'),
-                     'rejected_proposal':dict(state['rejected_proposal'],evidence_ids=[aliases.get(x,x) for x in state['rejected_proposal']['evidence_ids']]) if state.get('rejected_proposal') else None,
+                     'rejected_proposal':rejected,
+                     'condition_review_required':bool(state['manifest'].get('clause_requirement_review')),
+                     'review_clause':review_current,'reviewed_clause_ids':reviewed,
                      'clause_drafting':bool(state['manifest'].get('clause_drafting')),
                      'current_clause':current,'drafted_clause_ids':completed,
                      'remaining_requirement_slots':MAX_REQUIREMENTS-len(state['requirements']),
                      'current_clause_requirement_limit':clause_capacity(source.specification,completed,state['requirements']) if batching else None,
                      'analysis_items':items,
                      'analysis_resolution':resolution,'analysis_projection':projection,
-                     'requirements_are_summaries':state['phase'] not in {'requirement_analysis','requirement_review'},
-                     'deep_definitions_complete':True,
+                     'requirements_are_summaries':reviewing or state['phase'] not in {'requirement_analysis','requirement_review'},
+                     'full_definition_ids':[r['id'] for r in state['requirements'] if full_definition(r)],
+                     'deep_definitions_complete':not reviewing,
                      'requirement_revision_mode':'upsert_preserve_omitted',
                      'requirements_review_required':not state.get('requirements_refined',False),
                      'known_evidence':[{'id':aliases[e['id']],'tool':e['tool'],'source':e['observation'].get('source'),
@@ -128,6 +159,8 @@ def context(source,state):
 
 
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None):
+    if manifest.get('clause_requirement_review') and not manifest.get('clause_drafting'):
+        raise ValueError('clause_review_requires_clause_drafting')
     if manifest.get('clause_drafting') and not (manifest.get('requirement_analysis') and manifest.get('requirement_traceability')):
         raise ValueError('clause_drafting_requires_analysis_and_traceability')
     if manifest.get('analysis_reference_mode','quote') not in {'quote','field_pointer_v1','field_pointer_v2'}:
@@ -253,6 +286,14 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 refs={c['id'] for c in source.specification['clauses']}
                 reqs=[DataRequirement.parse(x,refs).record() for x in values]
                 batching=tool=='draft_requirements' and d['manifest'].get('clause_drafting')
+                reviewing=tool=='review_requirements' and d['manifest'].get('clause_requirement_review')
+                updates=reqs
+                reviewed=d.get('reviewed_clause_ids',[])
+                if reviewing:
+                    reqs,reviewed=merge_clause_review(source.specification,reviewed,d['requirements'],updates)
+                condition_review=None
+                if d['manifest'].get('clause_requirement_review') and tool in {'review_requirements','refine_requirements'}:
+                    condition_review=validate_condition_reviews(p['condition_reviews'],d['requirements'],updates,d['evidence'],action.evidence_ids,investigated=tool=='refine_requirements')
                 completed=d.get('drafted_clause_ids',[]); complete=True
                 if batching:
                     reqs,completed,complete=append_clause_batch(source.specification,d['manifest'].get('validation_scope'),completed,d['requirements'],reqs)
@@ -273,21 +314,31 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                         if any(x.get('analysis_id') not in current_ids for x in p['resolutions']+p['exclusions']):
                             raise ValueError('clause_batch_trace_outside_clause')
                         items=[x for x in items if x['clause_id'] in completed]
+                    if reviewing:
+                        current_ids={x['id'] for x in items if x['clause_id']==reviewed[-1]}
+                        if any(x.get('analysis_id') not in current_ids for x in p['resolutions']+p['exclusions']):
+                            raise ValueError('clause_review_trace_outside_clause')
                     resolver=resolve_pointer_analysis if d['manifest'].get('analysis_reference_mode') in {'field_pointer_v1','field_pointer_v2'} else resolve_analysis
                     resolution=resolver(items,reqs,source.specification,
-                        p['resolutions'],p['exclusions'],d.get('analysis_resolution') if batching or tool=='refine_requirements' else None,
+                        p['resolutions'],p['exclusions'],d.get('analysis_resolution') if batching or reviewing or tool=='refine_requirements' else None,
                         **({'reference_mode':d['manifest']['analysis_reference_mode']} if resolver is resolve_pointer_analysis else {}))
                     d['analysis_resolution']=resolution
                     store.append(identity,'analysis_resolution',resolution)
                 if tool in {'review_requirements','refine_requirements'}:
                     store.append(identity,'requirements_revised',{'previous_versions':{r['id']:r['version'] for r in d['requirements']},'new_versions':{r['id']:r['version'] for r in reqs}})
                     if tool=='refine_requirements': d['requirements_refined']=True
-                    else: d['requirement_draft_reviewed']=True
+                    else: d['requirement_draft_reviewed']=not reviewing or len(reviewed)==len(source.specification['clauses'])
                 d['requirements']=reqs
                 d['phase']=('requirement_analysis' if d['manifest'].get('requirement_analysis') else 'requirement_review' if d['manifest'].get('requirement_draft_review') else 'discovery') if tool=='draft_requirements' else 'discovery' if tool=='review_requirements' else 'investigation'
                 if batching:
                     d['drafted_clause_ids']=completed
-                    d['phase']='discovery' if complete else 'requirements'
+                    d['phase']=('requirement_review' if d['manifest'].get('clause_requirement_review') else 'discovery') if complete else 'requirements'
+                if reviewing:
+                    d['reviewed_clause_ids']=reviewed
+                    d['phase']='discovery' if len(reviewed)==len(source.specification['clauses']) else 'requirement_review'
+                if condition_review:
+                    d.setdefault('condition_reviews',[]).append(condition_review)
+                    store.append(identity,'condition_review',condition_review)
                 for r in reqs: store.append(DataRequirement(r['id'],r['version'],r),'requirement',r)
                 observation={'requirements_version':digest(reqs),'count':len(reqs),'coverage':'clause references checked; semantic coverage needs independent evaluation',
                              'drafted_clause_ids':completed if batching else None,'draft_complete':complete}
