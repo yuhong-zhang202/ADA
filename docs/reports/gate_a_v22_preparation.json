@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-23",
+  "status": "REVIEWED_NOT_APPLIED_PAID_RUN_DEFERRED_FOR_ACCEPTANCE_COMPLETENESS",
+  "goal_progress_percent": 75,
+  "base_commit": "cdced47",
+  "business_model_api_calls": 0,
+  "real_ledger_changed": false,
+  "comment_url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6371356885",
+  "comment_body_sha256": "104215ead3c8ecb52a90f4a52af4e0b10450483428d7d58925e3da8ed1a21583",
+  "comment_readback": "MATCH",
+  "original_budget": {
+    "runs": 25,
+    "requests": 276,
+    "settled_estimate_micros": 8440478,
+    "unknown_full_reserve_micros": 303264,
+    "occupied_micros": 8743742,
+    "remaining_micros": 1256258,
+    "pending": 0
+  },
+  "finite_window": {
+    "max_runs": 26,
+    "max_total_requests": 293,
+    "new_runs": 1,
+    "additional_requests_at_current_history": 17,
+    "ada_proposals": 14,
+    "owner_calls": 2,
+    "format_repairs": 1,
+    "per_request_full_reserve_micros": 188496,
+    "maximum_if_all_requests_full": 3204432,
+    "not_all_slots_guaranteed_funded": true
+  },
+  "mode": "counterexample_host_disposition_v1",
+  "implementation": "Model proposes full definitions and three concrete counterexample checks. Host records changes from type-preserving canonical complete old/new versions. New exact input contract rejects model disposition/origin; legacy modes remain strict. Generic prompt contains no evaluator findings, expected business fields or investigation routes.",
+  "tests": {
+    "passed": 339,
+    "deselected": 1,
+    "seconds": 17.98,
+    "scope": "Host-mode and old-mode contracts, schema/projection, candidate workflow and actual-file auditor, provenance replay, shared ledger and finite windows. Historical run21 receipt test excluded as unrelated unchanged evidence."
+  },
+  "development_review": {
+    "status": "COMPLETED",
+    "actionable_p1_p2": 0,
+    "limitations": "Read-only static review and offline tests, not business semantic acceptance."
+  },
+  "actual_failure_offline_replay": "gate_a_run25_host_disposition_replay.json",
+  "source_hashes": {
+    "src/ada/domain/requirement_review.py": "18a0b6394fed5f353814fd9f864f8bf2092961be18cf4b40dde4b04d8742b93d",
+    "src/ada/domain/readiness.py": "c8733fd5dcfee7edbb381a91368ab3c19fa185a95f37243021a528edce330f74",
+    "src/ada/adapters/readiness_model.py": "0ade0226e3493547337594fd1258f018585d3e0fe5ea590d05d465fdc6a63a3e",
+    "src/ada/adapters/readiness_schema.py": "ce2067acc9c9a080321f2948bfc304282b32da26526f4e91c40fa33cd724b152",
+    "src/ada/agent/readiness.py": "15d6ee26f630caa9f9cd9c7900da1ccf17908f6084d3c42f796527ddcc74868f",
+    "src/ada/cli_gate_a.py": "64c7f5dfae533ebd8f8dd144912a99526d23fe92dd11f412797a3afd46051c23",
+    "src/ada/state/stage.py": "e56a3934cf331e43f26dbe81b8c443fee7e7313f4821ef0bf2a8e14751a53d71"
+  },
+  "failures_preserved": [
+    "Initial combined command used an incorrect native-schema test filename; no tests ran. Correct command passed.",
+    "Combined window regression found an outdated 26-runs over-limit fixture; updated to 27 for the approved one-run increase; assertions retained.",
+    "Preparation script initially imported an unused package without PYTHONPATH; removed the unused import and reran, no API or ledger change."
+  ],
+  "unchanged": [
+    "CNY10 original cumulative ledger and all histories",
+    "Both UNKNOWN full reserves",
+    "Source, specification, rules, evaluator answers and acceptance criteria",
+    "Model, endpoint, price, per-request tokens/thinking/retries and sandbox authority"
+  ],
+  "not_established": [
+    "Improved independent semantic adequacy",
+    "Same-version complete actual-data acceptance",
+    "Full condition-to-check semantic coverage",
+    "Gate A completion"
+  ],
+  "dedicated_review": "gate_a_local_review_d0a4169.json",
+  "decision": "Do not spend the remaining budget merely to pass the repaired model-label contract: full per-condition independent acceptance is still missing. Complete that offline prerequisite first."
+}

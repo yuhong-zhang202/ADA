@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-23",
+  "status": "prepared; dedicated review completed; ledger not migrated at this preparation snapshot",
+  "authority_url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6367877438",
+  "authority_sha256": "d8306697fee8d5771641a620b6fc20b2841cb186d8347aff0eb36594df626360",
+  "tests": {
+    "passed": 251,
+    "seconds": 11.45,
+    "classification": "offline software regression, not semantic acceptance"
+  },
+  "history": {
+    "runs": 21,
+    "requests": 232,
+    "settled_estimate_cny": "6.745972",
+    "unknown_reserved_cny": "0.114768",
+    "occupied_cny": "6.860740",
+    "pending": 0
+  },
+  "window": {
+    "max_runs": 22,
+    "max_total_requests": 264,
+    "new_max_requests": 32,
+    "new_max_runs": 1,
+    "ada_proposals": 29,
+    "owner_requests": 2,
+    "format_repairs": 1,
+    "run_requirement_request_limit": 32,
+    "run_requirement_cost_cny": "3.330000",
+    "stage_cost_cny": "10.000000",
+    "per_request_full_reserve_cny": "0.188496",
+    "all_new_requests_max_cost_cny": "6.031872",
+    "all_slots_funded": false,
+    "policy": "per_request_stage_cap",
+    "stop_rule": "No request may be sent unless its complete reservation plus stage occupied amount fits within CNY 10"
+  },
+  "price": {
+    "checked_date": "2026-10-23",
+    "url": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "region": "Beijing",
+    "model": "qwen3.7-plus-2026-05-26",
+    "input_cny_per_million": "2",
+    "output_including_thinking_cny_per_million": "8",
+    "discounts_assumed": false
+  },
+  "semantic_quality": "UNVERIFIED; run21 NOT_MET remains authoritative; no new paid request",
+  "dedicated_review": "1f42932 relative to 3e52c81 completed, no actionable findings"
+}

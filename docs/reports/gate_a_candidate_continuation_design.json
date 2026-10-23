@@ -1,0 +1,82 @@
+{
+  "status": "REAL_RUN25_FAILED_BEFORE_COMPLETE_REVIEW",
+  "purpose": "Reuse prior accepted model candidates without restarting analysis and eight drafts; never reuse approval or acceptance. Reduces repeated generation, not evidence of better semantics.",
+  "design_review": "Independent read-only development design against current code; no .local, credentials, model calls or edits by designer.",
+  "interfaces": {
+    "new_module": "src/ada/state/readiness_seed.py",
+    "loader": "load_candidate_seed(parent_directory, source, ledger, *, validation_scope=APPROVED_VALIDATION_SCOPE)",
+    "cli": "--continue-candidates PARENT_RUN_ID, mutually exclusive with --resume",
+    "workflow": "validated candidate_seed argument; ordinary resume still requires exact manifest match"
+  },
+  "validation": [
+    "Parent terminal, unlocked, no unresolved execution effect, registered in the same original ledger",
+    "Checkpoint/event/ledger manifest agreement; all candidate-producing actions replayed from original SETTLED responses. Format-repaired history is explicitly unsupported in this first version.",
+    "Reparse complete requirements, digests, full clause coverage and structural trace; do not reconstruct non-deep definitions from summaries",
+    "Child manifest binds parent run, parent manifest, candidate snapshot, source version and seed format; first version rejects nested imports",
+    "Only previously successful model-selected read-only discovery/inspection/profile/relationship queries may be revalidated through current permissions against unchanged approved sources",
+    "Fresh query results must strictly match historical results; child creates new evidence IDs with explicit parent links",
+    "All clauses reviewed again with complete definitions, then evidence-driven refinement required; eight reviews remain, so expected saving is nine initial analysis/draft calls rather than seventeen",
+    "New investigation remains model-selected; no fixed case route or forced early finish",
+    "New owner alignment, plan, approval, sandbox artifact and independent actual-data acceptance required"
+  ],
+  "never_inherit": [
+    "plan",
+    "approval",
+    "artifact",
+    "before",
+    "acceptance",
+    "acceptance_invalidated",
+    "pending_effect",
+    "action",
+    "action_id",
+    "gate_id",
+    "rejected_proposal",
+    "last_error",
+    "done",
+    "stop_reason",
+    "requirements_refined",
+    "requirement_draft_reviewed",
+    "reviewed_clause_ids",
+    "condition_reviews"
+  ],
+  "external_audit": "Candidate import is lineage only and excluded from plan data evidence; child fresh-query evidence remains included. Audit requires new child plan/approval/artifact/acceptance and labels parent provenance NOT_INDEPENDENTLY_AUDITED; host loader checks the original parent/ledger separately.",
+  "negative_tests": [
+    "Active or effect-unresolved parent",
+    "Changed source/specification/rules or candidate digest",
+    "UNKNOWN or reconciled-without-response candidate",
+    "Missing complete non-deep definitions",
+    "Stale parent evidence IDs or requery mismatch",
+    "Inherited approval/artifact or skipped clause review",
+    "Revised requirements with old plan",
+    "Parent not in shared ledger",
+    "Finite window or remaining budget insufficient",
+    "Resume with changed seed/manifest"
+  ],
+  "budget": "Original CNY10 ledger and full UNKNOWN reservations unchanged. v21 prepares exactly one further child run and at most17 shared requests; not yet applied.",
+  "open_quality_work": "The existing eight candidate self-reviews did not eliminate semantic defects. A new general derivation/critique hypothesis still needs evaluation without exposing independent review answers; candidate import alone cannot close GA-AC-03.",
+  "limitations": [
+    "First version supports complete clause-drafted legacy parents only; nested imports, nonlegacy parent review mode and format-repaired parents fail closed.",
+    "Hash/event/ledger consistency is not a signature and does not resist simultaneous host tampering.",
+    "Formal CLI v21 requires a verified candidate; starting from scratch is rejected before run registration. New finite window is prepared, not yet applied."
+  ],
+  "counterexample_mode": {
+    "name": "counterexample_v1",
+    "checks": [
+      "necessity_check",
+      "sufficiency_check",
+      "outcome_independence_check"
+    ],
+    "limit_characters_per_check": 250,
+    "additional_review_calls": 0,
+    "semantic_acceptance": false,
+    "hypothesis": "Explicit independent checks within the existing eight reviews may expose unsupported or insufficient conditions. Only a new real run and independent result review can establish improvement."
+  },
+  "execution_update": {
+    "run_id": "703f7083bf7843528e96b78c239fef38",
+    "accepted_clause_reviews": 5,
+    "changed_definitions": 0,
+    "failure": "Two S6 replies changed source_conditions while declaring retained; original failures preserved.",
+    "independent_review": "gate_a_local_review_run25.json",
+    "next": "Explicit host-derived disposition mode under one reviewed finite v22 window; quality improvement remains unestablished."
+  }
+}

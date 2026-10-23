@@ -4,6 +4,12 @@
 
 **上游约束：** [`PRODUCT_SCOPE.md`](../PRODUCT_SCOPE.md) 是冻结的产品范围基线；[`DECISIONS.md`](DECISIONS.md) 记录设计选择与未决项。本文将已确认的选择组合成可实施的运行时架构，不扩大产品范围。讨论来源见文末。
 
+## Gate A 实现定位（Issue #30）
+
+产品 Gate A 在既有 LangGraph runtime 内扩展 `ada.cli gate-a` 路由：`agent/readiness.py` 提议／门控／工具／报告节点，`domain/readiness.py` 版本化合同，`adapters/catalog.py` 只读源适配，`adapters/readiness_model.py` 受控上下文和共享计费入口，`state/stage.py` 阶段原子预留，`tools/readiness.py` 五类操作，`tools/validation/readiness.py` 容器外数据验收。原 B/C 路由与历史评估保持。场景生成与隔离 GT 留在 testbed，src 不读取 eval/GT。
+
+本轮批准的模型是既有北京固定 Qwen 开发快照，取代旧阶段起步顺序的限制；不是重新选型或生产资格。实际验证状态见 Gate A 报告，下面的历史设计文本不作为通过证据。
+
 ## 1. 目标与边界
 
 ADA 从目标 Agent / Use Case（智能体／业务用例）的数据需求出发，按 Requirement（数据需求）调查、收集证据、处理沙盒前问题、在获准范围内准备数据、独立验收并报告。V1 是 Python package + CLI（命令行入口），一个主智能体配合确定性服务和工具；不是 Web 服务、多智能体系统、生产数据库写入器或跨项目长期记忆系统。
@@ -202,3 +208,8 @@ MVP 的运行存储选择是本地 SQLite（结构化需求、状态、动作、
 - [产品基线](../PRODUCT_SCOPE.md)：冻结的目标、范围、主流程与评估边界。
 - [决策记录](DECISIONS.md)：ADR-001–ADR-032 的已确认设计与历史来源。
 - [《项目进展与下阶段行动》讨论](https://chatgpt.com/g/g-p-6aa6e44b057c8191a05acb7f4e1784b6-ada-yun-duan/c/6ab17710-221c-83ed-853c-def72dfe1b1d)：运行时架构、状态机、记录对象、存储、安全、预算、技术选型、接口与恢复验证的逐项提议及用户确认。讨论中的机构引用仅作为通用工程原则的背景；具体 ADA 规则是项目工程选择。
+
+
+## Issue #32：受控的早期知识检索（ADR-036）
+
+在原 Gate A LangGraph 的需求推导、分析、复核及调查阶段加入 search_knowledge、read_knowledge、check_requirement_structure；运行时 LLM 决定何时查询与如何修订，宿主执行权限/版本/出口/预算检查并记录原 Evidence。CatalogSource 的原始数据探索阶段、批准、沙盒和独立验收均不变。知识库为显式小型JSON清单与独立权限文件；不索引仓库/评估/诊断答案。方法及企业资料分层，正文仅作为不可信资料。变更或撤销后整会话失效，投影和发送前均拒绝旧内容及其衍生候选。详见 [实现与边界](REQUIREMENT_KNOWLEDGE.md)。本次离线实施，真实模型效果及对照调用另待授权。

@@ -1,0 +1,41 @@
+{
+  "run_id": "990b6937260342df854100341da65fe6",
+  "mode": "counterexample_host_disposition_v2",
+  "contract_version": "readiness-action-v13",
+  "model_api_calls": 0,
+  "original_response_edited": false,
+  "semantic_acceptance": false,
+  "diagnostic_attempt": "First attempt rejected macOS symlinked temp path before replay; resolved temporary path and reran.",
+  "original_response_sha256": "c7c999b284623b4ea28cff22aca0868ef7131e6e68e2b9e6fcaf89fd83014362",
+  "original_response_bytes": 18950,
+  "first_input_payload_plus_512": 47260,
+  "stop_reason": "PAUSED_CHECKPOINT",
+  "phase": "requirement_review",
+  "reviewed_clause_ids": [
+    "S1"
+  ],
+  "revalidated_queries": 7,
+  "replay_model_calls": 1,
+  "last_error": null,
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "accepted_reviews": 1,
+  "review_execution": [
+    {
+      "action_id": "c24e518809a94d418583e5739b3ebf1f",
+      "gate_id": "79c4b657d7104474bb71f8fe285312a2",
+      "success": true,
+      "tool": "review_requirements"
+    }
+  ],
+  "next_clause": "S2",
+  "next_input_payload_plus_512": 43706,
+  "next_projection_within_original_limit": true,
+  "success": true,
+  "protected_original_hashes": {
+    "gate-a-stage-issue30/gate-a-issue30.sqlite": "709f689271e0e185d2cacc0f36375f853e0e55c3ec4217d1cf14fdcf5a3aa1ee",
+    "ed3b120fae64436c9b6ad75fe3672653/state.sqlite": "ebc5b8f5e82fd488356a18aa8e53e93f69232de7c42d0c67d9c42008c6af0e05",
+    "990b6937260342df854100341da65fe6/state.sqlite": "f890b9d64294717af3486c9a5a166c0876a0b5f943dfdae411173f1b64fe5352"
+  },
+  "originals_unchanged": true,
+  "limitation": "Offline structural replay only; semantic acceptance and real-model execution remain unverified."
+}

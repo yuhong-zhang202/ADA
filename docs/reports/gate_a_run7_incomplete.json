@@ -1,0 +1,1811 @@
+{
+  "run_id": "8a2462d9dfe049838ea2b4731e0f6e34",
+  "code_commit": "094fd53e12dae987d2472e83fa399924f9b0ee69",
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+  "model_proposals": 14,
+  "tool_calls": 14,
+  "requirements": [
+    {
+      "acceptance": [
+        "验证能否获取指定订单的规格和需求数量",
+        "验证能否获取合同是否允许分批的明确标识"
+      ],
+      "alternative": "无",
+      "capability": "获取订单需求与合同发货条款",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取销售提出的固定规格需求，以及合同中关于整单或分批发货的条款约束。",
+      "entities": [
+        "销售订单",
+        "产品规格",
+        "合同条款"
+      ],
+      "freshness": "unknown",
+      "id": "R1",
+      "information": [
+        "订单ID",
+        "产品ID",
+        "需求数量",
+        "规格属性",
+        "是否允许分批"
+      ],
+      "relationships": [
+        "订单包含产品",
+        "订单关联合同"
+      ],
+      "source_conditions": [
+        "订单管理系统提供订单与规格",
+        "合同管理系统提供发货条款"
+      ],
+      "specification_refs": [
+        "S1",
+        "S2"
+      ],
+      "version": "b396f1079a57916628eb69cbe14bd692fe49e29e2bd054e4e079b6e3666d0d4a"
+    },
+    {
+      "acceptance": [
+        "验证能否准确区分同一产品的可分配、待检、已占用库存数量",
+        "验证准备出库状态是否被正确识别为已占用"
+      ],
+      "alternative": "无",
+      "capability": "区分库存状态与可用性",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1"
+      ],
+      "description": "准确区分可分配、待检或未放行、已被其他订单占用（准备出库）的库存状态。",
+      "entities": [
+        "库存记录",
+        "质检状态",
+        "分配记录"
+      ],
+      "freshness": "unknown",
+      "id": "R2",
+      "information": [
+        "产品ID",
+        "批次号",
+        "总数量",
+        "可用数量",
+        "待检数量",
+        "已分配数量",
+        "质检放行状态"
+      ],
+      "relationships": [
+        "库存属于产品",
+        "分配记录关联库存和订单"
+      ],
+      "source_conditions": [
+        "库存管理系统提供库存与分配状态",
+        "质检系统提供放行状态"
+      ],
+      "specification_refs": [
+        "S2"
+      ],
+      "version": "3de4568eb537344ad14a577f42387ab5f246613d35a64d00f276200783946dac"
+    },
+    {
+      "acceptance": [
+        "验证能否获取特定产品的预计完工、质检放行和发运准备日期"
+      ],
+      "alternative": "无",
+      "capability": "获取生产与发运安排计划",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1",
+        "R2"
+      ],
+      "description": "获取生产排期、质检放行计划和发运安排，用于评估指定或最早候选发货日期。",
+      "entities": [
+        "生产计划",
+        "质检计划",
+        "发运计划"
+      ],
+      "freshness": "unknown",
+      "id": "R3",
+      "information": [
+        "产品ID",
+        "预计完工日期",
+        "预计质检完成日期",
+        "预计发运准备日期"
+      ],
+      "relationships": [
+        "生产计划关联产品",
+        "发运计划关联生产完成"
+      ],
+      "source_conditions": [
+        "生产计划系统提供排期",
+        "发运管理系统提供发运准备计划"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "89febf3209b4e8fbd6981ecacd6c8d14f59a1b76fe6ec1489b0c150992a338a6"
+    },
+    {
+      "acceptance": [
+        "验证计算逻辑是否排除了运输耗时",
+        "验证输出的是发货日期而非客户签收日期"
+      ],
+      "alternative": "无",
+      "capability": "发货日期计算与定义约束",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1",
+        "R2",
+        "R3"
+      ],
+      "description": "基于库存、生产、质检和发运安排计算发货日期，明确发货日期不包含运输到客户的耗时。",
+      "entities": [
+        "发货日期计算逻辑",
+        "运输时效"
+      ],
+      "freshness": "unknown",
+      "id": "R4",
+      "information": [
+        "候选发货日期",
+        "运输耗时"
+      ],
+      "relationships": [
+        "发货日期早于或等于客户签收日期减去运输耗时"
+      ],
+      "source_conditions": [
+        "发运管理系统提供发货日期",
+        "物流系统提供运输耗时"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "860c1ae3107fadf6aa5188684a2958c4954a55105447c305c4e7ff135ef09291"
+    },
+    {
+      "acceptance": [
+        "验证能否获取加急标识",
+        "验证能否获取优先级确认结果"
+      ],
+      "alternative": "无",
+      "capability": "加急与优先级管理",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "处理销售提出的加急与重要性，计划负责人确认优先级，比较候选方案及对其他订单影响。",
+      "entities": [
+        "加急请求",
+        "优先级规则",
+        "订单影响评估"
+      ],
+      "freshness": "unknown",
+      "id": "R5",
+      "information": [
+        "订单ID",
+        "加急标识",
+        "优先级等级",
+        "影响范围"
+      ],
+      "relationships": [
+        "加急请求关联订单",
+        "优先级规则约束订单"
+      ],
+      "source_conditions": [
+        "订单系统提供加急标识",
+        "规则引擎提供优先级逻辑"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "2e993bf38321add1a91d6e864b4b8a2bda9c7878eebc7b188179b6ac32995bfe"
+    },
+    {
+      "acceptance": [
+        "验证能否获取部门回复状态",
+        "验证能否识别超时并触发升级"
+      ],
+      "alternative": "无",
+      "capability": "跨部门协调与超时升级",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "请求生产、质检等部门确认，跟踪回复，按企业规则提醒及超时升级，冲突在有限轮次内协调。",
+      "entities": [
+        "协调请求",
+        "部门回复",
+        "升级规则"
+      ],
+      "freshness": "unknown",
+      "id": "R6",
+      "information": [
+        "请求ID",
+        "目标部门",
+        "回复状态",
+        "超时阈值",
+        "升级轮次"
+      ],
+      "relationships": [
+        "协调请求关联部门",
+        "升级规则关联超时状态"
+      ],
+      "source_conditions": [
+        "协同系统提供请求与回复状态",
+        "规则系统提供超时与升级阈值"
+      ],
+      "specification_refs": [
+        "S4"
+      ],
+      "version": "6e44695a637dc71863d2e4150b9bfd53bb8e4ec8debf7fc4a78264eb10a4baba"
+    },
+    {
+      "acceptance": [
+        "验证能否区分预计、候选与已批准状态",
+        "验证新方案是否独立于旧批准"
+      ],
+      "alternative": "无",
+      "capability": "方案审核与客户确认",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "区分当前预计、候选方案与已批准承诺，新方案不沿用旧批准，经计划负责人审核及客户确认。",
+      "entities": [
+        "发货方案",
+        "审核记录",
+        "客户确认"
+      ],
+      "freshness": "unknown",
+      "id": "R7",
+      "information": [
+        "方案ID",
+        "方案状态",
+        "审核人",
+        "客户确认状态",
+        "版本号"
+      ],
+      "relationships": [
+        "方案关联订单",
+        "审核记录关联方案"
+      ],
+      "source_conditions": [
+        "方案管理系统提供方案状态",
+        "审批系统提供审核与客户确认记录"
+      ],
+      "specification_refs": [
+        "S5"
+      ],
+      "version": "106dcbe3bd9b2861ce7f52cc517a4282082210470d3c62bebd43bdf672a8abeb"
+    },
+    {
+      "acceptance": [
+        "验证写入操作是否被限制在协调状态",
+        "验证是否能持续跟踪至发货或受阻"
+      ],
+      "alternative": "无",
+      "capability": "状态写入与跟踪限制",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "有限写入协调请求、回复和跟进状态，不自动改正式订单等，持续跟踪直到实际发货或明确受阻。",
+      "entities": [
+        "协调状态",
+        "订单状态",
+        "跟踪日志"
+      ],
+      "freshness": "unknown",
+      "id": "R8",
+      "information": [
+        "状态类型",
+        "写入权限",
+        "跟踪截止时间",
+        "受阻标识"
+      ],
+      "relationships": [
+        "协调状态关联订单",
+        "跟踪日志关联状态变更"
+      ],
+      "source_conditions": [
+        "状态管理系统提供写入接口",
+        "权限系统提供写入控制"
+      ],
+      "specification_refs": [
+        "S6"
+      ],
+      "version": "ae52c28dd7c0a094fead107f35554cbd687361a66e5f41b8529a43659b84a420"
+    },
+    {
+      "acceptance": [
+        "验证能否展示多订单状态",
+        "验证能否捕获重要变更并提示"
+      ],
+      "alternative": "无",
+      "capability": "多订单工作台与变更监测",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "支持多订单工作台，主动监测重要变更并提示重评，冲突先调查版本、时间、占用及来源规则。",
+      "entities": [
+        "工作台视图",
+        "变更事件",
+        "冲突记录"
+      ],
+      "freshness": "unknown",
+      "id": "R9",
+      "information": [
+        "订单列表",
+        "变更类型",
+        "变更时间",
+        "版本号",
+        "占用状态"
+      ],
+      "relationships": [
+        "变更事件关联订单",
+        "冲突记录关联变更"
+      ],
+      "source_conditions": [
+        "工作台系统提供多订单视图",
+        "事件总线提供变更事件"
+      ],
+      "specification_refs": [
+        "S7"
+      ],
+      "version": "6517e5eeee531088a8f5c1bb85127dde69e62949fbe7eea4fc896d06547ca6c9"
+    },
+    {
+      "acceptance": [
+        "验证能否获取历史延期数据",
+        "验证数据不足时是否返回未知而非预测"
+      ],
+      "alternative": "无",
+      "capability": "延期风险提示与替代证据",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "历史记录用于延期风险提示，数据不足先找获准替代证据，无依据则未知，不凭空预测。",
+      "entities": [
+        "历史订单",
+        "延期风险",
+        "替代证据"
+      ],
+      "freshness": "unknown",
+      "id": "R10",
+      "information": [
+        "历史订单ID",
+        "延期天数",
+        "替代证据ID",
+        "风险等级"
+      ],
+      "relationships": [
+        "历史订单关联延期风险",
+        "替代证据关联风险"
+      ],
+      "source_conditions": [
+        "历史数据库提供历史订单",
+        "证据库提供替代证据"
+      ],
+      "specification_refs": [
+        "S8"
+      ],
+      "version": "4db1c04127a9b11abc0083e830de1decad45c9be8f719ebc86de1d3b43fe517b"
+    }
+  ],
+  "requests": [
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:0",
+      "status": "SETTLED",
+      "input_tokens": 1602,
+      "output_tokens": 4375,
+      "estimated_cost_micros": 38204,
+      "error": null,
+      "response": {
+        "reason": "当前处于需求推导阶段，已知证据为空。需要首先根据规范推导全部能力的数据需求，并将'发货判断'（库存状态区分、生产发运安排、发货日期计算）设为深入验证范围，其余能力（优先级、跨部门协调、状态写入等）保留为未评估。此动作将建立完整的需求基线并明确发货判断的具体数据操作数与约束。",
+        "evidence_ids": [],
+        "tool": "draft_requirements",
+        "parameters": {
+          "requirements": [
+            {
+              "id": "R1",
+              "capability": "获取订单需求与合同发货条款",
+              "description": "获取销售提出的固定规格需求，以及合同中关于整单或分批发货的条款约束。",
+              "entities": [
+                "销售订单",
+                "产品规格",
+                "合同条款"
+              ],
+              "information": [
+                "订单ID",
+                "产品ID",
+                "需求数量",
+                "规格属性",
+                "是否允许分批"
+              ],
+              "relationships": [
+                "订单包含产品",
+                "订单关联合同"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "订单管理系统提供订单与规格",
+                "合同管理系统提供发货条款"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "验证能否获取指定订单的规格和需求数量",
+                "验证能否获取合同是否允许分批的明确标识"
+              ],
+              "criticality": "critical",
+              "alternative": "无",
+              "specification_refs": [
+                "S1",
+                "S2"
+              ],
+              "coverage": "deep"
+            },
+            {
+              "id": "R2",
+              "capability": "区分库存状态与可用性",
+              "description": "准确区分可分配、待检或未放行、已被其他订单占用（准备出库）的库存状态。",
+              "entities": [
+                "库存记录",
+                "质检状态",
+                "分配记录"
+              ],
+              "information": [
+                "产品ID",
+                "批次号",
+                "总数量",
+                "可用数量",
+                "待检数量",
+                "已分配数量",
+                "质检放行状态"
+              ],
+              "relationships": [
+                "库存属于产品",
+                "分配记录关联库存和订单"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "库存管理系统提供库存与分配状态",
+                "质检系统提供放行状态"
+              ],
+              "dependencies": [
+                "R1"
+              ],
+              "acceptance": [
+                "验证能否准确区分同一产品的可分配、待检、已占用库存数量",
+                "验证准备出库状态是否被正确识别为已占用"
+              ],
+              "criticality": "critical",
+              "alternative": "无",
+              "specification_refs": [
+                "S2"
+              ],
+              "coverage": "deep"
+            },
+            {
+              "id": "R3",
+              "capability": "获取生产与发运安排计划",
+              "description": "获取生产排期、质检放行计划和发运安排，用于评估指定或最早候选发货日期。",
+              "entities": [
+                "生产计划",
+                "质检计划",
+                "发运计划"
+              ],
+              "information": [
+                "产品ID",
+                "预计完工日期",
+                "预计质检完成日期",
+                "预计发运准备日期"
+              ],
+              "relationships": [
+                "生产计划关联产品",
+                "发运计划关联生产完成"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "生产计划系统提供排期",
+                "发运管理系统提供发运准备计划"
+              ],
+              "dependencies": [
+                "R1",
+                "R2"
+              ],
+              "acceptance": [
+                "验证能否获取特定产品的预计完工、质检放行和发运准备日期"
+              ],
+              "criticality": "critical",
+              "alternative": "无",
+              "specification_refs": [
+                "S1"
+              ],
+              "coverage": "deep"
+            },
+            {
+              "id": "R4",
+              "capability": "发货日期计算与定义约束",
+              "description": "基于库存、生产、质检和发运安排计算发货日期，明确发货日期不包含运输到客户的耗时。",
+              "entities": [
+                "发货日期计算逻辑",
+                "运输时效"
+              ],
+              "information": [
+                "候选发货日期",
+                "运输耗时"
+              ],
+              "relationships": [
+                "发货日期早于或等于客户签收日期减去运输耗时"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "发运管理系统提供发货日期",
+                "物流系统提供运输耗时"
+              ],
+              "dependencies": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "acceptance": [
+                "验证计算逻辑是否排除了运输耗时",
+                "验证输出的是发货日期而非客户签收日期"
+              ],
+              "criticality": "critical",
+              "alternative": "无",
+              "specification_refs": [
+                "S1"
+              ],
+              "coverage": "deep"
+            },
+            {
+              "id": "R5",
+              "capability": "加急与优先级管理",
+              "description": "处理销售提出的加急与重要性，计划负责人确认优先级，比较候选方案及对其他订单影响。",
+              "entities": [
+                "加急请求",
+                "优先级规则",
+                "订单影响评估"
+              ],
+              "information": [
+                "订单ID",
+                "加急标识",
+                "优先级等级",
+                "影响范围"
+              ],
+              "relationships": [
+                "加急请求关联订单",
+                "优先级规则约束订单"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "订单系统提供加急标识",
+                "规则引擎提供优先级逻辑"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "验证能否获取加急标识",
+                "验证能否获取优先级确认结果"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S3"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R6",
+              "capability": "跨部门协调与超时升级",
+              "description": "请求生产、质检等部门确认，跟踪回复，按企业规则提醒及超时升级，冲突在有限轮次内协调。",
+              "entities": [
+                "协调请求",
+                "部门回复",
+                "升级规则"
+              ],
+              "information": [
+                "请求ID",
+                "目标部门",
+                "回复状态",
+                "超时阈值",
+                "升级轮次"
+              ],
+              "relationships": [
+                "协调请求关联部门",
+                "升级规则关联超时状态"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "协同系统提供请求与回复状态",
+                "规则系统提供超时与升级阈值"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "验证能否获取部门回复状态",
+                "验证能否识别超时并触发升级"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S4"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R7",
+              "capability": "方案审核与客户确认",
+              "description": "区分当前预计、候选方案与已批准承诺，新方案不沿用旧批准，经计划负责人审核及客户确认。",
+              "entities": [
+                "发货方案",
+                "审核记录",
+                "客户确认"
+              ],
+              "information": [
+                "方案ID",
+                "方案状态",
+                "审核人",
+                "客户确认状态",
+                "版本号"
+              ],
+              "relationships": [
+                "方案关联订单",
+                "审核记录关联方案"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "方案管理系统提供方案状态",
+                "审批系统提供审核与客户确认记录"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "验证能否区分预计、候选与已批准状态",
+                "验证新方案是否独立于旧批准"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S5"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R8",
+              "capability": "状态写入与跟踪限制",
+              "description": "有限写入协调请求、回复和跟进状态，不自动改正式订单等，持续跟踪直到实际发货或明确受阻。",
+              "entities": [
+                "协调状态",
+                "订单状态",
+                "跟踪日志"
+              ],
+              "information": [
+                "状态类型",
+                "写入权限",
+                "跟踪截止时间",
+                "受阻标识"
+              ],
+              "relationships": [
+                "协调状态关联订单",
+                "跟踪日志关联状态变更"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "状态管理系统提供写入接口",
+                "权限系统提供写入控制"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "验证写入操作是否被限制在协调状态",
+                "验证是否能持续跟踪至发货或受阻"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S6"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R9",
+              "capability": "多订单工作台与变更监测",
+              "description": "支持多订单工作台，主动监测重要变更并提示重评，冲突先调查版本、时间、占用及来源规则。",
+              "entities": [
+                "工作台视图",
+                "变更事件",
+                "冲突记录"
+              ],
+              "information": [
+                "订单列表",
+                "变更类型",
+                "变更时间",
+                "版本号",
+                "占用状态"
+              ],
+              "relationships": [
+                "变更事件关联订单",
+                "冲突记录关联变更"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "工作台系统提供多订单视图",
+                "事件总线提供变更事件"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "验证能否展示多订单状态",
+                "验证能否捕获重要变更并提示"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S7"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R10",
+              "capability": "延期风险提示与替代证据",
+              "description": "历史记录用于延期风险提示，数据不足先找获准替代证据，无依据则未知，不凭空预测。",
+              "entities": [
+                "历史订单",
+                "延期风险",
+                "替代证据"
+              ],
+              "information": [
+                "历史订单ID",
+                "延期天数",
+                "替代证据ID",
+                "风险等级"
+              ],
+              "relationships": [
+                "历史订单关联延期风险",
+                "替代证据关联风险"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "历史数据库提供历史订单",
+                "证据库提供替代证据"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "验证能否获取历史延期数据",
+                "验证数据不足时是否返回未知而非预测"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S8"
+              ],
+              "coverage": "not_evaluated"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:1",
+      "status": "SETTLED",
+      "input_tokens": 2731,
+      "output_tokens": 1292,
+      "estimated_cost_micros": 15798,
+      "error": null,
+      "response": {
+        "reason": "Uncertainty: 缺乏提供销售合同条款、库存状态（可分配/待检/占用）及生产/质检/发运排期的授权数据源，无法验证R1-R4发货判断的数据条件。Action: 调用discover_sources探索数据目录，区分哪些系统能提供这些实体和关系，为后续inspect和mapping做准备。",
+        "evidence_ids": [
+          "E1"
+        ],
+        "tool": "discover_sources",
+        "parameters": {}
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:2",
+      "status": "SETTLED",
+      "input_tokens": 4605,
+      "output_tokens": 1652,
+      "estimated_cost_micros": 22426,
+      "error": null,
+      "response": {
+        "reason": "To verify shipment availability conditions, I must inspect the inventory source to check stock conservation rules, release_status values (released, preparing_outbound, awaiting_inspection), and reserved quantities. This distinguishes whether available stock data supports the deep requirements R1-R4 for shipment judgment.",
+        "evidence_ids": [
+          "E1"
+        ],
+        "tool": "inspect_source",
+        "parameters": {
+          "source": "inventory",
+          "where": {}
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:3",
+      "status": "SETTLED",
+      "input_tokens": 5262,
+      "output_tokens": 1281,
+      "estimated_cost_micros": 20772,
+      "error": null,
+      "response": {
+        "reason": "To verify data conditions for shipment judgment (R1), I must inspect the 'orders' source. This will reveal fixed specification demands, contract constraints on whole-order vs. split shipments, and requested ship dates. It distinguishes whether order records provide the necessary inputs to evaluate S1 and S2 clauses for shipment planning without assuming split allowances.",
+        "evidence_ids": [
+          "E3"
+        ],
+        "tool": "inspect_source",
+        "parameters": {
+          "source": "orders",
+          "where": {}
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:4",
+      "status": "SETTLED",
+      "input_tokens": 5904,
+      "output_tokens": 1407,
+      "estimated_cost_micros": 23064,
+      "error": null,
+      "response": {
+        "reason": "需要检查生产计划源(production)的数据结构、确认状态及计划完成日期，以验证发货判断中生产排期数据的完整性与时效性，区分已确认计划与未知实际完成状态，为后续推导发货日期计算逻辑提供数据基础。",
+        "evidence_ids": [
+          "E1",
+          "E2",
+          "E3",
+          "E4"
+        ],
+        "tool": "inspect_source",
+        "parameters": {
+          "source": "production",
+          "where": {}
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:5",
+      "status": "SETTLED",
+      "input_tokens": 5957,
+      "output_tokens": 1429,
+      "estimated_cost_micros": 23346,
+      "error": null,
+      "response": {
+        "reason": "为验证发货判断的数据条件，需确认质检放行状态、发运安排及产品身份映射。已获取订单、生产和库存数据，现需检查quality源，以验证放行状态字段、计划放行时间、部门确认标志及身份键是否满足发货前置条件和身份一致性规则。",
+        "evidence_ids": [
+          "E4",
+          "E5"
+        ],
+        "tool": "inspect_source",
+        "parameters": {
+          "source": "quality",
+          "where": {}
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:6",
+      "status": "SETTLED",
+      "input_tokens": 5985,
+      "output_tokens": 1462,
+      "estimated_cost_micros": 23666,
+      "error": null,
+      "response": {
+        "reason": "Need to inspect the dispatch source to verify dispatch planning data, actual dispatch status, and linkage to orders and quality release dates. This will distinguish whether the shipping department has confirmed planned dispatch dates, if they correctly reference order IDs, and if they follow the quality release sequence required for the shipping conditions checks (dispatch-complete, dispatch-order, release-before-dispatch).",
+        "evidence_ids": [
+          "E5",
+          "E6"
+        ],
+        "tool": "inspect_source",
+        "parameters": {
+          "source": "dispatch",
+          "where": {}
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:7",
+      "status": "SETTLED",
+      "input_tokens": 5999,
+      "output_tokens": 638,
+      "estimated_cost_micros": 17102,
+      "error": null,
+      "response": {
+        "reason": "Need to inspect inventory to validate stock status distinction (allocatable vs reserved vs awaiting inspection) required for shipping date calculation per S1/S2. E3 exists but no observation content yet; must retrieve to see actual data structure and values.",
+        "evidence_ids": [
+          "E3"
+        ],
+        "tool": "retrieve_evidence",
+        "parameters": {
+          "evidence_id": "E3"
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:8",
+      "status": "SETTLED",
+      "input_tokens": 5928,
+      "output_tokens": 2188,
+      "estimated_cost_micros": 29360,
+      "error": null,
+      "response": {
+        "reason": "发货判断需准确映射跨系统产品身份并校验数据时效性。当前尚未检查权威身份源(identities)的数据分布与有效性，无法确认订单、库存、生产等源的身份键能否正确解析，也无法验证24小时确认规则。此动作将区分身份映射是否完备及数据是否满足时效要求。",
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E6",
+          "E7",
+          "E8"
+        ],
+        "tool": "inspect_source",
+        "parameters": {
+          "source": "identities",
+          "where": {}
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:9",
+      "status": "SETTLED",
+      "input_tokens": 5796,
+      "output_tokens": 1703,
+      "estimated_cost_micros": 25216,
+      "error": null,
+      "response": {
+        "reason": "To verify the data conditions for evaluating shipping judgments, we must inspect the orders source. This will distinguish whether the orders data contains the required fields (spec, quantity, contract, priority, requested_ship) and their actual states, confirming if we can enforce contract boundaries (e.g., whole_order) and assess sales requirements without assuming data completeness.",
+        "evidence_ids": [
+          "E8"
+        ],
+        "tool": "inspect_source",
+        "parameters": {
+          "source": "orders",
+          "where": {}
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:10",
+      "status": "SETTLED",
+      "input_tokens": 5884,
+      "output_tokens": 1488,
+      "estimated_cost_micros": 23672,
+      "error": null,
+      "response": {
+        "reason": "需要检查 inventory 源中 release_status, reserved 和 allocated_to 字段的实际数据分布，以确认系统能否准确区分可分配、待检/未放行和已被其他订单占用（准备出库）的库存状态，这是评估发货判断数据条件（S2, R2）的核心前提。",
+        "evidence_ids": [
+          "E9",
+          "E10"
+        ],
+        "tool": "inspect_source",
+        "parameters": {
+          "source": "inventory",
+          "where": {}
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:11",
+      "status": "SETTLED",
+      "input_tokens": 6008,
+      "output_tokens": 1683,
+      "estimated_cost_micros": 25480,
+      "error": null,
+      "response": {
+        "reason": "To validate data conditions for shipment date calculation (R3, R4), I must inspect the production schedule source. This distinguishes whether planned finish dates and confirmed production quantities are available to determine the earliest candidate shipment date, complementing the already inspected inventory and order data.",
+        "evidence_ids": [
+          "E10",
+          "E11"
+        ],
+        "tool": "inspect_source",
+        "parameters": {
+          "source": "production",
+          "where": {}
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:12",
+      "status": "SETTLED",
+      "input_tokens": 5989,
+      "output_tokens": 4009,
+      "estimated_cost_micros": 44050,
+      "error": null,
+      "response": {
+        "reason": "当前已收集各业务源（orders, inventory, production, quality, dispatch, identities）的初步inspect证据（E3-E12），但发货判断的核心数据条件（如身份映射、库存守恒、计划关联、时序约束）尚未进行系统性验证。需通过refine_requirements将规范中的决策点（如区分库存状态、排除运输耗时、计划关联质检与发运）转化为具体的数据操作数、身份键和验收检查，为后续align_plan和视图构建提供完整的数据需求基线。",
+        "evidence_ids": [
+          "E3",
+          "E4",
+          "E5",
+          "E6",
+          "E7",
+          "E8",
+          "E9",
+          "E10",
+          "E11",
+          "E12"
+        ],
+        "tool": "refine_requirements",
+        "parameters": {
+          "requirements": [
+            {
+              "id": "R1",
+              "capability": "获取销售需求与合同发货条款约束",
+              "description": "提取销售订单的固定规格、数量、请求发货日期，以及合同关于整单或分批发货的条款约束，作为发货判断的输入基准。",
+              "entities": [
+                "销售订单",
+                "合同条款"
+              ],
+              "information": [
+                "订单ID",
+                "命名空间",
+                "代码",
+                "规格",
+                "单位",
+                "版本",
+                "数量",
+                "合同类型",
+                "优先级",
+                "请求发货日期",
+                "更新时间",
+                "确认状态"
+              ],
+              "relationships": [
+                "订单与产品身份主数据的映射"
+              ],
+              "freshness": "24小时内",
+              "source_conditions": [
+                "orders源必须包含contract, spec, unit, quantity, requested_ship, priority字段",
+                "confirmed必须为true",
+                "更新时间不得晚于切片时点"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "验证orders源完整性(orders-complete)",
+                "验证订单身份与主数据一致(orders-identity)",
+                "验证订单数据时效性(orders-current)",
+                "验证合同边界约束(contract-boundary: contract=whole_order, priority=normal, quantity>0)"
+              ],
+              "criticality": "critical",
+              "alternative": "无",
+              "specification_refs": [
+                "S1",
+                "S2"
+              ],
+              "coverage": "deep"
+            },
+            {
+              "id": "R2",
+              "capability": "区分库存状态与可用量计算",
+              "description": "准确区分可分配(released)、待检(awaiting_inspection)和已被其他订单占用(preparing_outbound)的库存状态，计算可分配量（released且扣除reserved）。",
+              "entities": [
+                "库存批次"
+              ],
+              "information": [
+                "批次ID",
+                "命名空间",
+                "代码",
+                "规格",
+                "单位",
+                "版本",
+                "数量",
+                "预留量",
+                "释放状态",
+                "分配目标",
+                "更新时间",
+                "确认状态"
+              ],
+              "relationships": [
+                "库存批次与产品身份主数据的映射"
+              ],
+              "freshness": "24小时内",
+              "source_conditions": [
+                "inventory源必须包含release_status, reserved, allocated_to, quantity字段",
+                "confirmed必须为true"
+              ],
+              "dependencies": [
+                "R1"
+              ],
+              "acceptance": [
+                "验证库存源完整性(inventory-complete)",
+                "验证库存身份与主数据一致(inventory-identity)",
+                "验证库存数据时效性(inventory-current)",
+                "验证库存守恒规则(stock-conservation: released可分配, preparing_outbound已占用且reserved=quantity, awaiting_inspection不可分配)"
+              ],
+              "criticality": "critical",
+              "alternative": "无",
+              "specification_refs": [
+                "S2"
+              ],
+              "coverage": "deep"
+            },
+            {
+              "id": "R3",
+              "capability": "获取生产、质检与发运计划安排",
+              "description": "获取部门已确认的生产排期、质检放行计划和发运安排，用于评估指定或最早候选发货日期，并验证计划间的时序与关联约束。",
+              "entities": [
+                "生产工单",
+                "质检计划",
+                "发运安排"
+              ],
+              "information": [
+                "工单/计划ID",
+                "命名空间",
+                "代码",
+                "规格",
+                "单位",
+                "版本",
+                "部门",
+                "计划完成/放行/发运日期",
+                "实际完成/放行/发运日期",
+                "关联工单/订单ID",
+                "更新时间",
+                "确认状态"
+              ],
+              "relationships": [
+                "质检计划关联生产工单(work_order->production.id)",
+                "发运安排关联销售订单(order->orders.id)"
+              ],
+              "freshness": "24小时内",
+              "source_conditions": [
+                "production, quality, dispatch源必须confirmed=true",
+                "actual_finish/release/dispatch当前为null表示未发生"
+              ],
+              "dependencies": [
+                "R1"
+              ],
+              "acceptance": [
+                "验证production/quality/dispatch源完整性(complete)",
+                "验证身份一致性(identity)",
+                "验证数据时效性(current)",
+                "验证生产计划有效性(production-plan)",
+                "验证质检计划关联(quality-plan)",
+                "验证质检状态(quality-status)",
+                "验证发运订单关联(dispatch-order)",
+                "验证发运状态(dispatch-status)",
+                "验证放行早于发运时序(release-before-dispatch)"
+              ],
+              "criticality": "critical",
+              "alternative": "无",
+              "specification_refs": [
+                "S1"
+              ],
+              "coverage": "deep"
+            },
+            {
+              "id": "R4",
+              "capability": "计算候选发货日期并排除运输耗时",
+              "description": "基于库存可用时间、生产完成、质检放行和发运计划计算候选发货日期，明确发货日期不包含运输到客户的耗时，区分当前预计与候选方案。",
+              "entities": [
+                "发货日期计算逻辑"
+              ],
+              "information": [
+                "候选发货日期",
+                "运输耗时排除规则",
+                "当前预计日期"
+              ],
+              "relationships": [
+                "依赖R2库存可用时间",
+                "依赖R3生产/质检/发运计划时间"
+              ],
+              "freshness": "实时计算",
+              "source_conditions": [
+                "需R1, R2, R3完整数据作为输入",
+                "计算逻辑不得包含运输耗时加成"
+              ],
+              "dependencies": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "acceptance": [
+                "验证计算逻辑仅基于planned_dispatch或库存可用时间",
+                "验证不沿用旧批准日期"
+              ],
+              "criticality": "critical",
+              "alternative": "无",
+              "specification_refs": [
+                "S1",
+                "S5"
+              ],
+              "coverage": "deep"
+            },
+            {
+              "id": "R5",
+              "capability": "处理加急与优先级确认",
+              "description": "处理销售提出的加急与重要性，由计划负责人确认优先级，比较候选方案及对其他订单影响，不自动插单或决定客户优先级。",
+              "entities": [
+                "优先级规则",
+                "订单影响评估"
+              ],
+              "information": [
+                "订单优先级",
+                "加急请求",
+                "其他订单受影响情况"
+              ],
+              "relationships": [
+                "订单与优先级规则的映射"
+              ],
+              "freshness": "24小时内",
+              "source_conditions": [
+                "需orders源priority字段",
+                "需计划负责人审批记录"
+              ],
+              "dependencies": [
+                "R1"
+              ],
+              "acceptance": [
+                "验证不能自动插单或改变客户优先级",
+                "验证分批提案需销售与客户确认"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S3"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R6",
+              "capability": "部门确认跟踪与超时升级",
+              "description": "请求生产、质检等部门确认，跟踪回复，按企业规则提醒及超时升级，冲突在有限轮次内协调，无回复不表示同意。",
+              "entities": [
+                "协调请求",
+                "部门回复",
+                "升级规则"
+              ],
+              "information": [
+                "请求ID",
+                "目标部门",
+                "回复状态",
+                "超时阈值",
+                "升级路径"
+              ],
+              "relationships": [
+                "协调请求与部门回复的关联"
+              ],
+              "freshness": "24小时内",
+              "source_conditions": [
+                "需协调系统记录",
+                "需企业规则配置"
+              ],
+              "dependencies": [
+                "R3"
+              ],
+              "acceptance": [
+                "验证无回复不视为同意",
+                "验证冲突协调轮次限制"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S4"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R7",
+              "capability": "区分预计、候选与已批准承诺",
+              "description": "区分当前预计、候选方案与已批准承诺，新方案不得沿用旧批准，经计划负责人审核及客户确认后生效。",
+              "entities": [
+                "承诺状态机"
+              ],
+              "information": [
+                "方案ID",
+                "状态(预计/候选/已批准)",
+                "审核人",
+                "客户确认状态"
+              ],
+              "relationships": [
+                "方案与订单的关联"
+              ],
+              "freshness": "24小时内",
+              "source_conditions": [
+                "需承诺状态记录",
+                "需审核与确认日志"
+              ],
+              "dependencies": [
+                "R4"
+              ],
+              "acceptance": [
+                "验证新方案不沿用旧批准",
+                "验证区分当前预计与已批准承诺"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S5"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R8",
+              "capability": "有限写入与持续跟踪",
+              "description": "只允许有限写入协调请求、回复和跟进状态，不得自动改正式订单、库存预留、生产排期或承诺，持续跟踪直到实际发货或明确受阻。",
+              "entities": [
+                "协调状态日志"
+              ],
+              "information": [
+                "跟进状态",
+                "写入权限边界",
+                "实际发货/受阻标志"
+              ],
+              "relationships": [
+                "协调状态与订单/库存/排期的隔离"
+              ],
+              "freshness": "24小时内",
+              "source_conditions": [
+                "需写入权限控制配置",
+                "需状态变更日志"
+              ],
+              "dependencies": [
+                "R6"
+              ],
+              "acceptance": [
+                "验证不得自动改正式订单/库存/排期",
+                "验证持续跟踪直到发货或受阻"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S6"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R9",
+              "capability": "多订单工作台与变更监测",
+              "description": "支持多订单工作台及分散系统工具，主动监测重要变更并提示重评，冲突先调查版本、时间、占用及来源规则。",
+              "entities": [
+                "工作台",
+                "变更监测器"
+              ],
+              "information": [
+                "订单列表",
+                "变更事件",
+                "版本/时间/占用/来源规则"
+              ],
+              "relationships": [
+                "变更事件与订单的关联"
+              ],
+              "freshness": "实时",
+              "source_conditions": [
+                "需多源数据接入",
+                "需变更事件流"
+              ],
+              "dependencies": [
+                "R1",
+                "R2",
+                "R3"
+              ],
+              "acceptance": [
+                "验证主动监测重要变更",
+                "验证冲突调查遵循权威规则"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S7"
+              ],
+              "coverage": "not_evaluated"
+            },
+            {
+              "id": "R10",
+              "capability": "延期风险提示与替代证据",
+              "description": "历史记录用于延期风险提示，数据不足先找获准替代证据，无依据则未知，不凭空训练或承诺精确预测。",
+              "entities": [
+                "历史记录",
+                "风险提示模型"
+              ],
+              "information": [
+                "历史延期数据",
+                "替代证据来源",
+                "风险等级"
+              ],
+              "relationships": [
+                "历史记录与当前订单的关联"
+              ],
+              "freshness": "24小时内",
+              "source_conditions": [
+                "需历史数据归档",
+                "需替代证据规则"
+              ],
+              "dependencies": [
+                "R8"
+              ],
+              "acceptance": [
+                "验证数据不足时回答未知",
+                "验证不凭空预测精确日期"
+              ],
+              "criticality": "normal",
+              "alternative": "无",
+              "specification_refs": [
+                "S8"
+              ],
+              "coverage": "not_evaluated"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8a2462d9dfe049838ea2b4731e0f6e34:ada:13",
+      "status": "SETTLED",
+      "input_tokens": 6003,
+      "output_tokens": 4404,
+      "estimated_cost_micros": 47238,
+      "error": null,
+      "response": {
+        "reason": "Previous refinement altered requirement scope or coverage. This action revises the full requirement list, strictly retaining all existing IDs, coverage states (deep for R1-R4, not_evaluated for R5-R10), and specification_refs, while integrating observed inventory and production data operands for the deep scope.",
+        "evidence_ids": [
+          "E11",
+          "E12"
+        ],
+        "tool": "refine_requirements",
+        "parameters": {
+          "requirements": [
+            {
+              "id": "R1",
+              "capability": "Fetch sales fixed spec and contract shipment terms",
+              "description": "Retrieve sales orders with fixed specifications and contract clauses determining whole-order or split shipment constraints. Requires exact product identity and confirmed contract terms.",
+              "entities": [
+                "sales_order",
+                "contract"
+              ],
+              "information": [
+                "spec",
+                "unit",
+                "quantity",
+                "contract_type",
+                "requested_ship_date"
+              ],
+              "relationships": [
+                "order_to_contract"
+              ],
+              "freshness": "as_of 2026-10-20T08:00:00Z",
+              "source_conditions": [
+                "orders.confirmed = true",
+                "orders.updated_at <= as_of"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "orders-complete",
+                "orders-identity",
+                "orders-current",
+                "contract-boundary"
+              ],
+              "criticality": "critical",
+              "alternative": "none",
+              "specification_refs": [
+                "S1",
+                "S2"
+              ],
+              "coverage": "deep",
+              "version": "b396f1079a57916628eb69cbe14bd692fe49e29e2bd054e4e079b6e3666d0d4a"
+            },
+            {
+              "id": "R2",
+              "capability": "Classify inventory allocation and release status",
+              "description": "Differentiate available, awaiting inspection, and allocated (preparing outbound) inventory. Must strictly enforce release_status and reserved quantities per stock conservation rules.",
+              "entities": [
+                "inventory_batch"
+              ],
+              "information": [
+                "release_status",
+                "quantity",
+                "reserved",
+                "allocated_to"
+              ],
+              "relationships": [
+                "batch_to_order_allocation"
+              ],
+              "freshness": "as_of 2026-10-20T08:00:00Z",
+              "source_conditions": [
+                "inventory.confirmed = true",
+                "inventory.updated_at <= as_of"
+              ],
+              "dependencies": [
+                "R1"
+              ],
+              "acceptance": [
+                "inventory-complete",
+                "inventory-identity",
+                "inventory-current",
+                "stock-conservation"
+              ],
+              "criticality": "critical",
+              "alternative": "none",
+              "specification_refs": [
+                "S2"
+              ],
+              "coverage": "deep",
+              "version": "3de4568eb537344ad14a577f42387ab5f246613d35a64d00f276200783946dac"
+            },
+            {
+              "id": "R3",
+              "capability": "Retrieve production, quality, and dispatch schedules",
+              "description": "Obtain confirmed production planned_finish, quality planned_release, and dispatch planned_dispatch dates. Excludes actual completion until confirmed.",
+              "entities": [
+                "production_work_order",
+                "quality_release",
+                "dispatch_plan"
+              ],
+              "information": [
+                "planned_finish",
+                "planned_release",
+                "planned_dispatch",
+                "department",
+                "confirmed"
+              ],
+              "relationships": [
+                "production_to_quality",
+                "quality_to_dispatch"
+              ],
+              "freshness": "as_of 2026-10-20T08:00:00Z",
+              "source_conditions": [
+                "department.confirmed = true",
+                "department.updated_at <= as_of"
+              ],
+              "dependencies": [
+                "R1"
+              ],
+              "acceptance": [
+                "production-complete",
+                "production-identity",
+                "production-current",
+                "quality-complete",
+                "quality-identity",
+                "quality-current",
+                "dispatch-complete",
+                "dispatch-identity",
+                "dispatch-current",
+                "production-plan",
+                "quality-plan",
+                "quality-status",
+                "dispatch-order",
+                "dispatch-status",
+                "release-before-dispatch"
+              ],
+              "criticality": "critical",
+              "alternative": "none",
+              "specification_refs": [
+                "S1"
+              ],
+              "coverage": "deep",
+              "version": "89febf3209b4e8fbd6981ecacd6c8d14f59a1b76fe6ec1489b0c150992a338a6"
+            },
+            {
+              "id": "R4",
+              "capability": "Calculate candidate dispatch dates excluding transit",
+              "description": "Compute earliest candidate dispatch date based on inventory availability and schedule completion. Explicitly excludes customer transit time from dispatch wait.",
+              "entities": [
+                "dispatch_calculation"
+              ],
+              "information": [
+                "earliest_dispatch_date",
+                "transit_excluded"
+              ],
+              "relationships": [
+                "schedule_to_dispatch"
+              ],
+              "freshness": "as_of 2026-10-20T08:00:00Z",
+              "source_conditions": [
+                "requires R2 and R3 resolved"
+              ],
+              "dependencies": [
+                "R2",
+                "R3"
+              ],
+              "acceptance": [
+                "release-before-dispatch"
+              ],
+              "criticality": "critical",
+              "alternative": "none",
+              "specification_refs": [
+                "S1"
+              ],
+              "coverage": "deep",
+              "version": "860c1ae3107fadf6aa5188684a2958c4954a55105447c305c4e7ff135ef09291"
+            },
+            {
+              "id": "R5",
+              "capability": "Process urgency and priority confirmation",
+              "description": "Handle sales urgency requests and planning manager priority confirmation. Compare candidate impacts without auto-inserting or altering schedules.",
+              "entities": [
+                "sales_request",
+                "planning_decision"
+              ],
+              "information": [
+                "priority",
+                "urgency",
+                "impact_analysis"
+              ],
+              "relationships": [
+                "request_to_priority"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "pending discovery"
+              ],
+              "dependencies": [],
+              "acceptance [": "pending discovery",
+              "criticality": "normal",
+              "alternative": "unknown",
+              "specification_refs": [
+                "S3"
+              ],
+              "coverage": "not_evaluated",
+              "version": "2e993bf38321add1a91d6e864b4b8a2bda9c7878eebc7b188179b6ac32995bfe"
+            },
+            {
+              "id": "R6",
+              "capability": "Coordinate department confirmations and escalations",
+              "description": "Request production/quality confirmations, track replies, apply escalation rules for timeouts, and resolve conflicts within limits.",
+              "entities": [
+                "department_request",
+                "escalation_log"
+              ],
+              "information": [
+                "request_status",
+                "reply",
+                "escalation_level"
+              ],
+              "relationships": [
+                "request_to_reply"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "pending discovery"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "pending discovery"
+              ],
+              "criticality": "normal",
+              "alternative": "unknown",
+              "specification_refs": [
+                "S4"
+              ],
+              "coverage": "not_evaluated",
+              "version": "6e44695a637dc71863d2e4150b9bfd53bb8e4ec8debf7fc4a78264eb10a4baba"
+            },
+            {
+              "id": "R7",
+              "capability": "Manage approval states and customer confirmation",
+              "description": "Distinguish current estimates, candidate plans, and approved commitments. Ensure new plans do not inherit old approvals and require planning/sales/customer sign-off.",
+              "entities": [
+                "commitment_record",
+                "approval_log"
+              ],
+              "information": [
+                "plan_status",
+                "approval_state",
+                "customer_confirmation"
+              ],
+              "relationships": [
+                "plan_to_approval"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "pending discovery"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "pending discovery"
+              ],
+              "criticality": "normal",
+              "alternative": "unknown",
+              "specification_refs": [
+                "S5"
+              ],
+              "coverage": "not_evaluated",
+              "version": "106dcbe3bd9b2861ce7f52cc517a4282082210470d3c62bebd43bdf672a8abeb"
+            },
+            {
+              "id": "R8",
+              "capability": "Restrict writes to coordination state only",
+              "description": "Limit writes to coordination requests, replies, and follow-ups. Prohibit automatic changes to formal orders, inventory reservations, or production schedules.",
+              "entities": [
+                "coordination_log",
+                "system_boundary"
+              ],
+              "information": [
+                "write_scope",
+                "audit_trail"
+              ],
+              "relationships": [
+                "log_to_boundary"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "pending discovery"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "pending discovery"
+              ],
+              "criticality": "normal",
+              "alternative": "unknown",
+              "specification_refs": [
+                "S6"
+              ],
+              "coverage": "not_evaluated",
+              "version": "ae52c28dd7c0a094fead107f35554cbd687361a66e5f41b8529a43659b84a420"
+            },
+            {
+              "id": "R9",
+              "capability": "Monitor multi-order workbench and resolve conflicts",
+              "description": "Support multi-order workspace, proactively monitor critical changes for re-evaluation, and investigate conflicts using version, time, and authority rules.",
+              "entities": [
+                "workbench",
+                "conflict_investigation"
+              ],
+              "information": [
+                "change_alert",
+                "conflict_resolution"
+              ],
+              "relationships": [
+                "alert_to_investigation"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "pending discovery"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "pending discovery"
+              ],
+              "criticality": "normal",
+              "alternative": "unknown",
+              "specification_refs": [
+                "S7"
+              ],
+              "coverage": "not_evaluated",
+              "version": "6517e5eeee531088a8f5c1bb85127dde69e62949fbe7eea4fc896d06547ca6c9"
+            },
+            {
+              "id": "R10",
+              "capability": "Assess delay risk from history or alternative evidence",
+              "description": "Use historical records for delay risk. If data is insufficient, seek approved alternative evidence; otherwise mark as unknown without fabricating predictions.",
+              "entities": [
+                "history_record",
+                "risk_assessment"
+              ],
+              "information": [
+                "delay_risk",
+                "evidence_sufficiency"
+              ],
+              "relationships": [
+                "history_to_risk"
+              ],
+              "freshness": "unknown",
+              "source_conditions": [
+                "pending discovery"
+              ],
+              "dependencies": [],
+              "acceptance": [
+                "pending discovery"
+              ],
+              "criticality": "normal",
+              "alternative": "unknown",
+              "specification_refs": [
+                "S8"
+              ],
+              "coverage": "not_evaluated",
+              "version": "4db1c04127a9b11abc0083e830de1decad45c9be8f719ebc86de1d3b43fe517b"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "execution_failures": [
+    {
+      "action_id": "617948d8627b468698b357e75a0b8cb8",
+      "category": "TOOL_CONTRACT_OR_SYSTEM",
+      "gate_id": "bb0dea1672204cb3a2820e3c6331c1c1",
+      "reason": "requirement_revision_scope_changed",
+      "success": false
+    },
+    {
+      "action_id": "e4917dc9ee63486c8064a2fc0920f87e",
+      "category": "TOOL_CONTRACT_OR_SYSTEM",
+      "gate_id": "8713be838138413892267b5b39d6a001",
+      "reason": "requirement_contract",
+      "success": false
+    }
+  ],
+  "formal_acceptance": null,
+  "diagnosis": "Investigated all six sources. First refinement added S5 to R4, rejected for scope drift; correction copied host version and misspelled acceptance. Both preserved, no approval or sandbox."
+}

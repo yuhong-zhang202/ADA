@@ -1,0 +1,17 @@
+{
+  "date": "2026-10-23",
+  "reviewed_commit": "ed51cf9",
+  "base_commit": "6702057",
+  "review_type": "dedicated local Codex Review",
+  "reviewer_task_id": "01a16a54-78c7-7402-9448-d0d436aed951",
+  "status": "COMPLETED",
+  "findings": [],
+  "result": "No actionable P0/P1/P2 in bounded actual diff and direct context.",
+  "raw_report_sha256": "1e615f82c4202272d0aee326764aa2831cd111ba8afb45a4afcee207d91c16a5",
+  "reviewer_ran_tests": false,
+  "semantic_acceptance": false,
+  "test_result": "184 affected tests passed; offline full runtime replay accepted original run27 response unmodified under v2 and next projection remains within original input cap.",
+  "scope": "Versioned text payload contract only; existing semantic/data acceptance and budget unchanged.",
+  "test_command": "PYTHONPATH=src:. python -m pytest tests/unit/test_host_disposition_review_v2.py tests/unit/test_host_disposition_review.py tests/unit/test_counterexample_review.py tests/unit/test_native_schema_compatibility.py tests/integration/test_condition_review_route.py -q",
+  "test_seconds": 2.15
+}

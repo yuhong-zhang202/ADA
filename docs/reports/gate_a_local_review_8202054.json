@@ -1,0 +1,12 @@
+{
+  "review_mode": "local codex review, read-only",
+  "reviewed_commit": "8202054",
+  "base_commit": "13decb0",
+  "completed": true,
+  "exit_code": 0,
+  "raw_completed_report": "自动验收仍存在旧验收结果阻止新产物检查的路径，需要修复。预算算术核对为 ¥3.046510 + 24 × ¥0.133616 = ¥6.253294，未发现本次预算修改扩大 ¥10 上限的问题。run12 的语义验收缺口已单独列明，不将其诚实记录的未完成状态算作新增回归；108 项测试是作者报告，本次未运行测试、ADA 或网络调用。\n\nReview comment:\n\n- [P2] 将自动验收状态绑定到新生成的产物 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/src/ada/agent/readiness.py:149-150\n  当模型先调用 `accept_requirements`、再调用 `prepare_view` 时，宿主 Gate 允许这两个动作，但第一次验收留下的非空 `acceptance`（即使 `passed=false`、`artifact_sha256=null`）会使这里跳过新产物的自动验收。执行器生成产物时没有清除旧验收，暂停恢复也会保留这一问题；随后模型可以 finish，或因额度耗尽停止，导致实际产物从未被检查。虽然供应商 Schema 在 reporting 阶段隐藏 prepare_view，宿主并未强制该限制，不能依赖模型遵守。应在生成新产物时使旧验收失效，或明确检查验收是否对应当前产物，并补充这一动作顺序的回归覆盖。\n2026-10-23T10:28:03.436245Z  WARN codex_mcp::rmcp_client: failed to initialize MCP client during shutdown: MCP startup failed: handshaking with MCP server failed: Send message error Transport [codex_rmcp_client::event_notification_transport::EventNotificationTransport<rmcp::transport::worker::WorkerTransport<rmcp::transport::streamable_http_client::StreamableHttpClientWorker<codex_rmcp_client::http_client_adapter::StreamableHttpClientAdapter>>>] error: Auth required, when send initialize request: Send message error Transport [codex_rmcp_client::event_notification_transport::EventNotificationTransport<rmcp::transport::worker::WorkerTransport<rmcp::transport::streamable_http_client::StreamableHttpClientWorker<codex_rmcp_client::http_client_adapter::StreamableHttpClientAdapter>>>] error: Auth required, when send initialize request",
+  "raw_report_sha256": "4aed7e471b10a9e3a4735f07862cee8e008e82132954a80cb9f3fb46806acb0f",
+  "finding_disposition": "P2 accepted; invalidate previous source acceptance before preparing a new artifact; normal and pause/resume regressions reproduce before fix; fix follow-up pending",
+  "business_model_api_calls": 0,
+  "limitations": "No live run or Gate A acceptance; semantic completeness not certified."
+}

@@ -1,0 +1,62 @@
+{
+  "status": "3e52c81 dedicated review completed, no actionable findings; activation included in v18 code awaiting budget review and migration",
+  "contract": "readiness-action-v12",
+  "workflow_mode": "clause_requirement_review",
+  "tests": {
+    "passed": 238,
+    "seconds": 10.56,
+    "classification": "offline scripted software regressions, not semantic acceptance",
+    "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_condition_review.py tests/integration/test_condition_review_route.py tests/unit/test_requirement_trace.py tests/unit/test_requirement_pointers.py tests/integration/test_clause_drafting.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py"
+  },
+  "capacity": {
+    "classification": "read-only projection diagnostic on original run21 checkpoint, not execution or semantic acceptance",
+    "measurements": [
+      {
+        "clause": "S1",
+        "bytes_plus_reserve": 43999
+      },
+      {
+        "clause": "S2",
+        "bytes_plus_reserve": 40931
+      },
+      {
+        "clause": "S3",
+        "bytes_plus_reserve": 41545
+      },
+      {
+        "clause": "S4",
+        "bytes_plus_reserve": 43173
+      },
+      {
+        "clause": "S5",
+        "bytes_plus_reserve": 44004
+      },
+      {
+        "clause": "S6",
+        "bytes_plus_reserve": 41192
+      },
+      {
+        "clause": "S7",
+        "bytes_plus_reserve": 43830
+      },
+      {
+        "clause": "S8",
+        "bytes_plus_reserve": 42672
+      },
+      {
+        "phase": "post-investigation refinement",
+        "bytes_plus_reserve": 50685
+      }
+    ],
+    "source_unchanged": true
+  },
+  "budget": {
+    "plan": "v17 unchanged",
+    "occupied_cny": "6.860740",
+    "remaining_cny": "3.139260",
+    "unknown_reservation_cny": "0.114768",
+    "new_calls": 0
+  },
+  "semantic_findings": "run21 NOT_MET, seven P2 findings remain unresolved until new real evidence and independent review",
+  "limitation": "Structured candidate self-review is not independent acceptance; retained requires explanation, not forced changes; known cited evidence does not prove the rationale true."
+}

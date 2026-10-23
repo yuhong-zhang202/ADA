@@ -1,0 +1,252 @@
+{
+  "mode": "Offline external validator recheck of preserved real Docker probe v4 artifact; no new Docker/model run or complete requirement acceptance",
+  "validator_source_sha256": "3e5485cd14578151eb300ca281547f92dd37af836572725d33197535326add8f",
+  "original_probe_attempt": "969e29f6fd9f4ed48c7ea2c7405ed1c8",
+  "original_artifact_unchanged": true,
+  "after": {
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "conditions_version": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "artifact_sha256": "fd83f88233408cb8ac7047b8a0e4db31a2d2f6e2e46ba674eed83099541ac80e",
+    "source_unchanged": true,
+    "records_conserved": true,
+    "checks": [
+      {
+        "check_id": "orders-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "orders-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "orders-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "inventory-complete",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "missing_rows": 0,
+          "unique_ids": 18
+        }
+      },
+      {
+        "check_id": "inventory-identity",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "inventory-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 18
+        }
+      },
+      {
+        "check_id": "production-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "production-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "production-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "quality-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "quality-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "quality-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "dispatch-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "dispatch-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "dispatch-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "stock-conservation",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "contract-boundary",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "production-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "quality-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "quality-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "dispatch-order",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "dispatch-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "release-before-dispatch",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_identity_or_invalid_sequence": 0
+        }
+      }
+    ],
+    "passed": true,
+    "validator": "external-readiness-v2"
+  },
+  "negative_copies": [
+    {
+      "mutation": "confirmed_bool_to_int",
+      "source": "dispatch",
+      "record_id": "SH1",
+      "passed": false,
+      "records_conserved": false,
+      "artifact_sha256": "bf6f352129c9b5c7776257c59df7a54c3331edf7e9dfb50e8f9f63d0f66f3b84"
+    },
+    {
+      "mutation": "quantity_int_to_float",
+      "source": "inventory",
+      "record_id": "B1-0",
+      "passed": false,
+      "records_conserved": false,
+      "artifact_sha256": "13c41a95af68c6f825d40aa004acf5e1699db1bb456c0978d97ecb5b1ee0118a"
+    }
+  ],
+  "model_api_calls": 0,
+  "docker_calls": 0,
+  "prior_probe_failure": {
+    "attempt": 1,
+    "category": "KeyError: quantity",
+    "cause": "diagnostic script assumed first artifact row had quantity; actual sorted artifact starts with dispatch",
+    "effect": "original artifact untouched; one negative copy retained; diagnostic selects first record containing each field in attempt2"
+  }
+}

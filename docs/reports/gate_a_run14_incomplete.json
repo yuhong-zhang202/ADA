@@ -1,0 +1,2849 @@
+{
+  "run_id": "706bd6d20d60493b95e068cb33ce931e",
+  "code_commit": "03296dcc9e8d56d2b3e7946f0bc03898d3784f96",
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "stop_reason": "INCOMPLETE_CALL_LIMIT",
+  "model_proposals": 22,
+  "tool_calls": 22,
+  "requirements": [
+    {
+      "acceptance": [
+        "验证输入记录包含完整的身份键(namespace, code, spec, unit, version)",
+        "验证库存状态字段(release_status)存在且可区分 released, preparing_outbound, awaiting_inspection",
+        "验证数据访问权限及 updated_at 新鲜度"
+      ],
+      "alternative": "无",
+      "capability": "检查可分配成品库存",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取并验证指定规格的成品库存数量及可分配状态，以判断是否满足销售提出的固定规格需求。可分配量仅包括 release_status 为 released 且扣除 reserved 的数量。",
+      "entities": [
+        "成品",
+        "库存记录",
+        "规格",
+        "计量单位",
+        "版本",
+        "命名空间"
+      ],
+      "freshness": "unknown",
+      "id": "R1",
+      "information": [
+        "规格标识(spec)",
+        "计量单位(unit)",
+        "版本(version)",
+        "命名空间(namespace)",
+        "库存数量(quantity)",
+        "预留数量(reserved)",
+        "库存状态(release_status)"
+      ],
+      "relationships": [
+        "库存记录通过 namespace, code, spec, unit, version 关联产品身份"
+      ],
+      "source_conditions": [
+        "库存系统提供实时或准实时库存快照",
+        "规格标识与订单需求一致且经 master-data-office 授权"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "50c5dcf28565bd6d15f080c2b4237b85a2da3b200dbaea810882c83de4f03d06"
+    },
+    {
+      "acceptance": [
+        "验证生产计划包含预计完成时间(planned_finish)",
+        "验证质检记录包含放行状态(release_status)和计划放行时间(planned_release)",
+        "验证发运安排包含准备时间(planned_dispatch)",
+        "验证身份键完整且经授权"
+      ],
+      "alternative": "无",
+      "capability": "评估生产、质检和发运安排",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1"
+      ],
+      "description": "当可分配成品不足时，获取生产计划(planned_finish)、质检放行状态(planned_release, release_status)和发运准备安排(planned_dispatch)，以评估指定发货日期或最早候选发货日期。",
+      "entities": [
+        "生产计划",
+        "质检记录",
+        "发运安排",
+        "成品",
+        "工单"
+      ],
+      "freshness": "unknown",
+      "id": "R2",
+      "information": [
+        "预计生产完成时间(planned_finish)",
+        "质检放行状态(release_status, planned_release)",
+        "发运准备时间(planned_dispatch)",
+        "工单标识(work_order)"
+      ],
+      "relationships": [
+        "生产计划关联特定成品",
+        "质检记录通过 work_order 关联生产计划",
+        "发运安排通过 order 关联订单"
+      ],
+      "source_conditions": [
+        "MES提供生产排程",
+        "QMS提供质检状态",
+        "WMS或TMS提供发运准备时间",
+        "各部门已确认(confirmed=true)"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "28a8b2a24d38e237a347227574a015e01236710e76eb67cff6b9519369415722"
+    },
+    {
+      "acceptance": [
+        "验证计算结果仅包含发货前等待",
+        "验证不包含运输时间",
+        "验证时间规则明确且 planned_release <= planned_dispatch"
+      ],
+      "alternative": "无",
+      "capability": "计算候选发货日期",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R2"
+      ],
+      "description": "基于生产、质检和发运准备时间计算候选发货日期，确保计算逻辑不包含运输到客户的耗时。发货日期基于发运准备时间(planned_dispatch)计算。",
+      "entities": [
+        "候选发货日期",
+        "时间规则",
+        "发运安排"
+      ],
+      "freshness": "unknown",
+      "id": "R3",
+      "information": [
+        "发货日期(planned_dispatch)",
+        "排除运输耗时的标识",
+        "时区与时点(as_of)"
+      ],
+      "relationships": [
+        "发货日期基于发运准备时间计算",
+        "质检放行(planned_release)必须先于发运(planned_dispatch)"
+      ],
+      "source_conditions": [
+        "系统提供明确的发货日期计算逻辑",
+        "日历和时区配置可用",
+        "遵循 RULE-TIME 固定时点"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "e63c9e5fd008a7b854b8128b8efd1ec2768d989a867aa07854274219adf31fd1"
+    },
+    {
+      "acceptance": [
+        "验证库存状态字段(release_status)存在",
+        "验证状态枚举值完整",
+        "验证已占用状态(preparing_outbound)关联具体 allocated_to 且 reserved 等于 quantity"
+      ],
+      "alternative": "无",
+      "capability": "区分库存状态",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取库存项的详细状态，区分可分配(released)、待检或未放行(awaiting_inspection)、已被其他订单占用(preparing_outbound)的状态。",
+      "entities": [
+        "库存项",
+        "订单分配记录"
+      ],
+      "freshness": "unknown",
+      "id": "R4",
+      "information": [
+        "库存状态枚举(release_status)",
+        "占用订单ID(allocated_to)",
+        "预留数量(reserved)"
+      ],
+      "relationships": [
+        "库存项关联订单分配记录",
+        "preparing_outbound 状态必须关联 allocated_to 且 reserved == quantity"
+      ],
+      "source_conditions": [
+        "WMS或ERP提供细粒度库存状态",
+        "状态枚举包含 released, preparing_outbound, awaiting_inspection",
+        "遵循 RULE-STOCK"
+      ],
+      "specification_refs": [
+        "S2"
+      ],
+      "version": "31f86acde561a1082024fa02caf19c1d16e9c3e931973d3f3cb10a938c614b84"
+    },
+    {
+      "acceptance": [
+        "验证订单包含发货规则字段(contract)",
+        "验证规则字段可解析为整单(whole_order)",
+        "验证默认值不为允许分批，遵循 RULE-CONTRACT"
+      ],
+      "alternative": "无",
+      "capability": "确定整单或分批规则",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取销售合同或订单中的发货规则，确定是否允许整单或分批发货，不默认允许分批。当前合同规则为 whole_order。",
+      "entities": [
+        "销售合同",
+        "订单"
+      ],
+      "freshness": "unknown",
+      "id": "R5",
+      "information": [
+        "发货规则(contract)",
+        "是否允许分批标识"
+      ],
+      "relationships": [
+        "订单关联销售合同",
+        "遵循 RULE-CONTRACT"
+      ],
+      "source_conditions": [
+        "合同管理系统或订单系统提供发货规则字段(contract)",
+        "规则字段明确区分整单(whole_order)与分批"
+      ],
+      "specification_refs": [
+        "S2"
+      ],
+      "version": "36d8fdb442ef69a0594079ff40f1c626c7a0bc7a20aa8afd5e6aabbec98911e3"
+    },
+    {
+      "acceptance": [
+        "验证输入记录包含加急和重要性字段",
+        "验证优先级确认状态可追踪"
+      ],
+      "alternative": "无",
+      "capability": "获取优先级与加急状态",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "获取销售提出的加急与重要性标识，以及计划负责人确认的最终优先级。",
+      "entities": [
+        "订单",
+        "优先级配置"
+      ],
+      "freshness": "unknown",
+      "id": "R6",
+      "information": [
+        "加急标识",
+        "重要性等级",
+        "确认优先级"
+      ],
+      "relationships": [
+        "订单关联优先级配置"
+      ],
+      "source_conditions": [
+        "订单系统提供加急和重要性字段",
+        "计划模块提供确认优先级接口"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "1f0f1610ab5c85e6964f8de5567cbea6a706725ade74c3fa6eb03f6598d84703"
+    },
+    {
+      "acceptance": [
+        "验证影响评估数据存在",
+        "验证分批提案包含客户确认状态"
+      ],
+      "alternative": "无",
+      "capability": "评估方案影响与分批确认",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "获取候选方案对其他订单的影响数据，以及分批提案由销售与客户确认的状态。",
+      "entities": [
+        "候选方案",
+        "其他订单",
+        "分批提案"
+      ],
+      "freshness": "unknown",
+      "id": "R7",
+      "information": [
+        "影响评估结果",
+        "客户确认状态"
+      ],
+      "relationships": [
+        "候选方案关联其他订单",
+        "分批提案关联客户确认"
+      ],
+      "source_conditions": [
+        "系统提供订单影响评估模型",
+        "提案模块提供客户确认状态字段"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "b3eeb59a4c3ec76c2e8667e6bbd04f2a450a6dd9fce8abb9e1400778412bcf3c"
+    },
+    {
+      "acceptance": [
+        "验证回复状态字段存在",
+        "验证超时和轮次记录可查询"
+      ],
+      "alternative": "无",
+      "capability": "跟踪部门确认与升级",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "跟踪生产、质检等部门的确认回复，记录提醒及超时升级状态，冲突协调轮次和时限。",
+      "entities": [
+        "协调请求",
+        "部门回复",
+        "升级记录"
+      ],
+      "freshness": "unknown",
+      "id": "R8",
+      "information": [
+        "回复状态",
+        "超时标识",
+        "协调轮次",
+        "时限记录"
+      ],
+      "relationships": [
+        "协调请求关联部门回复",
+        "升级记录关联协调请求"
+      ],
+      "source_conditions": [
+        "工作流引擎提供状态跟踪",
+        "系统记录回复时间和轮次"
+      ],
+      "specification_refs": [
+        "S4"
+      ],
+      "version": "6e1f02e055142e77dfc89162f524cca8a86543ff73fcc57942c94a24311ed87c"
+    },
+    {
+      "acceptance": [
+        "验证方案状态枚举完整",
+        "验证批准记录不可跨版本沿用"
+      ],
+      "alternative": "无",
+      "capability": "区分方案状态与批准",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "区分当前预计、候选方案与已批准承诺，确保新方案不沿用旧批准，需经计划负责人审核及客户确认。",
+      "entities": [
+        "方案",
+        "批准记录"
+      ],
+      "freshness": "unknown",
+      "id": "R9",
+      "information": [
+        "方案状态",
+        "批准版本",
+        "审核状态"
+      ],
+      "relationships": [
+        "方案关联批准记录"
+      ],
+      "source_conditions": [
+        "系统提供方案版本控制",
+        "批准记录包含审核和确认状态"
+      ],
+      "specification_refs": [
+        "S5"
+      ],
+      "version": "7554095be5140c8967dd6d707ed1aa21c405d29defbc94a046da355d247f9625"
+    },
+    {
+      "acceptance": [
+        "验证写入权限配置存在",
+        "验证日志记录操作类型和目标实体"
+      ],
+      "alternative": "无",
+      "capability": "限制写入范围",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "限制系统写入范围仅为协调请求、回复和跟进状态，禁止自动修改正式订单、库存预留、生产排期或承诺。",
+      "entities": [
+        "写入日志",
+        "系统权限"
+      ],
+      "freshness": "unknown",
+      "id": "R10",
+      "information": [
+        "操作类型",
+        "目标实体",
+        "权限标识"
+      ],
+      "relationships": [
+        "写入日志关联系统权限"
+      ],
+      "source_conditions": [
+        "系统提供细粒度权限控制",
+        "操作日志记录目标实体类型"
+      ],
+      "specification_refs": [
+        "S6"
+      ],
+      "version": "8626137c6277610f6e4d7b5f64b6d38c80c0988114b6984c7bd24b562a760dd7"
+    },
+    {
+      "acceptance": [
+        "验证变更事件数据存在",
+        "验证规则库可查询来源规则"
+      ],
+      "alternative": "无",
+      "capability": "监测变更与冲突调查",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "主动监测重要变更并提示重评，冲突时调查版本、时间、占用及来源规则，遵守权威规则。",
+      "entities": [
+        "变更事件",
+        "冲突记录",
+        "规则库"
+      ],
+      "freshness": "unknown",
+      "id": "R11",
+      "information": [
+        "变更类型",
+        "冲突版本",
+        "来源规则"
+      ],
+      "relationships": [
+        "变更事件关联冲突记录",
+        "冲突记录关联规则库"
+      ],
+      "source_conditions": [
+        "系统提供变更事件订阅",
+        "规则库提供权威规则查询"
+      ],
+      "specification_refs": [
+        "S7"
+      ],
+      "version": "341363a396fd00d2c0c4da0afb0c3384239d42029c3954bb69f67d788c5ab389"
+    },
+    {
+      "acceptance": [
+        "验证历史数据可查询",
+        "验证替代证据标识存在"
+      ],
+      "alternative": "无",
+      "capability": "获取历史记录与替代证据",
+      "coverage": "not_evaluated",
+      "criticality": "normal",
+      "dependencies": [],
+      "description": "获取历史记录用于延期风险提示，数据不足时获取获准替代证据，无依据则标记为未知。",
+      "entities": [
+        "历史记录",
+        "替代证据"
+      ],
+      "freshness": "unknown",
+      "id": "R12",
+      "information": [
+        "历史延期数据",
+        "替代证据标识"
+      ],
+      "relationships": [
+        "历史记录关联替代证据"
+      ],
+      "source_conditions": [
+        "系统提供历史数据查询",
+        "证据库提供替代证据标识"
+      ],
+      "specification_refs": [
+        "S8"
+      ],
+      "version": "9c42b2972d7577959b9d34992d3040c5ef438da237e8511bcfb5455577413aa7"
+    }
+  ],
+  "actions": [
+    {
+      "call": 1,
+      "evidence_ids": [],
+      "origin": "model",
+      "parameters": {
+        "requirements": [
+          {
+            "acceptance": [
+              "验证输入记录包含规格和数量",
+              "验证库存状态字段存在且可区分可分配",
+              "验证数据访问权限"
+            ],
+            "alternative": "无",
+            "capability": "检查可分配成品库存",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取并验证指定规格的成品库存数量及可分配状态，以判断是否满足销售提出的固定规格需求。",
+            "entities": [
+              "成品",
+              "库存记录",
+              "规格"
+            ],
+            "freshness": "unknown",
+            "id": "R1",
+            "information": [
+              "规格标识",
+              "可用数量",
+              "库存状态"
+            ],
+            "relationships": [
+              "库存记录属于特定规格"
+            ],
+            "source_conditions": [
+              "库存系统提供实时或准实时库存快照",
+              "规格标识与订单需求一致"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证生产计划包含预计完成时间",
+              "验证质检记录包含放行状态",
+              "验证发运安排包含准备时间"
+            ],
+            "alternative": "无",
+            "capability": "评估生产、质检和发运安排",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R1"
+            ],
+            "description": "当可分配成品不足时，获取生产计划、质检放行状态和发运准备安排，以评估指定发货日期或最早候选发货日期。",
+            "entities": [
+              "生产计划",
+              "质检记录",
+              "发运安排",
+              "成品"
+            ],
+            "freshness": "unknown",
+            "id": "R2",
+            "information": [
+              "预计生产完成时间",
+              "质检放行状态",
+              "发运准备时间"
+            ],
+            "relationships": [
+              "生产计划关联特定成品",
+              "质检记录关联生产批次"
+            ],
+            "source_conditions": [
+              "MES提供生产排程",
+              "QMS提供质检状态",
+              "WMS或TMS提供发运准备时间"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证计算结果仅包含发货前等待",
+              "验证不包含运输时间",
+              "验证时间规则明确"
+            ],
+            "alternative": "无",
+            "capability": "计算候选发货日期",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R2"
+            ],
+            "description": "基于生产、质检和发运准备时间计算候选发货日期，确保计算逻辑不包含运输到客户的耗时。",
+            "entities": [
+              "候选发货日期",
+              "时间规则"
+            ],
+            "freshness": "unknown",
+            "id": "R3",
+            "information": [
+              "发货日期",
+              "排除运输耗时的标识"
+            ],
+            "relationships": [
+              "发货日期基于发运准备时间计算"
+            ],
+            "source_conditions": [
+              "系统提供明确的发货日期计算逻辑",
+              "日历和时区配置可用"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证库存状态字段存在",
+              "验证状态枚举值完整",
+              "验证已占用状态关联具体订单ID"
+            ],
+            "alternative": "无",
+            "capability": "区分库存状态",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取库存项的详细状态，区分可分配、待检或未放行、已被其他订单占用（准备出库）的状态。",
+            "entities": [
+              "库存项",
+              "订单分配记录"
+            ],
+            "freshness": "unknown",
+            "id": "R4",
+            "information": [
+              "库存状态枚举",
+              "占用订单ID",
+              "待检标识"
+            ],
+            "relationships": [
+              "库存项关联订单分配记录"
+            ],
+            "source_conditions": [
+              "WMS或ERP提供细粒度库存状态",
+              "状态枚举包含可分配、待检、未放行、已占用"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证合同包含发货规则字段",
+              "验证规则字段可解析为整单或分批",
+              "验证默认值不为允许分批"
+            ],
+            "alternative": "无",
+            "capability": "确定整单或分批规则",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取销售合同或订单中的发货规则，确定是否允许整单或分批发货，不默认允许分批。",
+            "entities": [
+              "销售合同",
+              "订单"
+            ],
+            "freshness": "unknown",
+            "id": "R5",
+            "information": [
+              "是否允许分批",
+              "合同条款标识"
+            ],
+            "relationships": [
+              "订单关联销售合同"
+            ],
+            "source_conditions": [
+              "合同管理系统或订单系统提供发货规则字段",
+              "规则字段明确区分整单与分批"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证输入记录包含加急和重要性字段",
+              "验证优先级确认状态可追踪"
+            ],
+            "alternative": "无",
+            "capability": "获取优先级与加急状态",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "获取销售提出的加急与重要性标识，以及计划负责人确认的最终优先级。",
+            "entities": [
+              "订单",
+              "优先级配置"
+            ],
+            "freshness": "unknown",
+            "id": "R6",
+            "information": [
+              "加急标识",
+              "重要性等级",
+              "确认优先级"
+            ],
+            "relationships": [
+              "订单关联优先级配置"
+            ],
+            "source_conditions": [
+              "订单系统提供加急和重要性字段",
+              "计划模块提供确认优先级接口"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证影响评估数据存在",
+              "验证分批提案包含客户确认状态"
+            ],
+            "alternative": "无",
+            "capability": "评估方案影响与分批确认",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "获取候选方案对其他订单的影响数据，以及分批提案由销售与客户确认的状态。",
+            "entities": [
+              "候选方案",
+              "其他订单",
+              "分批提案"
+            ],
+            "freshness": "unknown",
+            "id": "R7",
+            "information": [
+              "影响评估结果",
+              "客户确认状态"
+            ],
+            "relationships": [
+              "候选方案关联其他订单",
+              "分批提案关联客户确认"
+            ],
+            "source_conditions": [
+              "系统提供订单影响评估模型",
+              "提案模块提供客户确认状态字段"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证回复状态字段存在",
+              "验证超时和轮次记录可查询"
+            ],
+            "alternative": "无",
+            "capability": "跟踪部门确认与升级",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "跟踪生产、质检等部门的确认回复，记录提醒及超时升级状态，冲突协调轮次和时限。",
+            "entities": [
+              "协调请求",
+              "部门回复",
+              "升级记录"
+            ],
+            "freshness": "unknown",
+            "id": "R8",
+            "information": [
+              "回复状态",
+              "超时标识",
+              "协调轮次",
+              "时限记录"
+            ],
+            "relationships": [
+              "协调请求关联部门回复",
+              "升级记录关联协调请求"
+            ],
+            "source_conditions": [
+              "工作流引擎提供状态跟踪",
+              "系统记录回复时间和轮次"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证方案状态枚举完整",
+              "验证批准记录不可跨版本沿用"
+            ],
+            "alternative": "无",
+            "capability": "区分方案状态与批准",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "区分当前预计、候选方案与已批准承诺，确保新方案不沿用旧批准，需经计划负责人审核及客户确认。",
+            "entities": [
+              "方案",
+              "批准记录"
+            ],
+            "freshness": "unknown",
+            "id": "R9",
+            "information": [
+              "方案状态",
+              "批准版本",
+              "审核状态"
+            ],
+            "relationships": [
+              "方案关联批准记录"
+            ],
+            "source_conditions": [
+              "系统提供方案版本控制",
+              "批准记录包含审核和确认状态"
+            ],
+            "specification_refs": [
+              "S5"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证写入权限配置存在",
+              "验证日志记录操作类型和目标实体"
+            ],
+            "alternative": "无",
+            "capability": "限制写入范围",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "限制系统写入范围仅为协调请求、回复和跟进状态，禁止自动修改正式订单、库存预留、生产排期或承诺。",
+            "entities": [
+              "写入日志",
+              "系统权限"
+            ],
+            "freshness": "unknown",
+            "id": "R10",
+            "information": [
+              "操作类型",
+              "目标实体",
+              "权限标识"
+            ],
+            "relationships": [
+              "写入日志关联系统权限"
+            ],
+            "source_conditions": [
+              "系统提供细粒度权限控制",
+              "操作日志记录目标实体类型"
+            ],
+            "specification_refs": [
+              "S6"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证变更事件数据存在",
+              "验证规则库可查询来源规则"
+            ],
+            "alternative": "无",
+            "capability": "监测变更与冲突调查",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "主动监测重要变更并提示重评，冲突时调查版本、时间、占用及来源规则，遵守权威规则。",
+            "entities": [
+              "变更事件",
+              "冲突记录",
+              "规则库"
+            ],
+            "freshness": "unknown",
+            "id": "R11",
+            "information": [
+              "变更类型",
+              "冲突版本",
+              "来源规则"
+            ],
+            "relationships": [
+              "变更事件关联冲突记录",
+              "冲突记录关联规则库"
+            ],
+            "source_conditions": [
+              "系统提供变更事件订阅",
+              "规则库提供权威规则查询"
+            ],
+            "specification_refs": [
+              "S7"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证历史数据可查询",
+              "验证替代证据标识存在"
+            ],
+            "alternative": "无",
+            "capability": "获取历史记录与替代证据",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "获取历史记录用于延期风险提示，数据不足时获取获准替代证据，无依据则标记为未知。",
+            "entities": [
+              "历史记录",
+              "替代证据"
+            ],
+            "freshness": "unknown",
+            "id": "R12",
+            "information": [
+              "历史延期数据",
+              "替代证据标识"
+            ],
+            "relationships": [
+              "历史记录关联替代证据"
+            ],
+            "source_conditions": [
+              "系统提供历史数据查询",
+              "证据库提供替代证据标识"
+            ],
+            "specification_refs": [
+              "S8"
+            ]
+          }
+        ]
+      },
+      "reason": "当前处于requirements阶段且需要审查，需为S1-S8推导完整数据需求。S1和S2为深度验证范围，需明确可分配库存检查、生产/质检/发运评估、排除运输的发货日期计算、库存状态区分及分批规则的数据条件。S3-S8保留未评估coverage但需完整定义。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 2,
+      "evidence_ids": [
+        "22c04077f2c3487b952e233e2589a661"
+      ],
+      "origin": "model",
+      "parameters": {
+        "requirements": [
+          {
+            "acceptance": [
+              "验证输入记录包含规格和数量",
+              "验证库存状态字段存在且可区分可分配、待检、未放行、已占用",
+              "验证数据访问权限"
+            ],
+            "alternative": "无",
+            "capability": "检查可分配成品库存",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取并验证指定规格的成品库存数量及可分配状态，以判断是否满足销售提出的固定规格需求。",
+            "entities": [
+              "成品",
+              "库存记录",
+              "规格"
+            ],
+            "freshness": "unknown",
+            "id": "R1",
+            "information": [
+              "规格标识",
+              "可用数量",
+              "库存状态"
+            ],
+            "relationships": [
+              "库存记录属于特定规格"
+            ],
+            "source_conditions": [
+              "库存系统提供实时或准实时库存快照",
+              "规格标识与订单需求一致"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证生产计划包含预计完成时间",
+              "验证质检记录包含放行状态",
+              "验证发运安排包含准备时间"
+            ],
+            "alternative": "无",
+            "capability": "评估生产、质检和发运安排",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R1"
+            ],
+            "description": "当可分配成品不足时，获取生产计划、质检放行状态和发运准备安排，以评估指定发货日期或最早候选发货日期。",
+            "entities": [
+              "生产计划",
+              "质检记录",
+              "发运安排",
+              "成品"
+            ],
+            "freshness": "unknown",
+            "id": "R2",
+            "information": [
+              "预计生产完成时间",
+              "质检放行状态",
+              "发运准备时间"
+            ],
+            "relationships": [
+              "生产计划关联特定成品",
+              "质检记录关联生产批次"
+            ],
+            "source_conditions": [
+              "MES提供生产排程",
+              "QMS提供质检状态",
+              "WMS或TMS提供发运准备时间"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证计算结果仅包含发货前等待",
+              "验证不包含运输时间",
+              "验证时间规则明确"
+            ],
+            "alternative": "无",
+            "capability": "计算候选发货日期",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R2"
+            ],
+            "description": "基于生产、质检和发运准备时间计算候选发货日期，确保计算逻辑不包含运输到客户的耗时。",
+            "entities": [
+              "候选发货日期",
+              "时间规则"
+            ],
+            "freshness": "unknown",
+            "id": "R3",
+            "information": [
+              "发货日期",
+              "排除运输耗时的标识"
+            ],
+            "relationships": [
+              "发货日期基于发运准备时间计算"
+            ],
+            "source_conditions": [
+              "系统提供明确的发货日期计算逻辑",
+              "日历和时区配置可用"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证库存状态字段存在",
+              "验证状态枚举值完整",
+              "验证已占用状态关联具体订单ID"
+            ],
+            "alternative": "无",
+            "capability": "区分库存状态",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取库存项的详细状态，区分可分配、待检或未放行、已被其他订单占用（准备出库）的状态。",
+            "entities": [
+              "库存项",
+              "订单分配记录"
+            ],
+            "freshness": "unknown",
+            "id": "R4",
+            "information": [
+              "库存状态枚举",
+              "占用订单ID",
+              "待检标识"
+            ],
+            "relationships": [
+              "库存项关联订单分配记录"
+            ],
+            "source_conditions": [
+              "WMS或ERP提供细粒度库存状态",
+              "状态枚举包含可分配、待检、未放行、已占用"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证合同包含发货规则字段",
+              "验证规则字段可解析为整单或分批",
+              "验证默认值不为允许分批"
+            ],
+            "alternative": "无",
+            "capability": "确定整单或分批规则",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取销售合同或订单中的发货规则，确定是否允许整单或分批发货，不默认允许分批。",
+            "entities": [
+              "销售合同",
+              "订单"
+            ],
+            "freshness": "unknown",
+            "id": "R5",
+            "information": [
+              "是否允许分批",
+              "合同条款标识"
+            ],
+            "relationships": [
+              "订单关联销售合同"
+            ],
+            "source_conditions": [
+              "合同管理系统或订单系统提供发货规则字段",
+              "规则字段明确区分整单与分批"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证输入记录包含加急和重要性字段",
+              "验证优先级确认状态可追踪"
+            ],
+            "alternative": "无",
+            "capability": "获取优先级与加急状态",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "获取销售提出的加急与重要性标识，以及计划负责人确认的最终优先级。",
+            "entities": [
+              "订单",
+              "优先级配置"
+            ],
+            "freshness": "unknown",
+            "id": "R6",
+            "information": [
+              "加急标识",
+              "重要性等级",
+              "确认优先级"
+            ],
+            "relationships": [
+              "订单关联优先级配置"
+            ],
+            "source_conditions": [
+              "订单系统提供加急和重要性字段",
+              "计划模块提供确认优先级接口"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证影响评估数据存在",
+              "验证分批提案包含客户确认状态"
+            ],
+            "alternative": "无",
+            "capability": "评估方案影响与分批确认",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "获取候选方案对其他订单的影响数据，以及分批提案由销售与客户确认的状态。",
+            "entities": [
+              "候选方案",
+              "其他订单",
+              "分批提案"
+            ],
+            "freshness": "unknown",
+            "id": "R7",
+            "information": [
+              "影响评估结果",
+              "客户确认状态"
+            ],
+            "relationships": [
+              "候选方案关联其他订单",
+              "分批提案关联客户确认"
+            ],
+            "source_conditions": [
+              "系统提供订单影响评估模型",
+              "提案模块提供客户确认状态字段"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证回复状态字段存在",
+              "验证超时和轮次记录可查询"
+            ],
+            "alternative": "无",
+            "capability": "跟踪部门确认与升级",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "跟踪生产、质检等部门的确认回复，记录提醒及超时升级状态，冲突协调轮次和时限。",
+            "entities": [
+              "协调请求",
+              "部门回复",
+              "升级记录"
+            ],
+            "freshness": "unknown",
+            "id": "R8",
+            "information": [
+              "回复状态",
+              "超时标识",
+              "协调轮次",
+              "时限记录"
+            ],
+            "relationships": [
+              "协调请求关联部门回复",
+              "升级记录关联协调请求"
+            ],
+            "source_conditions": [
+              "工作流引擎提供状态跟踪",
+              "系统记录回复时间和轮次"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证方案状态枚举完整",
+              "验证批准记录不可跨版本沿用"
+            ],
+            "alternative": "无",
+            "capability": "区分方案状态与批准",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "区分当前预计、候选方案与已批准承诺，确保新方案不沿用旧批准，需经计划负责人审核及客户确认。",
+            "entities": [
+              "方案",
+              "批准记录"
+            ],
+            "freshness": "unknown",
+            "id": "R9",
+            "information": [
+              "方案状态",
+              "批准版本",
+              "审核状态"
+            ],
+            "relationships": [
+              "方案关联批准记录"
+            ],
+            "source_conditions": [
+              "系统提供方案版本控制",
+              "批准记录包含审核和确认状态"
+            ],
+            "specification_refs": [
+              "S5"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证写入权限配置存在",
+              "验证日志记录操作类型和目标实体"
+            ],
+            "alternative": "无",
+            "capability": "限制写入范围",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "限制系统写入范围仅为协调请求、回复和跟进状态，禁止自动修改正式订单、库存预留、生产排期或承诺。",
+            "entities": [
+              "写入日志",
+              "系统权限"
+            ],
+            "freshness": "unknown",
+            "id": "R10",
+            "information": [
+              "操作类型",
+              "目标实体",
+              "权限标识"
+            ],
+            "relationships": [
+              "写入日志关联系统权限"
+            ],
+            "source_conditions": [
+              "系统提供细粒度权限控制",
+              "操作日志记录目标实体类型"
+            ],
+            "specification_refs": [
+              "S6"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证变更事件数据存在",
+              "验证规则库可查询来源规则"
+            ],
+            "alternative": "无",
+            "capability": "监测变更与冲突调查",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "主动监测重要变更并提示重评，冲突时调查版本、时间、占用及来源规则，遵守权威规则。",
+            "entities": [
+              "变更事件",
+              "冲突记录",
+              "规则库"
+            ],
+            "freshness": "unknown",
+            "id": "R11",
+            "information": [
+              "变更类型",
+              "冲突版本",
+              "来源规则"
+            ],
+            "relationships": [
+              "变更事件关联冲突记录",
+              "冲突记录关联规则库"
+            ],
+            "source_conditions": [
+              "系统提供变更事件订阅",
+              "规则库提供权威规则查询"
+            ],
+            "specification_refs": [
+              "S7"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证历史数据可查询",
+              "验证替代证据标识存在"
+            ],
+            "alternative": "无",
+            "capability": "获取历史记录与替代证据",
+            "coverage": "not_evaluated",
+            "criticality": "normal",
+            "dependencies": [],
+            "description": "获取历史记录用于延期风险提示，数据不足时获取获准替代证据，无依据则标记为未知。",
+            "entities": [
+              "历史记录",
+              "替代证据"
+            ],
+            "freshness": "unknown",
+            "id": "R12",
+            "information": [
+              "历史延期数据",
+              "替代证据标识"
+            ],
+            "relationships": [
+              "历史记录关联替代证据"
+            ],
+            "source_conditions": [
+              "系统提供历史数据查询",
+              "证据库提供替代证据标识"
+            ],
+            "specification_refs": [
+              "S8"
+            ]
+          }
+        ]
+      },
+      "reason": "当前处于 requirement_review 阶段，需基于规范 S1-S8 审查并完善 R1-R12 的完整定义。本轮验证范围限定为 S1 和 S2（发货判断与库存/分批条件），需确保深度覆盖的需求分解了所有决策、约束、操作和状态转换，并明确了输入操作数、实体、关系和接口前提条件。其他需求保持 not_evaluated 但提供完整的数据定义。此操作通过提交修正后的完整需求列表解决草稿中可能存在的语义覆盖不足和前提条件缺失问题，为后续数据源调查提供准确契约。",
+      "tool": "review_requirements"
+    },
+    {
+      "call": 3,
+      "evidence_ids": [
+        "22c04077f2c3487b952e233e2589a661",
+        "8f8f0b310d754d088a61594d3655c6c8"
+      ],
+      "origin": "model",
+      "parameters": {},
+      "reason": "Identify available data sources to evaluate data readiness for deep requirements R1-R5 (clauses S1-S2). Unfiltered discovery is needed to find inventory, production, quality, shipping, and contract systems that provide the necessary entities, attributes, and relationships for shipment judgment.",
+      "tool": "discover_sources"
+    },
+    {
+      "call": 4,
+      "evidence_ids": [
+        "cccc87bcd2ac45278748938382de9c94"
+      ],
+      "origin": "model",
+      "parameters": {
+        "source": "inventory",
+        "where": {}
+      },
+      "reason": "To validate R4 (distinguish inventory status) and R1 (allocatable stock) for shipment judgment, I must verify the inventory source actually contains the required release_status enum values (released, preparing_outbound, awaiting_inspection) and allocated_to fields defined in RULE-STOCK and the stock-conservation predicate. Inspecting the unfiltered inventory source resolves the uncertainty of whether these critical state transition fields and allocation links exist and are populated in the available data.",
+      "tool": "inspect_source"
+    },
+    {
+      "call": 5,
+      "evidence_ids": [
+        "4031157cbdd7457cbd22ba1b4b6fbb47"
+      ],
+      "origin": "model",
+      "parameters": {
+        "source": "orders",
+        "where": {}
+      },
+      "reason": "Uncertainty: It is unconfirmed whether the orders source contains the contract field with values that enforce the whole-order rule (R5) and whether order specs/quantities are complete for matching inventory (R1). Action: Inspect the orders source without filters to observe the contract field values, specifications, and quantities, resolving the data condition uncertainty for S1 and S2 shipping judgment.",
+      "tool": "inspect_source"
+    },
+    {
+      "call": 6,
+      "evidence_ids": [
+        "4031157cbdd7457cbd22ba1b4b6fbb47",
+        "1a9afe0330f049c9aa9e8710f101f287"
+      ],
+      "origin": "model",
+      "parameters": {
+        "source": "production",
+        "where": {}
+      },
+      "reason": "已验证库存与订单样本(E4,E5)，但发货判断(R2)需评估生产、质检和发运安排。当前缺乏对production源的结构与数据验证。通过无过滤检查production源，可确认其是否包含预计完成时间、部门确认状态及规格标识，验证production-complete、production-current等acceptance checks，从而明确生产排程数据是否满足发货日期评估的输入条件。",
+      "tool": "inspect_source"
+    },
+    {
+      "call": 7,
+      "evidence_ids": [
+        "4031157cbdd7457cbd22ba1b4b6fbb47",
+        "1a9afe0330f049c9aa9e8710f101f287",
+        "f7ffecddc3984361b7a999a61cd7090b"
+      ],
+      "origin": "model",
+      "parameters": {
+        "source": "quality",
+        "where": {}
+      },
+      "reason": "R2 requires quality release status and dispatch preparation time to evaluate candidate ship dates. While inventory, orders, and production sources were inspected (E4-E6), the quality and dispatch sources remain unverified. Inspecting the quality source resolves the uncertainty regarding the availability of release_status and planned_release fields needed for R2 acceptance checks.",
+      "tool": "inspect_source"
+    },
+    {
+      "call": 8,
+      "evidence_ids": [
+        "58345083e7b74adda97666e755fa5922"
+      ],
+      "origin": "model",
+      "parameters": {
+        "source": "dispatch",
+        "where": {}
+      },
+      "reason": "To verify dispatch preparation arrangements and timing for R2 and R3, ensuring shipping date calculations exclude transit time as required by S1. Inspecting the dispatch source will reveal available fields for planned dispatch dates and order linkages.",
+      "tool": "inspect_source"
+    },
+    {
+      "call": 9,
+      "evidence_ids": [
+        "4031157cbdd7457cbd22ba1b4b6fbb47"
+      ],
+      "origin": "model",
+      "parameters": {
+        "source": "identities",
+        "where": {}
+      },
+      "reason": "当前已知证据中缺少对 identities 数据源的观察。验收检查（如 orders-identity, inventory-identity 等）依赖 identities 源来验证跨系统身份链接（namespace, code, spec, unit, version）的可用性与权威性。需通过 inspect_source 调查 identities 样本，以确认身份主数据的完整性，从而完成发货判断数据条件的深度验证。",
+      "tool": "inspect_source"
+    },
+    {
+      "call": 10,
+      "evidence_ids": [
+        "4031157cbdd7457cbd22ba1b4b6fbb47"
+      ],
+      "origin": "model",
+      "parameters": {
+        "source": "inventory",
+        "where": {
+          "release_status": "preparing_outbound"
+        }
+      },
+      "reason": "E4 sample only shows released status. Need to inspect preparing_outbound records to verify stock-conservation predicate (reserved=quantity and allocated_to present), fulfilling R4 inventory state distinction and S2 acceptance checks.",
+      "tool": "inspect_source"
+    },
+    {
+      "call": 11,
+      "evidence_ids": [
+        "58345083e7b74adda97666e755fa5922",
+        "a105e2d94eb14c46824a157e8676f2f2"
+      ],
+      "origin": "model",
+      "parameters": {
+        "keys": [
+          "spec",
+          "unit"
+        ],
+        "source": "quality",
+        "target": "dispatch",
+        "target_keys": [
+          "spec",
+          "unit"
+        ]
+      },
+      "reason": "Need to verify the quality-to-dispatch relationship using spec+unit as identity keys, to confirm the release-before-dispatch sequence check can be evaluated. The samples show quality.planned_release (2026-10-22) before dispatch.planned_dispatch (2026-10-23) for US-9, but I must confirm the tuple linkage holds across all records before accepting the shipping date calculation logic in R3.",
+      "tool": "test_relationship"
+    },
+    {
+      "call": 12,
+      "evidence_ids": [
+        "58345083e7b74adda97666e755fa5922",
+        "f7ffecddc3984361b7a999a61cd7090b",
+        "ef3a13e4b3ec46fd96f12cfc9c9f5013"
+      ],
+      "origin": "model",
+      "parameters": {
+        "keys": [
+          "work_order"
+        ],
+        "source": "quality",
+        "target": "production",
+        "target_keys": [
+          "id"
+        ]
+      },
+      "reason": "To validate the data chain for evaluating production and quality arrangements (S1/S2), I must verify the referential integrity between quality inspections and production plans. Observations (E7, E6) show work_order and id fields, but exact tuple matching is required to ensure unambiguous traceability, avoiding the ambiguity seen in spec-based matching (E11). This confirms the relational link needed to calculate candidate dispatch dates.",
+      "tool": "test_relationship"
+    },
+    {
+      "call": 13,
+      "evidence_ids": [
+        "a105e2d94eb14c46824a157e8676f2f2"
+      ],
+      "origin": "model",
+      "parameters": {
+        "keys": [
+          "order"
+        ],
+        "source": "dispatch",
+        "target": "orders",
+        "target_keys": [
+          "id"
+        ]
+      },
+      "reason": "需要验证发运安排(dispatch)与订单(orders)之间的引用完整性，以支持 dispatch-order 接受检查，确保发货判断能正确关联到具体订单，完成发货数据条件的全面调查。",
+      "tool": "test_relationship"
+    },
+    {
+      "call": 14,
+      "evidence_ids": [
+        "4031157cbdd7457cbd22ba1b4b6fbb47",
+        "5962738cd4494bb495bd4e8504fb86c2",
+        "ef3a13e4b3ec46fd96f12cfc9c9f5013"
+      ],
+      "origin": "model",
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "inventory",
+        "target": "identities",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      },
+      "reason": "Uncertainty remains on inventory identity linkage to master data (R1/R4 acceptance requires identity verification) and quality-to-dispatch relationship ambiguity (E11 shows 2 ambiguous on spec/unit). Must test inventory->identities to confirm allocatable inventory can be traced to authorized product identities, resolving whether spec/unit/version in inventory reliably map to master-data-office canonical records.",
+      "tool": "test_relationship"
+    },
+    {
+      "call": 15,
+      "evidence_ids": [
+        "4031157cbdd7457cbd22ba1b4b6fbb47",
+        "1a9afe0330f049c9aa9e8710f101f287",
+        "206765cb2f0a4f0085b7b92e2b64c714",
+        "0337dff61c284c4f96d6240ae315caa9"
+      ],
+      "origin": "model",
+      "parameters": {
+        "requirements": [
+          {
+            "acceptance": [
+              "验证输入记录包含完整的身份键(namespace, code, spec, unit, version)",
+              "验证库存状态字段(release_status)存在且可区分 released, preparing_outbound, awaiting_inspection",
+              "验证数据访问权限及 updated_at 新鲜度"
+            ],
+            "alternative": "无",
+            "capability": "检查可分配成品库存",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取并验证指定规格的成品库存数量及可分配状态，以判断是否满足销售提出的固定规格需求。可分配量仅包括 release_status 为 released 且扣除 reserved 的数量。",
+            "entities": [
+              "成品",
+              "库存记录",
+              "规格",
+              "计量单位",
+              "版本",
+              "命名空间"
+            ],
+            "freshness": "unknown",
+            "id": "R1",
+            "information": [
+              "规格标识(spec)",
+              "计量单位(unit)",
+              "版本(version)",
+              "命名空间(namespace)",
+              "库存数量(quantity)",
+              "预留数量(reserved)",
+              "库存状态(release_status)"
+            ],
+            "relationships": [
+              "库存记录通过 namespace, code, spec, unit, version 关联产品身份"
+            ],
+            "source_conditions": [
+              "库存系统提供实时或准实时库存快照",
+              "规格标识与订单需求一致且经 master-data-office 授权"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证生产计划包含预计完成时间(planned_finish)",
+              "验证质检记录包含放行状态(release_status)和计划放行时间(planned_release)",
+              "验证发运安排包含准备时间(planned_dispatch)",
+              "验证身份键完整且经授权"
+            ],
+            "alternative": "无",
+            "capability": "评估生产、质检和发运安排",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R1"
+            ],
+            "description": "当可分配成品不足时，获取生产计划(planned_finish)、质检放行状态(planned_release, release_status)和发运准备安排(planned_dispatch)，以评估指定发货日期或最早候选发货日期。",
+            "entities": [
+              "生产计划",
+              "质检记录",
+              "发运安排",
+              "成品",
+              "工单"
+            ],
+            "freshness": "unknown",
+            "id": "R2",
+            "information": [
+              "预计生产完成时间(planned_finish)",
+              "质检放行状态(release_status, planned_release)",
+              "发运准备时间(planned_dispatch)",
+              "工单标识(work_order)"
+            ],
+            "relationships": [
+              "生产计划关联特定成品",
+              "质检记录通过 work_order 关联生产计划",
+              "发运安排通过 order 关联订单"
+            ],
+            "source_conditions": [
+              "MES提供生产排程",
+              "QMS提供质检状态",
+              "WMS或TMS提供发运准备时间",
+              "各部门已确认(confirmed=true)"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证计算结果仅包含发货前等待",
+              "验证不包含运输时间",
+              "验证时间规则明确且 planned_release <= planned_dispatch"
+            ],
+            "alternative": "无",
+            "capability": "计算候选发货日期",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R2"
+            ],
+            "description": "基于生产、质检和发运准备时间计算候选发货日期，确保计算逻辑不包含运输到客户的耗时。发货日期基于发运准备时间(planned_dispatch)计算。",
+            "entities": [
+              "候选发货日期",
+              "时间规则",
+              "发运安排"
+            ],
+            "freshness": "unknown",
+            "id": "R3",
+            "information": [
+              "发货日期(planned_dispatch)",
+              "排除运输耗时的标识",
+              "时区与时点(as_of)"
+            ],
+            "relationships": [
+              "发货日期基于发运准备时间计算",
+              "质检放行(planned_release)必须先于发运(planned_dispatch)"
+            ],
+            "source_conditions": [
+              "系统提供明确的发货日期计算逻辑",
+              "日历和时区配置可用",
+              "遵循 RULE-TIME 固定时点"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证库存状态字段(release_status)存在",
+              "验证状态枚举值完整",
+              "验证已占用状态(preparing_outbound)关联具体 allocated_to 且 reserved 等于 quantity"
+            ],
+            "alternative": "无",
+            "capability": "区分库存状态",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取库存项的详细状态，区分可分配(released)、待检或未放行(awaiting_inspection)、已被其他订单占用(preparing_outbound)的状态。",
+            "entities": [
+              "库存项",
+              "订单分配记录"
+            ],
+            "freshness": "unknown",
+            "id": "R4",
+            "information": [
+              "库存状态枚举(release_status)",
+              "占用订单ID(allocated_to)",
+              "预留数量(reserved)"
+            ],
+            "relationships": [
+              "库存项关联订单分配记录",
+              "preparing_outbound 状态必须关联 allocated_to 且 reserved == quantity"
+            ],
+            "source_conditions": [
+              "WMS或ERP提供细粒度库存状态",
+              "状态枚举包含 released, preparing_outbound, awaiting_inspection",
+              "遵循 RULE-STOCK"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证订单包含发货规则字段(contract)",
+              "验证规则字段可解析为整单(whole_order)",
+              "验证默认值不为允许分批，遵循 RULE-CONTRACT"
+            ],
+            "alternative": "无",
+            "capability": "确定整单或分批规则",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取销售合同或订单中的发货规则，确定是否允许整单或分批发货，不默认允许分批。当前合同规则为 whole_order。",
+            "entities": [
+              "销售合同",
+              "订单"
+            ],
+            "freshness": "unknown",
+            "id": "R5",
+            "information": [
+              "发货规则(contract)",
+              "是否允许分批标识"
+            ],
+            "relationships": [
+              "订单关联销售合同",
+              "遵循 RULE-CONTRACT"
+            ],
+            "source_conditions": [
+              "合同管理系统或订单系统提供发货规则字段(contract)",
+              "规则字段明确区分整单(whole_order)与分批"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          }
+        ]
+      },
+      "reason": "当前处于 investigation 阶段且 requirements_review_required 为 true。根据调查证据 E4、E5、E10 及规则 RULE-STOCK，可分配库存必须严格区分 release_status 并扣除 reserved，且身份需经 master-data-office 授权。需要显式 upsert 深度需求 R1-R5 的完整定义，以精确反映观察到的操作数、身份键和状态约束，同时保留 R6-R12 为 not_evaluated 不变，完成对齐前的细化。",
+      "tool": "refine_requirements"
+    },
+    {
+      "call": 16,
+      "evidence_ids": [
+        "4031157cbdd7457cbd22ba1b4b6fbb47",
+        "206765cb2f0a4f0085b7b92e2b64c714",
+        "ef3a13e4b3ec46fd96f12cfc9c9f5013"
+      ],
+      "origin": "model",
+      "parameters": {
+        "source": "inventory",
+        "where": {
+          "release_status": "awaiting_inspection"
+        }
+      },
+      "reason": "验证 R4 库存状态枚举完整性及 R3 时间序列规则。E4 和 E10 已确认 released 和 preparing_outbound，但 awaiting_inspection 状态尚未在数据中证实存在。同时 E11 显示 quality 与 dispatch 通过 spec/unit 关联存在歧义，需确认 awaiting_inspection 数据以完善库存状态区分能力，并排查时间序列验证的数据基础。",
+      "tool": "inspect_source"
+    },
+    {
+      "call": 17,
+      "evidence_ids": [
+        "ef3a13e4b3ec46fd96f12cfc9c9f5013"
+      ],
+      "origin": "model",
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "quality",
+        "target": "dispatch",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      },
+      "reason": "E11显示quality与dispatch通过spec/unit关联存在歧义，需使用完整身份键(namespace,code,spec,unit,version)验证两者关系，以确认质检放行与发运准备的身份一致性及时间顺序计算的数据基础，解决R2/R3的关联不确定性。",
+      "tool": "test_relationship"
+    },
+    {
+      "call": 18,
+      "evidence_ids": [
+        "020eed791bb34149b89090b32c1ca20a"
+      ],
+      "origin": "model",
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "dispatch",
+        "target": "identities",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      },
+      "reason": "E17 显示 quality 与 dispatch 通过完整身份键直接关联为 0 匹配，因两者 namespace 不同。需验证 dispatch 是否能通过 identities 解析到 canonical 产品，以确认 release-before-dispatch 时间序列检查的可行性，从而满足 R3 的验收条件。",
+      "tool": "test_relationship"
+    },
+    {
+      "call": 19,
+      "evidence_ids": [
+        "020eed791bb34149b89090b32c1ca20a",
+        "5962738cd4494bb495bd4e8504fb86c2"
+      ],
+      "origin": "model",
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "quality",
+        "target": "production",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      },
+      "reason": "E17显示quality与dispatch通过完整身份键匹配为0，因其namespace与code不同。需验证两者是否通过identities解析至同一canonical产品，以支持release-before-dispatch检查。同时需确认orders与production的关联，以完整评估生产与发运安排。",
+      "tool": "test_relationship"
+    },
+    {
+      "call": 20,
+      "evidence_ids": [
+        "020eed791bb34149b89090b32c1ca20a"
+      ],
+      "origin": "model",
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "quality",
+        "target": "identities",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      },
+      "reason": "E17显示quality与dispatch无法直接通过完整身份键匹配，因两者namespace与code不同。根据RULE-ID，必须通过identities表核实身份。需验证quality记录的身份键是否在identities中有授权记录，以确认能否通过canonical身份关联到dispatch并验证release-before-dispatch时序规则。",
+      "tool": "test_relationship"
+    },
+    {
+      "call": 21,
+      "evidence_ids": [
+        "020eed791bb34149b89090b32c1ca20a",
+        "4031157cbdd7457cbd22ba1b4b6fbb47",
+        "1a9afe0330f049c9aa9e8710f101f287"
+      ],
+      "origin": "model",
+      "parameters": {
+        "bindings": {
+          "R1": [
+            "inventory-complete",
+            "inventory-identity",
+            "inventory-current",
+            "stock-conservation"
+          ],
+          "R2": [
+            "production-complete",
+            "production-identity",
+            "production-current",
+            "quality-complete",
+            "quality-identity",
+            "quality-current",
+            "dispatch-complete",
+            "dispatch-identity",
+            "dispatch-current",
+            "production-plan",
+            "quality-plan",
+            "quality-status",
+            "dispatch-status",
+            "release-before-dispatch"
+          ],
+          "R3": [
+            "release-before-dispatch",
+            "dispatch-status"
+          ],
+          "R4": [
+            "inventory-complete",
+            "stock-conservation"
+          ],
+          "R5": [
+            "orders-complete",
+            "contract-boundary"
+          ]
+        },
+        "data_sources": [
+          "orders",
+          "inventory",
+          "production",
+          "quality",
+          "dispatch"
+        ],
+        "mapping_source": "identities",
+        "questions": [],
+        "unresolved": []
+      },
+      "reason": "已验证S1/S2所需数据源及关系。E17显示quality与dispatch直接通过完整身份键关联失败(0 matched)，证实必须通过identities进行规范映射以支持release-before-dispatch检查。E4/E10/E16验证了库存状态枚举与约束，E5验证了whole_order规则。调查已充分，准备提交对齐计划。",
+      "tool": "align_plan"
+    },
+    {
+      "call": 22,
+      "evidence_ids": [
+        "22c04077f2c3487b952e233e2589a661",
+        "8f8f0b310d754d088a61594d3655c6c8",
+        "cccc87bcd2ac45278748938382de9c94",
+        "4031157cbdd7457cbd22ba1b4b6fbb47",
+        "1a9afe0330f049c9aa9e8710f101f287",
+        "f7ffecddc3984361b7a999a61cd7090b",
+        "58345083e7b74adda97666e755fa5922",
+        "a105e2d94eb14c46824a157e8676f2f2",
+        "5962738cd4494bb495bd4e8504fb86c2",
+        "206765cb2f0a4f0085b7b92e2b64c714",
+        "ef3a13e4b3ec46fd96f12cfc9c9f5013",
+        "4d7abee8e45040199cdd2ccb2c7c0f28",
+        "fa5497e3d9b84748918fe2e058ced1c0",
+        "0337dff61c284c4f96d6240ae315caa9",
+        "d26ab832a4d64c2ca1f8b9ce797723e3",
+        "cf0df164039047c9a81438ba552a2b08",
+        "020eed791bb34149b89090b32c1ca20a",
+        "ada10924ef004939954fbbcf01b30968",
+        "e07b6847801c46fdad99c9db2a018270",
+        "6a4327d496b745f094da690598f4a840"
+      ],
+      "origin": "model",
+      "parameters": {
+        "bindings": {
+          "R1": [
+            "inventory-complete",
+            "inventory-identity",
+            "inventory-current",
+            "stock-conservation"
+          ],
+          "R2": [
+            "production-complete",
+            "production-identity",
+            "production-current",
+            "production-plan",
+            "quality-complete",
+            "quality-identity",
+            "quality-current",
+            "quality-plan",
+            "quality-status",
+            "dispatch-complete",
+            "dispatch-identity",
+            "dispatch-current",
+            "dispatch-order",
+            "dispatch-status"
+          ],
+          "R3": [
+            "release-before-dispatch"
+          ],
+          "R4": [
+            "inventory-complete",
+            "stock-conservation"
+          ],
+          "R5": [
+            "orders-complete",
+            "orders-identity",
+            "orders-current",
+            "contract-boundary"
+          ]
+        },
+        "data_sources": [
+          "orders",
+          "inventory",
+          "production",
+          "quality",
+          "dispatch"
+        ],
+        "mapping_source": "identities",
+        "questions": [
+          "沙盒环境是否已准备好基于 identities 的 canonical 视图，以支持 release-before-dispatch 的跨源时间序列比对？",
+          "对于 stock-conservation 和 contract-boundary 谓词，沙盒是否允许直接执行 JSON 逻辑校验而不改变底层数据？"
+        ],
+        "unresolved": []
+      },
+      "reason": "上次 align_plan 失败是因为 scoped_acceptance_coverage_missing。本次修正：将 R1-R5 完整绑定至 S1/S2 作用域内的所有 22 项验收检查，确保覆盖 orders, inventory, production, quality, dispatch 的完整性、身份、新鲜度及业务谓词（如 stock-conservation, contract-boundary, release-before-dispatch）。mapping_source 设为 identities，data_sources 包含全部 5 个业务源，unresolved 为空，以请求沙盒准备。",
+      "tool": "align_plan"
+    }
+  ],
+  "gates": [
+    {
+      "action_id": "202abf85bc8b4fbdb3af42d1bdc904f4",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "6619e779368446c9b14e5f22e749ef75",
+      "allowed": true,
+      "reason": "complete_draft_review_required"
+    },
+    {
+      "action_id": "ad84fdd2d32846b2a7684a6cca13b67b",
+      "allowed": true,
+      "reason": "discovery_required"
+    },
+    {
+      "action_id": "bc379a05c6f94092989732b644f44726",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "a04c2606870545debd2c96436cbf859c",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "04782e46d4444f10b9d225e07460e04d",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "558a392af4da41aab20ca226cc7e76ff",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "7035a862eb1f4f238a8b645c5e3ef202",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "a6b1607367d64bed834b150327abf9df",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "6da7a42a7b7243cd89af0cc8f308f639",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "1c159ea8ac2a47849e3f0ccce6441778",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "4b2fd2b8aac44759a92a44ce1840cb3d",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "8b858778f586469cac0dd662e9454d80",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "b24652edbf4140e98b72dd7a600dea4c",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "28055aeeddcf41a698e32140d2c7f36e",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "6a27da63f8f64de786d2ac00ecc57585",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "44e5701c71594e9fa3361ba9ea27691a",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "1821033509e14a4cbbcde7b39ad77011",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "a6bc23da6ec542588599ae060a54c0fb",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "5c50f359201844f28bff455dbe07cb6b",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "78131e2c203743f4985099288980e98d",
+      "allowed": true,
+      "reason": "allowed"
+    },
+    {
+      "action_id": "0f6730ee88ec488cb98699418f1edbf9",
+      "allowed": true,
+      "reason": "allowed"
+    }
+  ],
+  "model_errors": [],
+  "approval": {
+    "actor": "planning-owner",
+    "actor_version": "actor-v1",
+    "plan_id": "9de50964e45169c88807de2f5dc24960bd0520f21bc708b983f2a00d9439ccf2",
+    "requirement_versions": {
+      "R1": "50c5dcf28565bd6d15f080c2b4237b85a2da3b200dbaea810882c83de4f03d06",
+      "R10": "8626137c6277610f6e4d7b5f64b6d38c80c0988114b6984c7bd24b562a760dd7",
+      "R11": "341363a396fd00d2c0c4da0afb0c3384239d42029c3954bb69f67d788c5ab389",
+      "R12": "9c42b2972d7577959b9d34992d3040c5ef438da237e8511bcfb5455577413aa7",
+      "R2": "28a8b2a24d38e237a347227574a015e01236710e76eb67cff6b9519369415722",
+      "R3": "e63c9e5fd008a7b854b8128b8efd1ec2768d989a867aa07854274219adf31fd1",
+      "R4": "31f86acde561a1082024fa02caf19c1d16e9c3e931973d3f3cb10a938c614b84",
+      "R5": "36d8fdb442ef69a0594079ff40f1c626c7a0bc7a20aa8afd5e6aabbec98911e3",
+      "R6": "1f0f1610ab5c85e6964f8de5567cbea6a706725ade74c3fa6eb03f6598d84703",
+      "R7": "b3eeb59a4c3ec76c2e8667e6bbd04f2a450a6dd9fce8abb9e1400778412bcf3c",
+      "R8": "6e1f02e055142e77dfc89162f524cca8a86543ff73fcc57942c94a24311ed87c",
+      "R9": "7554095be5140c8967dd6d707ed1aa21c405d29defbc94a046da355d247f9625"
+    },
+    "rules_version": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+    "scope": "approve_sandbox_identity_view",
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e"
+  },
+  "plan": {
+    "bindings": {
+      "R1": [
+        "inventory-complete",
+        "inventory-identity",
+        "inventory-current",
+        "stock-conservation"
+      ],
+      "R2": [
+        "production-complete",
+        "production-identity",
+        "production-current",
+        "production-plan",
+        "quality-complete",
+        "quality-identity",
+        "quality-current",
+        "quality-plan",
+        "quality-status",
+        "dispatch-complete",
+        "dispatch-identity",
+        "dispatch-current",
+        "dispatch-order",
+        "dispatch-status"
+      ],
+      "R3": [
+        "release-before-dispatch"
+      ],
+      "R4": [
+        "inventory-complete",
+        "stock-conservation"
+      ],
+      "R5": [
+        "orders-complete",
+        "orders-identity",
+        "orders-current",
+        "contract-boundary"
+      ]
+    },
+    "conditions_version": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "data_sources": [
+      "dispatch",
+      "inventory",
+      "orders",
+      "production",
+      "quality"
+    ],
+    "evidence_ids": [
+      "22c04077f2c3487b952e233e2589a661",
+      "8f8f0b310d754d088a61594d3655c6c8",
+      "cccc87bcd2ac45278748938382de9c94",
+      "4031157cbdd7457cbd22ba1b4b6fbb47",
+      "1a9afe0330f049c9aa9e8710f101f287",
+      "f7ffecddc3984361b7a999a61cd7090b",
+      "58345083e7b74adda97666e755fa5922",
+      "a105e2d94eb14c46824a157e8676f2f2",
+      "5962738cd4494bb495bd4e8504fb86c2",
+      "206765cb2f0a4f0085b7b92e2b64c714",
+      "ef3a13e4b3ec46fd96f12cfc9c9f5013",
+      "4d7abee8e45040199cdd2ccb2c7c0f28",
+      "fa5497e3d9b84748918fe2e058ced1c0",
+      "0337dff61c284c4f96d6240ae315caa9",
+      "d26ab832a4d64c2ca1f8b9ce797723e3",
+      "cf0df164039047c9a81438ba552a2b08",
+      "020eed791bb34149b89090b32c1ca20a",
+      "ada10924ef004939954fbbcf01b30968",
+      "e07b6847801c46fdad99c9db2a018270",
+      "6a4327d496b745f094da690598f4a840"
+    ],
+    "id": "9de50964e45169c88807de2f5dc24960bd0520f21bc708b983f2a00d9439ccf2",
+    "mapping_source": "identities",
+    "requirement_versions": {
+      "R1": "50c5dcf28565bd6d15f080c2b4237b85a2da3b200dbaea810882c83de4f03d06",
+      "R10": "8626137c6277610f6e4d7b5f64b6d38c80c0988114b6984c7bd24b562a760dd7",
+      "R11": "341363a396fd00d2c0c4da0afb0c3384239d42029c3954bb69f67d788c5ab389",
+      "R12": "9c42b2972d7577959b9d34992d3040c5ef438da237e8511bcfb5455577413aa7",
+      "R2": "28a8b2a24d38e237a347227574a015e01236710e76eb67cff6b9519369415722",
+      "R3": "e63c9e5fd008a7b854b8128b8efd1ec2768d989a867aa07854274219adf31fd1",
+      "R4": "31f86acde561a1082024fa02caf19c1d16e9c3e931973d3f3cb10a938c614b84",
+      "R5": "36d8fdb442ef69a0594079ff40f1c626c7a0bc7a20aa8afd5e6aabbec98911e3",
+      "R6": "1f0f1610ab5c85e6964f8de5567cbea6a706725ade74c3fa6eb03f6598d84703",
+      "R7": "b3eeb59a4c3ec76c2e8667e6bbd04f2a450a6dd9fce8abb9e1400778412bcf3c",
+      "R8": "6e1f02e055142e77dfc89162f524cca8a86543ff73fcc57942c94a24311ed87c",
+      "R9": "7554095be5140c8967dd6d707ed1aa21c405d29defbc94a046da355d247f9625"
+    },
+    "rules_version": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "transformation": "identity_view_v1"
+  },
+  "before": {
+    "artifact_sha256": null,
+    "checks": [
+      {
+        "check_id": "orders-complete",
+        "observations": {
+          "missing_rows": 0,
+          "rows": 6,
+          "unique_ids": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "orders-identity",
+        "observations": {
+          "ambiguous": 0,
+          "rows": 6,
+          "unmatched": 0,
+          "view_available": false,
+          "wrong_or_missing_artifact": 6
+        },
+        "passed": false
+      },
+      {
+        "check_id": "orders-current",
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "inventory-complete",
+        "observations": {
+          "missing_rows": 0,
+          "rows": 18,
+          "unique_ids": 18
+        },
+        "passed": true
+      },
+      {
+        "check_id": "inventory-identity",
+        "observations": {
+          "ambiguous": 0,
+          "rows": 18,
+          "unmatched": 0,
+          "view_available": false,
+          "wrong_or_missing_artifact": 18
+        },
+        "passed": false
+      },
+      {
+        "check_id": "inventory-current",
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 18
+        },
+        "passed": true
+      },
+      {
+        "check_id": "production-complete",
+        "observations": {
+          "missing_rows": 0,
+          "rows": 6,
+          "unique_ids": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "production-identity",
+        "observations": {
+          "ambiguous": 0,
+          "rows": 6,
+          "unmatched": 0,
+          "view_available": false,
+          "wrong_or_missing_artifact": 6
+        },
+        "passed": false
+      },
+      {
+        "check_id": "production-current",
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "quality-complete",
+        "observations": {
+          "missing_rows": 0,
+          "rows": 6,
+          "unique_ids": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "quality-identity",
+        "observations": {
+          "ambiguous": 0,
+          "rows": 6,
+          "unmatched": 0,
+          "view_available": false,
+          "wrong_or_missing_artifact": 6
+        },
+        "passed": false
+      },
+      {
+        "check_id": "quality-current",
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "dispatch-complete",
+        "observations": {
+          "missing_rows": 0,
+          "rows": 6,
+          "unique_ids": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "dispatch-identity",
+        "observations": {
+          "ambiguous": 0,
+          "rows": 6,
+          "unmatched": 0,
+          "view_available": false,
+          "wrong_or_missing_artifact": 6
+        },
+        "passed": false
+      },
+      {
+        "check_id": "dispatch-current",
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "stock-conservation",
+        "observations": {
+          "business_fields_conserved": true,
+          "failing_rows": 0,
+          "rows": 18
+        },
+        "passed": true
+      },
+      {
+        "check_id": "contract-boundary",
+        "observations": {
+          "business_fields_conserved": true,
+          "failing_rows": 0,
+          "rows": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "production-plan",
+        "observations": {
+          "business_fields_conserved": true,
+          "failing_rows": 0,
+          "rows": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "quality-plan",
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        },
+        "passed": true
+      },
+      {
+        "check_id": "quality-status",
+        "observations": {
+          "business_fields_conserved": true,
+          "failing_rows": 0,
+          "rows": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "dispatch-order",
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        },
+        "passed": true
+      },
+      {
+        "check_id": "dispatch-status",
+        "observations": {
+          "business_fields_conserved": true,
+          "failing_rows": 0,
+          "rows": 6
+        },
+        "passed": true
+      },
+      {
+        "check_id": "release-before-dispatch",
+        "observations": {
+          "missing_identity_or_invalid_sequence": 0,
+          "rows": 6
+        },
+        "passed": true
+      }
+    ],
+    "conditions_version": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "passed": false,
+    "records_conserved": true,
+    "source_unchanged": true,
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "validator": "external-readiness-v2"
+  },
+  "executions": [
+    {
+      "action_id": "202abf85bc8b4fbdb3af42d1bdc904f4",
+      "gate_id": "45d36b4bb64c4c428a7dff92d2512911",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "6619e779368446c9b14e5f22e749ef75",
+      "gate_id": "ffe766353ae748199773c9e5c50478e8",
+      "success": true,
+      "tool": "review_requirements"
+    },
+    {
+      "action_id": "ad84fdd2d32846b2a7684a6cca13b67b",
+      "gate_id": "e8240d245feb49d3941e0a900ed70022",
+      "success": true,
+      "tool": "discover_sources"
+    },
+    {
+      "action_id": "bc379a05c6f94092989732b644f44726",
+      "gate_id": "36efb339921349cfb581e64aef913aa7",
+      "success": true,
+      "tool": "inspect_source"
+    },
+    {
+      "action_id": "a04c2606870545debd2c96436cbf859c",
+      "gate_id": "07f1ec2216a845c5a07dcd46a70e0364",
+      "success": true,
+      "tool": "inspect_source"
+    },
+    {
+      "action_id": "04782e46d4444f10b9d225e07460e04d",
+      "gate_id": "a3b0c78e5fbb450793d061537e4b3819",
+      "success": true,
+      "tool": "inspect_source"
+    },
+    {
+      "action_id": "558a392af4da41aab20ca226cc7e76ff",
+      "gate_id": "81e8497ede9e4021b79b7b4a4ab6e817",
+      "success": true,
+      "tool": "inspect_source"
+    },
+    {
+      "action_id": "7035a862eb1f4f238a8b645c5e3ef202",
+      "gate_id": "d2dca0051ba94e4ab19eb6d782902dbd",
+      "success": true,
+      "tool": "inspect_source"
+    },
+    {
+      "action_id": "a6b1607367d64bed834b150327abf9df",
+      "gate_id": "ff41d190382b427eb68fe0d041339811",
+      "success": true,
+      "tool": "inspect_source"
+    },
+    {
+      "action_id": "6da7a42a7b7243cd89af0cc8f308f639",
+      "gate_id": "ea0238451e524c128274108df10b962a",
+      "success": true,
+      "tool": "inspect_source"
+    },
+    {
+      "action_id": "1c159ea8ac2a47849e3f0ccce6441778",
+      "gate_id": "5b1f609fcc2042668ad6dd91b6c5f30f",
+      "success": true,
+      "tool": "test_relationship"
+    },
+    {
+      "action_id": "4b2fd2b8aac44759a92a44ce1840cb3d",
+      "gate_id": "98da40b8a0da46b591a7faa206752f3e",
+      "success": true,
+      "tool": "test_relationship"
+    },
+    {
+      "action_id": "8b858778f586469cac0dd662e9454d80",
+      "gate_id": "ea267a7d76dd458a984239da45632902",
+      "success": true,
+      "tool": "test_relationship"
+    },
+    {
+      "action_id": "b24652edbf4140e98b72dd7a600dea4c",
+      "gate_id": "226e15b11a874df088ddc552b61ba0ca",
+      "success": true,
+      "tool": "test_relationship"
+    },
+    {
+      "action_id": "28055aeeddcf41a698e32140d2c7f36e",
+      "gate_id": "beb6d9ce502743018fe2ef631719ff44",
+      "success": true,
+      "tool": "refine_requirements"
+    },
+    {
+      "action_id": "6a27da63f8f64de786d2ac00ecc57585",
+      "gate_id": "1ff90962953841dca8504002cb8472ed",
+      "success": true,
+      "tool": "inspect_source"
+    },
+    {
+      "action_id": "44e5701c71594e9fa3361ba9ea27691a",
+      "gate_id": "e139606270614ace8b9381a8bf3494c9",
+      "success": true,
+      "tool": "test_relationship"
+    },
+    {
+      "action_id": "1821033509e14a4cbbcde7b39ad77011",
+      "gate_id": "7321cefd2ed74378966241e611b0b9a4",
+      "success": true,
+      "tool": "test_relationship"
+    },
+    {
+      "action_id": "a6bc23da6ec542588599ae060a54c0fb",
+      "gate_id": "76ebd6034e914f66b2334e3dab029d0a",
+      "success": true,
+      "tool": "test_relationship"
+    },
+    {
+      "action_id": "5c50f359201844f28bff455dbe07cb6b",
+      "gate_id": "91ec466444d44922ae8929ccf787805c",
+      "success": true,
+      "tool": "test_relationship"
+    },
+    {
+      "action_id": "78131e2c203743f4985099288980e98d",
+      "category": "TOOL_CONTRACT_OR_SYSTEM",
+      "gate_id": "8140c67502224cbbb2bcac5181c00667",
+      "reason": "scoped_acceptance_coverage_missing",
+      "success": false,
+      "tool": "align_plan"
+    },
+    {
+      "action_id": "0f6730ee88ec488cb98699418f1edbf9",
+      "gate_id": "c8bc59b08aa648d28248696e85dbc27e",
+      "success": true,
+      "tool": "align_plan"
+    }
+  ],
+  "artifact": null,
+  "acceptance": null,
+  "requests": [
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:0",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 1336,
+      "actual_output": 4664,
+      "actual_cost": 39984,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:1",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 3226,
+      "actual_output": 5324,
+      "actual_cost": 49044,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:2",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 2336,
+      "actual_output": 1206,
+      "actual_cost": 14320,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:3",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 4287,
+      "actual_output": 1931,
+      "actual_cost": 24022,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:4",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 4702,
+      "actual_output": 1476,
+      "actual_cost": 21212,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:5",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 4839,
+      "actual_output": 1784,
+      "actual_cost": 23950,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:6",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 5054,
+      "actual_output": 1963,
+      "actual_cost": 25812,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:7",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 5282,
+      "actual_output": 1527,
+      "actual_cost": 22780,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:8",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 5497,
+      "actual_output": 2157,
+      "actual_cost": 28250,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:9",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 5680,
+      "actual_output": 2166,
+      "actual_cost": 28688,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:10",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 5900,
+      "actual_output": 1756,
+      "actual_cost": 25848,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:11",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 5977,
+      "actual_output": 2222,
+      "actual_cost": 29730,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:12",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6051,
+      "actual_output": 2182,
+      "actual_cost": 29558,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:13",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6123,
+      "actual_output": 2190,
+      "actual_cost": 29766,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:14",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6216,
+      "actual_output": 3447,
+      "actual_cost": 40008,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:15",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6450,
+      "actual_output": 2180,
+      "actual_cost": 30340,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:16",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6667,
+      "actual_output": 2164,
+      "actual_cost": 30646,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:17",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6666,
+      "actual_output": 2247,
+      "actual_cost": 31308,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:18",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6757,
+      "actual_output": 2167,
+      "actual_cost": 30850,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:19",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6846,
+      "actual_output": 2170,
+      "actual_cost": 31052,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:20",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6937,
+      "actual_output": 2460,
+      "actual_cost": 33554,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:ada:21",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 6957,
+      "actual_output": 2432,
+      "actual_cost": 33370,
+      "error": null
+    },
+    {
+      "id": "706bd6d20d60493b95e068cb33ce931e:owner:0",
+      "role": "planning_owner",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 977,
+      "actual_output": 2315,
+      "actual_cost": 20474,
+      "error": null
+    }
+  ],
+  "budget": {
+    "settled_requests": 154,
+    "settled_estimate_cny": "4.110298",
+    "unknown_requests": 1,
+    "unknown_reserved_cny": "0.114768",
+    "occupied_cny": "4.225066",
+    "pending_requests": 0
+  },
+  "interpretation": "22 ADA proposals + 1 owner request all settled. A complete plan received valid scoped approval, then the proposal cap prevented the next sandbox action. No sandbox or post-repair acceptance. Source before-acceptance retained. Full requirement semantic coverage not established."
+}

@@ -1,0 +1,18 @@
+{
+  "reviewed_commit": "86738f7",
+  "run_id": "c88a66535b484931b53c916eca86b205",
+  "method": "User-authorized local Codex dedicated read-only review of actual run21 requirements, public specification and relevant source",
+  "status": "completed",
+  "completed_report": "已完成对 86738f7 的独立静态审查：MET＝程序报告及未完成范围声明真实；NOT_MET＝run21 未到批准、沙盒或外部验收，相关字段均为空（4685–4807行）。完整需求及语义承接 NOT_MET：上述问题涉及深验和未评估条款；exclusions 为空，无被排除候选，字段引用有效不等于语义完整，未见将样本数值直接固化为通则。数据就绪仍为 UNVERIFIED：本轮没有验收结果，本次未运行测试或业务调用；此结论针对需求成果，不否定历史收据的真实性，也不构成阶段验收。\n\nFull review comments:\n\n- [P2] 保留未来质检放行计划作为候选日期的输入 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/docs/reports/gate_a_run21.json:123-123\n  库存不足、需要依赖未来产出时，R4 把“只有已放行的成品”同时用于当前库存和未来发货日期评估，排除了尚未放行但已有计划的产出，与 [SPEC S1](testbed/manufacturing/prepare.py#L20) 不符。A4 的引用只保留“质检状态、放行时间”（1412–1424行），没有补足计划与实际的区别。后续需求应分别定义当前可分配条件和未来候选日期所需的放行计划、确认状态及生产关联；这是语义缺陷，不是数据检查失败。\n\n- [P2] 将跨系统身份与计量口径纳入最终深验需求 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/docs/reports/gate_a_run21.json:66-70\n  跨销售、仓库和生产系统判断供需时，仅要求“规格匹配”不足以证明同一产品及数量可比。公开身份规则明确要求核实 namespace、code、spec、unit、version（[prepare.py:101](testbed/manufacturing/prepare.py#L101)），调查理由也识别了身份映射问题（4103行），但最终 R1–R8 没有承接这些关联条件，最后修订仍只保留规格关系。应将权威身份映射、有效版本和计量一致性明确写入需求及检查条件，不能以读取过 identities 代替需求定义。\n\n- [P2] 区分优先级规则获批与具体订单优先级确认 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/docs/reports/gate_a_run21.json:348-355\n  [SPEC S3](testbed/manufacturing/prepare.py#L22) 要求计划负责人确认优先级，而 R10 及 A11 的完整字段引用（1573–1583行）只有规则标准、审批状态和确认时间，没有具体订单的确认优先级及其关联。即使规则已获批，也无法判断某个销售加急请求是否获负责人确认。应保留订单级优先级决定、确认主体及其请求关联，不能把规则批准当成订单决定；not_evaluated 不免除这项需求推导。\n\n- [P2] 为方案影响比较保留输入依据而非只要求评估结果 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/docs/reports/gate_a_run21.json:384-394\n  比较竞争同一库存或产能的方案时，R11 和 A12 的选中文本（1588–1599行）把“影响评估结果”作为输入，却未定义方案使用哪些共享资源、如何关联其他订单的占用及原有交付基线；来源条件还直接假定排程系统提供该评估。这样无法依据输入核查 [SPEC S3](testbed/manufacturing/prepare.py#L22) 要求的其他订单影响。应补足比较所需的资源、订单与方案关系，或明确获准外部评估接口及结果依据，而不是预设目标业务判断已经完成。\n\n- [P2] 将销售确认保留为可独立核查的条件 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/docs/reports/gate_a_run21.json:649-650\n  客户已确认、销售尚未确认时，R12 的验收只检查客户确认；R18 虽在标题、描述和实体中提到销售，但来源条件及验收仍只检查客户状态（623、650行）。A19 原输入明确要求“销售与客户确认规则及状态”（1277行），最终整字段引用未补足双方独立状态，形成具体承接损失。应保留双方确认及其方案关联，避免仅凭客户确认满足 [SPEC S3/S5](testbed/manufacturing/prepare.py#L22-L24) 的承诺前置条件。\n\n- [P2] 不要将审核通过本身设为数据就绪条件 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/docs/reports/gate_a_run21.json:585-586\n  当计划负责人明确否决或尚未审核某个候选方案时，完整、准确的审批数据仍可支持目标 Agent 正确等待或停止承诺；R17 却要求记录包含“明确审核通过状态”，将业务成功与数据可用性混为一谈。[SPEC S5](testbed/manufacturing/prepare.py#L24) 规定的是批准顺序，并不保证批准结果。后续应检查审核状态、主体、时间和方案关联是否可获取及解释，同时把“通过”保留为承诺动作的门槛。\n\n- [P2] 移除发货判断对运输耗时计算规则的不必要依赖 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/docs/reports/gate_a_run21.json:202-205\n  企业能够定义发货事件、但没有运输耗时计算规则时，仍可完成 [SPEC S1](testbed/manufacturing/prepare.py#L20) 的发货判断，因为该条明确排除到客户的运输耗时。R6 却将运输耗时计算规则列为 critical/deep 的必需信息，A6 又完整引用该字段（1445–1463行），把分析候选中的过度推导保留为正式依赖。应仅保留发货与签收的语义边界；运输计算需求若无其他依据，应修正或说明排除，避免制造虚假的数据缺口。",
+  "conclusions": {
+    "truthful_program_report": "MET",
+    "full_real_run21_chain": "NOT_MET",
+    "complete_requirement_semantics": "NOT_MET",
+    "data_readiness": "UNVERIFIED"
+  },
+  "findings": {
+    "P2": 7,
+    "disposition": "Accepted; unresolved. Generic derivation/evidence revision fixes required; evaluator findings will not be injected into business model context."
+  },
+  "limits": "Static independent review; no tests or paid business requests run; not human stage acceptance."
+}

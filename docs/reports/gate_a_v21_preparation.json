@@ -1,0 +1,69 @@
+{
+  "status": "APPLIED_AND_RUN25_COMPLETED_WITH_FAILURE",
+  "date": "2026-10-23",
+  "comment_url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6370751212",
+  "comment_body_sha256": "148b764f9f9bc875c0e32048164d9498689a63f04a6bda1c8656e708e9a54875",
+  "original_ledger": {
+    "runs": 24,
+    "requests": 269,
+    "settled_estimate_micros": 8111806,
+    "unknown_reserve_micros": 303264,
+    "occupied_micros": 8415070,
+    "remaining_micros": 1584930,
+    "pending": 0
+  },
+  "finite_window": {
+    "max_runs_total": 25,
+    "max_calls_total": 286,
+    "new_runs": 1,
+    "additional_requests_at_current_history": 17,
+    "ada_proposals": 14,
+    "owner": 2,
+    "format_repair": 1,
+    "candidate_only": true,
+    "per_request_full_reserve_micros": 188496,
+    "window_full_maximum_micros": 3204432,
+    "not_all_slots_guaranteed_funded": true
+  },
+  "unchanged": [
+    "Original CNY10 cap and single shared ledger",
+    "All historical requests and UNKNOWN full reservations",
+    "Model, endpoint, price, input/output/thinking limits, timeout, no transport retries",
+    "Source, specification, GT, permission and formal acceptance criteria"
+  ],
+  "tests": {
+    "passed": 209,
+    "seconds": 19.09
+  },
+  "review": "875b7b2 bounded dedicated review completed, no new actionable P0/P1/P2",
+  "model_api_calls": 0,
+  "final_affected_tests": {
+    "passed": 35,
+    "seconds": 7.58,
+    "scope": "candidate continuation and stage window funding, including final candidate-only guard"
+  },
+  "review_receipt": "gate_a_local_review_875b7b2.json",
+  "docker_readonly_check": {
+    "runtime": "29.5.2/aarch64",
+    "dedicated_socket": true,
+    "model_api_calls": 0
+  },
+  "application": {
+    "plan": "gate-a-stage-plan-v21",
+    "history_unchanged_at_application": true,
+    "stage_usage_before": [
+      269,
+      1383979,
+      705889,
+      8415070
+    ],
+    "model_api_calls_at_application": 0
+  },
+  "execution": {
+    "run_id": "703f7083bf7843528e96b78c239fef38",
+    "manifest_commit": "3040cd103068eb27bb4ba3ecc9a01ff0e07e0eeb",
+    "requests": 7,
+    "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+    "receipt": "gate_a_run25.json"
+  }
+}

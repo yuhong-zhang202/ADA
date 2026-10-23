@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-23",
+  "tests": {
+    "passed": 167,
+    "seconds": 7.78,
+    "command": "PYTHONPATH=src:. python -m pytest -q tests/integration/test_clause_drafting.py tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py",
+    "classification": "offline regressions, including run18 capacity; not semantic acceptance"
+  },
+  "capacity_diagnostic": {
+    "classification": "Read-only offline capacity probe, no model request, no semantic validation; future response growth remains bounded by adapter",
+    "measurements": [
+      {
+        "phase": "run18 next clause replay",
+        "bytes_plus_reserve": 24212
+      },
+      {
+        "phase": "synthetic40 definitions plus all authorized source inspections",
+        "bytes_plus_reserve": 49305
+      }
+    ],
+    "deep_definitions": 8,
+    "total_definitions": 40,
+    "source_unchanged": true
+  },
+  "stage_before_new_window": {
+    "runs": 18,
+    "requests": 204,
+    "settled_estimate_cny": "5.777012",
+    "unknown_reserved_cny": "0.114768",
+    "occupied_cny": "5.891780",
+    "pending": 0,
+    "ledger_plan": "gate-a-stage-plan-v14"
+  },
+  "proposed_window": {
+    "authority": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6365822501",
+    "authority_sha256": "0220183521b5e53fc5254b1917615d7b5072567915be59ee334c1e733794aedf",
+    "max_total_runs": 19,
+    "max_total_requests": 224,
+    "new_requests": 20,
+    "max_new_cost_cny": "3.933760",
+    "max_stage_occupied_cny": "9.825540",
+    "applied": false
+  },
+  "dedicated_review": "b843dc4 completed, no actionable findings",
+  "semantic_quality": "UNVERIFIED; run18 partial draft stopped before discovery, run16 NOT_MET retained",
+  "runtime_commit": "b843dc4"
+}

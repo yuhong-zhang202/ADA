@@ -1,0 +1,44 @@
+{
+  "version": "requirement-retrieval-comparison-proposed-v1",
+  "execution_authorized": false,
+  "model": "qwen3.8-max-0902",
+  "runs": 4,
+  "requests_per_run": 6,
+  "requests_total": 24,
+  "input_tokens_per_request": 61440,
+  "output_tokens_per_request": 8192,
+  "output_reservation_tokens_per_request": 8202,
+  "timeout_seconds": 180,
+  "transport_retries": 0,
+  "format_retries": 0,
+  "price_cny_per_million_input": 12,
+  "price_cny_per_million_output": 36,
+  "request_reservation_micros": 1032552,
+  "maximum_new_cost_micros": 24781248,
+  "historical_occupied_micros": 14676750,
+  "current_stage_ceiling_micros": 20000000,
+  "required_stage_ceiling_micros": 39457998,
+  "current_balance_micros": 5323250,
+  "funding_gap_micros": 19457998,
+  "cases": [
+    "development_input.json",
+    "heldout_input.json"
+  ],
+  "arms": [
+    "control_inline_business_rules",
+    "enhanced_retrieval_and_structure_check"
+  ],
+  "runtime_api_calls": 0,
+  "frozen_inputs": "freeze.json",
+  "runtime_excluded_files": [
+    "heldout_rubric.json"
+  ],
+  "ordering": "development-control, development-enhanced, heldout-enhanced, heldout-control",
+  "constraints": [
+    "Do not reveal outputs from one arm to another.",
+    "No tuning after heldout input opened for execution.",
+    "Human or separately authorized isolated semantic review; no paid evaluator in this plan.",
+    "Freeze baseline early-rule projection and phase-stop driver after offline transport checks before execution.",
+    "No raw record investigation, owner calls, sandbox preparation or Gate A acceptance in this micro-comparison."
+  ]
+}

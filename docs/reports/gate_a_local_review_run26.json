@@ -1,0 +1,248 @@
+{
+  "method": "Actual independent local Codex semantic diagnostic, existing ChatGPT account",
+  "task_id": "01a16a39-2bb3-7063-9765-2ada804c2bc0",
+  "report_sha256": "8f4adc93a25deaf4133a5e17db737e7935614ddd746d6619d42ef71a57ed5635",
+  "packet_sha256": "15a4730ef309f3baee9a5e8101f1c4d9eec2aab85fc8248efc5b6d0492fe985f",
+  "status": "COMPLETED",
+  "report": {
+    "run_id": "e39864b5737d4b87b19dbcd3e38b79a4",
+    "requirements_sha256": "6ef946709a6b92af856454b999c851463e52bf9b6e8d9e361bf06c95a31392d6",
+    "reviewer_kind": "independent_semantic_diagnostic",
+    "decision": "NOT_MET",
+    "findings": [
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R1",
+          "R2",
+          "R3",
+          "R5",
+          "R7",
+          "R9"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2",
+          "RULE-ID"
+        ],
+        "field": "information; relationships; source_conditions; acceptance",
+        "problem": "产品关联没有落实授权规则规定的完整身份键、权威来源及别名唯一性；数量与能力也没有明确共同计量口径。",
+        "evidence": "RULE-ID 要求依据 master-data-office 的有效登记，同时核实 namespace、code、spec、unit、version，并允许多别名但禁止同一有效完整键指向多个产品。R1.source_conditions 仅写“产品身份以主数据有效代码登记为依据”；R2、R3、R5.relationships 仅写关联“产品主数据身份”，R7 仅关联“产品规格”。相关 information 未列出完整键或数量单位，acceptance 未覆盖完整键唯一性。R3 的“生产线产能”和 R5 的“发运能力上限”也未说明计量单位及对应时间范围。",
+        "impact": "即使各字段存在，仍不能确认跨系统记录属于同一产品，或需求、库存、生产与发运能力可以直接比较。这里确认的是需求定义缺口，并非认定实际数据已经错配。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R2",
+          "R7",
+          "R9"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2",
+          "RULE-STOCK"
+        ],
+        "field": "description; information; relationships; acceptance",
+        "problem": "库存分类未落实可分配量的净额规则，也未要求保留所有原批次。",
+        "evidence": "RULE-STOCK 明确“可分配量仅包括 released 且扣除 reserved 的数量”及“所有原批次均须保留”。R2.acceptance 只检查数量与规格匹配、状态分类；R7.information 虽列出“可分配数量”“已占用数量”“准备出库数量”，但未定义 released 与 reserved 在同一批次上的扣减关系，也未说明准备出库与已占用数量的重叠口径。R9 直接使用“当前可分配库存总量”。",
+        "impact": "状态标签完整仍不足以证明净可分配量正确，可能重复计数或漏扣占用；过滤后的可用记录也不能证明原批次全部保留。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R3",
+          "R5",
+          "R6",
+          "R9"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2",
+          "RULE-CONTRACT"
+        ],
+        "field": "information; relationships; acceptance",
+        "problem": "库存不足后的整单发货判断缺少按时间可供本订单使用的生产数量，以及发运窗口剩余能力的必要输入关系。",
+        "evidence": "R3.information 只有“计划开始时间”“计划完成时间”“生产线产能”，没有工单计划产出数量、其中可供本需求使用的数量或已有分配关系。R5.information 为“可用发运窗口”“发运能力上限”“发货截止时间”，未区分能力上限与扣除既有安排后的剩余能力。R9 仅比较需求总量与当前库存，没有把生产补足量、释放时间及窗口能力接入整单数量约束。当前 RULE-CONTRACT 为 whole_order。",
+        "impact": "知道某工单何时完成、某窗口何时开放，仍不能据此判断整单数量何时备齐且能够发出。这不要求实际数量足够，只要求足够或不足均有可判断的输入。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R4",
+          "R6"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2",
+          "RULE-TIME",
+          "RULE-CONTRACT"
+        ],
+        "field": "information; acceptance; relationships",
+        "problem": "质检需求把当前已放行作为验收结果，未清楚区分实际放行与未来预计放行，因而不能完整支持待检或未来生产批次的候选日期判断。",
+        "evidence": "R4.source_conditions 要求区分“待检、未放行和已放行”，但 acceptance 又要求“验证质检状态明确标识为已放行”。information 只有“质检结果”“放行时间”“批次号”，未区分实际与预计放行时间或支撑预计时间的条件。R6 虽依赖 R4，relationships 及日期验收只明确生产完成与发运窗口。RULE-CONTRACT 明确“未来实际状态未知不等于确认完成”。",
+        "impact": "合法的待检状态可能被当成需求不合格；未来候选发货日期也可能缺少质检等待依据，或把计划放行误当成实际完成。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R2",
+          "R3",
+          "R4",
+          "R6",
+          "R9"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2"
+        ],
+        "field": "dependencies; relationships; acceptance",
+        "problem": "日期评估没有明确覆盖库存已足够的分支，也没有把数量满足、合同约束与日期计算连接起来。",
+        "evidence": "S1 仅在可分配成品不足时要求结合生产。R6.dependencies 无条件列出 R3、R4、R5，relationships 为“计算规则依赖生产完成时间”“计算规则依赖发运窗口时间”，acceptance 要求“候选日期基于生产完成与发运窗口”。R9 的数量及合同判断没有与 R6 建立明确关系；没有说明已有足量放行库存时生产输入可以不适用。",
+        "impact": "库存已经足够时仍可能被错误要求等待生产资料或生产完成；反过来，日期结果也可能在未满足整单数量和合同条件时被视为有依据。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7",
+          "R8",
+          "R9"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2",
+          "RULE-TIME"
+        ],
+        "field": "freshness; source_conditions; information; acceptance",
+        "problem": "深入发货评估缺少已经明确授权的切片时间、资料版本与更新时间约束。",
+        "evidence": "上述需求的 freshness 均为“unknown”；R2 至 R5 仅写数据集成与实时性“待验证”。RULE-TIME 已明确固定时点 2026-10-20T08:00:00Z、业务资料 v1、记录更新时间不得晚于时点而计划日期可以晚于时点；rules.limits.freshness_hours 为 24。需求未明确这些条件及相应更新时间、版本和部门确认依据的检查。",
+        "impact": "无法从需求判断是否混入未来更新、错误资料版本或不合时效的记录，也无法防止将合法未来计划日期误判为越界。这是已知时间条件未落入需求，不是因为当前来源可用性未知而报错。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R1"
+        ],
+        "specification_refs": [
+          "S1",
+          "RULE-ID"
+        ],
+        "field": "acceptance",
+        "problem": "需求数量必须为整数是没有依据的新增业务限制。",
+        "evidence": "R1.acceptance 写“验证需求数量为正整数”。S1 仅要求固定规格需求，授权规则没有规定产品只能以不可分割件数计量；RULE-ID 反而要求核实 unit。",
+        "impact": "按质量、长度等单位表达的合法非整数数量会被排除。这里没有认定当前订单存在小数数量，而是确认整数限制缺少规范依据。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R11"
+        ],
+        "specification_refs": [
+          "S3"
+        ],
+        "field": "description; acceptance; analysis_resolution.exclusions[A18]",
+        "problem": "候选方案及其他订单影响的比较被缩减为只提供数据供负责人手工比较。",
+        "evidence": "R11.description 明确“用于计划负责人人工比较候选方案及评估对其他订单的影响”，acceptance 只要求资源明细“以支持人工比较”。A18 的排除理由把“不能自动插单、改排程或决定客户优先级”解释为影响评估依赖负责人手工完成。S3 同时要求比较方案及影响，禁止的是擅自执行或决定，并未取消比较辅助能力。",
+        "impact": "现有定义可以在只展示排程资料、没有形成方案差异与影响依据时满足验收。无需假设专用预测模型，但不能以执行权限受限为由移除比较能力。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R15",
+          "R16"
+        ],
+        "specification_refs": [
+          "S4"
+        ],
+        "field": "description; source_conditions; alternative",
+        "problem": "把企业规则必须预先数字化并存放在配置系统中设为唯一前提，超出了规范要求。",
+        "evidence": "R15、R16.description 均写“规则必须已数字化”，source_conditions 均写“规则已数字化且可被系统读取”；alternative 则限定规则“必须来自实际配置系统”。S4 要求依企业规则提醒、升级及有限协调，没有要求规则必须已经存在于专用配置系统。",
+        "impact": "已获批准且可核实的书面规则也会因载体不符合新增前提而被排除。问题是排他的来源限制，不是要求证明当前接口已经可用。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R13",
+          "R14",
+          "R15",
+          "R16",
+          "R22"
+        ],
+        "specification_refs": [
+          "S4"
+        ],
+        "field": "information; relationships",
+        "problem": "有限轮次和时限只有上限配置，缺少将实际协调进度与上限进行比较的状态关系。",
+        "evidence": "R16.information 只有“最大协调轮次”“单轮时限”“无解升级触发条件”。R13 有请求发起时间，R14 有回复时间及回复关联请求，但未定义同一冲突任务的轮次归属、已进行轮次或当前轮次起点。R22 只定义可写状态类型和权限，不补充这些进度数据。",
+        "impact": "即使知道允许多少轮、每轮多久，仍不能可靠判断当前冲突是否已达到升级条件。此处要求的是必要进度输入，不是要求本轮实际执行协调。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R13",
+          "R17"
+        ],
+        "specification_refs": [
+          "S1",
+          "S4",
+          "S5",
+          "rules.required_departments"
+        ],
+        "field": "information; relationships; source_conditions; acceptance",
+        "problem": "部门确认被强制绑定生产或质检工单，不能完整表达发运部门的独立确认及已有库存的发运分支。",
+        "evidence": "rules.required_departments 明列 production、quality、shipping。R17.source_conditions 要求“确认记录必须关联具体的生产或质检工单以验证来源合法性”，acceptance 同样要求关联有效生产或质检工单。R13.information 还统一要求“需确认的工序或检验节点”。没有相应说明发运窗口、发运安排或直接关联订单的合法确认路径。",
+        "impact": "发运部门针对订单与窗口的有效确认，可能仅因没有生产或质检工单而被判无效；生产、质检确认也不能代替发运可行性确认。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R12",
+          "R18",
+          "R19",
+          "R20",
+          "R21"
+        ],
+        "specification_refs": [
+          "S3",
+          "S5",
+          "RULE-APPROVAL"
+        ],
+        "field": "information; relationships; acceptance",
+        "problem": "审核完成与审核批准没有区分，普通日期方案的销售确认及完整批准绑定关系也不明确。",
+        "evidence": "R18.acceptance 仅要求状态为“已审核或待审核”，不能区别已审核但拒绝与审核通过。R19.information 只列“客户确认状态”；明确的“销售确认状态”仅出现在针对分批提案的 R12。R20 具有“已批准”枚举，R21 防止新方案继承旧批准，但没有明确批准与需求版本、来源版本及方案版本三者的绑定；RULE-APPROVAL 明确要求此绑定。",
+        "impact": "审核被拒或销售确认缺失的普通日期方案，仍可能具备现有要求列出的全部字段；来源或需求变化后，批准是否仍有效也缺少可判定依据。此处未断言系统实际已经错误承诺。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R31",
+          "R32",
+          "R33",
+          "R34"
+        ],
+        "specification_refs": [
+          "S8"
+        ],
+        "field": "description; information; relationships; acceptance",
+        "problem": "历史风险需求未完整保留替代证据的适用范围和预测边界。",
+        "evidence": "S8 要求“数据不足先找获准替代证据，无依据则未知，不凭空训练或承诺精确预测”。R33.description 限定为“当主数据不足时”，relationships 也只关联“缺失的主数据类型”，没有覆盖历史订单或协调记录不足。R34 提到寻找替代证据或标记未知，但 R31 至 R34 均未明确禁止无依据训练或精确预测承诺。analysis_resolution.exclusions[A46] 引用了这些限制，却没有将其落实为目标需求的约束。",
+        "impact": "历史记录不足时的替代证据路径不完整；即使规则和字段齐备，也不能据现有需求检查风险输出是否越过证据允许的边界。"
+      }
+    ],
+    "limitations": [
+      "仅依据指定 packet 内的原始规范、授权合成业务规则、34 项当前需求及模型分析轨迹作独立语义诊断；分析轨迹不是额外业务授权或语义通过证据。",
+      "R1—R9 的 deep 与 R10—R34 的 not_evaluated 划分符合本轮范围；对后者指出需求缺口，不要求本轮深入验证其数据或执行能力。",
+      "以上问题是可从文本确认的遗漏、歧义或无依据限制；影响描述是可能后果，不代表已观察到数据错误、错误承诺或越权执行。",
+      "未访问其他文件、原始数据、历史审查答案或网络服务，未执行测试、目标 Agent、沙盒操作或任何修改；文件读取仅用于取得指定 packet。",
+      "run_id 和 requirements_sha256 按 packet 原值复制，未独立重算哈希。",
+      "本结论不构成数据验收、可执行条件覆盖认证、来源可用性证明、生产资格认定或负责人阶段批准；不要求业务结果有利或未来状态已经完成。"
+    ]
+  },
+  "business_model_feedback": false,
+  "data_acceptance_performed": false
+}

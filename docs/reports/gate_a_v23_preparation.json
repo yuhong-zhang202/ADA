@@ -1,0 +1,86 @@
+{
+  "date": "2026-10-23",
+  "status": "IMPLEMENTED_OFFLINE_TESTED_REVIEW_PENDING_NOT_APPLIED",
+  "goal_progress_percent": 75,
+  "baseline_commit": "d0a4169",
+  "verified_main": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7",
+  "pr": {
+    "number": 31,
+    "state": "OPEN",
+    "draft": true,
+    "remote_head": "3040cd103068eb27bb4ba3ecc9a01ff0e07e0eeb"
+  },
+  "authorization": {
+    "comment_url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6372143497",
+    "body_sha256": "03ae2bb27f99b37f6caace4287f1a6b333d430c41b929d3de5903ae43a29a172",
+    "author": "yuhong-zhang202",
+    "readback": "MATCH"
+  },
+  "approved_total_budget_cny": "20.00",
+  "ledger": {
+    "changed": false,
+    "runs": 25,
+    "requests": 276,
+    "settled_estimate_micros": 8440478,
+    "unknown_full_reserve_micros": 303264,
+    "occupied_micros": 8743742,
+    "remaining_under_new_authorization_micros": 11256258,
+    "pending": 0
+  },
+  "business_api_calls": 0,
+  "environment_hash": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "docker": {
+    "verified": true,
+    "os": "linux",
+    "architecture": "aarch64",
+    "running_containers": 0
+  },
+  "tests": [
+    {
+      "scope": "Independent review checkpoint and existing Gate A route",
+      "passed": 51,
+      "seconds": 5.16,
+      "evidence_type": "offline software regression, not autonomous acceptance"
+    },
+    {
+      "scope": "Complete suite before historical-test version corrections",
+      "passed": 1005,
+      "failed": 2,
+      "seconds": 68.75
+    },
+    {
+      "scope": "Historical receipt snapshot, current ADR index, candidate revalidation and empty-query negative",
+      "passed": 195,
+      "seconds": 7.78
+    },
+    {
+      "scope": "Registered independent review, real file acceptance, unsupported/rejected and corrupted report cases",
+      "passed": 6,
+      "seconds": 1.14
+    },
+    {
+      "scope": "Budget v23 and legacy history/config/schema/adapter tests",
+      "passed": 185,
+      "seconds": 5.95
+    },
+    {
+      "scope": "Complete repository suite after historical version-test corrections",
+      "passed": 1007,
+      "failed": 0,
+      "seconds": 67.61
+    }
+  ],
+  "failures_preserved": [
+    "Initial Docker info denied by filesystem sandbox; scoped read-only escalated check succeeded.",
+    "Local shasum failed due unavailable C.UTF-8 locale; Python hashlib used for independent comment readback, posting outcome confirmed.",
+    "Initial new revalidation-order tests failed because scripted old-review helper asserted discovery absent; helper now explicitly distinguishes old/new mode while preserving old assertions. Forty affected tests passed.",
+    "Full suite exposed historical clean-receipt test comparing current CLI to frozen older commit, and stale ADR count34 despite existing35. Both mismatches already existed at d0a4169. Corrected snapshot comparison; evaluation files still required unchanged, historical receipts untouched.",
+    "Development review found empty-parent-query path could skip clause review; newmode now rejects empty query seed before any state/model/tool operation; regression passed."
+  ],
+  "not_established": [
+    "Final requirement semantic adequacy",
+    "Reviewed complete condition-to-check coverage",
+    "Same-version autonomous real closed loop",
+    "Gate A completion"
+  ]
+}

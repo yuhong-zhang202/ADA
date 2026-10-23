@@ -1,0 +1,8 @@
+{
+  "reviewed_commit": "e6d3047",
+  "base": "15e04d3",
+  "method": "User-authorized dedicated local Codex read-only static review",
+  "status": "completed",
+  "report": "已完成 e6d3047 相对 15e04d3 的只读专门审查，未发现可操作的正确性、安全或回归缺陷；Schema 检查、数字状态保留、恢复复用及 v19 有限迁移与既有边界一致。未运行测试，315 项通过仅为作者证据。run22 原 HTTP 状态、根因和计费仍未确认，重建摘要不匹配已如实记录；本结论不代表语义或阶段验收通过。",
+  "interpretation": "No actionable findings; not semantic or stage acceptance."
+}

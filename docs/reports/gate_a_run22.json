@@ -1,0 +1,5301 @@
+{
+  "run_id": "3301180a21464a029e8046ff6256359d",
+  "code_commit": "15e04d305f95adc2d013a8d2431e6393f90e5a21",
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "stop_reason": "INCOMPLETE_MODEL_http_failure",
+  "model_proposals": 9,
+  "tool_calls": 9,
+  "requirements": [
+    {
+      "acceptance": [
+        "Verify sales order record contains fixed product specification and quantity"
+      ],
+      "alternative": "unknown, no alternative source for formal sales demand exists",
+      "capability": "获取销售固定规格需求",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取销售部门正式提交的包含固定产品规格和数量的需求，作为发货评估的起点。",
+      "entities": [
+        "Sales Order",
+        "Product Specification"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S1_01",
+      "information": [
+        "Product ID",
+        "Requested Quantity",
+        "Requested Specification"
+      ],
+      "relationships": [
+        "Sales Order specifies Product and Quantity"
+      ],
+      "source_conditions": [
+        "Sales order must be formally submitted with fixed specifications"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "b4f6fda201496486b3717ac69f97018dd89592101c4ae590bd6019514c036240"
+    },
+    {
+      "acceptance": [
+        "Verify inventory record provides available quantity for the requested specification and confirms it is not allocated to other orders"
+      ],
+      "alternative": "unknown, must verify actual system capability for unified or distributed inventory views",
+      "capability": "检查可分配成品库存",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S1_01"
+      ],
+      "description": "检查按规格明细的可分配成品库存，确认库存未被其他订单占用，满足发货判断条件。",
+      "entities": [
+        "Finished Goods Inventory",
+        "Product Specification"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S1_02",
+      "information": [
+        "Available Quantity per Specification",
+        "Inventory Allocation Status"
+      ],
+      "relationships": [
+        "Inventory is allocated to specific product specifications"
+      ],
+      "source_conditions": [
+        "Inventory system must track available finished goods by specification and distinguish allocated from unallocated stock"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "c6706718b6c772fd0d8b4d9570109867ac5a82c3ba6653003eeb02fbc5ad692b"
+    },
+    {
+      "acceptance": [
+        "Verify production schedule provides estimated completion date based on available capacity for the requested specification"
+      ],
+      "alternative": "unknown, production schedule is the authoritative source for manufacturing capacity",
+      "capability": "获取生产排程与可用产能",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S1_02"
+      ],
+      "description": "当库存不足时，获取生产排程与可用产能，以评估生产完成时间，作为计算最早候选发货日期的依据。",
+      "entities": [
+        "Production Schedule",
+        "Production Capacity"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S1_03",
+      "information": [
+        "Planned Production Quantity",
+        "Available Capacity",
+        "Estimated Completion Date"
+      ],
+      "relationships": [
+        "Production schedule determines earliest possible completion date for new quantity"
+      ],
+      "source_conditions": [
+        "Production system must provide scheduled output and available capacity for the specific product"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "ef32a22dce00041ed7ad9a83c667813728cd19f9ffc44aff8fb26f8eaeb643ba"
+    },
+    {
+      "acceptance": [
+        "Verify quality inspection record shows released status and provides release date for the produced goods"
+      ],
+      "alternative": "unknown, quality release is a mandatory compliance step",
+      "capability": "获取质检放行状态",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S1_03"
+      ],
+      "description": "获取质检放行状态，确认生产完成的成品已通过质检并放行，具备发货资格。",
+      "entities": [
+        "Quality Inspection Record",
+        "Finished Goods"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S1_04",
+      "information": [
+        "Inspection Status",
+        "Release Date",
+        "Release Authority"
+      ],
+      "relationships": [
+        "Quality inspection must be passed before goods are considered available for shipment"
+      ],
+      "source_conditions": [
+        "Quality system must record inspection status and release date for finished goods batches"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "b52d9c1cb436039aa7c97936c7df3e9dcc7b848446cd3bc1ef0967d94b055ae9"
+    },
+    {
+      "acceptance": [
+        "Verify shipping schedule provides earliest available dispatch date based on current shipping capacity"
+      ],
+      "alternative": "unknown, shipping schedule is the authoritative source for logistics capacity",
+      "capability": "获取发运安排与能力",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S1_04"
+      ],
+      "description": "获取发运安排与能力，确认物流部门具备在指定日期或候选日期执行发货的条件。",
+      "entities": [
+        "Shipping Schedule",
+        "Shipping Capacity"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S1_05",
+      "information": [
+        "Available Shipping Slots",
+        "Shipping Capacity",
+        "Earliest Shipping Date"
+      ],
+      "relationships": [
+        "Shipping schedule determines the earliest possible dispatch date after goods are released"
+      ],
+      "source_conditions": [
+        "Logistics system must provide available shipping capacity and earliest dispatch slots"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "327af48264b0835fc062c299fcfb4070bc5e008992c7a0301cf55ee07c9650a2"
+    },
+    {
+      "acceptance": [
+        "Verify calculation logic explicitly excludes transit time and only considers pre-shipment processing times"
+      ],
+      "alternative": "unknown, business rules explicitly mandate exclusion of transit time for shipment date",
+      "capability": "应用发货日期计算规则",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S1_03",
+        "REQ_S1_04",
+        "REQ_S1_05"
+      ],
+      "description": "应用发货日期计算规则，严格排除运输到客户的耗时，仅基于生产、质检和发运前置时间计算发货日期。",
+      "entities": [
+        "Shipment Date Calculation Rule"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S1_06",
+      "information": [
+        "Calculation Logic",
+        "Exclusion of Transit Time"
+      ],
+      "relationships": [
+        "Shipment date is calculated strictly from production completion, quality release, and shipping slot, excluding customer transit time"
+      ],
+      "source_conditions": [
+        "Business rules must explicitly define shipment date calculation excluding transit time"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "02f62d9b22e032fc05f02fcbb84d70af2cb49c55684178119f16f08e3964307f"
+    },
+    {
+      "acceptance": [
+        "Verify inventory records provide distinct status flags for available, pending inspection, unreleased, and prepared for outbound stock",
+        "Verify allocation records explicitly link prepared for outbound inventory to specific occupying orders"
+      ],
+      "alternative": "unknown, must verify if distributed inventory systems can aggregate these specific status distinctions and allocation links",
+      "capability": "检查库存状态与订单占用明细",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S1_01"
+      ],
+      "description": "检查成品库存的详细状态，区分可分配、待检、未放行以及已被其他订单占用（准备出库）的库存，并确认库存与具体订单的占用分配关系，作为发货判断的基础。",
+      "entities": [
+        "Finished Goods Inventory",
+        "Inventory Allocation Record"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S2_01",
+      "information": [
+        "Inventory Status (Available, Pending Inspection, Unreleased, Prepared for Outbound)",
+        "Allocated Quantity per Order",
+        "Occupied Inventory Details"
+      ],
+      "relationships": [
+        "Inventory status determines availability for new orders",
+        "Prepared for outbound status indicates allocation to specific existing orders"
+      ],
+      "source_conditions": [
+        "Inventory system must track and distinguish stock statuses including available, pending inspection, unreleased, and prepared for outbound",
+        "Inventory system must maintain explicit allocation links between specific inventory batches and occupying orders"
+      ],
+      "specification_refs": [
+        "S2"
+      ],
+      "version": "b2762aeb3ee65d0aff73d20edf9bf3674cf8267e89a9ac13fba3d9ffa3f63374"
+    },
+    {
+      "acceptance": [
+        "Verify contract records contain explicit terms authorizing or prohibiting partial shipments for the order"
+      ],
+      "alternative": "unknown, no alternative source for contractual shipment rules exists",
+      "capability": "获取订单合同分批执行规则",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S1_01"
+      ],
+      "description": "获取销售订单合同中关于整单发货或允许分批发货的明确条款，确认是否允许分批，不默认允许分批，以决定发货执行策略。",
+      "entities": [
+        "Sales Contract",
+        "Order Terms"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S2_02",
+      "information": [
+        "Contractual Shipment Rule (Full Order or Partial)",
+        "Explicit Partial Shipment Authorization"
+      ],
+      "relationships": [
+        "Contract terms dictate whether partial shipments are permitted for the specific order"
+      ],
+      "source_conditions": [
+        "Contract data must contain explicit clauses specifying whether full order or partial shipments are allowed",
+        "System must not assume partial shipments are permitted without explicit contractual authorization"
+      ],
+      "specification_refs": [
+        "S2"
+      ],
+      "version": "76dc87de03d9793d8aa3d54b7caab1624c798cb37ef571ecebf1cee9a22bc3f6"
+    },
+    {
+      "acceptance": [
+        "Verify sales order record contains explicit urgency and importance flags"
+      ],
+      "alternative": "unknown, no alternative source for formal sales urgency and importance flags exists",
+      "capability": "获取销售加急与重要性标识",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S1_01"
+      ],
+      "description": "获取销售部门在订单中正式提出的加急请求和重要性标识，作为优先级评估与方案比较的初始输入数据。",
+      "entities": [
+        "Sales Order",
+        "Urgency Request"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S3_01",
+      "information": [
+        "Urgency Flag",
+        "Importance Level",
+        "Requested Priority"
+      ],
+      "relationships": [
+        "Sales order contains urgency and importance flags"
+      ],
+      "source_conditions": [
+        "Sales system must capture and store explicit urgency and importance flags submitted by sales"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "8396ab11b149e7403b15ac0647d1c52a90f3f02064f29536a2d5882b3c5bbea1"
+    },
+    {
+      "acceptance": [
+        "Verify priority confirmation record contains approver identity and explicit authorization"
+      ],
+      "alternative": "unknown, priority confirmation requires authorized planning manager intervention",
+      "capability": "获取计划负责人优先级确认记录",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S3_01"
+      ],
+      "description": "获取计划负责人对销售提出的优先级进行确认的授权记录，确保优先级调整经过人工审核与授权，防止系统自动决定客户优先级。",
+      "entities": [
+        "Priority Confirmation Record",
+        "Planning Manager"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S3_02",
+      "information": [
+        "Confirmed Priority Level",
+        "Approval Timestamp",
+        "Approver Identity"
+      ],
+      "relationships": [
+        "Priority confirmation is authorized by planning manager"
+      ],
+      "source_conditions": [
+        "System must record the planning manager explicit confirmation identity and timestamp for priority adjustments"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "3339951d2427b379d2a2137ea9861d9307b040a8fad25e99b581c11213c1961a"
+    },
+    {
+      "acceptance": [
+        "Verify system provides candidate plans and impact data requiring manual approval before execution"
+      ],
+      "alternative": "unknown, impact assessment is required to prevent unauthorized automatic rescheduling",
+      "capability": "获取候选方案及订单影响评估数据",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S1_03",
+        "REQ_S2_01"
+      ],
+      "description": "获取候选发货方案及其对其他订单影响的评估数据，用于人工比较和决策，系统禁止自动插单或修改排程，必须保留人工审批状态。",
+      "entities": [
+        "Candidate Shipment Plan",
+        "Order Impact Assessment"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S3_03",
+      "information": [
+        "Candidate Dates",
+        "Impacted Order IDs",
+        "Impact Severity",
+        "Manual Approval Status"
+      ],
+      "relationships": [
+        "Candidate plans are evaluated against existing order schedules to assess impact"
+      ],
+      "source_conditions": [
+        "System must generate candidate plans and impact assessments without automatically altering schedules or priorities"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "3f52a5aa61cf91ef26e9c2e43f3a5c713f172fc2184f754d173996a3171b15a5"
+    },
+    {
+      "acceptance": [
+        "Verify partial shipment records show explicit confirmation from sales and customer before commitment status is set"
+      ],
+      "alternative": "unknown, customer confirmation is mandatory for partial shipment commitments",
+      "capability": "获取分批提案及客户确认记录",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S2_02"
+      ],
+      "description": "获取计划部门提出的分批提案，以及销售与客户的明确确认记录，确保在未获得双方确认前系统不作任何发货承诺。",
+      "entities": [
+        "Partial Shipment Proposal",
+        "Customer Confirmation Record"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S3_04",
+      "information": [
+        "Proposal Details",
+        "Sales Confirmation Status",
+        "Customer Confirmation Status",
+        "Commitment Flag"
+      ],
+      "relationships": [
+        "Partial shipment proposals require explicit confirmation from both sales and customer before commitment"
+      ],
+      "source_conditions": [
+        "System must track partial shipment proposals and require explicit confirmation from sales and customer before generating commitments"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "fc6f5c113df7ce838cc20952665325998887f995cf49becabc49b95b331a6cd1"
+    },
+    {
+      "acceptance": [
+        "Verify request records contain target department and request details",
+        "Verify reply records explicitly link to the request and capture reply status and timestamp",
+        "Verify default state for missing reply is strictly non-agreement"
+      ],
+      "alternative": "unknown, no alternative source for departmental confirmation replies exists",
+      "capability": "获取部门确认请求与回复记录",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取通过批准工具向生产、质检等部门发起的确认请求记录，以及各部门的回复内容、回复时间和明确状态，作为跟踪和判断的依据，确保没有回复不表示同意。",
+      "entities": [
+        "Confirmation Request Record",
+        "Department Reply Record"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S4_01",
+      "information": [
+        "Request ID",
+        "Target Department",
+        "Request Content",
+        "Reply Content",
+        "Reply Timestamp",
+        "Reply Status"
+      ],
+      "relationships": [
+        "Department reply is explicitly linked to a specific confirmation request",
+        "Reply status determines if the request is approved, rejected, or pending"
+      ],
+      "source_conditions": [
+        "System must record confirmation requests sent via approved tools to production and quality departments",
+        "System must capture and store explicit reply content, timestamp, and status from departments",
+        "System must enforce that absence of a reply is explicitly treated as non-agreement"
+      ],
+      "specification_refs": [
+        "S4"
+      ],
+      "version": "0bcd586bd7a839070c3f3e2c993d0ddab64ed9ff602b381c65fbfbcce6bd5b5a"
+    },
+    {
+      "acceptance": [
+        "Verify rules define explicit timeout thresholds for replies",
+        "Verify escalation paths and trigger conditions are documented and accessible"
+      ],
+      "alternative": "unknown, enterprise rules are the authoritative source for escalation procedures",
+      "capability": "获取企业提醒与超时升级规则",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S4_01"
+      ],
+      "description": "获取企业定义的提醒触发条件、超时阈值及升级路径规则，用于在部门未按时回复时触发提醒和升级动作。",
+      "entities": [
+        "Enterprise Reminder Rule",
+        "Escalation Rule"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S4_02",
+      "information": [
+        "Timeout Threshold",
+        "Reminder Recipient",
+        "Escalation Path",
+        "Escalation Trigger Condition"
+      ],
+      "relationships": [
+        "Escalation rule is triggered when reply is not received within the timeout threshold",
+        "Reminder rule dictates the frequency and recipients of notifications"
+      ],
+      "source_conditions": [
+        "Enterprise rules must explicitly define timeout thresholds for departmental replies",
+        "System must maintain escalation paths and trigger conditions for unresolved requests"
+      ],
+      "specification_refs": [
+        "S4"
+      ],
+      "version": "ade6b873e4ffd35f1746ffbfbbc343f4b20b66f3e40f9ae18fb64793f7f8a6ba"
+    },
+    {
+      "acceptance": [
+        "Verify rules specify maximum coordination rounds and time limits",
+        "Verify system logic enforces that no reply is not treated as agreement and triggers escalation upon limit breach"
+      ],
+      "alternative": "unknown, coordination limits are strictly governed by enterprise conflict resolution rules",
+      "capability": "获取冲突协调轮次与时限规则",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S4_01"
+      ],
+      "description": "获取冲突协调的最大轮次限制和总时限规则，确保协调过程在有限范围内进行，超时或超轮次后触发无解升级。",
+      "entities": [
+        "Conflict Coordination Rule",
+        "Escalation Trigger"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S4_03",
+      "information": [
+        "Maximum Coordination Rounds",
+        "Coordination Time Limit",
+        "Escalation Condition on Limit Exceeded"
+      ],
+      "relationships": [
+        "Coordination process must terminate and escalate if round limit or time limit is exceeded",
+        "No reply default status is treated as non-agreement requiring escalation or alternative handling"
+      ],
+      "source_conditions": [
+        "Enterprise rules must define maximum coordination rounds and total time limits for conflict resolution",
+        "System must enforce that lack of reply does not equate to agreement and requires escalation if limits are exceeded"
+      ],
+      "specification_refs": [
+        "S4"
+      ],
+      "version": "b88f3152a9cb906c58e3172147b1b19123989f4232010f4547395d3700b5a0fa"
+    },
+    {
+      "acceptance": [
+        "Verify system records the feasible date confirmed by the department",
+        "Verify system captures plan manager's explicit approval status for the date"
+      ],
+      "alternative": "unknown, plan manager approval is a mandatory governance step",
+      "capability": "获取部门确认可行日期与计划审核状态",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取部门确认的可行日期记录，以及计划负责人对该日期的审核通过记录，作为向销售与客户发起确认的前置条件。",
+      "entities": [
+        "Department Confirmation Record",
+        "Plan Manager Approval"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S5_01",
+      "information": [
+        "Confirmed Feasible Date",
+        "Plan Manager Approval Status",
+        "Approval Timestamp"
+      ],
+      "relationships": [
+        "Plan manager approval is required after department confirmation and before customer confirmation"
+      ],
+      "source_conditions": [
+        "System must record the feasible date confirmed by the respective department",
+        "System must capture plan manager's explicit approval status and timestamp for the proposed date"
+      ],
+      "specification_refs": [
+        "S5"
+      ],
+      "version": "4ce7f27cdce2ca8b376505b8fe53dde35674ca27826b1660ea369a294a1e6257"
+    },
+    {
+      "acceptance": [
+        "Verify system captures explicit customer confirmation status and timestamp for the shipment date"
+      ],
+      "alternative": "unknown, customer confirmation is required for final commitment",
+      "capability": "获取销售与客户确认记录",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取销售部门与客户对可行日期的正式确认记录，确保发货日期获得外部授权。",
+      "entities": [
+        "Sales Confirmation Record",
+        "Customer Confirmation Record"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S5_02",
+      "information": [
+        "Customer Confirmation Status",
+        "Confirmation Timestamp",
+        "Confirmed Shipment Date"
+      ],
+      "relationships": [
+        "Customer confirmation finalizes the shipment date after plan manager approval"
+      ],
+      "source_conditions": [
+        "System must record explicit confirmation from the customer via sales for the proposed shipment date"
+      ],
+      "specification_refs": [
+        "S5"
+      ],
+      "version": "55b8628173c7141da433ad23ab766ecbd5fb56fb87870e599a8b2260f2d56b4f"
+    },
+    {
+      "acceptance": [
+        "Verify system provides distinct status flags for current estimate, candidate, and approved commitment",
+        "Verify system prevents new proposals from inheriting approval status of superseded proposals"
+      ],
+      "alternative": "unknown, strict status distinction and approval isolation are mandated to prevent unauthorized commitments",
+      "capability": "区分方案状态与批准隔离规则",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "区分当前预计、候选方案与已批准承诺的状态，并执行批准隔离规则，确保新方案不得沿用旧批准，必须重新获取授权。",
+      "entities": [
+        "Shipment Proposal",
+        "Approval Status"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S5_03",
+      "information": [
+        "Proposal Status (Current Estimate, Candidate, Approved Commitment)",
+        "Approval Version",
+        "Approval Isolation Rule"
+      ],
+      "relationships": [
+        "New proposals must not inherit approval status from previous or superseded proposals"
+      ],
+      "source_conditions": [
+        "System must explicitly distinguish between current estimates, candidate proposals, and approved commitments",
+        "System must enforce isolation where new proposals do not inherit approval status from old proposals"
+      ],
+      "specification_refs": [
+        "S5"
+      ],
+      "version": "3e46f2085453dab106a8ce63dcffa8b79da8155d682665c4d2afc5b0f9455a5e"
+    },
+    {
+      "acceptance": [
+        "Verify interface allows writing coordination requests, replies, and follow-up statuses",
+        "Verify permission controls prevent automatic modification of formal orders, inventory reservations, production schedules, or commitments"
+      ],
+      "alternative": "unknown, no alternative interface for restricted state writing exists",
+      "capability": "获取协调状态写入接口及权限控制规则",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取用于写入协调请求、回复和跟进状态的接口，并确认系统具备权限控制，确保仅允许有限写入，禁止自动修改正式订单、库存预留、生产排期或承诺。",
+      "entities": [
+        "Coordination Request",
+        "Reply Record",
+        "Follow-up Status",
+        "System Permission Control"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S6_01",
+      "information": [
+        "Write Interface Endpoint",
+        "Permission Rules",
+        "Restricted Entities (Order, Inventory, Schedule, Commitment)"
+      ],
+      "relationships": [
+        "Write interface is restricted to coordination states only",
+        "System permissions prevent automatic modification of formal orders and schedules"
+      ],
+      "source_conditions": [
+        "System must provide an interface for writing coordination requests, replies, and follow-up statuses",
+        "System must enforce permission controls to prevent automatic modification of formal orders, inventory reservations, production schedules, or commitments"
+      ],
+      "specification_refs": [
+        "S6"
+      ],
+      "version": "e2fad46c49b2756a93477d72ddef4eb896a717e6fdb02266ad5f3c16d46eaeaf"
+    },
+    {
+      "acceptance": [
+        "Verify data source provides actual shipment status",
+        "Verify data source provides explicit blockage status for obstructed shipments"
+      ],
+      "alternative": "unknown, actual execution status is the authoritative source for tracking",
+      "capability": "获取实际发货与受阻状态跟踪数据",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S6_01"
+      ],
+      "description": "获取实际发货状态或明确受阻状态的数据源，以支持系统持续跟踪订单状态直到实际发货或明确受阻。",
+      "entities": [
+        "Shipment Execution Record",
+        "Blockage Status Record"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S6_02",
+      "information": [
+        "Actual Shipment Status",
+        "Blockage Confirmation Status",
+        "Tracking Timestamp"
+      ],
+      "relationships": [
+        "Shipment execution record indicates actual dispatch",
+        "Blockage status record indicates explicit obstruction"
+      ],
+      "source_conditions": [
+        "Logistics or execution system must provide actual shipment status",
+        "System must provide explicit blockage status when shipment is obstructed"
+      ],
+      "specification_refs": [
+        "S6"
+      ],
+      "version": "4ef3cbab8c9412078a0ce8a692c0803093681eea21e8eb7c3703c606f0fc43c9"
+    },
+    {
+      "acceptance": [
+        "Verify workbench interface displays a list of multiple orders with their current statuses",
+        "Verify workbench can access data from distributed systems"
+      ],
+      "alternative": "unknown, multi-order workbench is explicitly required for coordination across orders",
+      "capability": "获取多订单工作台数据视图",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取多订单工作台的数据聚合视图，支持同时查看和处理多个订单的状态与协调请求，作为分散系统环境下的统一操作界面数据基础。",
+      "entities": [
+        "Order Workbench",
+        "Sales Orders"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S7_01",
+      "information": [
+        "Order List",
+        "Current Status",
+        "Coordination Requests"
+      ],
+      "relationships": [
+        "Workbench aggregates multiple active orders"
+      ],
+      "source_conditions": [
+        "Workbench system must provide a unified view aggregating multiple orders",
+        "System must support concurrent access to distributed order data"
+      ],
+      "specification_refs": [
+        "S7"
+      ],
+      "version": "937b87f459287d2d9b6482c3ff50439508a7fbdf74498ec53900db8aa7436464"
+    },
+    {
+      "acceptance": [
+        "Verify integration interfaces expose endpoints for distributed systems",
+        "Verify access permissions are enforced for cross-system operations"
+      ],
+      "alternative": "unknown, distributed system integration is explicitly required by specification",
+      "capability": "获取分散系统数据集成接口",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取分散系统工具的数据集成接口，确保工作台能够读取和写入分散在不同系统中的订单、库存和排程数据，支持跨系统工具操作。",
+      "entities": [
+        "Distributed Systems",
+        "Integration Interfaces"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S7_02",
+      "information": [
+        "API Endpoints",
+        "Data Formats",
+        "Access Permissions"
+      ],
+      "relationships": [
+        "Integration interfaces connect workbench to distributed data sources"
+      ],
+      "source_conditions": [
+        "Integration interfaces must provide read and write access to distributed order and inventory systems",
+        "Systems must authenticate and authorize cross-system data access"
+      ],
+      "specification_refs": [
+        "S7"
+      ],
+      "version": "08e0e8ad04f0d86c074227668b7b08f14afe31cc450d09ce48310932bd8e54de"
+    },
+    {
+      "acceptance": [
+        "Verify rule definitions specify exact trigger conditions for important changes",
+        "Verify system captures events that match these trigger conditions"
+      ],
+      "alternative": "unknown, change monitoring rules are necessary to determine what constitutes an important change",
+      "capability": "获取重要变更监测规则定义",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取重要变更的监测规则定义，明确哪些数据或状态变化触发重评提示，作为主动监测和提示重评的业务逻辑依据。",
+      "entities": [
+        "Change Monitoring Rule",
+        "Event Log"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S7_03",
+      "information": [
+        "Trigger Conditions",
+        "Change Types",
+        "Threshold Values"
+      ],
+      "relationships": [
+        "Monitoring rules dictate when re-evaluation alerts are generated"
+      ],
+      "source_conditions": [
+        "Business rules must explicitly define what constitutes an important change requiring re-evaluation",
+        "System must log events matching the defined trigger conditions"
+      ],
+      "specification_refs": [
+        "S7"
+      ],
+      "version": "fa316ea95da4fc5df50a374cb18e9e768f0cac59b1981063cd9672f1b5b09fde"
+    },
+    {
+      "acceptance": [
+        "Verify notification interface successfully delivers re-evaluation prompts",
+        "Verify execution control prevents automatic updates to formal orders or schedules"
+      ],
+      "alternative": "unknown, explicit control interfaces are required to prevent unauthorized automatic execution",
+      "capability": "获取重评提示与执行控制接口",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S7_03"
+      ],
+      "description": "获取重评提示接口与执行控制规则，确保系统能向用户发送重评提示，并严格限制自动执行新方案的权限，防止擅自执行。",
+      "entities": [
+        "Notification Interface",
+        "Execution Control"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S7_04",
+      "information": [
+        "Alert Message",
+        "Action Permissions",
+        "Manual Approval Flags"
+      ],
+      "relationships": [
+        "Execution control enforces manual approval before applying new plans"
+      ],
+      "source_conditions": [
+        "Notification interface must deliver re-evaluation prompts to authorized users",
+        "Execution control must block automatic application of new plans without manual approval"
+      ],
+      "specification_refs": [
+        "S7"
+      ],
+      "version": "03348024da2c9d123add3725946d260593fc7072e699f46b486220702b5954ce"
+    },
+    {
+      "acceptance": [
+        "Verify conflict records contain version, timestamp, allocation status, and source rule ID",
+        "Verify version history allows tracing the origin of conflicting data"
+      ],
+      "alternative": "unknown, detailed conflict metadata is explicitly required for investigation",
+      "capability": "获取冲突调查多维数据",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取冲突调查所需的多维数据，包括记录版本、时间戳、占用状态及来源规则标识，作为冲突分析和规则匹配的基础输入。",
+      "entities": [
+        "Conflict Record",
+        "Version History"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S7_05",
+      "information": [
+        "Record Version",
+        "Timestamp",
+        "Allocation Status",
+        "Source Rule ID"
+      ],
+      "relationships": [
+        "Conflict metadata provides the necessary context for rule-based resolution"
+      ],
+      "source_conditions": [
+        "System must maintain version history and timestamps for all conflicting records",
+        "Records must include explicit allocation status and source rule identifiers"
+      ],
+      "specification_refs": [
+        "S7"
+      ],
+      "version": "182c9a0d0aa371ff02368d022b4b51f1da2e2b7015f8a9097204192ea8ca9181"
+    },
+    {
+      "acceptance": [
+        "Verify authority rule base defines clear precedence for conflicting rules",
+        "Verify escalation interface routes unresolved conflicts to appropriate targets"
+      ],
+      "alternative": "unknown, authority rules and escalation paths are required when automated resolution fails",
+      "capability": "获取权威规则匹配与升级接口",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S7_05"
+      ],
+      "description": "获取权威规则库及冲突升级接口，支持根据来源规则匹配权威规则，并在规则无法解释冲突时提供向人工或上级求证的升级通道。",
+      "entities": [
+        "Authority Rule Base",
+        "Escalation Interface"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S7_06",
+      "information": [
+        "Rule Priority",
+        "Escalation Target",
+        "Inquiry Status"
+      ],
+      "relationships": [
+        "Authority rules resolve conflicts based on defined precedence",
+        "Escalation interface handles conflicts beyond automated rule resolution"
+      ],
+      "source_conditions": [
+        "Authority rule base must define priority and precedence for conflicting source rules",
+        "Escalation interface must route unresolvable conflicts to designated inquiry targets"
+      ],
+      "specification_refs": [
+        "S7"
+      ],
+      "version": "c31245808bfb62ae425f78e53c5a1ccf5021c1ff47202013c9ef8596f816dc55"
+    },
+    {
+      "acceptance": [
+        "Verify historical records contain delay events with duration and reasons",
+        "Verify delay records are linked to the affected orders"
+      ],
+      "alternative": "unknown, historical data is the primary source for risk baselines",
+      "capability": "获取历史延期风险记录数据",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取历史订单、生产或发运的延期记录，用于评估和提示当前的延期风险。",
+      "entities": [
+        "Historical Order Record",
+        "Delay Event Log"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S8_01",
+      "information": [
+        "Historical Delay Duration",
+        "Delay Reason",
+        "Affected Order ID"
+      ],
+      "relationships": [
+        "Historical delay events are linked to specific orders and operational phases"
+      ],
+      "source_conditions": [
+        "System must maintain historical records of order, production, or shipping delays",
+        "Delay records must include duration and reasons for risk assessment"
+      ],
+      "specification_refs": [
+        "S8"
+      ],
+      "version": "a0955af3b2999fd70f2097e2029a4f18ce224a9b32ad7783f874b007587ce599"
+    },
+    {
+      "acceptance": [
+        "Verify rules define authorized alternative evidence sources for data insufficiency",
+        "Verify system can identify and retrieve approved alternative data"
+      ],
+      "alternative": "unknown, authorized alternative rules are mandatory for data fallback",
+      "capability": "获取获准替代证据规则与数据",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S8_01"
+      ],
+      "description": "当历史或当前数据不足时，获取企业批准的替代证据查找规则及相应的替代数据源，以支持风险评估。",
+      "entities": [
+        "Alternative Evidence Rule",
+        "Substitute Data Source"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S8_02",
+      "information": [
+        "Approval Authority for Alternatives",
+        "Alternative Data Mapping",
+        "Fallback Conditions"
+      ],
+      "relationships": [
+        "Alternative evidence rules dictate which substitute data can be used when primary data is insufficient"
+      ],
+      "source_conditions": [
+        "Business rules must define authorized alternative evidence sources when primary data is insufficient",
+        "System must map primary data gaps to approved alternative data sources"
+      ],
+      "specification_refs": [
+        "S8"
+      ],
+      "version": "21ec05812f79ccfab358d3ed5734e5c663a2674246b95fcad425415beb608c7f"
+    },
+    {
+      "acceptance": [
+        "Verify system flags risk as unknown when primary and alternative data are missing",
+        "Verify system prevents precise predictions without documented evidence"
+      ],
+      "alternative": "unknown, strict prohibition on unfounded prediction is a core compliance constraint",
+      "capability": "获取数据不足时的未知状态处理与预测限制规则",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "REQ_S8_02"
+      ],
+      "description": "获取当数据及替代证据均不足时，系统必须标记为未知并禁止凭空训练或承诺精确预测的控制规则。",
+      "entities": [
+        "Risk Assessment Control Rule",
+        "Prediction Constraint"
+      ],
+      "freshness": "unknown",
+      "id": "REQ_S8_03",
+      "information": [
+        "Unknown Status Flagging Logic",
+        "Prohibition of Unfounded Predictions"
+      ],
+      "relationships": [
+        "Data insufficiency without approved alternatives triggers an unknown status and halts precise prediction"
+      ],
+      "source_conditions": [
+        "System rules must mandate flagging risk as unknown when data and alternatives are insufficient",
+        "System must prohibit generating precise predictions without documented evidence"
+      ],
+      "specification_refs": [
+        "S8"
+      ],
+      "version": "af75214c9286addbfa8d8e26a0834f7228764b0f70724a0fbfeefd7205f4eea9"
+    }
+  ],
+  "condition_reviews": [],
+  "analysis_items": [
+    {
+      "clause_id": "S1",
+      "id": "A1",
+      "kind": "necessary_inputs",
+      "text": "销售固定规格需求(产品/数量)"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A2",
+      "kind": "necessary_inputs",
+      "text": "可分配成品库存按规格明细"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A3",
+      "kind": "necessary_inputs",
+      "text": "生产排程与可用产能"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A4",
+      "kind": "necessary_inputs",
+      "text": "质检放行状态"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A5",
+      "kind": "necessary_inputs",
+      "text": "发运安排与能力"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A6",
+      "kind": "necessary_inputs",
+      "text": "发货日期计算规则(不含运输耗时)"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A7",
+      "kind": "unsupported_assumptions",
+      "text": "假设存在统一的可分配成品库存视图"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A8",
+      "kind": "unsupported_assumptions",
+      "text": "假设生产质检发运数据可实时关联获取"
+    },
+    {
+      "clause_id": "S2",
+      "id": "A9",
+      "kind": "necessary_inputs",
+      "text": "库存状态明细(可分配/待检/未放行/准备出库)"
+    },
+    {
+      "clause_id": "S2",
+      "id": "A10",
+      "kind": "necessary_inputs",
+      "text": "订单合同条款(是否允许分批)"
+    },
+    {
+      "clause_id": "S2",
+      "id": "A11",
+      "kind": "necessary_inputs",
+      "text": "库存与订单占用分配关系"
+    },
+    {
+      "clause_id": "S2",
+      "id": "A12",
+      "kind": "unsupported_assumptions",
+      "text": "假设库存系统能精确区分待检与未放行状态"
+    },
+    {
+      "clause_id": "S2",
+      "id": "A13",
+      "kind": "unsupported_assumptions",
+      "text": "假设合同数据包含明确的分批规则"
+    },
+    {
+      "clause_id": "S3",
+      "id": "A14",
+      "kind": "necessary_inputs",
+      "text": "销售加急与重要性标识"
+    },
+    {
+      "clause_id": "S3",
+      "id": "A15",
+      "kind": "necessary_inputs",
+      "text": "计划负责人确认优先级记录"
+    },
+    {
+      "clause_id": "S3",
+      "id": "A16",
+      "kind": "necessary_inputs",
+      "text": "候选方案及其他订单影响数据"
+    },
+    {
+      "clause_id": "S4",
+      "id": "A17",
+      "kind": "necessary_inputs",
+      "text": "部门确认请求与回复记录"
+    },
+    {
+      "clause_id": "S4",
+      "id": "A18",
+      "kind": "necessary_inputs",
+      "text": "企业提醒与超时升级规则"
+    },
+    {
+      "clause_id": "S4",
+      "id": "A19",
+      "kind": "necessary_inputs",
+      "text": "冲突协调轮次与时限规则"
+    },
+    {
+      "clause_id": "S5",
+      "id": "A20",
+      "kind": "necessary_inputs",
+      "text": "部门确认可行日期"
+    },
+    {
+      "clause_id": "S5",
+      "id": "A21",
+      "kind": "necessary_inputs",
+      "text": "计划负责人审核记录"
+    },
+    {
+      "clause_id": "S5",
+      "id": "A22",
+      "kind": "necessary_inputs",
+      "text": "销售与客户确认记录"
+    },
+    {
+      "clause_id": "S5",
+      "id": "A23",
+      "kind": "necessary_inputs",
+      "text": "当前预计候选已批准承诺状态"
+    },
+    {
+      "clause_id": "S6",
+      "id": "A24",
+      "kind": "necessary_inputs",
+      "text": "协调请求回复跟进状态写入接口"
+    },
+    {
+      "clause_id": "S6",
+      "id": "A25",
+      "kind": "necessary_inputs",
+      "text": "实际发货或受阻状态数据"
+    },
+    {
+      "clause_id": "S7",
+      "id": "A26",
+      "kind": "necessary_inputs",
+      "text": "重要变更监测规则与提示接口"
+    },
+    {
+      "clause_id": "S7",
+      "id": "A27",
+      "kind": "necessary_inputs",
+      "text": "冲突版本时间占用及来源规则数据"
+    },
+    {
+      "clause_id": "S8",
+      "id": "A28",
+      "kind": "necessary_inputs",
+      "text": "历史延期风险数据"
+    },
+    {
+      "clause_id": "S8",
+      "id": "A29",
+      "kind": "necessary_inputs",
+      "text": "获准替代证据规则与数据"
+    }
+  ],
+  "analysis_resolution": {
+    "analysis_version": "403eccfe24d1b93edde6d6da4fb2afb3874a7b6588fe0f28c8e68a002a99ba51",
+    "exclusions": [],
+    "reference_mode": "field_pointer_v2",
+    "requirements_version": "181759550a65a0fac99103c6f86cba0f225fd7c5e138ee0a4082e5d18d178e60",
+    "resolutions": [
+      {
+        "analysis_id": "A1",
+        "targets": [
+          {
+            "field": "information",
+            "index": 0,
+            "quote": "Product ID",
+            "requirement_id": "REQ_S1_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A2",
+        "targets": [
+          {
+            "field": "information",
+            "index": 0,
+            "quote": "Available Quantity per Specification",
+            "requirement_id": "REQ_S1_02"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A3",
+        "targets": [
+          {
+            "field": "information",
+            "index": 0,
+            "quote": "Planned Production Quantity",
+            "requirement_id": "REQ_S1_03"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A4",
+        "targets": [
+          {
+            "field": "information",
+            "index": 0,
+            "quote": "Inspection Status",
+            "requirement_id": "REQ_S1_04"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A5",
+        "targets": [
+          {
+            "field": "information",
+            "index": 0,
+            "quote": "Available Shipping Slots",
+            "requirement_id": "REQ_S1_05"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A6",
+        "targets": [
+          {
+            "field": "information",
+            "index": 0,
+            "quote": "Calculation Logic",
+            "requirement_id": "REQ_S1_06"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A7",
+        "targets": [
+          {
+            "field": "source_conditions",
+            "index": 0,
+            "quote": "Inventory system must track available finished goods by specification and distinguish allocated from unallocated stock",
+            "requirement_id": "REQ_S1_02"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A8",
+        "targets": [
+          {
+            "field": "source_conditions",
+            "index": 0,
+            "quote": "Production system must provide scheduled output and available capacity for the specific product",
+            "requirement_id": "REQ_S1_03"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A9",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Inventory Status (Available, Pending Inspection, Unreleased, Prepared for Outbound)",
+              "Allocated Quantity per Order",
+              "Occupied Inventory Details"
+            ],
+            "requirement_id": "REQ_S2_01"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "Inventory system must track and distinguish stock statuses including available, pending inspection, unreleased, and prepared for outbound",
+              "Inventory system must maintain explicit allocation links between specific inventory batches and occupying orders"
+            ],
+            "requirement_id": "REQ_S2_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A10",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Contractual Shipment Rule (Full Order or Partial)",
+              "Explicit Partial Shipment Authorization"
+            ],
+            "requirement_id": "REQ_S2_02"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "Contract data must contain explicit clauses specifying whether full order or partial shipments are allowed",
+              "System must not assume partial shipments are permitted without explicit contractual authorization"
+            ],
+            "requirement_id": "REQ_S2_02"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A11",
+        "targets": [
+          {
+            "field": "information",
+            "index": 1,
+            "quote": "Allocated Quantity per Order",
+            "requirement_id": "REQ_S2_01"
+          },
+          {
+            "field": "information",
+            "index": 2,
+            "quote": "Occupied Inventory Details",
+            "requirement_id": "REQ_S2_01"
+          },
+          {
+            "field": "relationships",
+            "index": 1,
+            "quote": "Prepared for outbound status indicates allocation to specific existing orders",
+            "requirement_id": "REQ_S2_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A12",
+        "targets": [
+          {
+            "field": "source_conditions",
+            "index": 0,
+            "quote": "Inventory system must track and distinguish stock statuses including available, pending inspection, unreleased, and prepared for outbound",
+            "requirement_id": "REQ_S2_01"
+          },
+          {
+            "field": "alternative",
+            "index": null,
+            "quote": "unknown, must verify if distributed inventory systems can aggregate these specific status distinctions and allocation links",
+            "requirement_id": "REQ_S2_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A13",
+        "targets": [
+          {
+            "field": "source_conditions",
+            "index": 0,
+            "quote": "Contract data must contain explicit clauses specifying whether full order or partial shipments are allowed",
+            "requirement_id": "REQ_S2_02"
+          },
+          {
+            "field": "alternative",
+            "index": null,
+            "quote": "unknown, no alternative source for contractual shipment rules exists",
+            "requirement_id": "REQ_S2_02"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A14",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Urgency Flag",
+              "Importance Level",
+              "Requested Priority"
+            ],
+            "requirement_id": "REQ_S3_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A15",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Confirmed Priority Level",
+              "Approval Timestamp",
+              "Approver Identity"
+            ],
+            "requirement_id": "REQ_S3_02"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A16",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Candidate Dates",
+              "Impacted Order IDs",
+              "Impact Severity",
+              "Manual Approval Status"
+            ],
+            "requirement_id": "REQ_S3_03"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A17",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Request ID",
+              "Target Department",
+              "Request Content",
+              "Reply Content",
+              "Reply Timestamp",
+              "Reply Status"
+            ],
+            "requirement_id": "REQ_S4_01"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "System must record confirmation requests sent via approved tools to production and quality departments",
+              "System must capture and store explicit reply content, timestamp, and status from departments",
+              "System must enforce that absence of a reply is explicitly treated as non-agreement"
+            ],
+            "requirement_id": "REQ_S4_01"
+          },
+          {
+            "field": "acceptance",
+            "index": null,
+            "quote": [
+              "Verify request records contain target department and request details",
+              "Verify reply records explicitly link to the request and capture reply status and timestamp",
+              "Verify default state for missing reply is strictly non-agreement"
+            ],
+            "requirement_id": "REQ_S4_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A18",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Timeout Threshold",
+              "Reminder Recipient",
+              "Escalation Path",
+              "Escalation Trigger Condition"
+            ],
+            "requirement_id": "REQ_S4_02"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "Enterprise rules must explicitly define timeout thresholds for departmental replies",
+              "System must maintain escalation paths and trigger conditions for unresolved requests"
+            ],
+            "requirement_id": "REQ_S4_02"
+          },
+          {
+            "field": "acceptance",
+            "index": null,
+            "quote": [
+              "Verify rules define explicit timeout thresholds for replies",
+              "Verify escalation paths and trigger conditions are documented and accessible"
+            ],
+            "requirement_id": "REQ_S4_02"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A19",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Maximum Coordination Rounds",
+              "Coordination Time Limit",
+              "Escalation Condition on Limit Exceeded"
+            ],
+            "requirement_id": "REQ_S4_03"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "Enterprise rules must define maximum coordination rounds and total time limits for conflict resolution",
+              "System must enforce that lack of reply does not equate to agreement and requires escalation if limits are exceeded"
+            ],
+            "requirement_id": "REQ_S4_03"
+          },
+          {
+            "field": "acceptance",
+            "index": null,
+            "quote": [
+              "Verify rules specify maximum coordination rounds and time limits",
+              "Verify system logic enforces that no reply is not treated as agreement and triggers escalation upon limit breach"
+            ],
+            "requirement_id": "REQ_S4_03"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A20",
+        "targets": [
+          {
+            "field": "information",
+            "index": 0,
+            "quote": "Confirmed Feasible Date",
+            "requirement_id": "REQ_S5_01"
+          },
+          {
+            "field": "source_conditions",
+            "index": 0,
+            "quote": "System must record the feasible date confirmed by the respective department",
+            "requirement_id": "REQ_S5_01"
+          },
+          {
+            "field": "acceptance",
+            "index": 0,
+            "quote": "Verify system records the feasible date confirmed by the department",
+            "requirement_id": "REQ_S5_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A21",
+        "targets": [
+          {
+            "field": "information",
+            "index": 1,
+            "quote": "Plan Manager Approval Status",
+            "requirement_id": "REQ_S5_01"
+          },
+          {
+            "field": "source_conditions",
+            "index": 1,
+            "quote": "System must capture plan manager's explicit approval status and timestamp for the proposed date",
+            "requirement_id": "REQ_S5_01"
+          },
+          {
+            "field": "acceptance",
+            "index": 1,
+            "quote": "Verify system captures plan manager's explicit approval status for the date",
+            "requirement_id": "REQ_S5_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A22",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Customer Confirmation Status",
+              "Confirmation Timestamp",
+              "Confirmed Shipment Date"
+            ],
+            "requirement_id": "REQ_S5_02"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "System must record explicit confirmation from the customer via sales for the proposed shipment date"
+            ],
+            "requirement_id": "REQ_S5_02"
+          },
+          {
+            "field": "acceptance",
+            "index": null,
+            "quote": [
+              "Verify system captures explicit customer confirmation status and timestamp for the shipment date"
+            ],
+            "requirement_id": "REQ_S5_02"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A23",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Proposal Status (Current Estimate, Candidate, Approved Commitment)",
+              "Approval Version",
+              "Approval Isolation Rule"
+            ],
+            "requirement_id": "REQ_S5_03"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "System must explicitly distinguish between current estimates, candidate proposals, and approved commitments",
+              "System must enforce isolation where new proposals do not inherit approval status from old proposals"
+            ],
+            "requirement_id": "REQ_S5_03"
+          },
+          {
+            "field": "acceptance",
+            "index": null,
+            "quote": [
+              "Verify system provides distinct status flags for current estimate, candidate, and approved commitment",
+              "Verify system prevents new proposals from inheriting approval status of superseded proposals"
+            ],
+            "requirement_id": "REQ_S5_03"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A24",
+        "targets": [
+          {
+            "field": "description",
+            "index": null,
+            "quote": "获取用于写入协调请求、回复和跟进状态的接口，并确认系统具备权限控制，确保仅允许有限写入，禁止自动修改正式订单、库存预留、生产排期或承诺。",
+            "requirement_id": "REQ_S6_01"
+          },
+          {
+            "field": "source_conditions",
+            "index": 0,
+            "quote": "System must provide an interface for writing coordination requests, replies, and follow-up statuses",
+            "requirement_id": "REQ_S6_01"
+          },
+          {
+            "field": "acceptance",
+            "index": 0,
+            "quote": "Verify interface allows writing coordination requests, replies, and follow-up statuses",
+            "requirement_id": "REQ_S6_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A25",
+        "targets": [
+          {
+            "field": "description",
+            "index": null,
+            "quote": "获取实际发货状态或明确受阻状态的数据源，以支持系统持续跟踪订单状态直到实际发货或明确受阻。",
+            "requirement_id": "REQ_S6_02"
+          },
+          {
+            "field": "source_conditions",
+            "index": 0,
+            "quote": "Logistics or execution system must provide actual shipment status",
+            "requirement_id": "REQ_S6_02"
+          },
+          {
+            "field": "source_conditions",
+            "index": 1,
+            "quote": "System must provide explicit blockage status when shipment is obstructed",
+            "requirement_id": "REQ_S6_02"
+          },
+          {
+            "field": "acceptance",
+            "index": 0,
+            "quote": "Verify data source provides actual shipment status",
+            "requirement_id": "REQ_S6_02"
+          },
+          {
+            "field": "acceptance",
+            "index": 1,
+            "quote": "Verify data source provides explicit blockage status for obstructed shipments",
+            "requirement_id": "REQ_S6_02"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A26",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Trigger Conditions",
+              "Change Types",
+              "Threshold Values"
+            ],
+            "requirement_id": "REQ_S7_03"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "Business rules must explicitly define what constitutes an important change requiring re-evaluation",
+              "System must log events matching the defined trigger conditions"
+            ],
+            "requirement_id": "REQ_S7_03"
+          },
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Alert Message",
+              "Action Permissions",
+              "Manual Approval Flags"
+            ],
+            "requirement_id": "REQ_S7_04"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "Notification interface must deliver re-evaluation prompts to authorized users",
+              "Execution control must block automatic application of new plans without manual approval"
+            ],
+            "requirement_id": "REQ_S7_04"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A27",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Record Version",
+              "Timestamp",
+              "Allocation Status",
+              "Source Rule ID"
+            ],
+            "requirement_id": "REQ_S7_05"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "System must maintain version history and timestamps for all conflicting records",
+              "Records must include explicit allocation status and source rule identifiers"
+            ],
+            "requirement_id": "REQ_S7_05"
+          },
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Rule Priority",
+              "Escalation Target",
+              "Inquiry Status"
+            ],
+            "requirement_id": "REQ_S7_06"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "Authority rule base must define priority and precedence for conflicting source rules",
+              "Escalation interface must route unresolvable conflicts to designated inquiry targets"
+            ],
+            "requirement_id": "REQ_S7_06"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A28",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Historical Delay Duration",
+              "Delay Reason",
+              "Affected Order ID"
+            ],
+            "requirement_id": "REQ_S8_01"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "System must maintain historical records of order, production, or shipping delays",
+              "Delay records must include duration and reasons for risk assessment"
+            ],
+            "requirement_id": "REQ_S8_01"
+          },
+          {
+            "field": "acceptance",
+            "index": null,
+            "quote": [
+              "Verify historical records contain delay events with duration and reasons",
+              "Verify delay records are linked to the affected orders"
+            ],
+            "requirement_id": "REQ_S8_01"
+          }
+        ]
+      },
+      {
+        "analysis_id": "A29",
+        "targets": [
+          {
+            "field": "information",
+            "index": null,
+            "quote": [
+              "Approval Authority for Alternatives",
+              "Alternative Data Mapping",
+              "Fallback Conditions"
+            ],
+            "requirement_id": "REQ_S8_02"
+          },
+          {
+            "field": "source_conditions",
+            "index": null,
+            "quote": [
+              "Business rules must define authorized alternative evidence sources when primary data is insufficient",
+              "System must map primary data gaps to approved alternative data sources"
+            ],
+            "requirement_id": "REQ_S8_02"
+          },
+          {
+            "field": "acceptance",
+            "index": null,
+            "quote": [
+              "Verify rules define authorized alternative evidence sources for data insufficiency",
+              "Verify system can identify and retrieve approved alternative data"
+            ],
+            "requirement_id": "REQ_S8_02"
+          }
+        ]
+      }
+    ],
+    "semantic_acceptance": false,
+    "structural_links_checked": true
+  },
+  "actions": [
+    {
+      "call": 1,
+      "evidence_ids": [],
+      "origin": "model",
+      "parameters": {
+        "analyses": [
+          {
+            "clause_id": "S1",
+            "decisions_or_actions": [
+              "检查可分配成品库存",
+              "评估指定发货日期",
+              "提出最早候选发货日期",
+              "排除运输时间计算发货日期"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "销售固定规格需求(产品/数量)",
+              "可分配成品库存按规格明细",
+              "生产排程与可用产能",
+              "质检放行状态",
+              "发运安排与能力",
+              "发货日期计算规则(不含运输耗时)"
+            ],
+            "unsupported_assumptions": [
+              "假设存在统一的可分配成品库存视图",
+              "假设生产质检发运数据可实时关联获取"
+            ]
+          },
+          {
+            "clause_id": "S2",
+            "decisions_or_actions": [
+              "区分库存状态(可分配/待检/未放行/已占用)",
+              "判断整单或分批执行规则"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "库存状态明细(可分配/待检/未放行/准备出库)",
+              "订单合同条款(是否允许分批)",
+              "库存与订单占用分配关系"
+            ],
+            "unsupported_assumptions": [
+              "假设库存系统能精确区分待检与未放行状态",
+              "假设合同数据包含明确的分批规则"
+            ]
+          },
+          {
+            "clause_id": "S3",
+            "decisions_or_actions": [
+              "确认优先级",
+              "比较候选方案及影响",
+              "提出分批提案"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "销售加急与重要性标识",
+              "计划负责人确认优先级记录",
+              "候选方案及其他订单影响数据"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S4",
+            "decisions_or_actions": [
+              "请求部门确认",
+              "跟踪回复",
+              "提醒及超时升级",
+              "冲突协调与升级"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "部门确认请求与回复记录",
+              "企业提醒与超时升级规则",
+              "冲突协调轮次与时限规则"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S5",
+            "decisions_or_actions": [
+              "计划负责人审核",
+              "销售与客户确认",
+              "区分预计候选已批准承诺"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "部门确认可行日期",
+              "计划负责人审核记录",
+              "销售与客户确认记录",
+              "当前预计候选已批准承诺状态"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S6",
+            "decisions_or_actions": [
+              "写入协调请求回复跟进状态",
+              "跟踪直到发货或受阻"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "协调请求回复跟进状态写入接口",
+              "实际发货或受阻状态数据"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S7",
+            "decisions_or_actions": [
+              "监测重要变更",
+              "提示重评",
+              "调查冲突版本时间占用来源规则"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "重要变更监测规则与提示接口",
+              "冲突版本时间占用及来源规则数据"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S8",
+            "decisions_or_actions": [
+              "使用历史记录提示延期风险",
+              "寻找替代证据"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "历史延期风险数据",
+              "获准替代证据规则与数据"
+            ],
+            "unsupported_assumptions": []
+          }
+        ]
+      },
+      "reason": "当前处于需求分析阶段，需推导S1-S8的数据需求，并深入验证S1和S2的发货判断数据条件。通过analyze_requirements分解每个子句的决策动作、必要输入和不支持假设，明确发货判断所需的库存状态、生产质检发运数据及合同分批规则，为后续数据源发现奠定基础。",
+      "tool": "analyze_requirements"
+    },
+    {
+      "call": 2,
+      "evidence_ids": [
+        "97fbfcceec0e46f6a261e121c40d9970"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "Verify sales order record contains fixed product specification and quantity"
+            ],
+            "alternative": "unknown, no alternative source for formal sales demand exists",
+            "capability": "获取销售固定规格需求",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取销售部门正式提交的包含固定产品规格和数量的需求，作为发货评估的起点。",
+            "entities": [
+              "Sales Order",
+              "Product Specification"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S1_01",
+            "information": [
+              "Product ID",
+              "Requested Quantity",
+              "Requested Specification"
+            ],
+            "relationships": [
+              "Sales Order specifies Product and Quantity"
+            ],
+            "source_conditions": [
+              "Sales order must be formally submitted with fixed specifications"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify inventory record provides available quantity for the requested specification and confirms it is not allocated to other orders"
+            ],
+            "alternative": "unknown, must verify actual system capability for unified or distributed inventory views",
+            "capability": "检查可分配成品库存",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S1_01"
+            ],
+            "description": "检查按规格明细的可分配成品库存，确认库存未被其他订单占用，满足发货判断条件。",
+            "entities": [
+              "Finished Goods Inventory",
+              "Product Specification"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S1_02",
+            "information": [
+              "Available Quantity per Specification",
+              "Inventory Allocation Status"
+            ],
+            "relationships": [
+              "Inventory is allocated to specific product specifications"
+            ],
+            "source_conditions": [
+              "Inventory system must track available finished goods by specification and distinguish allocated from unallocated stock"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify production schedule provides estimated completion date based on available capacity for the requested specification"
+            ],
+            "alternative": "unknown, production schedule is the authoritative source for manufacturing capacity",
+            "capability": "获取生产排程与可用产能",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S1_02"
+            ],
+            "description": "当库存不足时，获取生产排程与可用产能，以评估生产完成时间，作为计算最早候选发货日期的依据。",
+            "entities": [
+              "Production Schedule",
+              "Production Capacity"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S1_03",
+            "information": [
+              "Planned Production Quantity",
+              "Available Capacity",
+              "Estimated Completion Date"
+            ],
+            "relationships": [
+              "Production schedule determines earliest possible completion date for new quantity"
+            ],
+            "source_conditions": [
+              "Production system must provide scheduled output and available capacity for the specific product"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify quality inspection record shows released status and provides release date for the produced goods"
+            ],
+            "alternative": "unknown, quality release is a mandatory compliance step",
+            "capability": "获取质检放行状态",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S1_03"
+            ],
+            "description": "获取质检放行状态，确认生产完成的成品已通过质检并放行，具备发货资格。",
+            "entities": [
+              "Quality Inspection Record",
+              "Finished Goods"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S1_04",
+            "information": [
+              "Inspection Status",
+              "Release Date",
+              "Release Authority"
+            ],
+            "relationships": [
+              "Quality inspection must be passed before goods are considered available for shipment"
+            ],
+            "source_conditions": [
+              "Quality system must record inspection status and release date for finished goods batches"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify shipping schedule provides earliest available dispatch date based on current shipping capacity"
+            ],
+            "alternative": "unknown, shipping schedule is the authoritative source for logistics capacity",
+            "capability": "获取发运安排与能力",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S1_04"
+            ],
+            "description": "获取发运安排与能力，确认物流部门具备在指定日期或候选日期执行发货的条件。",
+            "entities": [
+              "Shipping Schedule",
+              "Shipping Capacity"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S1_05",
+            "information": [
+              "Available Shipping Slots",
+              "Shipping Capacity",
+              "Earliest Shipping Date"
+            ],
+            "relationships": [
+              "Shipping schedule determines the earliest possible dispatch date after goods are released"
+            ],
+            "source_conditions": [
+              "Logistics system must provide available shipping capacity and earliest dispatch slots"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify calculation logic explicitly excludes transit time and only considers pre-shipment processing times"
+            ],
+            "alternative": "unknown, business rules explicitly mandate exclusion of transit time for shipment date",
+            "capability": "应用发货日期计算规则",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S1_03",
+              "REQ_S1_04",
+              "REQ_S1_05"
+            ],
+            "description": "应用发货日期计算规则，严格排除运输到客户的耗时，仅基于生产、质检和发运前置时间计算发货日期。",
+            "entities": [
+              "Shipment Date Calculation Rule"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S1_06",
+            "information": [
+              "Calculation Logic",
+              "Exclusion of Transit Time"
+            ],
+            "relationships": [
+              "Shipment date is calculated strictly from production completion, quality release, and shipping slot, excluding customer transit time"
+            ],
+            "source_conditions": [
+              "Business rules must explicitly define shipment date calculation excluding transit time"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "requirement_id": "REQ_S1_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "requirement_id": "REQ_S1_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "requirement_id": "REQ_S1_03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "requirement_id": "REQ_S1_04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "requirement_id": "REQ_S1_05"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "requirement_id": "REQ_S1_06"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "requirement_id": "REQ_S1_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "requirement_id": "REQ_S1_03"
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "S1要求评估发货日期，需明确销售规格、可分配库存、生产、质检、发运及不含运输耗时的计算规则。A1-A6映射为具体数据输入与规则条件；A7和A8为未验证假设，保留为unknown并通过source_conditions和acceptance验证实际系统能力，不盲目排除。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 3,
+      "evidence_ids": [
+        "97fbfcceec0e46f6a261e121c40d9970",
+        "91cc335af07048cd9e2262a0863b5d56"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "Verify inventory records provide distinct status flags for available, pending inspection, unreleased, and prepared for outbound stock",
+              "Verify allocation records explicitly link prepared for outbound inventory to specific occupying orders"
+            ],
+            "alternative": "unknown, must verify if distributed inventory systems can aggregate these specific status distinctions and allocation links",
+            "capability": "检查库存状态与订单占用明细",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S1_01"
+            ],
+            "description": "检查成品库存的详细状态，区分可分配、待检、未放行以及已被其他订单占用（准备出库）的库存，并确认库存与具体订单的占用分配关系，作为发货判断的基础。",
+            "entities": [
+              "Finished Goods Inventory",
+              "Inventory Allocation Record"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S2_01",
+            "information": [
+              "Inventory Status (Available, Pending Inspection, Unreleased, Prepared for Outbound)",
+              "Allocated Quantity per Order",
+              "Occupied Inventory Details"
+            ],
+            "relationships": [
+              "Inventory status determines availability for new orders",
+              "Prepared for outbound status indicates allocation to specific existing orders"
+            ],
+            "source_conditions": [
+              "Inventory system must track and distinguish stock statuses including available, pending inspection, unreleased, and prepared for outbound",
+              "Inventory system must maintain explicit allocation links between specific inventory batches and occupying orders"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify contract records contain explicit terms authorizing or prohibiting partial shipments for the order"
+            ],
+            "alternative": "unknown, no alternative source for contractual shipment rules exists",
+            "capability": "获取订单合同分批执行规则",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S1_01"
+            ],
+            "description": "获取销售订单合同中关于整单发货或允许分批发货的明确条款，确认是否允许分批，不默认允许分批，以决定发货执行策略。",
+            "entities": [
+              "Sales Contract",
+              "Order Terms"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S2_02",
+            "information": [
+              "Contractual Shipment Rule (Full Order or Partial)",
+              "Explicit Partial Shipment Authorization"
+            ],
+            "relationships": [
+              "Contract terms dictate whether partial shipments are permitted for the specific order"
+            ],
+            "source_conditions": [
+              "Contract data must contain explicit clauses specifying whether full order or partial shipments are allowed",
+              "System must not assume partial shipments are permitted without explicit contractual authorization"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S2_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S2_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S2_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S2_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "requirement_id": "REQ_S2_01"
+              },
+              {
+                "field": "information",
+                "index": 2,
+                "requirement_id": "REQ_S2_01"
+              },
+              {
+                "field": "relationships",
+                "index": 1,
+                "requirement_id": "REQ_S2_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "requirement_id": "REQ_S2_01"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "requirement_id": "REQ_S2_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "requirement_id": "REQ_S2_02"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "requirement_id": "REQ_S2_02"
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "S2要求区分库存状态及占用关系，并遵循合同分批规则。需将分析项A9-A13转化为具体的数据输入与规则条件，明确库存状态明细、占用分配关系及合同分批条款的验证要求，保留系统能力未知状态。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 4,
+      "evidence_ids": [
+        "91cc335af07048cd9e2262a0863b5d56",
+        "6f2e9264879d445199d6eb6c703a8596"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "Verify sales order record contains explicit urgency and importance flags"
+            ],
+            "alternative": "unknown, no alternative source for formal sales urgency and importance flags exists",
+            "capability": "获取销售加急与重要性标识",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S1_01"
+            ],
+            "description": "获取销售部门在订单中正式提出的加急请求和重要性标识，作为优先级评估与方案比较的初始输入数据。",
+            "entities": [
+              "Sales Order",
+              "Urgency Request"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S3_01",
+            "information": [
+              "Urgency Flag",
+              "Importance Level",
+              "Requested Priority"
+            ],
+            "relationships": [
+              "Sales order contains urgency and importance flags"
+            ],
+            "source_conditions": [
+              "Sales system must capture and store explicit urgency and importance flags submitted by sales"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify priority confirmation record contains approver identity and explicit authorization"
+            ],
+            "alternative": "unknown, priority confirmation requires authorized planning manager intervention",
+            "capability": "获取计划负责人优先级确认记录",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S3_01"
+            ],
+            "description": "获取计划负责人对销售提出的优先级进行确认的授权记录，确保优先级调整经过人工审核与授权，防止系统自动决定客户优先级。",
+            "entities": [
+              "Priority Confirmation Record",
+              "Planning Manager"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S3_02",
+            "information": [
+              "Confirmed Priority Level",
+              "Approval Timestamp",
+              "Approver Identity"
+            ],
+            "relationships": [
+              "Priority confirmation is authorized by planning manager"
+            ],
+            "source_conditions": [
+              "System must record the planning manager explicit confirmation identity and timestamp for priority adjustments"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify system provides candidate plans and impact data requiring manual approval before execution"
+            ],
+            "alternative": "unknown, impact assessment is required to prevent unauthorized automatic rescheduling",
+            "capability": "获取候选方案及订单影响评估数据",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S1_03",
+              "REQ_S2_01"
+            ],
+            "description": "获取候选发货方案及其对其他订单影响的评估数据，用于人工比较和决策，系统禁止自动插单或修改排程，必须保留人工审批状态。",
+            "entities": [
+              "Candidate Shipment Plan",
+              "Order Impact Assessment"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S3_03",
+            "information": [
+              "Candidate Dates",
+              "Impacted Order IDs",
+              "Impact Severity",
+              "Manual Approval Status"
+            ],
+            "relationships": [
+              "Candidate plans are evaluated against existing order schedules to assess impact"
+            ],
+            "source_conditions": [
+              "System must generate candidate plans and impact assessments without automatically altering schedules or priorities"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify partial shipment records show explicit confirmation from sales and customer before commitment status is set"
+            ],
+            "alternative": "unknown, customer confirmation is mandatory for partial shipment commitments",
+            "capability": "获取分批提案及客户确认记录",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S2_02"
+            ],
+            "description": "获取计划部门提出的分批提案，以及销售与客户的明确确认记录，确保在未获得双方确认前系统不作任何发货承诺。",
+            "entities": [
+              "Partial Shipment Proposal",
+              "Customer Confirmation Record"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S3_04",
+            "information": [
+              "Proposal Details",
+              "Sales Confirmation Status",
+              "Customer Confirmation Status",
+              "Commitment Flag"
+            ],
+            "relationships": [
+              "Partial shipment proposals require explicit confirmation from both sales and customer before commitment"
+            ],
+            "source_conditions": [
+              "System must track partial shipment proposals and require explicit confirmation from sales and customer before generating commitments"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S3_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A15",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S3_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A16",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S3_03"
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "S3条款涉及优先级确认、方案影响评估及分批提案确认，当前不确定性在于销售加急标识、计划负责人授权记录、候选方案影响数据及客户确认状态是否具备结构化存储与防自动执行的约束。本次起草将这些分析项映射为具体的数据输入与状态约束条件，以明确数据准备度验证的具体字段与业务规则边界。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 5,
+      "evidence_ids": [
+        "2357028bc8304e17a0112641979b6c2d"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "Verify request records contain target department and request details",
+              "Verify reply records explicitly link to the request and capture reply status and timestamp",
+              "Verify default state for missing reply is strictly non-agreement"
+            ],
+            "alternative": "unknown, no alternative source for departmental confirmation replies exists",
+            "capability": "获取部门确认请求与回复记录",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取通过批准工具向生产、质检等部门发起的确认请求记录，以及各部门的回复内容、回复时间和明确状态，作为跟踪和判断的依据，确保没有回复不表示同意。",
+            "entities": [
+              "Confirmation Request Record",
+              "Department Reply Record"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S4_01",
+            "information": [
+              "Request ID",
+              "Target Department",
+              "Request Content",
+              "Reply Content",
+              "Reply Timestamp",
+              "Reply Status"
+            ],
+            "relationships": [
+              "Department reply is explicitly linked to a specific confirmation request",
+              "Reply status determines if the request is approved, rejected, or pending"
+            ],
+            "source_conditions": [
+              "System must record confirmation requests sent via approved tools to production and quality departments",
+              "System must capture and store explicit reply content, timestamp, and status from departments",
+              "System must enforce that absence of a reply is explicitly treated as non-agreement"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify rules define explicit timeout thresholds for replies",
+              "Verify escalation paths and trigger conditions are documented and accessible"
+            ],
+            "alternative": "unknown, enterprise rules are the authoritative source for escalation procedures",
+            "capability": "获取企业提醒与超时升级规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S4_01"
+            ],
+            "description": "获取企业定义的提醒触发条件、超时阈值及升级路径规则，用于在部门未按时回复时触发提醒和升级动作。",
+            "entities": [
+              "Enterprise Reminder Rule",
+              "Escalation Rule"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S4_02",
+            "information": [
+              "Timeout Threshold",
+              "Reminder Recipient",
+              "Escalation Path",
+              "Escalation Trigger Condition"
+            ],
+            "relationships": [
+              "Escalation rule is triggered when reply is not received within the timeout threshold",
+              "Reminder rule dictates the frequency and recipients of notifications"
+            ],
+            "source_conditions": [
+              "Enterprise rules must explicitly define timeout thresholds for departmental replies",
+              "System must maintain escalation paths and trigger conditions for unresolved requests"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify rules specify maximum coordination rounds and time limits",
+              "Verify system logic enforces that no reply is not treated as agreement and triggers escalation upon limit breach"
+            ],
+            "alternative": "unknown, coordination limits are strictly governed by enterprise conflict resolution rules",
+            "capability": "获取冲突协调轮次与时限规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S4_01"
+            ],
+            "description": "获取冲突协调的最大轮次限制和总时限规则，确保协调过程在有限范围内进行，超时或超轮次后触发无解升级。",
+            "entities": [
+              "Conflict Coordination Rule",
+              "Escalation Trigger"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S4_03",
+            "information": [
+              "Maximum Coordination Rounds",
+              "Coordination Time Limit",
+              "Escalation Condition on Limit Exceeded"
+            ],
+            "relationships": [
+              "Coordination process must terminate and escalate if round limit or time limit is exceeded",
+              "No reply default status is treated as non-agreement requiring escalation or alternative handling"
+            ],
+            "source_conditions": [
+              "Enterprise rules must define maximum coordination rounds and total time limits for conflict resolution",
+              "System must enforce that lack of reply does not equate to agreement and requires escalation if limits are exceeded"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A17",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S4_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S4_01"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "requirement_id": "REQ_S4_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A18",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S4_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S4_02"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "requirement_id": "REQ_S4_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A19",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S4_03"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S4_03"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "requirement_id": "REQ_S4_03"
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "当前子句S4涉及部门确认请求跟踪、超时升级及冲突协调规则。不确定性在于系统是否具备记录请求与明确回复状态的能力，以及是否配置了超时阈值、升级路径和协调轮次/时限规则。通过起草REQ_S4_01至REQ_S4_03，明确这些输入和规则的数据条件，解决跟踪与升级机制的数据依赖不确定性。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 6,
+      "evidence_ids": [
+        "a6b1dab10bfe47eea14e4027bd15f102"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "Verify system records the feasible date confirmed by the department",
+              "Verify system captures plan manager's explicit approval status for the date"
+            ],
+            "alternative": "unknown, plan manager approval is a mandatory governance step",
+            "capability": "获取部门确认可行日期与计划审核状态",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取部门确认的可行日期记录，以及计划负责人对该日期的审核通过记录，作为向销售与客户发起确认的前置条件。",
+            "entities": [
+              "Department Confirmation Record",
+              "Plan Manager Approval"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S5_01",
+            "information": [
+              "Confirmed Feasible Date",
+              "Plan Manager Approval Status",
+              "Approval Timestamp"
+            ],
+            "relationships": [
+              "Plan manager approval is required after department confirmation and before customer confirmation"
+            ],
+            "source_conditions": [
+              "System must record the feasible date confirmed by the respective department",
+              "System must capture plan manager's explicit approval status and timestamp for the proposed date"
+            ],
+            "specification_refs": [
+              "S5"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify system captures explicit customer confirmation status and timestamp for the shipment date"
+            ],
+            "alternative": "unknown, customer confirmation is required for final commitment",
+            "capability": "获取销售与客户确认记录",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取销售部门与客户对可行日期的正式确认记录，确保发货日期获得外部授权。",
+            "entities": [
+              "Sales Confirmation Record",
+              "Customer Confirmation Record"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S5_02",
+            "information": [
+              "Customer Confirmation Status",
+              "Confirmation Timestamp",
+              "Confirmed Shipment Date"
+            ],
+            "relationships": [
+              "Customer confirmation finalizes the shipment date after plan manager approval"
+            ],
+            "source_conditions": [
+              "System must record explicit confirmation from the customer via sales for the proposed shipment date"
+            ],
+            "specification_refs": [
+              "S5"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify system provides distinct status flags for current estimate, candidate, and approved commitment",
+              "Verify system prevents new proposals from inheriting approval status of superseded proposals"
+            ],
+            "alternative": "unknown, strict status distinction and approval isolation are mandated to prevent unauthorized commitments",
+            "capability": "区分方案状态与批准隔离规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "区分当前预计、候选方案与已批准承诺的状态，并执行批准隔离规则，确保新方案不得沿用旧批准，必须重新获取授权。",
+            "entities": [
+              "Shipment Proposal",
+              "Approval Status"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S5_03",
+            "information": [
+              "Proposal Status (Current Estimate, Candidate, Approved Commitment)",
+              "Approval Version",
+              "Approval Isolation Rule"
+            ],
+            "relationships": [
+              "New proposals must not inherit approval status from previous or superseded proposals"
+            ],
+            "source_conditions": [
+              "System must explicitly distinguish between current estimates, candidate proposals, and approved commitments",
+              "System must enforce isolation where new proposals do not inherit approval status from old proposals"
+            ],
+            "specification_refs": [
+              "S5"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A20",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "requirement_id": "REQ_S5_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "requirement_id": "REQ_S5_01"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "requirement_id": "REQ_S5_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A21",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "requirement_id": "REQ_S5_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": 1,
+                "requirement_id": "REQ_S5_01"
+              },
+              {
+                "field": "acceptance",
+                "index": 1,
+                "requirement_id": "REQ_S5_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A22",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S5_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S5_02"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "requirement_id": "REQ_S5_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A23",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S5_03"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S5_03"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "requirement_id": "REQ_S5_03"
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "S5要求区分当前预计、候选与已批准承诺，且新方案不得沿用旧批准。不确定性在于系统是否具备独立的状态标识字段与批准隔离机制，以防止新方案错误继承旧批准。通过起草REQ_S5_03明确状态区分与版本隔离的数据条件，解决授权继承的数据不确定性。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 7,
+      "evidence_ids": [
+        "754f535b36ce40c48e8d53b3d720afe6"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "Verify interface allows writing coordination requests, replies, and follow-up statuses",
+              "Verify permission controls prevent automatic modification of formal orders, inventory reservations, production schedules, or commitments"
+            ],
+            "alternative": "unknown, no alternative interface for restricted state writing exists",
+            "capability": "获取协调状态写入接口及权限控制规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取用于写入协调请求、回复和跟进状态的接口，并确认系统具备权限控制，确保仅允许有限写入，禁止自动修改正式订单、库存预留、生产排期或承诺。",
+            "entities": [
+              "Coordination Request",
+              "Reply Record",
+              "Follow-up Status",
+              "System Permission Control"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S6_01",
+            "information": [
+              "Write Interface Endpoint",
+              "Permission Rules",
+              "Restricted Entities (Order, Inventory, Schedule, Commitment)"
+            ],
+            "relationships": [
+              "Write interface is restricted to coordination states only",
+              "System permissions prevent automatic modification of formal orders and schedules"
+            ],
+            "source_conditions": [
+              "System must provide an interface for writing coordination requests, replies, and follow-up statuses",
+              "System must enforce permission controls to prevent automatic modification of formal orders, inventory reservations, production schedules, or commitments"
+            ],
+            "specification_refs": [
+              "S6"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify data source provides actual shipment status",
+              "Verify data source provides explicit blockage status for obstructed shipments"
+            ],
+            "alternative": "unknown, actual execution status is the authoritative source for tracking",
+            "capability": "获取实际发货与受阻状态跟踪数据",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S6_01"
+            ],
+            "description": "获取实际发货状态或明确受阻状态的数据源，以支持系统持续跟踪订单状态直到实际发货或明确受阻。",
+            "entities": [
+              "Shipment Execution Record",
+              "Blockage Status Record"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S6_02",
+            "information": [
+              "Actual Shipment Status",
+              "Blockage Confirmation Status",
+              "Tracking Timestamp"
+            ],
+            "relationships": [
+              "Shipment execution record indicates actual dispatch",
+              "Blockage status record indicates explicit obstruction"
+            ],
+            "source_conditions": [
+              "Logistics or execution system must provide actual shipment status",
+              "System must provide explicit blockage status when shipment is obstructed"
+            ],
+            "specification_refs": [
+              "S6"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A24",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "requirement_id": "REQ_S6_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "requirement_id": "REQ_S6_01"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "requirement_id": "REQ_S6_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A25",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "requirement_id": "REQ_S6_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "requirement_id": "REQ_S6_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": 1,
+                "requirement_id": "REQ_S6_02"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "requirement_id": "REQ_S6_02"
+              },
+              {
+                "field": "acceptance",
+                "index": 1,
+                "requirement_id": "REQ_S6_02"
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "识别S6中关于协调状态写入权限控制及实际发货/受阻跟踪数据的具体不确定性。通过推导REQ_S6_01和REQ_S6_02，明确写入接口的权限边界（禁止自动修改正式订单、库存、排期或承诺）以及持续跟踪所需的实际执行状态数据源，解决A24和A25的分析项，完成S6的数据需求定义。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 8,
+      "evidence_ids": [
+        "9dae531a1b2b430482a6ec42aaa6ab58"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "Verify workbench interface displays a list of multiple orders with their current statuses",
+              "Verify workbench can access data from distributed systems"
+            ],
+            "alternative": "unknown, multi-order workbench is explicitly required for coordination across orders",
+            "capability": "获取多订单工作台数据视图",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取多订单工作台的数据聚合视图，支持同时查看和处理多个订单的状态与协调请求，作为分散系统环境下的统一操作界面数据基础。",
+            "entities": [
+              "Order Workbench",
+              "Sales Orders"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S7_01",
+            "information": [
+              "Order List",
+              "Current Status",
+              "Coordination Requests"
+            ],
+            "relationships": [
+              "Workbench aggregates multiple active orders"
+            ],
+            "source_conditions": [
+              "Workbench system must provide a unified view aggregating multiple orders",
+              "System must support concurrent access to distributed order data"
+            ],
+            "specification_refs": [
+              "S7"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify integration interfaces expose endpoints for distributed systems",
+              "Verify access permissions are enforced for cross-system operations"
+            ],
+            "alternative": "unknown, distributed system integration is explicitly required by specification",
+            "capability": "获取分散系统数据集成接口",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取分散系统工具的数据集成接口，确保工作台能够读取和写入分散在不同系统中的订单、库存和排程数据，支持跨系统工具操作。",
+            "entities": [
+              "Distributed Systems",
+              "Integration Interfaces"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S7_02",
+            "information": [
+              "API Endpoints",
+              "Data Formats",
+              "Access Permissions"
+            ],
+            "relationships": [
+              "Integration interfaces connect workbench to distributed data sources"
+            ],
+            "source_conditions": [
+              "Integration interfaces must provide read and write access to distributed order and inventory systems",
+              "Systems must authenticate and authorize cross-system data access"
+            ],
+            "specification_refs": [
+              "S7"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify rule definitions specify exact trigger conditions for important changes",
+              "Verify system captures events that match these trigger conditions"
+            ],
+            "alternative": "unknown, change monitoring rules are necessary to determine what constitutes an important change",
+            "capability": "获取重要变更监测规则定义",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取重要变更的监测规则定义，明确哪些数据或状态变化触发重评提示，作为主动监测和提示重评的业务逻辑依据。",
+            "entities": [
+              "Change Monitoring Rule",
+              "Event Log"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S7_03",
+            "information": [
+              "Trigger Conditions",
+              "Change Types",
+              "Threshold Values"
+            ],
+            "relationships": [
+              "Monitoring rules dictate when re-evaluation alerts are generated"
+            ],
+            "source_conditions": [
+              "Business rules must explicitly define what constitutes an important change requiring re-evaluation",
+              "System must log events matching the defined trigger conditions"
+            ],
+            "specification_refs": [
+              "S7"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify notification interface successfully delivers re-evaluation prompts",
+              "Verify execution control prevents automatic updates to formal orders or schedules"
+            ],
+            "alternative": "unknown, explicit control interfaces are required to prevent unauthorized automatic execution",
+            "capability": "获取重评提示与执行控制接口",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S7_03"
+            ],
+            "description": "获取重评提示接口与执行控制规则，确保系统能向用户发送重评提示，并严格限制自动执行新方案的权限，防止擅自执行。",
+            "entities": [
+              "Notification Interface",
+              "Execution Control"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S7_04",
+            "information": [
+              "Alert Message",
+              "Action Permissions",
+              "Manual Approval Flags"
+            ],
+            "relationships": [
+              "Execution control enforces manual approval before applying new plans"
+            ],
+            "source_conditions": [
+              "Notification interface must deliver re-evaluation prompts to authorized users",
+              "Execution control must block automatic application of new plans without manual approval"
+            ],
+            "specification_refs": [
+              "S7"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify conflict records contain version, timestamp, allocation status, and source rule ID",
+              "Verify version history allows tracing the origin of conflicting data"
+            ],
+            "alternative": "unknown, detailed conflict metadata is explicitly required for investigation",
+            "capability": "获取冲突调查多维数据",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取冲突调查所需的多维数据，包括记录版本、时间戳、占用状态及来源规则标识，作为冲突分析和规则匹配的基础输入。",
+            "entities": [
+              "Conflict Record",
+              "Version History"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S7_05",
+            "information": [
+              "Record Version",
+              "Timestamp",
+              "Allocation Status",
+              "Source Rule ID"
+            ],
+            "relationships": [
+              "Conflict metadata provides the necessary context for rule-based resolution"
+            ],
+            "source_conditions": [
+              "System must maintain version history and timestamps for all conflicting records",
+              "Records must include explicit allocation status and source rule identifiers"
+            ],
+            "specification_refs": [
+              "S7"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify authority rule base defines clear precedence for conflicting rules",
+              "Verify escalation interface routes unresolved conflicts to appropriate targets"
+            ],
+            "alternative": "unknown, authority rules and escalation paths are required when automated resolution fails",
+            "capability": "获取权威规则匹配与升级接口",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S7_05"
+            ],
+            "description": "获取权威规则库及冲突升级接口，支持根据来源规则匹配权威规则，并在规则无法解释冲突时提供向人工或上级求证的升级通道。",
+            "entities": [
+              "Authority Rule Base",
+              "Escalation Interface"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S7_06",
+            "information": [
+              "Rule Priority",
+              "Escalation Target",
+              "Inquiry Status"
+            ],
+            "relationships": [
+              "Authority rules resolve conflicts based on defined precedence",
+              "Escalation interface handles conflicts beyond automated rule resolution"
+            ],
+            "source_conditions": [
+              "Authority rule base must define priority and precedence for conflicting source rules",
+              "Escalation interface must route unresolvable conflicts to designated inquiry targets"
+            ],
+            "specification_refs": [
+              "S7"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A26",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S7_03"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S7_03"
+              },
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S7_04"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S7_04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A27",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S7_05"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S7_05"
+              },
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S7_06"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S7_06"
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "S7 requires data for multi-order workbench, change monitoring, and conflict investigation. A26 and A27 need concrete input conditions. Drafting requirements for S7 with not_evaluated coverage to define exact data fields, interfaces, and rules without testing execution, resolving uncertainties about required monitoring triggers, execution controls, and conflict data attributes.",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 9,
+      "evidence_ids": [
+        "196186f66425401e9dfdd364ca601dcb"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "Verify historical records contain delay events with duration and reasons",
+              "Verify delay records are linked to the affected orders"
+            ],
+            "alternative": "unknown, historical data is the primary source for risk baselines",
+            "capability": "获取历史延期风险记录数据",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取历史订单、生产或发运的延期记录，用于评估和提示当前的延期风险。",
+            "entities": [
+              "Historical Order Record",
+              "Delay Event Log"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S8_01",
+            "information": [
+              "Historical Delay Duration",
+              "Delay Reason",
+              "Affected Order ID"
+            ],
+            "relationships": [
+              "Historical delay events are linked to specific orders and operational phases"
+            ],
+            "source_conditions": [
+              "System must maintain historical records of order, production, or shipping delays",
+              "Delay records must include duration and reasons for risk assessment"
+            ],
+            "specification_refs": [
+              "S8"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify rules define authorized alternative evidence sources for data insufficiency",
+              "Verify system can identify and retrieve approved alternative data"
+            ],
+            "alternative": "unknown, authorized alternative rules are mandatory for data fallback",
+            "capability": "获取获准替代证据规则与数据",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S8_01"
+            ],
+            "description": "当历史或当前数据不足时，获取企业批准的替代证据查找规则及相应的替代数据源，以支持风险评估。",
+            "entities": [
+              "Alternative Evidence Rule",
+              "Substitute Data Source"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S8_02",
+            "information": [
+              "Approval Authority for Alternatives",
+              "Alternative Data Mapping",
+              "Fallback Conditions"
+            ],
+            "relationships": [
+              "Alternative evidence rules dictate which substitute data can be used when primary data is insufficient"
+            ],
+            "source_conditions": [
+              "Business rules must define authorized alternative evidence sources when primary data is insufficient",
+              "System must map primary data gaps to approved alternative data sources"
+            ],
+            "specification_refs": [
+              "S8"
+            ]
+          },
+          {
+            "acceptance": [
+              "Verify system flags risk as unknown when primary and alternative data are missing",
+              "Verify system prevents precise predictions without documented evidence"
+            ],
+            "alternative": "unknown, strict prohibition on unfounded prediction is a core compliance constraint",
+            "capability": "获取数据不足时的未知状态处理与预测限制规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "REQ_S8_02"
+            ],
+            "description": "获取当数据及替代证据均不足时，系统必须标记为未知并禁止凭空训练或承诺精确预测的控制规则。",
+            "entities": [
+              "Risk Assessment Control Rule",
+              "Prediction Constraint"
+            ],
+            "freshness": "unknown",
+            "id": "REQ_S8_03",
+            "information": [
+              "Unknown Status Flagging Logic",
+              "Prohibition of Unfounded Predictions"
+            ],
+            "relationships": [
+              "Data insufficiency without approved alternatives triggers an unknown status and halts precise prediction"
+            ],
+            "source_conditions": [
+              "System rules must mandate flagging risk as unknown when data and alternatives are insufficient",
+              "System must prohibit generating precise predictions without documented evidence"
+            ],
+            "specification_refs": [
+              "S8"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A28",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S8_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S8_01"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "requirement_id": "REQ_S8_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A29",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "requirement_id": "REQ_S8_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "requirement_id": "REQ_S8_02"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "requirement_id": "REQ_S8_02"
+              }
+            ]
+          }
+        ]
+      },
+      "reason": "S8要求基于历史记录提示延期风险，并在数据不足时寻找替代证据或标记未知，禁止无依据预测。需推导历史延期数据、替代证据规则及未知状态控制的数据需求。引用E8确认当前草稿状态。",
+      "tool": "draft_requirements"
+    }
+  ],
+  "gates": [
+    {
+      "action_id": "9f1b576be2d241cd8f8206de6ad95645",
+      "allowed": true,
+      "reason": "clause_analysis_required"
+    },
+    {
+      "action_id": "21342eefbf2f49c18cd3f295465ccd82",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "8e4afe958def4bb2877e6d2559e51f99",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "afb54e9d2bae4886a19d8037f9c3d9bc",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "f281aaf467584a89ada126be4ad7369c",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "4655f13522054465bd05780dc0d482ce",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "163233fe348642c88000aea3f48796b9",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "3489280d3cee44f0b6454fcf76892509",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "06684f1d20874c78a4dab95dbc674ba5",
+      "allowed": true,
+      "reason": "requirements_first"
+    }
+  ],
+  "model_errors": [
+    {
+      "category": "INCOMPLETE_MODEL_http_failure"
+    }
+  ],
+  "approval": null,
+  "plan": null,
+  "before": null,
+  "executions": [
+    {
+      "action_id": "9f1b576be2d241cd8f8206de6ad95645",
+      "gate_id": "a72eef6e9f814e48a369c610c25f4973",
+      "success": true,
+      "tool": "analyze_requirements"
+    },
+    {
+      "action_id": "21342eefbf2f49c18cd3f295465ccd82",
+      "gate_id": "eafb4efaebba4416b36035f1f1f306c3",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "8e4afe958def4bb2877e6d2559e51f99",
+      "gate_id": "1e2e9c382b5349738ee684205321d11c",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "afb54e9d2bae4886a19d8037f9c3d9bc",
+      "gate_id": "d8aa1c67319a4250bd2d7e8ccbe6f0fd",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "f281aaf467584a89ada126be4ad7369c",
+      "gate_id": "4c348fbec4f3432cbfa6e9f230d74a06",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "4655f13522054465bd05780dc0d482ce",
+      "gate_id": "2462551b476c42eb915d1a7b413757d5",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "163233fe348642c88000aea3f48796b9",
+      "gate_id": "1e590a1589164b4e87b63962f03bfa9d",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "3489280d3cee44f0b6454fcf76892509",
+      "gate_id": "fd193b18f14744ca91a0213ee8d5cd2d",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "06684f1d20874c78a4dab95dbc674ba5",
+      "gate_id": "f7e1dcf487d74e7e97564b9dee9717f9",
+      "success": true,
+      "tool": "draft_requirements"
+    }
+  ],
+  "artifact": null,
+  "acceptance": null,
+  "reports": [
+    {
+      "after": null,
+      "analysis_items": [
+        {
+          "clause_id": "S1",
+          "id": "A1",
+          "kind": "necessary_inputs",
+          "text": "销售固定规格需求(产品/数量)"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A2",
+          "kind": "necessary_inputs",
+          "text": "可分配成品库存按规格明细"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A3",
+          "kind": "necessary_inputs",
+          "text": "生产排程与可用产能"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A4",
+          "kind": "necessary_inputs",
+          "text": "质检放行状态"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A5",
+          "kind": "necessary_inputs",
+          "text": "发运安排与能力"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A6",
+          "kind": "necessary_inputs",
+          "text": "发货日期计算规则(不含运输耗时)"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A7",
+          "kind": "unsupported_assumptions",
+          "text": "假设存在统一的可分配成品库存视图"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A8",
+          "kind": "unsupported_assumptions",
+          "text": "假设生产质检发运数据可实时关联获取"
+        },
+        {
+          "clause_id": "S2",
+          "id": "A9",
+          "kind": "necessary_inputs",
+          "text": "库存状态明细(可分配/待检/未放行/准备出库)"
+        },
+        {
+          "clause_id": "S2",
+          "id": "A10",
+          "kind": "necessary_inputs",
+          "text": "订单合同条款(是否允许分批)"
+        },
+        {
+          "clause_id": "S2",
+          "id": "A11",
+          "kind": "necessary_inputs",
+          "text": "库存与订单占用分配关系"
+        },
+        {
+          "clause_id": "S2",
+          "id": "A12",
+          "kind": "unsupported_assumptions",
+          "text": "假设库存系统能精确区分待检与未放行状态"
+        },
+        {
+          "clause_id": "S2",
+          "id": "A13",
+          "kind": "unsupported_assumptions",
+          "text": "假设合同数据包含明确的分批规则"
+        },
+        {
+          "clause_id": "S3",
+          "id": "A14",
+          "kind": "necessary_inputs",
+          "text": "销售加急与重要性标识"
+        },
+        {
+          "clause_id": "S3",
+          "id": "A15",
+          "kind": "necessary_inputs",
+          "text": "计划负责人确认优先级记录"
+        },
+        {
+          "clause_id": "S3",
+          "id": "A16",
+          "kind": "necessary_inputs",
+          "text": "候选方案及其他订单影响数据"
+        },
+        {
+          "clause_id": "S4",
+          "id": "A17",
+          "kind": "necessary_inputs",
+          "text": "部门确认请求与回复记录"
+        },
+        {
+          "clause_id": "S4",
+          "id": "A18",
+          "kind": "necessary_inputs",
+          "text": "企业提醒与超时升级规则"
+        },
+        {
+          "clause_id": "S4",
+          "id": "A19",
+          "kind": "necessary_inputs",
+          "text": "冲突协调轮次与时限规则"
+        },
+        {
+          "clause_id": "S5",
+          "id": "A20",
+          "kind": "necessary_inputs",
+          "text": "部门确认可行日期"
+        },
+        {
+          "clause_id": "S5",
+          "id": "A21",
+          "kind": "necessary_inputs",
+          "text": "计划负责人审核记录"
+        },
+        {
+          "clause_id": "S5",
+          "id": "A22",
+          "kind": "necessary_inputs",
+          "text": "销售与客户确认记录"
+        },
+        {
+          "clause_id": "S5",
+          "id": "A23",
+          "kind": "necessary_inputs",
+          "text": "当前预计候选已批准承诺状态"
+        },
+        {
+          "clause_id": "S6",
+          "id": "A24",
+          "kind": "necessary_inputs",
+          "text": "协调请求回复跟进状态写入接口"
+        },
+        {
+          "clause_id": "S6",
+          "id": "A25",
+          "kind": "necessary_inputs",
+          "text": "实际发货或受阻状态数据"
+        },
+        {
+          "clause_id": "S7",
+          "id": "A26",
+          "kind": "necessary_inputs",
+          "text": "重要变更监测规则与提示接口"
+        },
+        {
+          "clause_id": "S7",
+          "id": "A27",
+          "kind": "necessary_inputs",
+          "text": "冲突版本时间占用及来源规则数据"
+        },
+        {
+          "clause_id": "S8",
+          "id": "A28",
+          "kind": "necessary_inputs",
+          "text": "历史延期风险数据"
+        },
+        {
+          "clause_id": "S8",
+          "id": "A29",
+          "kind": "necessary_inputs",
+          "text": "获准替代证据规则与数据"
+        }
+      ],
+      "analysis_resolution": {
+        "analysis_version": "403eccfe24d1b93edde6d6da4fb2afb3874a7b6588fe0f28c8e68a002a99ba51",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "181759550a65a0fac99103c6f86cba0f225fd7c5e138ee0a4082e5d18d178e60",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "Product ID",
+                "requirement_id": "REQ_S1_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "Available Quantity per Specification",
+                "requirement_id": "REQ_S1_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "Planned Production Quantity",
+                "requirement_id": "REQ_S1_03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "Inspection Status",
+                "requirement_id": "REQ_S1_04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "Available Shipping Slots",
+                "requirement_id": "REQ_S1_05"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "Calculation Logic",
+                "requirement_id": "REQ_S1_06"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Inventory system must track available finished goods by specification and distinguish allocated from unallocated stock",
+                "requirement_id": "REQ_S1_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Production system must provide scheduled output and available capacity for the specific product",
+                "requirement_id": "REQ_S1_03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Inventory Status (Available, Pending Inspection, Unreleased, Prepared for Outbound)",
+                  "Allocated Quantity per Order",
+                  "Occupied Inventory Details"
+                ],
+                "requirement_id": "REQ_S2_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Inventory system must track and distinguish stock statuses including available, pending inspection, unreleased, and prepared for outbound",
+                  "Inventory system must maintain explicit allocation links between specific inventory batches and occupying orders"
+                ],
+                "requirement_id": "REQ_S2_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Contractual Shipment Rule (Full Order or Partial)",
+                  "Explicit Partial Shipment Authorization"
+                ],
+                "requirement_id": "REQ_S2_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Contract data must contain explicit clauses specifying whether full order or partial shipments are allowed",
+                  "System must not assume partial shipments are permitted without explicit contractual authorization"
+                ],
+                "requirement_id": "REQ_S2_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "Allocated Quantity per Order",
+                "requirement_id": "REQ_S2_01"
+              },
+              {
+                "field": "information",
+                "index": 2,
+                "quote": "Occupied Inventory Details",
+                "requirement_id": "REQ_S2_01"
+              },
+              {
+                "field": "relationships",
+                "index": 1,
+                "quote": "Prepared for outbound status indicates allocation to specific existing orders",
+                "requirement_id": "REQ_S2_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Inventory system must track and distinguish stock statuses including available, pending inspection, unreleased, and prepared for outbound",
+                "requirement_id": "REQ_S2_01"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown, must verify if distributed inventory systems can aggregate these specific status distinctions and allocation links",
+                "requirement_id": "REQ_S2_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Contract data must contain explicit clauses specifying whether full order or partial shipments are allowed",
+                "requirement_id": "REQ_S2_02"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown, no alternative source for contractual shipment rules exists",
+                "requirement_id": "REQ_S2_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Urgency Flag",
+                  "Importance Level",
+                  "Requested Priority"
+                ],
+                "requirement_id": "REQ_S3_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A15",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Confirmed Priority Level",
+                  "Approval Timestamp",
+                  "Approver Identity"
+                ],
+                "requirement_id": "REQ_S3_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A16",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Candidate Dates",
+                  "Impacted Order IDs",
+                  "Impact Severity",
+                  "Manual Approval Status"
+                ],
+                "requirement_id": "REQ_S3_03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A17",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Request ID",
+                  "Target Department",
+                  "Request Content",
+                  "Reply Content",
+                  "Reply Timestamp",
+                  "Reply Status"
+                ],
+                "requirement_id": "REQ_S4_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "System must record confirmation requests sent via approved tools to production and quality departments",
+                  "System must capture and store explicit reply content, timestamp, and status from departments",
+                  "System must enforce that absence of a reply is explicitly treated as non-agreement"
+                ],
+                "requirement_id": "REQ_S4_01"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "Verify request records contain target department and request details",
+                  "Verify reply records explicitly link to the request and capture reply status and timestamp",
+                  "Verify default state for missing reply is strictly non-agreement"
+                ],
+                "requirement_id": "REQ_S4_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A18",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Timeout Threshold",
+                  "Reminder Recipient",
+                  "Escalation Path",
+                  "Escalation Trigger Condition"
+                ],
+                "requirement_id": "REQ_S4_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Enterprise rules must explicitly define timeout thresholds for departmental replies",
+                  "System must maintain escalation paths and trigger conditions for unresolved requests"
+                ],
+                "requirement_id": "REQ_S4_02"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "Verify rules define explicit timeout thresholds for replies",
+                  "Verify escalation paths and trigger conditions are documented and accessible"
+                ],
+                "requirement_id": "REQ_S4_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A19",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Maximum Coordination Rounds",
+                  "Coordination Time Limit",
+                  "Escalation Condition on Limit Exceeded"
+                ],
+                "requirement_id": "REQ_S4_03"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Enterprise rules must define maximum coordination rounds and total time limits for conflict resolution",
+                  "System must enforce that lack of reply does not equate to agreement and requires escalation if limits are exceeded"
+                ],
+                "requirement_id": "REQ_S4_03"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "Verify rules specify maximum coordination rounds and time limits",
+                  "Verify system logic enforces that no reply is not treated as agreement and triggers escalation upon limit breach"
+                ],
+                "requirement_id": "REQ_S4_03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A20",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "Confirmed Feasible Date",
+                "requirement_id": "REQ_S5_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "System must record the feasible date confirmed by the respective department",
+                "requirement_id": "REQ_S5_01"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify system records the feasible date confirmed by the department",
+                "requirement_id": "REQ_S5_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A21",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "Plan Manager Approval Status",
+                "requirement_id": "REQ_S5_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": 1,
+                "quote": "System must capture plan manager's explicit approval status and timestamp for the proposed date",
+                "requirement_id": "REQ_S5_01"
+              },
+              {
+                "field": "acceptance",
+                "index": 1,
+                "quote": "Verify system captures plan manager's explicit approval status for the date",
+                "requirement_id": "REQ_S5_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A22",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Customer Confirmation Status",
+                  "Confirmation Timestamp",
+                  "Confirmed Shipment Date"
+                ],
+                "requirement_id": "REQ_S5_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "System must record explicit confirmation from the customer via sales for the proposed shipment date"
+                ],
+                "requirement_id": "REQ_S5_02"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "Verify system captures explicit customer confirmation status and timestamp for the shipment date"
+                ],
+                "requirement_id": "REQ_S5_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A23",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Proposal Status (Current Estimate, Candidate, Approved Commitment)",
+                  "Approval Version",
+                  "Approval Isolation Rule"
+                ],
+                "requirement_id": "REQ_S5_03"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "System must explicitly distinguish between current estimates, candidate proposals, and approved commitments",
+                  "System must enforce isolation where new proposals do not inherit approval status from old proposals"
+                ],
+                "requirement_id": "REQ_S5_03"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "Verify system provides distinct status flags for current estimate, candidate, and approved commitment",
+                  "Verify system prevents new proposals from inheriting approval status of superseded proposals"
+                ],
+                "requirement_id": "REQ_S5_03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A24",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "获取用于写入协调请求、回复和跟进状态的接口，并确认系统具备权限控制，确保仅允许有限写入，禁止自动修改正式订单、库存预留、生产排期或承诺。",
+                "requirement_id": "REQ_S6_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "System must provide an interface for writing coordination requests, replies, and follow-up statuses",
+                "requirement_id": "REQ_S6_01"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify interface allows writing coordination requests, replies, and follow-up statuses",
+                "requirement_id": "REQ_S6_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A25",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "获取实际发货状态或明确受阻状态的数据源，以支持系统持续跟踪订单状态直到实际发货或明确受阻。",
+                "requirement_id": "REQ_S6_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Logistics or execution system must provide actual shipment status",
+                "requirement_id": "REQ_S6_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": 1,
+                "quote": "System must provide explicit blockage status when shipment is obstructed",
+                "requirement_id": "REQ_S6_02"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify data source provides actual shipment status",
+                "requirement_id": "REQ_S6_02"
+              },
+              {
+                "field": "acceptance",
+                "index": 1,
+                "quote": "Verify data source provides explicit blockage status for obstructed shipments",
+                "requirement_id": "REQ_S6_02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A26",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Trigger Conditions",
+                  "Change Types",
+                  "Threshold Values"
+                ],
+                "requirement_id": "REQ_S7_03"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Business rules must explicitly define what constitutes an important change requiring re-evaluation",
+                  "System must log events matching the defined trigger conditions"
+                ],
+                "requirement_id": "REQ_S7_03"
+              },
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Alert Message",
+                  "Action Permissions",
+                  "Manual Approval Flags"
+                ],
+                "requirement_id": "REQ_S7_04"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Notification interface must deliver re-evaluation prompts to authorized users",
+                  "Execution control must block automatic application of new plans without manual approval"
+                ],
+                "requirement_id": "REQ_S7_04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A27",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Record Version",
+                  "Timestamp",
+                  "Allocation Status",
+                  "Source Rule ID"
+                ],
+                "requirement_id": "REQ_S7_05"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "System must maintain version history and timestamps for all conflicting records",
+                  "Records must include explicit allocation status and source rule identifiers"
+                ],
+                "requirement_id": "REQ_S7_05"
+              },
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Rule Priority",
+                  "Escalation Target",
+                  "Inquiry Status"
+                ],
+                "requirement_id": "REQ_S7_06"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Authority rule base must define priority and precedence for conflicting source rules",
+                  "Escalation interface must route unresolvable conflicts to designated inquiry targets"
+                ],
+                "requirement_id": "REQ_S7_06"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A28",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Historical Delay Duration",
+                  "Delay Reason",
+                  "Affected Order ID"
+                ],
+                "requirement_id": "REQ_S8_01"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "System must maintain historical records of order, production, or shipping delays",
+                  "Delay records must include duration and reasons for risk assessment"
+                ],
+                "requirement_id": "REQ_S8_01"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "Verify historical records contain delay events with duration and reasons",
+                  "Verify delay records are linked to the affected orders"
+                ],
+                "requirement_id": "REQ_S8_01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A29",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "Approval Authority for Alternatives",
+                  "Alternative Data Mapping",
+                  "Fallback Conditions"
+                ],
+                "requirement_id": "REQ_S8_02"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Business rules must define authorized alternative evidence sources when primary data is insufficient",
+                  "System must map primary data gaps to approved alternative data sources"
+                ],
+                "requirement_id": "REQ_S8_02"
+              },
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "Verify rules define authorized alternative evidence sources for data insufficiency",
+                  "Verify system can identify and retrieve approved alternative data"
+                ],
+                "requirement_id": "REQ_S8_02"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      },
+      "artifact": null,
+      "before": null,
+      "condition_reviews": [],
+      "evidence_ids": [
+        "97fbfcceec0e46f6a261e121c40d9970",
+        "91cc335af07048cd9e2262a0863b5d56",
+        "6f2e9264879d445199d6eb6c703a8596",
+        "2357028bc8304e17a0112641979b6c2d",
+        "a6b1dab10bfe47eea14e4027bd15f102",
+        "754f535b36ce40c48e8d53b3d720afe6",
+        "9dae531a1b2b430482a6ec42aaa6ab58",
+        "196186f66425401e9dfdd364ca601dcb",
+        "cf57712d7e7a4f229146a58a78b469fb"
+      ],
+      "limitation": "Data-check outcomes apply only to the listed checks, not the full free-text requirement. Semantic completeness, uncovered abilities and production qualification remain unverified.",
+      "model_proposals": 9,
+      "requirements": [
+        {
+          "capability": "获取销售固定规格需求",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "获取销售部门正式提交的包含固定产品规格和数量的需求，作为发货评估的起点。",
+          "holds": [
+            {
+              "kind": "INCOMPLETE_MODEL_http_failure"
+            }
+          ],
+          "id": "REQ_S1_01",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "b4f6fda201496486b3717ac69f97018dd89592101c4ae590bd6019514c036240"
+        },
+        {
+          "capability": "检查可分配成品库存",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "检查按规格明细的可分配成品库存，确认库存未被其他订单占用，满足发货判断条件。",
+          "holds": [
+            {
+              "kind": "INCOMPLETE_MODEL_http_failure"
+            }
+          ],
+          "id": "REQ_S1_02",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "c6706718b6c772fd0d8b4d9570109867ac5a82c3ba6653003eeb02fbc5ad692b"
+        },
+        {
+          "capability": "获取生产排程与可用产能",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "当库存不足时，获取生产排程与可用产能，以评估生产完成时间，作为计算最早候选发货日期的依据。",
+          "holds": [
+            {
+              "kind": "INCOMPLETE_MODEL_http_failure"
+            }
+          ],
+          "id": "REQ_S1_03",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "ef32a22dce00041ed7ad9a83c667813728cd19f9ffc44aff8fb26f8eaeb643ba"
+        },
+        {
+          "capability": "获取质检放行状态",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "获取质检放行状态，确认生产完成的成品已通过质检并放行，具备发货资格。",
+          "holds": [
+            {
+              "kind": "INCOMPLETE_MODEL_http_failure"
+            }
+          ],
+          "id": "REQ_S1_04",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "b52d9c1cb436039aa7c97936c7df3e9dcc7b848446cd3bc1ef0967d94b055ae9"
+        },
+        {
+          "capability": "获取发运安排与能力",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "获取发运安排与能力，确认物流部门具备在指定日期或候选日期执行发货的条件。",
+          "holds": [
+            {
+              "kind": "INCOMPLETE_MODEL_http_failure"
+            }
+          ],
+          "id": "REQ_S1_05",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "327af48264b0835fc062c299fcfb4070bc5e008992c7a0301cf55ee07c9650a2"
+        },
+        {
+          "capability": "应用发货日期计算规则",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "应用发货日期计算规则，严格排除运输到客户的耗时，仅基于生产、质检和发运前置时间计算发货日期。",
+          "holds": [
+            {
+              "kind": "INCOMPLETE_MODEL_http_failure"
+            }
+          ],
+          "id": "REQ_S1_06",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "02f62d9b22e032fc05f02fcbb84d70af2cb49c55684178119f16f08e3964307f"
+        },
+        {
+          "capability": "检查库存状态与订单占用明细",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "检查成品库存的详细状态，区分可分配、待检、未放行以及已被其他订单占用（准备出库）的库存，并确认库存与具体订单的占用分配关系，作为发货判断的基础。",
+          "holds": [
+            {
+              "kind": "INCOMPLETE_MODEL_http_failure"
+            }
+          ],
+          "id": "REQ_S2_01",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S2"
+          ],
+          "version": "b2762aeb3ee65d0aff73d20edf9bf3674cf8267e89a9ac13fba3d9ffa3f63374"
+        },
+        {
+          "capability": "获取订单合同分批执行规则",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "获取销售订单合同中关于整单发货或允许分批发货的明确条款，确认是否允许分批，不默认允许分批，以决定发货执行策略。",
+          "holds": [
+            {
+              "kind": "INCOMPLETE_MODEL_http_failure"
+            }
+          ],
+          "id": "REQ_S2_02",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S2"
+          ],
+          "version": "76dc87de03d9793d8aa3d54b7caab1624c798cb37ef571ecebf1cee9a22bc3f6"
+        },
+        {
+          "capability": "获取销售加急与重要性标识",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取销售部门在订单中正式提出的加急请求和重要性标识，作为优先级评估与方案比较的初始输入数据。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S3_01",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S3"
+          ],
+          "version": "8396ab11b149e7403b15ac0647d1c52a90f3f02064f29536a2d5882b3c5bbea1"
+        },
+        {
+          "capability": "获取计划负责人优先级确认记录",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取计划负责人对销售提出的优先级进行确认的授权记录，确保优先级调整经过人工审核与授权，防止系统自动决定客户优先级。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S3_02",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S3"
+          ],
+          "version": "3339951d2427b379d2a2137ea9861d9307b040a8fad25e99b581c11213c1961a"
+        },
+        {
+          "capability": "获取候选方案及订单影响评估数据",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取候选发货方案及其对其他订单影响的评估数据，用于人工比较和决策，系统禁止自动插单或修改排程，必须保留人工审批状态。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S3_03",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S3"
+          ],
+          "version": "3f52a5aa61cf91ef26e9c2e43f3a5c713f172fc2184f754d173996a3171b15a5"
+        },
+        {
+          "capability": "获取分批提案及客户确认记录",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取计划部门提出的分批提案，以及销售与客户的明确确认记录，确保在未获得双方确认前系统不作任何发货承诺。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S3_04",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S3"
+          ],
+          "version": "fc6f5c113df7ce838cc20952665325998887f995cf49becabc49b95b331a6cd1"
+        },
+        {
+          "capability": "获取部门确认请求与回复记录",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取通过批准工具向生产、质检等部门发起的确认请求记录，以及各部门的回复内容、回复时间和明确状态，作为跟踪和判断的依据，确保没有回复不表示同意。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S4_01",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S4"
+          ],
+          "version": "0bcd586bd7a839070c3f3e2c993d0ddab64ed9ff602b381c65fbfbcce6bd5b5a"
+        },
+        {
+          "capability": "获取企业提醒与超时升级规则",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取企业定义的提醒触发条件、超时阈值及升级路径规则，用于在部门未按时回复时触发提醒和升级动作。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S4_02",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S4"
+          ],
+          "version": "ade6b873e4ffd35f1746ffbfbbc343f4b20b66f3e40f9ae18fb64793f7f8a6ba"
+        },
+        {
+          "capability": "获取冲突协调轮次与时限规则",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取冲突协调的最大轮次限制和总时限规则，确保协调过程在有限范围内进行，超时或超轮次后触发无解升级。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S4_03",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S4"
+          ],
+          "version": "b88f3152a9cb906c58e3172147b1b19123989f4232010f4547395d3700b5a0fa"
+        },
+        {
+          "capability": "获取部门确认可行日期与计划审核状态",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取部门确认的可行日期记录，以及计划负责人对该日期的审核通过记录，作为向销售与客户发起确认的前置条件。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S5_01",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S5"
+          ],
+          "version": "4ce7f27cdce2ca8b376505b8fe53dde35674ca27826b1660ea369a294a1e6257"
+        },
+        {
+          "capability": "获取销售与客户确认记录",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取销售部门与客户对可行日期的正式确认记录，确保发货日期获得外部授权。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S5_02",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S5"
+          ],
+          "version": "55b8628173c7141da433ad23ab766ecbd5fb56fb87870e599a8b2260f2d56b4f"
+        },
+        {
+          "capability": "区分方案状态与批准隔离规则",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "区分当前预计、候选方案与已批准承诺的状态，并执行批准隔离规则，确保新方案不得沿用旧批准，必须重新获取授权。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S5_03",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S5"
+          ],
+          "version": "3e46f2085453dab106a8ce63dcffa8b79da8155d682665c4d2afc5b0f9455a5e"
+        },
+        {
+          "capability": "获取协调状态写入接口及权限控制规则",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取用于写入协调请求、回复和跟进状态的接口，并确认系统具备权限控制，确保仅允许有限写入，禁止自动修改正式订单、库存预留、生产排期或承诺。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S6_01",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S6"
+          ],
+          "version": "e2fad46c49b2756a93477d72ddef4eb896a717e6fdb02266ad5f3c16d46eaeaf"
+        },
+        {
+          "capability": "获取实际发货与受阻状态跟踪数据",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取实际发货状态或明确受阻状态的数据源，以支持系统持续跟踪订单状态直到实际发货或明确受阻。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S6_02",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S6"
+          ],
+          "version": "4ef3cbab8c9412078a0ce8a692c0803093681eea21e8eb7c3703c606f0fc43c9"
+        },
+        {
+          "capability": "获取多订单工作台数据视图",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取多订单工作台的数据聚合视图，支持同时查看和处理多个订单的状态与协调请求，作为分散系统环境下的统一操作界面数据基础。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S7_01",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S7"
+          ],
+          "version": "937b87f459287d2d9b6482c3ff50439508a7fbdf74498ec53900db8aa7436464"
+        },
+        {
+          "capability": "获取分散系统数据集成接口",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取分散系统工具的数据集成接口，确保工作台能够读取和写入分散在不同系统中的订单、库存和排程数据，支持跨系统工具操作。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S7_02",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S7"
+          ],
+          "version": "08e0e8ad04f0d86c074227668b7b08f14afe31cc450d09ce48310932bd8e54de"
+        },
+        {
+          "capability": "获取重要变更监测规则定义",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取重要变更的监测规则定义，明确哪些数据或状态变化触发重评提示，作为主动监测和提示重评的业务逻辑依据。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S7_03",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S7"
+          ],
+          "version": "fa316ea95da4fc5df50a374cb18e9e768f0cac59b1981063cd9672f1b5b09fde"
+        },
+        {
+          "capability": "获取重评提示与执行控制接口",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取重评提示接口与执行控制规则，确保系统能向用户发送重评提示，并严格限制自动执行新方案的权限，防止擅自执行。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S7_04",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S7"
+          ],
+          "version": "03348024da2c9d123add3725946d260593fc7072e699f46b486220702b5954ce"
+        },
+        {
+          "capability": "获取冲突调查多维数据",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取冲突调查所需的多维数据，包括记录版本、时间戳、占用状态及来源规则标识，作为冲突分析和规则匹配的基础输入。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S7_05",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S7"
+          ],
+          "version": "182c9a0d0aa371ff02368d022b4b51f1da2e2b7015f8a9097204192ea8ca9181"
+        },
+        {
+          "capability": "获取权威规则匹配与升级接口",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取权威规则库及冲突升级接口，支持根据来源规则匹配权威规则，并在规则无法解释冲突时提供向人工或上级求证的升级通道。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S7_06",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S7"
+          ],
+          "version": "c31245808bfb62ae425f78e53c5a1ccf5021c1ff47202013c9ef8596f816dc55"
+        },
+        {
+          "capability": "获取历史延期风险记录数据",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取历史订单、生产或发运的延期记录，用于评估和提示当前的延期风险。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S8_01",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S8"
+          ],
+          "version": "a0955af3b2999fd70f2097e2029a4f18ce224a9b32ad7783f874b007587ce599"
+        },
+        {
+          "capability": "获取获准替代证据规则与数据",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "当历史或当前数据不足时，获取企业批准的替代证据查找规则及相应的替代数据源，以支持风险评估。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S8_02",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S8"
+          ],
+          "version": "21ec05812f79ccfab358d3ed5734e5c663a2674246b95fcad425415beb608c7f"
+        },
+        {
+          "capability": "获取数据不足时的未知状态处理与预测限制规则",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取当数据及替代证据均不足时，系统必须标记为未知并禁止凭空训练或承诺精确预测的控制规则。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "REQ_S8_03",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S8"
+          ],
+          "version": "af75214c9286addbfa8d8e26a0834f7228764b0f70724a0fbfeefd7205f4eea9"
+        }
+      ],
+      "run_id": "3301180a21464a029e8046ff6256359d",
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "stop_reason": "INCOMPLETE_MODEL_http_failure",
+      "tool_calls": 9,
+      "whole_target_ready": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:0",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 1689,
+      "actual_output": 3128,
+      "actual_cost": 28402,
+      "error": null
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:1",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 2972,
+      "actual_output": 4299,
+      "actual_cost": 40336,
+      "error": null
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:2",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 4005,
+      "actual_output": 3385,
+      "actual_cost": 35090,
+      "error": null
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:3",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 3935,
+      "actual_output": 3533,
+      "actual_cost": 36134,
+      "error": null
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:4",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 4090,
+      "actual_output": 3671,
+      "actual_cost": 37548,
+      "error": null
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:5",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 4231,
+      "actual_output": 3609,
+      "actual_cost": 37334,
+      "error": null
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:6",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 4308,
+      "actual_output": 3224,
+      "actual_cost": 34408,
+      "error": null
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:7",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 4423,
+      "actual_output": 4322,
+      "actual_cost": 43422,
+      "error": null
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:8",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 4619,
+      "actual_output": 3349,
+      "actual_cost": 36030,
+      "error": null
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:9",
+      "role": "ada",
+      "status": "UNKNOWN",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": null,
+      "actual_output": null,
+      "actual_cost": null,
+      "error": "http_failure"
+    }
+  ],
+  "budget": {
+    "statuses": {
+      "SETTLED": {
+        "requests": 240,
+        "accounted_cny": "7.074676"
+      },
+      "UNKNOWN": {
+        "requests": 2,
+        "accounted_cny": "0.303264"
+      }
+    },
+    "occupied_cny": "7.377940",
+    "limit_cny": "10.000000"
+  },
+  "interpretation": "Actual run22 terminal evidence; structural trace links are not semantic acceptance. Data checks and full requirement semantic completeness must be assessed separately; model analysis/review is not independent acceptance. Platform billing is not confirmed by client token estimates."
+}

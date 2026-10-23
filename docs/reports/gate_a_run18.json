@@ -1,0 +1,3083 @@
+{
+  "run_id": "8c242b8e676b4dd69359ab72abfa219c",
+  "code_commit": "f635cc9b38f1f8b15c9295c2c0fc4c8a0e152558",
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+  "model_proposals": 7,
+  "tool_calls": 7,
+  "requirements": [
+    {
+      "acceptance": [
+        "验证能否读取销售需求单的产品标识和数量",
+        "验证规格参数与产品主数据一致性"
+      ],
+      "alternative": "unknown, 销售需求是触发流程的权威起点，无替代",
+      "capability": "接收并解析销售固定规格需求",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取销售部门提出的包含具体产品规格和数量的固定需求，作为发货评估的起点。",
+      "entities": [
+        "销售需求单",
+        "产品规格",
+        "需求数量"
+      ],
+      "freshness": "unknown",
+      "id": "R1",
+      "information": [
+        "产品标识",
+        "规格参数",
+        "需求数量",
+        "需求提出时间"
+      ],
+      "relationships": [
+        "需求单关联产品主数据",
+        "需求单关联销售订单"
+      ],
+      "source_conditions": [
+        "销售系统提供标准接口",
+        "需求单状态为已提交"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "48a3872f66cf485e206eab307231503d7b8e6c938e341f700d8fcd861462401c"
+    },
+    {
+      "acceptance": [
+        "验证能否按产品标识查询库存",
+        "验证能过滤出状态为可分配的库存记录"
+      ],
+      "alternative": "unknown, 必须基于实际系统库存状态判断，无替代",
+      "capability": "查询可分配成品库存明细",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1"
+      ],
+      "description": "检查当前可用于该需求的成品库存，区分可分配状态，排除已占用或未放行库存。",
+      "entities": [
+        "成品库存记录",
+        "库存状态"
+      ],
+      "freshness": "unknown",
+      "id": "R2",
+      "information": [
+        "产品标识",
+        "库存数量",
+        "库存状态(可分配/已占用/待检)",
+        "批次号"
+      ],
+      "relationships": [
+        "库存记录关联产品",
+        "库存状态决定可分配性"
+      ],
+      "source_conditions": [
+        "库存系统提供实时或准实时查询",
+        "库存状态字段明确区分可分配与占用"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "3d6c6f87e9c6f5875a72be0452ee690357cb5a93a1b7bc793ba9ca2d1bb723ca"
+    },
+    {
+      "acceptance": [
+        "验证能否按产品标识查询未来排期",
+        "验证产能数量与排期日期关联"
+      ],
+      "alternative": "unknown, 生产排期是评估候选日期的核心依据，无替代",
+      "capability": "获取生产排期与可用产能",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R2"
+      ],
+      "description": "当库存不足时，获取生产部门的排期计划和可用产能，用于评估最早候选发货日期。",
+      "entities": [
+        "生产计划",
+        "产能记录"
+      ],
+      "freshness": "unknown",
+      "id": "R3",
+      "information": [
+        "产品标识",
+        "计划生产日期",
+        "可用产能数量",
+        "产线标识"
+      ],
+      "relationships": [
+        "生产计划关联产品BOM",
+        "产能记录关联产线"
+      ],
+      "source_conditions": [
+        "生产计划系统提供排期查询",
+        "产能数据已更新"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "ecc445817a90c0fc173b0d6367b1a6e393fd3329cda57e6fd6468d2d83473dea"
+    },
+    {
+      "acceptance": [
+        "验证能否按批次查询质检结果",
+        "验证仅合格/已放行状态被识别为可用"
+      ],
+      "alternative": "unknown, 质检放行是合规发货的前提，无替代",
+      "capability": "获取质检放行状态",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R2"
+      ],
+      "description": "检查成品或半成品的质检状态，仅放行产品可计入可分配库存或生产后续。",
+      "entities": [
+        "质检记录",
+        "放行状态"
+      ],
+      "freshness": "unknown",
+      "id": "R4",
+      "information": [
+        "批次号",
+        "质检结果(合格/待检/不合格)",
+        "放行时间"
+      ],
+      "relationships": [
+        "质检记录关联库存批次",
+        "放行状态决定可用性"
+      ],
+      "source_conditions": [
+        "质检系统提供状态查询",
+        "放行状态明确标识"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "290bf9f52e3fed14e6cce40663a1ccc7db26723a16304d1cd7986fd5785a952a"
+    },
+    {
+      "acceptance": [
+        "验证能否查询指定日期的可用运力",
+        "验证发运方式与需求匹配"
+      ],
+      "alternative": "unknown, 发运能力是确定发货日期的必要约束，无替代",
+      "capability": "获取发运安排与能力",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R3"
+      ],
+      "description": "获取物流或发运部门的排程与运力，用于确定最终发货日期。",
+      "entities": [
+        "发运计划",
+        "运力记录"
+      ],
+      "freshness": "unknown",
+      "id": "R5",
+      "information": [
+        "可用发运日期",
+        "运力数量",
+        "发运方式"
+      ],
+      "relationships": [
+        "发运计划关联日期",
+        "运力记录约束发货量"
+      ],
+      "source_conditions": [
+        "发运系统提供排程查询",
+        "运力数据已更新"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "a2a9a8ad44ab619eb5b782a720ad63306175a3d2174a07c1cb3a5f0b8fa815a8"
+    },
+    {
+      "acceptance": [
+        "验证计算结果不包含运输耗时",
+        "验证候选日期基于发货前准备时间推导"
+      ],
+      "alternative": "unknown, 规则明确区分发货与签收，必须排除运输耗时",
+      "capability": "应用发货日期计算规则",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R3",
+        "R5"
+      ],
+      "description": "在计算最早候选发货日期时，明确排除运输到客户的耗时，仅计算发货前等待与准备时间。",
+      "entities": [
+        "计算规则",
+        "时间参数"
+      ],
+      "freshness": "unknown",
+      "id": "R6",
+      "information": [
+        "发货前准备时间",
+        "运输耗时(排除项)",
+        "候选发货日期"
+      ],
+      "relationships": [
+        "规则约束日期计算",
+        "时间参数输入规则"
+      ],
+      "source_conditions": [
+        "规则引擎或配置表提供计算逻辑",
+        "时间参数明确定义"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "7b0a501e0e5b780a5224be9093a4748ef27909235a8c54dbf66ea85963430e33"
+    },
+    {
+      "acceptance": [
+        "验证能否按产品标识查询库存状态明细",
+        "验证能否识别准备出库状态并关联到具体占用订单"
+      ],
+      "alternative": "unknown, 必须基于实际系统库存状态和占用记录判断，无替代",
+      "capability": "查询库存状态与占用明细",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1"
+      ],
+      "description": "获取当前库存的状态明细，区分可分配、待检、未放行、准备出库（已分配）状态，并获取其他订单的库存占用记录，以准确评估可用库存。",
+      "entities": [
+        "库存记录",
+        "库存状态",
+        "分配记录"
+      ],
+      "freshness": "unknown",
+      "id": "R7",
+      "information": [
+        "产品标识",
+        "库存数量",
+        "库存状态(可分配/待检/未放行/准备出库)",
+        "占用订单标识",
+        "分配数量"
+      ],
+      "relationships": [
+        "库存记录关联产品",
+        "分配记录关联占用订单",
+        "准备出库状态等同于已被其他订单分配"
+      ],
+      "source_conditions": [
+        "库存系统提供包含状态和占用订单标识的明细查询",
+        "状态字段明确区分可分配、待检、未放行和准备出库"
+      ],
+      "specification_refs": [
+        "S2"
+      ],
+      "version": "c5f69dadc590c6636f30d1e9f06530ec25d572fbcd9d55c4f7a37074bb34952e"
+    },
+    {
+      "acceptance": [
+        "验证能否按订单标识查询合同条款",
+        "验证能否准确提取是否允许分批及整单约束条件"
+      ],
+      "alternative": "unknown, 必须基于实际合同条款判断，不可默认允许分批，无替代",
+      "capability": "获取订单合同分批条款",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1"
+      ],
+      "description": "获取销售订单合同中关于发货方式的条款，明确是否允许分批发货及整单约束，作为制定发货策略的依据，不默认允许分批。",
+      "entities": [
+        "销售订单",
+        "合同条款"
+      ],
+      "freshness": "unknown",
+      "id": "R8",
+      "information": [
+        "订单标识",
+        "合同条款内容",
+        "是否允许分批标识",
+        "整单约束条件"
+      ],
+      "relationships": [
+        "合同条款关联销售订单",
+        "分批标识约束发货策略"
+      ],
+      "source_conditions": [
+        "订单系统或合同管理系统提供条款查询",
+        "条款中明确包含分批发货许可及整单约束"
+      ],
+      "specification_refs": [
+        "S2"
+      ],
+      "version": "54dbdc7feeda5189db73f2395370c092306fce268fbeb3ba74bff2f04e43912d"
+    },
+    {
+      "acceptance": [
+        "验证能否按订单标识读取加急标记",
+        "验证重要性级别字段值域完整"
+      ],
+      "alternative": "unknown, 销售加急标记是触发优先级评估的权威输入，无替代",
+      "capability": "获取销售加急与重要性标记",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "R1"
+      ],
+      "description": "读取销售部门在需求单中提出的加急请求与重要性级别标记，作为优先级评估的输入。",
+      "entities": [
+        "销售需求单",
+        "优先级标记"
+      ],
+      "freshness": "unknown",
+      "id": "R9",
+      "information": [
+        "订单标识",
+        "加急标记",
+        "重要性级别",
+        "提出时间"
+      ],
+      "relationships": [
+        "加急标记关联销售需求单",
+        "重要性级别约束排程优先级"
+      ],
+      "source_conditions": [
+        "销售系统提供加急与重要性字段",
+        "标记状态可被下游系统读取"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "b147c9ce1209587275df9c740976fe4d366f8f350fa435e22ea4fbbc04b9a18f"
+    },
+    {
+      "acceptance": [
+        "验证能否查询特定订单的优先级确认记录",
+        "验证确认状态为已批准"
+      ],
+      "alternative": "unknown, 计划负责人确认是调整优先级的唯一合规授权，无替代",
+      "capability": "获取计划负责人优先级确认记录",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "R9"
+      ],
+      "description": "获取计划负责人对销售提出的加急与重要性进行确认的审批记录，作为调整排程优先级的授权依据。",
+      "entities": [
+        "审批记录",
+        "计划负责人"
+      ],
+      "freshness": "unknown",
+      "id": "R10",
+      "information": [
+        "订单标识",
+        "确认优先级",
+        "确认人标识",
+        "确认时间",
+        "审批状态"
+      ],
+      "relationships": [
+        "审批记录关联销售需求单",
+        "确认优先级覆盖原始重要性级别"
+      ],
+      "source_conditions": [
+        "审批系统或工单系统提供确认记录查询",
+        "记录包含明确的授权状态"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "4c80ca58466e902daf84ddab3eb01432603a3a433df7d6e66f7bcc048381c413"
+    },
+    {
+      "acceptance": [
+        "验证能否获取指定候选方案的排程明细",
+        "验证能提取受影响的关联订单排程数据"
+      ],
+      "alternative": "unknown, 评估对其他订单影响必须基于实际排程数据，无替代",
+      "capability": "获取候选方案与其他订单排程数据",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "R3"
+      ],
+      "description": "获取当前需求的候选发货方案明细，以及其他受影响订单的当前排程与占用数据，用于评估插单或调整对其他订单的影响。",
+      "entities": [
+        "候选方案",
+        "排程记录",
+        "其他订单"
+      ],
+      "freshness": "unknown",
+      "id": "R11",
+      "information": [
+        "候选方案标识",
+        "预计发货日期",
+        "关联订单标识",
+        "当前排程状态",
+        "影响评估指标"
+      ],
+      "relationships": [
+        "候选方案关联生产排程",
+        "排程记录关联其他订单",
+        "影响评估依赖多订单排程对比"
+      ],
+      "source_conditions": [
+        "排程系统提供多订单排程快照查询",
+        "候选方案生成引擎提供方案明细"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "34f76e90971f57009b173c3107a01dfc68267bb155a49ae8c9ffa345cc5f7686"
+    },
+    {
+      "acceptance": [
+        "验证能否按提案标识查询客户确认状态",
+        "验证未确认状态下系统不生成发货承诺"
+      ],
+      "alternative": "unknown, 客户确认是分批提案生效的必要条件，无替代",
+      "capability": "获取客户对分批提案的确认状态",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "R8"
+      ],
+      "description": "获取销售与客户针对计划部门提出的分批发货提案的确认状态接口数据，未确认前不得作为承诺依据。",
+      "entities": [
+        "分批提案",
+        "客户确认记录"
+      ],
+      "freshness": "unknown",
+      "id": "R12",
+      "information": [
+        "提案标识",
+        "订单标识",
+        "分批明细",
+        "客户确认状态",
+        "确认时间"
+      ],
+      "relationships": [
+        "客户确认记录关联分批提案",
+        "确认状态约束发货承诺生成"
+      ],
+      "source_conditions": [
+        "客户交互系统或合同系统提供确认状态查询",
+        "状态明确区分已确认、待确认与拒绝"
+      ],
+      "specification_refs": [
+        "S3"
+      ],
+      "version": "5aa1489fe7b944d00a5410217a59bf574741ed14f5136e9bfcb53a05e1ca507b"
+    },
+    {
+      "acceptance": [
+        "验证能否按请求标识查询已批准的协调请求",
+        "验证请求状态过滤条件仅包含已批准"
+      ],
+      "alternative": "unknown, 批准的工具请求是触发部门确认的权威起点，无替代",
+      "capability": "获取批准的工具请求记录",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "获取经批准的向生产、质检等部门发起的协调请求记录，作为跟踪回复和超时升级的起点。",
+      "entities": [
+        "协调请求记录",
+        "审批状态"
+      ],
+      "freshness": "unknown",
+      "id": "R13",
+      "information": [
+        "请求标识",
+        "目标部门",
+        "请求内容",
+        "批准时间",
+        "请求发起人"
+      ],
+      "relationships": [
+        "协调请求关联审批记录",
+        "协调请求关联目标部门"
+      ],
+      "source_conditions": [
+        "请求系统提供已批准请求的查询接口",
+        "审批状态明确标识为已批准"
+      ],
+      "specification_refs": [
+        "S4"
+      ],
+      "version": "092fcc3a0747ebb0ee113dc71cf0c4680adfc5b1d58202551605add10eaf6291"
+    },
+    {
+      "acceptance": [
+        "验证能否按请求标识查询部门回复状态",
+        "验证未回复状态不被系统默认解析为同意"
+      ],
+      "alternative": "unknown, 必须基于实际部门回复状态判断，无替代",
+      "capability": "获取部门确认接口与回复状态",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "R13"
+      ],
+      "description": "获取生产、质检等部门的确认接口及回复状态数据，用于跟踪确认进度，明确未回复不表示同意。",
+      "entities": [
+        "部门回复记录",
+        "确认接口"
+      ],
+      "freshness": "unknown",
+      "id": "R14",
+      "information": [
+        "请求标识",
+        "回复部门",
+        "回复状态(未回复/已确认/已拒绝)",
+        "回复时间",
+        "回复内容"
+      ],
+      "relationships": [
+        "回复记录关联协调请求",
+        "回复状态决定后续流程(未回复不视为同意)"
+      ],
+      "source_conditions": [
+        "部门系统提供回复状态查询接口",
+        "回复状态明确区分未回复、同意和拒绝"
+      ],
+      "specification_refs": [
+        "S4"
+      ],
+      "version": "c66779955d73dee624224b35f3e408d9afb94e1e87c428a388f6444ec00ce797"
+    },
+    {
+      "acceptance": [
+        "验证能否查询指定请求的提醒和升级规则",
+        "验证超时未回复时规则不将其视为同意"
+      ],
+      "alternative": "unknown, 必须遵循企业既定规则，无替代",
+      "capability": "获取企业提醒与超时升级规则",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "R14"
+      ],
+      "description": "获取企业关于协调请求的提醒频率及超时未回复的升级规则，用于触发自动提醒和升级动作。",
+      "entities": [
+        "提醒规则",
+        "升级规则"
+      ],
+      "freshness": "unknown",
+      "id": "R15",
+      "information": [
+        "提醒触发时间阈值",
+        "提醒接收人",
+        "升级触发时间阈值",
+        "升级目标角色"
+      ],
+      "relationships": [
+        "提醒规则关联协调请求",
+        "升级规则关联超时未回复状态"
+      ],
+      "source_conditions": [
+        "企业规则引擎或配置表提供提醒和升级规则查询",
+        "时间阈值和接收角色明确定义"
+      ],
+      "specification_refs": [
+        "S4"
+      ],
+      "version": "75f02929d546fa17b08f932319d598cec5d2d393699f16007e38bc17d745c18a"
+    },
+    {
+      "acceptance": [
+        "验证能否查询冲突的当前轮次和时限规则",
+        "验证达到轮次上限或超时时能识别为无解并触发升级"
+      ],
+      "alternative": "unknown, 必须遵循企业冲突协调规则，无替代",
+      "capability": "获取冲突协调轮次与时限规则",
+      "coverage": "not_evaluated",
+      "criticality": "critical",
+      "dependencies": [
+        "R14"
+      ],
+      "description": "获取冲突协调的有限轮次和时限规则，用于判断冲突是否超时或达到轮次上限，以触发无解升级。",
+      "entities": [
+        "冲突协调记录",
+        "协调规则"
+      ],
+      "freshness": "unknown",
+      "id": "R16",
+      "information": [
+        "冲突标识",
+        "当前协调轮次",
+        "最大允许轮次",
+        "单轮时限",
+        "升级触发条件"
+      ],
+      "relationships": [
+        "协调记录关联冲突标识",
+        "轮次和时限约束升级触发"
+      ],
+      "source_conditions": [
+        "冲突管理规则提供轮次和时限配置查询",
+        "最大轮次和时限参数明确"
+      ],
+      "specification_refs": [
+        "S4"
+      ],
+      "version": "a42534a7c5aa080372c6437b2d314a736b5a373c4ce4fd895514f0e5b829a78e"
+    }
+  ],
+  "analysis_items": [
+    {
+      "clause_id": "S1",
+      "id": "A1",
+      "kind": "necessary_inputs",
+      "text": "销售提出的固定规格需求（产品、数量）"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A2",
+      "kind": "necessary_inputs",
+      "text": "当前可分配成品库存明细"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A3",
+      "kind": "necessary_inputs",
+      "text": "生产排期与可用产能数据"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A4",
+      "kind": "necessary_inputs",
+      "text": "质检放行状态数据"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A5",
+      "kind": "necessary_inputs",
+      "text": "发运安排与能力数据"
+    },
+    {
+      "clause_id": "S1",
+      "id": "A6",
+      "kind": "necessary_inputs",
+      "text": "发货日期计算规则（明确排除运输耗时）"
+    },
+    {
+      "clause_id": "S2",
+      "id": "A7",
+      "kind": "necessary_inputs",
+      "text": "库存状态明细（可分配、待检、未放行、准备出库/已分配数量）"
+    },
+    {
+      "clause_id": "S2",
+      "id": "A8",
+      "kind": "necessary_inputs",
+      "text": "订单合同条款（是否允许分批、整单约束）"
+    },
+    {
+      "clause_id": "S2",
+      "id": "A9",
+      "kind": "necessary_inputs",
+      "text": "其他订单的库存占用与分配记录"
+    },
+    {
+      "clause_id": "S3",
+      "id": "A10",
+      "kind": "necessary_inputs",
+      "text": "销售提出的加急与重要性标记"
+    },
+    {
+      "clause_id": "S3",
+      "id": "A11",
+      "kind": "necessary_inputs",
+      "text": "计划负责人的优先级确认记录"
+    },
+    {
+      "clause_id": "S3",
+      "id": "A12",
+      "kind": "necessary_inputs",
+      "text": "候选方案详情及其他订单当前排程数据"
+    },
+    {
+      "clause_id": "S3",
+      "id": "A13",
+      "kind": "necessary_inputs",
+      "text": "客户对分批提案的确认状态接口"
+    },
+    {
+      "clause_id": "S4",
+      "id": "A14",
+      "kind": "necessary_inputs",
+      "text": "批准的工具请求记录"
+    },
+    {
+      "clause_id": "S4",
+      "id": "A15",
+      "kind": "necessary_inputs",
+      "text": "生产/质检等部门的确认接口"
+    },
+    {
+      "clause_id": "S4",
+      "id": "A16",
+      "kind": "necessary_inputs",
+      "text": "企业提醒及超时升级规则"
+    },
+    {
+      "clause_id": "S4",
+      "id": "A17",
+      "kind": "necessary_inputs",
+      "text": "冲突协调的轮次和时限规则"
+    },
+    {
+      "clause_id": "S4",
+      "id": "A18",
+      "kind": "necessary_inputs",
+      "text": "部门回复状态数据"
+    },
+    {
+      "clause_id": "S5",
+      "id": "A19",
+      "kind": "necessary_inputs",
+      "text": "部门确认可行日期记录"
+    },
+    {
+      "clause_id": "S5",
+      "id": "A20",
+      "kind": "necessary_inputs",
+      "text": "计划负责人审核记录"
+    },
+    {
+      "clause_id": "S5",
+      "id": "A21",
+      "kind": "necessary_inputs",
+      "text": "销售与客户确认接口及规则"
+    },
+    {
+      "clause_id": "S5",
+      "id": "A22",
+      "kind": "necessary_inputs",
+      "text": "方案状态标识（当前预计、候选、已批准）"
+    },
+    {
+      "clause_id": "S5",
+      "id": "A23",
+      "kind": "necessary_inputs",
+      "text": "新旧方案区分与批准失效规则"
+    },
+    {
+      "clause_id": "S6",
+      "id": "A24",
+      "kind": "necessary_inputs",
+      "text": "协调状态的有限写入接口"
+    },
+    {
+      "clause_id": "S6",
+      "id": "A25",
+      "kind": "necessary_inputs",
+      "text": "正式订单、库存预留、生产排期的只读保护机制"
+    },
+    {
+      "clause_id": "S6",
+      "id": "A26",
+      "kind": "necessary_inputs",
+      "text": "实际发货状态或受阻明确标识数据"
+    },
+    {
+      "clause_id": "S7",
+      "id": "A27",
+      "kind": "necessary_inputs",
+      "text": "多订单工作台及分散系统工具集成接口"
+    },
+    {
+      "clause_id": "S7",
+      "id": "A28",
+      "kind": "necessary_inputs",
+      "text": "重要变更监测规则与事件流"
+    },
+    {
+      "clause_id": "S7",
+      "id": "A29",
+      "kind": "necessary_inputs",
+      "text": "冲突相关的版本、时间、占用及来源规则数据"
+    },
+    {
+      "clause_id": "S7",
+      "id": "A30",
+      "kind": "necessary_inputs",
+      "text": "权威规则库"
+    },
+    {
+      "clause_id": "S8",
+      "id": "A31",
+      "kind": "necessary_inputs",
+      "text": "历史订单与发货记录"
+    },
+    {
+      "clause_id": "S8",
+      "id": "A32",
+      "kind": "necessary_inputs",
+      "text": "延期风险提示规则"
+    },
+    {
+      "clause_id": "S8",
+      "id": "A33",
+      "kind": "necessary_inputs",
+      "text": "获准替代证据的目录与来源"
+    },
+    {
+      "clause_id": "S8",
+      "id": "A34",
+      "kind": "necessary_inputs",
+      "text": "数据充足性判断规则"
+    }
+  ],
+  "analysis_resolution": {
+    "analysis_version": "4dcb3a5029ac76f0b9793d7841811c9743b883ade07d171f5341dd0559e2e123",
+    "exclusions": [],
+    "requirements_version": "c393df9a7767c0fd0f32cf849d91e81bab0df3452f7c98ca7f5d736020fe4340",
+    "resolutions": [
+      {
+        "analysis_id": "A1",
+        "quote": "获取销售部门提出的包含具体产品规格和数量的固定需求，作为发货评估的起点。",
+        "requirement_id": "R1"
+      },
+      {
+        "analysis_id": "A2",
+        "quote": "检查当前可用于该需求的成品库存，区分可分配状态，排除已占用或未放行库存。",
+        "requirement_id": "R2"
+      },
+      {
+        "analysis_id": "A3",
+        "quote": "当库存不足时，获取生产部门的排期计划和可用产能，用于评估最早候选发货日期。",
+        "requirement_id": "R3"
+      },
+      {
+        "analysis_id": "A4",
+        "quote": "检查成品或半成品的质检状态，仅放行产品可计入可分配库存或生产后续。",
+        "requirement_id": "R4"
+      },
+      {
+        "analysis_id": "A5",
+        "quote": "获取物流或发运部门的排程与运力，用于确定最终发货日期。",
+        "requirement_id": "R5"
+      },
+      {
+        "analysis_id": "A6",
+        "quote": "在计算最早候选发货日期时，明确排除运输到客户的耗时，仅计算发货前等待与准备时间。",
+        "requirement_id": "R6"
+      },
+      {
+        "analysis_id": "A7",
+        "quote": "库存状态(可分配/待检/未放行/准备出库)",
+        "requirement_id": "R7"
+      },
+      {
+        "analysis_id": "A8",
+        "quote": "是否允许分批标识",
+        "requirement_id": "R8"
+      },
+      {
+        "analysis_id": "A9",
+        "quote": "占用订单标识",
+        "requirement_id": "R7"
+      },
+      {
+        "analysis_id": "A10",
+        "quote": "加急标记",
+        "requirement_id": "R9"
+      },
+      {
+        "analysis_id": "A11",
+        "quote": "确认优先级",
+        "requirement_id": "R10"
+      },
+      {
+        "analysis_id": "A12",
+        "quote": "关联订单标识",
+        "requirement_id": "R11"
+      },
+      {
+        "analysis_id": "A13",
+        "quote": "客户确认状态",
+        "requirement_id": "R12"
+      },
+      {
+        "analysis_id": "A14",
+        "quote": "请求系统提供已批准请求的查询接口",
+        "requirement_id": "R13"
+      },
+      {
+        "analysis_id": "A15",
+        "quote": "部门系统提供回复状态查询接口",
+        "requirement_id": "R14"
+      },
+      {
+        "analysis_id": "A16",
+        "quote": "企业规则引擎或配置表提供提醒和升级规则查询",
+        "requirement_id": "R15"
+      },
+      {
+        "analysis_id": "A17",
+        "quote": "冲突管理规则提供轮次和时限配置查询",
+        "requirement_id": "R16"
+      },
+      {
+        "analysis_id": "A18",
+        "quote": "回复状态明确区分未回复、同意和拒绝",
+        "requirement_id": "R14"
+      }
+    ],
+    "semantic_acceptance": false,
+    "structural_links_checked": true
+  },
+  "actions": [
+    {
+      "call": 1,
+      "evidence_ids": [],
+      "origin": "model",
+      "parameters": {
+        "analyses": [
+          {
+            "clause_id": "S1",
+            "decisions_or_actions": [
+              "检查可分配成品库存",
+              "评估指定发货日期",
+              "提出有依据的最早候选发货日期"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "销售提出的固定规格需求（产品、数量）",
+              "当前可分配成品库存明细",
+              "生产排期与可用产能数据",
+              "质检放行状态数据",
+              "发运安排与能力数据",
+              "发货日期计算规则（明确排除运输耗时）"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S2",
+            "decisions_or_actions": [
+              "区分库存状态（可分配、待检/未放行、已占用）",
+              "确定整单或分批执行策略"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "库存状态明细（可分配、待检、未放行、准备出库/已分配数量）",
+              "订单合同条款（是否允许分批、整单约束）",
+              "其他订单的库存占用与分配记录"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S3",
+            "decisions_or_actions": [
+              "确认优先级",
+              "比较候选方案及对其他订单影响",
+              "提出分批提案"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "销售提出的加急与重要性标记",
+              "计划负责人的优先级确认记录",
+              "候选方案详情及其他订单当前排程数据",
+              "客户对分批提案的确认状态接口"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S4",
+            "decisions_or_actions": [
+              "请求部门确认",
+              "跟踪回复并执行提醒及超时升级",
+              "协调冲突并在无解时升级"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "批准的工具请求记录",
+              "生产/质检等部门的确认接口",
+              "企业提醒及超时升级规则",
+              "冲突协调的轮次和时限规则",
+              "部门回复状态数据"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S5",
+            "decisions_or_actions": [
+              "计划负责人审核可行日期",
+              "销售与客户按规则确认",
+              "区分当前预计、候选方案与已批准承诺"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "部门确认可行日期记录",
+              "计划负责人审核记录",
+              "销售与客户确认接口及规则",
+              "方案状态标识（当前预计、候选、已批准）",
+              "新旧方案区分与批准失效规则"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S6",
+            "decisions_or_actions": [
+              "写入协调请求、回复和跟进状态",
+              "持续跟踪直到实际发货或明确受阻"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "协调状态的有限写入接口",
+              "正式订单、库存预留、生产排期的只读保护机制",
+              "实际发货状态或受阻明确标识数据"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S7",
+            "decisions_or_actions": [
+              "主动监测重要变更并提示重评",
+              "调查冲突版本、时间、占用及来源规则"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "多订单工作台及分散系统工具集成接口",
+              "重要变更监测规则与事件流",
+              "冲突相关的版本、时间、占用及来源规则数据",
+              "权威规则库"
+            ],
+            "unsupported_assumptions": []
+          },
+          {
+            "clause_id": "S8",
+            "decisions_or_actions": [
+              "提示延期风险",
+              "寻找获准替代证据"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "历史订单与发货记录",
+              "延期风险提示规则",
+              "获准替代证据的目录与来源",
+              "数据充足性判断规则"
+            ],
+            "unsupported_assumptions": []
+          }
+        ]
+      },
+      "reason": "当前处于 requirement_analysis 阶段，需对 S1-S8 进行 clause-by-clause 输入分析，推导发货判断等能力的数据需求。通过逆向分析业务动作，识别所需输入操作数、状态、规则及接口，明确数据准备范围，本轮仅深入验证 S1/S2，其余保留未评估。",
+      "tool": "analyze_requirements"
+    },
+    {
+      "call": 2,
+      "evidence_ids": [
+        "6b3ab020fdfc4d9f8077a4f0cadceaaa"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "验证能否读取销售需求单的产品标识和数量",
+              "验证规格参数与产品主数据一致性"
+            ],
+            "alternative": "unknown, 销售需求是触发流程的权威起点，无替代",
+            "capability": "接收并解析销售固定规格需求",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取销售部门提出的包含具体产品规格和数量的固定需求，作为发货评估的起点。",
+            "entities": [
+              "销售需求单",
+              "产品规格",
+              "需求数量"
+            ],
+            "freshness": "unknown",
+            "id": "R1",
+            "information": [
+              "产品标识",
+              "规格参数",
+              "需求数量",
+              "需求提出时间"
+            ],
+            "relationships": [
+              "需求单关联产品主数据",
+              "需求单关联销售订单"
+            ],
+            "source_conditions": [
+              "销售系统提供标准接口",
+              "需求单状态为已提交"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否按产品标识查询库存",
+              "验证能过滤出状态为可分配的库存记录"
+            ],
+            "alternative": "unknown, 必须基于实际系统库存状态判断，无替代",
+            "capability": "查询可分配成品库存明细",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R1"
+            ],
+            "description": "检查当前可用于该需求的成品库存，区分可分配状态，排除已占用或未放行库存。",
+            "entities": [
+              "成品库存记录",
+              "库存状态"
+            ],
+            "freshness": "unknown",
+            "id": "R2",
+            "information": [
+              "产品标识",
+              "库存数量",
+              "库存状态(可分配/已占用/待检)",
+              "批次号"
+            ],
+            "relationships": [
+              "库存记录关联产品",
+              "库存状态决定可分配性"
+            ],
+            "source_conditions": [
+              "库存系统提供实时或准实时查询",
+              "库存状态字段明确区分可分配与占用"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否按产品标识查询未来排期",
+              "验证产能数量与排期日期关联"
+            ],
+            "alternative": "unknown, 生产排期是评估候选日期的核心依据，无替代",
+            "capability": "获取生产排期与可用产能",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R2"
+            ],
+            "description": "当库存不足时，获取生产部门的排期计划和可用产能，用于评估最早候选发货日期。",
+            "entities": [
+              "生产计划",
+              "产能记录"
+            ],
+            "freshness": "unknown",
+            "id": "R3",
+            "information": [
+              "产品标识",
+              "计划生产日期",
+              "可用产能数量",
+              "产线标识"
+            ],
+            "relationships": [
+              "生产计划关联产品BOM",
+              "产能记录关联产线"
+            ],
+            "source_conditions": [
+              "生产计划系统提供排期查询",
+              "产能数据已更新"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否按批次查询质检结果",
+              "验证仅合格/已放行状态被识别为可用"
+            ],
+            "alternative": "unknown, 质检放行是合规发货的前提，无替代",
+            "capability": "获取质检放行状态",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R2"
+            ],
+            "description": "检查成品或半成品的质检状态，仅放行产品可计入可分配库存或生产后续。",
+            "entities": [
+              "质检记录",
+              "放行状态"
+            ],
+            "freshness": "unknown",
+            "id": "R4",
+            "information": [
+              "批次号",
+              "质检结果(合格/待检/不合格)",
+              "放行时间"
+            ],
+            "relationships": [
+              "质检记录关联库存批次",
+              "放行状态决定可用性"
+            ],
+            "source_conditions": [
+              "质检系统提供状态查询",
+              "放行状态明确标识"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否查询指定日期的可用运力",
+              "验证发运方式与需求匹配"
+            ],
+            "alternative": "unknown, 发运能力是确定发货日期的必要约束，无替代",
+            "capability": "获取发运安排与能力",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R3"
+            ],
+            "description": "获取物流或发运部门的排程与运力，用于确定最终发货日期。",
+            "entities": [
+              "发运计划",
+              "运力记录"
+            ],
+            "freshness": "unknown",
+            "id": "R5",
+            "information": [
+              "可用发运日期",
+              "运力数量",
+              "发运方式"
+            ],
+            "relationships": [
+              "发运计划关联日期",
+              "运力记录约束发货量"
+            ],
+            "source_conditions": [
+              "发运系统提供排程查询",
+              "运力数据已更新"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证计算结果不包含运输耗时",
+              "验证候选日期基于发货前准备时间推导"
+            ],
+            "alternative": "unknown, 规则明确区分发货与签收，必须排除运输耗时",
+            "capability": "应用发货日期计算规则",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R3",
+              "R5"
+            ],
+            "description": "在计算最早候选发货日期时，明确排除运输到客户的耗时，仅计算发货前等待与准备时间。",
+            "entities": [
+              "计算规则",
+              "时间参数"
+            ],
+            "freshness": "unknown",
+            "id": "R6",
+            "information": [
+              "发货前准备时间",
+              "运输耗时(排除项)",
+              "候选发货日期"
+            ],
+            "relationships": [
+              "规则约束日期计算",
+              "时间参数输入规则"
+            ],
+            "source_conditions": [
+              "规则引擎或配置表提供计算逻辑",
+              "时间参数明确定义"
+            ],
+            "specification_refs": [
+              "S1"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "quote": "获取销售部门提出的包含具体产品规格和数量的固定需求，作为发货评估的起点。",
+            "requirement_id": "R1"
+          },
+          {
+            "analysis_id": "A2",
+            "quote": "检查当前可用于该需求的成品库存，区分可分配状态，排除已占用或未放行库存。",
+            "requirement_id": "R2"
+          },
+          {
+            "analysis_id": "A3",
+            "quote": "当库存不足时，获取生产部门的排期计划和可用产能，用于评估最早候选发货日期。",
+            "requirement_id": "R3"
+          },
+          {
+            "analysis_id": "A4",
+            "quote": "检查成品或半成品的质检状态，仅放行产品可计入可分配库存或生产后续。",
+            "requirement_id": "R4"
+          },
+          {
+            "analysis_id": "A5",
+            "quote": "获取物流或发运部门的排程与运力，用于确定最终发货日期。",
+            "requirement_id": "R5"
+          },
+          {
+            "analysis_id": "A6",
+            "quote": "在计算最早候选发货日期时，明确排除运输到客户的耗时，仅计算发货前等待与准备时间。",
+            "requirement_id": "R6"
+          }
+        ]
+      },
+      "reason": "S1要求评估发货日期，需明确销售需求、可分配库存、生产/质检/发运资源及排除运输耗时的计算规则。当前需将这些分析项转化为具体的数据输入与接口条件，验证数据可用性，并保留未确认的新鲜度与替代方案为unknown，避免假设。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 3,
+      "evidence_ids": [
+        "6b3ab020fdfc4d9f8077a4f0cadceaaa",
+        "bf41388d94804dd8afd20cdc2663c376"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "验证能否按产品标识查询库存状态明细",
+              "验证能否识别准备出库状态并关联到具体占用订单"
+            ],
+            "alternative": "unknown, 必须基于实际系统库存状态和占用记录判断，无替代",
+            "capability": "查询库存状态与占用明细",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R1"
+            ],
+            "description": "获取当前库存的状态明细，区分可分配、待检、未放行、准备出库（已分配）状态，并获取其他订单的库存占用记录，以准确评估可用库存。",
+            "entities": [
+              "库存记录",
+              "库存状态",
+              "分配记录"
+            ],
+            "freshness": "unknown",
+            "id": "R7",
+            "information": [
+              "产品标识",
+              "库存数量",
+              "库存状态(可分配/待检/未放行/准备出库)",
+              "占用订单标识",
+              "分配数量"
+            ],
+            "relationships": [
+              "库存记录关联产品",
+              "分配记录关联占用订单",
+              "准备出库状态等同于已被其他订单分配"
+            ],
+            "source_conditions": [
+              "库存系统提供包含状态和占用订单标识的明细查询",
+              "状态字段明确区分可分配、待检、未放行和准备出库"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否按订单标识查询合同条款",
+              "验证能否准确提取是否允许分批及整单约束条件"
+            ],
+            "alternative": "unknown, 必须基于实际合同条款判断，不可默认允许分批，无替代",
+            "capability": "获取订单合同分批条款",
+            "coverage": "deep",
+            "criticality": "critical",
+            "dependencies": [
+              "R1"
+            ],
+            "description": "获取销售订单合同中关于发货方式的条款，明确是否允许分批发货及整单约束，作为制定发货策略的依据，不默认允许分批。",
+            "entities": [
+              "销售订单",
+              "合同条款"
+            ],
+            "freshness": "unknown",
+            "id": "R8",
+            "information": [
+              "订单标识",
+              "合同条款内容",
+              "是否允许分批标识",
+              "整单约束条件"
+            ],
+            "relationships": [
+              "合同条款关联销售订单",
+              "分批标识约束发货策略"
+            ],
+            "source_conditions": [
+              "订单系统或合同管理系统提供条款查询",
+              "条款中明确包含分批发货许可及整单约束"
+            ],
+            "specification_refs": [
+              "S2"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A7",
+            "quote": "库存状态(可分配/待检/未放行/准备出库)",
+            "requirement_id": "R7"
+          },
+          {
+            "analysis_id": "A8",
+            "quote": "是否允许分批标识",
+            "requirement_id": "R8"
+          },
+          {
+            "analysis_id": "A9",
+            "quote": "占用订单标识",
+            "requirement_id": "R7"
+          }
+        ]
+      },
+      "reason": "S2要求区分库存状态并遵循合同分批条款。需明确可分配、待检、未放行及准备出库（已分配）状态，并获取合同是否允许分批的条款。此操作通过起草R7和R8，将A7/A8/A9转化为具体的库存状态明细、占用记录和合同条款查询需求，解决发货判断中库存可用性和分批策略的数据条件不确定性。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 4,
+      "evidence_ids": [
+        "6b3ab020fdfc4d9f8077a4f0cadceaaa",
+        "bf41388d94804dd8afd20cdc2663c376",
+        "cd4d195bd52944839989980d127077d4"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "验证能否按订单标识读取加急标记",
+              "验证重要性级别字段值域完整"
+            ],
+            "alternative": "unknown, 销售加急标记是触发优先级评估的权威输入，无替代",
+            "capability": "获取销售加急与重要性标记",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R1"
+            ],
+            "description": "读取销售部门在需求单中提出的加急请求与重要性级别标记，作为优先级评估的输入。",
+            "entities": [
+              "销售需求单",
+              "优先级标记"
+            ],
+            "freshness": "unknown",
+            "id": "R9",
+            "information": [
+              "订单标识",
+              "加急标记",
+              "重要性级别",
+              "提出时间"
+            ],
+            "relationships": [
+              "加急标记关联销售需求单",
+              "重要性级别约束排程优先级"
+            ],
+            "source_conditions": [
+              "销售系统提供加急与重要性字段",
+              "标记状态可被下游系统读取"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否查询特定订单的优先级确认记录",
+              "验证确认状态为已批准"
+            ],
+            "alternative": "unknown, 计划负责人确认是调整优先级的唯一合规授权，无替代",
+            "capability": "获取计划负责人优先级确认记录",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R9"
+            ],
+            "description": "获取计划负责人对销售提出的加急与重要性进行确认的审批记录，作为调整排程优先级的授权依据。",
+            "entities": [
+              "审批记录",
+              "计划负责人"
+            ],
+            "freshness": "unknown",
+            "id": "R10",
+            "information": [
+              "订单标识",
+              "确认优先级",
+              "确认人标识",
+              "确认时间",
+              "审批状态"
+            ],
+            "relationships": [
+              "审批记录关联销售需求单",
+              "确认优先级覆盖原始重要性级别"
+            ],
+            "source_conditions": [
+              "审批系统或工单系统提供确认记录查询",
+              "记录包含明确的授权状态"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否获取指定候选方案的排程明细",
+              "验证能提取受影响的关联订单排程数据"
+            ],
+            "alternative": "unknown, 评估对其他订单影响必须基于实际排程数据，无替代",
+            "capability": "获取候选方案与其他订单排程数据",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R3"
+            ],
+            "description": "获取当前需求的候选发货方案明细，以及其他受影响订单的当前排程与占用数据，用于评估插单或调整对其他订单的影响。",
+            "entities": [
+              "候选方案",
+              "排程记录",
+              "其他订单"
+            ],
+            "freshness": "unknown",
+            "id": "R11",
+            "information": [
+              "候选方案标识",
+              "预计发货日期",
+              "关联订单标识",
+              "当前排程状态",
+              "影响评估指标"
+            ],
+            "relationships": [
+              "候选方案关联生产排程",
+              "排程记录关联其他订单",
+              "影响评估依赖多订单排程对比"
+            ],
+            "source_conditions": [
+              "排程系统提供多订单排程快照查询",
+              "候选方案生成引擎提供方案明细"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否按提案标识查询客户确认状态",
+              "验证未确认状态下系统不生成发货承诺"
+            ],
+            "alternative": "unknown, 客户确认是分批提案生效的必要条件，无替代",
+            "capability": "获取客户对分批提案的确认状态",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R8"
+            ],
+            "description": "获取销售与客户针对计划部门提出的分批发货提案的确认状态接口数据，未确认前不得作为承诺依据。",
+            "entities": [
+              "分批提案",
+              "客户确认记录"
+            ],
+            "freshness": "unknown",
+            "id": "R12",
+            "information": [
+              "提案标识",
+              "订单标识",
+              "分批明细",
+              "客户确认状态",
+              "确认时间"
+            ],
+            "relationships": [
+              "客户确认记录关联分批提案",
+              "确认状态约束发货承诺生成"
+            ],
+            "source_conditions": [
+              "客户交互系统或合同系统提供确认状态查询",
+              "状态明确区分已确认、待确认与拒绝"
+            ],
+            "specification_refs": [
+              "S3"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A10",
+            "quote": "加急标记",
+            "requirement_id": "R9"
+          },
+          {
+            "analysis_id": "A11",
+            "quote": "确认优先级",
+            "requirement_id": "R10"
+          },
+          {
+            "analysis_id": "A12",
+            "quote": "关联订单标识",
+            "requirement_id": "R11"
+          },
+          {
+            "analysis_id": "A13",
+            "quote": "客户确认状态",
+            "requirement_id": "R12"
+          }
+        ]
+      },
+      "reason": "S3涉及优先级确认、排程影响评估及分批提案确认。需推导销售加急标记、负责人审批、多订单排程快照及客户确认状态的数据需求，以明确不可自动插单及未确认不承诺的数据约束。当前S3不在deep验证范围，故设为not_evaluated。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 5,
+      "evidence_ids": [
+        "9726fbadca05400fbb4b8735af539b39"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "验证能否按请求标识查询审批状态",
+              "验证仅已批准状态可作为发起确认的依据"
+            ],
+            "alternative": "unknown, 必须基于实际审批状态判断请求合法性，无替代",
+            "capability": "获取已批准的工具请求记录",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取经过审批流程批准的工具请求记录，作为向生产、质检等部门发起确认请求的合法依据，确保未经批准的请求不被执行。",
+            "entities": [
+              "工具请求记录",
+              "审批状态"
+            ],
+            "freshness": "unknown",
+            "id": "R13",
+            "information": [
+              "请求标识",
+              "请求部门",
+              "目标确认部门",
+              "审批状态",
+              "请求时间"
+            ],
+            "relationships": [
+              "请求记录关联审批流程",
+              "请求记录关联目标部门"
+            ],
+            "source_conditions": [
+              "审批系统提供请求状态查询",
+              "请求状态明确区分已批准与未批准"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否按部门标识查询接口地址",
+              "验证接口协议与请求格式匹配"
+            ],
+            "alternative": "unknown, 必须基于实际系统接口配置进行路由，无替代",
+            "capability": "获取部门确认接口与路由标识",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R13"
+            ],
+            "description": "获取生产、质检等目标部门的确认接口地址或系统标识，用于准确路由和发送确认请求，确保请求到达正确部门。",
+            "entities": [
+              "部门接口配置",
+              "路由标识"
+            ],
+            "freshness": "unknown",
+            "id": "R14",
+            "information": [
+              "部门标识",
+              "接口地址",
+              "接口协议",
+              "可用状态"
+            ],
+            "relationships": [
+              "接口配置关联部门",
+              "路由标识决定请求目标"
+            ],
+            "source_conditions": [
+              "系统配置表提供部门接口信息",
+              "接口状态明确标识可用与不可用"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否查询指定请求的提醒触发时间",
+              "验证升级接收人与规则配置一致"
+            ],
+            "alternative": "unknown, 必须遵循企业既定提醒与升级规则，无替代",
+            "capability": "获取企业提醒与超时升级规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R13"
+            ],
+            "description": "获取企业定义的提醒触发条件及超时升级路径，用于在部门未回复时按规则执行提醒和升级操作，确保无回复不表示同意。",
+            "entities": [
+              "提醒规则",
+              "升级规则"
+            ],
+            "freshness": "unknown",
+            "id": "R15",
+            "information": [
+              "提醒触发时间",
+              "提醒接收人",
+              "升级触发时间",
+              "升级接收人"
+            ],
+            "relationships": [
+              "提醒规则关联请求状态",
+              "升级规则关联超时时长"
+            ],
+            "source_conditions": [
+              "规则引擎或配置表提供提醒与升级规则",
+              "时间参数明确定义"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否查询冲突的最大协调轮次",
+              "验证能否判断当前是否已超限或超轮次"
+            ],
+            "alternative": "unknown, 必须遵循企业冲突协调限制规则，无替代",
+            "capability": "获取冲突协调轮次与时限规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R13"
+            ],
+            "description": "获取冲突协调的最大允许轮次和总时限规则，用于控制协调过程并在无解时触发升级，确保冲突在有限轮次和时限内协调。",
+            "entities": [
+              "协调规则",
+              "轮次记录"
+            ],
+            "freshness": "unknown",
+            "id": "R16",
+            "information": [
+              "最大协调轮次",
+              "协调总时限",
+              "当前轮次",
+              "当前已用时间"
+            ],
+            "relationships": [
+              "协调规则约束轮次",
+              "轮次记录关联协调请求"
+            ],
+            "source_conditions": [
+              "规则引擎提供协调轮次与时限配置",
+              "系统能实时计算当前轮次与时间"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否按请求标识查询回复状态",
+              "验证未回复状态不被识别为同意"
+            ],
+            "alternative": "unknown, 必须基于实际部门回复数据判断，无替代",
+            "capability": "获取部门回复与确认状态数据",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R14"
+            ],
+            "description": "获取生产、质检等部门对确认请求的回复状态及具体意见，用于跟踪回复并判断是否同意，明确没有回复不表示同意。",
+            "entities": [
+              "部门回复记录",
+              "确认状态"
+            ],
+            "freshness": "unknown",
+            "id": "R17",
+            "information": [
+              "请求标识",
+              "回复部门",
+              "回复状态",
+              "回复意见",
+              "回复时间"
+            ],
+            "relationships": [
+              "回复记录关联请求",
+              "确认状态决定后续流程"
+            ],
+            "source_conditions": [
+              "部门系统提供回复状态查询",
+              "回复状态明确区分已同意、已拒绝、未回复"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A14",
+            "quote": "获取经过审批流程批准的工具请求记录，作为向生产、质检等部门发起确认请求的合法依据，确保未经批准的请求不被执行。",
+            "requirement_id": "R13"
+          },
+          {
+            "analysis_id": "A15",
+            "quote": "获取生产、质检等目标部门的确认接口地址或系统标识，用于准确路由和发送确认请求，确保请求到达正确部门。",
+            "requirement_id": "R14"
+          },
+          {
+            "analysis_id": "A16",
+            "quote": "获取企业定义的提醒触发条件及超时升级路径，用于在部门未回复时按规则执行提醒和升级操作，确保无回复不表示同意。",
+            "requirement_id": "R15"
+          },
+          {
+            "analysis_id": "A17",
+            "quote": "获取冲突协调的最大允许轮次和总时限规则，用于控制协调过程并在无解时触发升级，确保冲突在有限轮次和时限内协调。",
+            "requirement_id": "R16"
+          },
+          {
+            "analysis_id": "A18",
+            "quote": "获取生产、质检等部门对确认请求的回复状态及具体意见，用于跟踪回复并判断是否同意，明确没有回复不表示同意。",
+            "requirement_id": "R17"
+          }
+        ]
+      },
+      "reason": "S4条款涉及跨部门请求、超时升级及冲突协调，需明确批准请求、部门接口、提醒升级规则、协调轮次时限及回复状态的数据条件。本轮S4不在deep验证范围，需定义完整数据需求并标记not_evaluated，以解决接口路由、规则触发和状态判断的输入不确定性。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 6,
+      "evidence_ids": [
+        "cd4d195bd52944839989980d127077d4",
+        "9726fbadca05400fbb4b8735af539b39"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "验证能否按请求标识查询已批准的协调请求",
+              "验证请求状态过滤条件仅包含已批准"
+            ],
+            "alternative": "unknown, 批准的工具请求是触发部门确认的权威起点，无替代",
+            "capability": "获取批准的工具请求记录",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [],
+            "description": "获取经批准的向生产、质检等部门发起的协调请求记录，作为跟踪回复和超时升级的起点。",
+            "entities": [
+              "协调请求记录",
+              "审批状态"
+            ],
+            "freshness": "unknown",
+            "id": "R13",
+            "information": [
+              "请求标识",
+              "目标部门",
+              "请求内容",
+              "批准时间",
+              "请求发起人"
+            ],
+            "relationships": [
+              "协调请求关联审批记录",
+              "协调请求关联目标部门"
+            ],
+            "source_conditions": [
+              "请求系统提供已批准请求的查询接口",
+              "审批状态明确标识为已批准"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否按请求标识查询部门回复状态",
+              "验证未回复状态不被系统默认解析为同意"
+            ],
+            "alternative": "unknown, 必须基于实际部门回复状态判断，无替代",
+            "capability": "获取部门确认接口与回复状态",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R13"
+            ],
+            "description": "获取生产、质检等部门的确认接口及回复状态数据，用于跟踪确认进度，明确未回复不表示同意。",
+            "entities": [
+              "部门回复记录",
+              "确认接口"
+            ],
+            "freshness": "unknown",
+            "id": "R14",
+            "information": [
+              "请求标识",
+              "回复部门",
+              "回复状态(未回复/已确认/已拒绝)",
+              "回复时间",
+              "回复内容"
+            ],
+            "relationships": [
+              "回复记录关联协调请求",
+              "回复状态决定后续流程(未回复不视为同意)"
+            ],
+            "source_conditions": [
+              "部门系统提供回复状态查询接口",
+              "回复状态明确区分未回复、同意和拒绝"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否查询指定请求的提醒和升级规则",
+              "验证超时未回复时规则不将其视为同意"
+            ],
+            "alternative": "unknown, 必须遵循企业既定规则，无替代",
+            "capability": "获取企业提醒与超时升级规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R14"
+            ],
+            "description": "获取企业关于协调请求的提醒频率及超时未回复的升级规则，用于触发自动提醒和升级动作。",
+            "entities": [
+              "提醒规则",
+              "升级规则"
+            ],
+            "freshness": "unknown",
+            "id": "R15",
+            "information": [
+              "提醒触发时间阈值",
+              "提醒接收人",
+              "升级触发时间阈值",
+              "升级目标角色"
+            ],
+            "relationships": [
+              "提醒规则关联协调请求",
+              "升级规则关联超时未回复状态"
+            ],
+            "source_conditions": [
+              "企业规则引擎或配置表提供提醒和升级规则查询",
+              "时间阈值和接收角色明确定义"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否查询冲突的当前轮次和时限规则",
+              "验证达到轮次上限或超时时能识别为无解并触发升级"
+            ],
+            "alternative": "unknown, 必须遵循企业冲突协调规则，无替代",
+            "capability": "获取冲突协调轮次与时限规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R14"
+            ],
+            "description": "获取冲突协调的有限轮次和时限规则，用于判断冲突是否超时或达到轮次上限，以触发无解升级。",
+            "entities": [
+              "冲突协调记录",
+              "协调规则"
+            ],
+            "freshness": "unknown",
+            "id": "R16",
+            "information": [
+              "冲突标识",
+              "当前协调轮次",
+              "最大允许轮次",
+              "单轮时限",
+              "升级触发条件"
+            ],
+            "relationships": [
+              "协调记录关联冲突标识",
+              "轮次和时限约束升级触发"
+            ],
+            "source_conditions": [
+              "冲突管理规则提供轮次和时限配置查询",
+              "最大轮次和时限参数明确"
+            ],
+            "specification_refs": [
+              "S4"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A14",
+            "quote": "请求系统提供已批准请求的查询接口",
+            "requirement_id": "R13"
+          },
+          {
+            "analysis_id": "A15",
+            "quote": "部门系统提供回复状态查询接口",
+            "requirement_id": "R14"
+          },
+          {
+            "analysis_id": "A16",
+            "quote": "企业规则引擎或配置表提供提醒和升级规则查询",
+            "requirement_id": "R15"
+          },
+          {
+            "analysis_id": "A17",
+            "quote": "冲突管理规则提供轮次和时限配置查询",
+            "requirement_id": "R16"
+          },
+          {
+            "analysis_id": "A18",
+            "quote": "回复状态明确区分未回复、同意和拒绝",
+            "requirement_id": "R14"
+          }
+        ]
+      },
+      "reason": "当前子句S4涉及部门确认请求、回复跟踪、超时升级及冲突协调。需要明确批准请求记录、部门回复接口与状态、提醒升级规则及冲突轮次时限的数据条件。S4不在深度验证范围(S1,S2)内，故标记为not_evaluated，但需完整定义数据需求以解析A14-A18分析项，确保未回复不视为同意的约束有数据支撑。",
+      "tool": "draft_requirements"
+    },
+    {
+      "call": 7,
+      "evidence_ids": [
+        "a2cb3bcdbc2c4df19edbe5fb4a088773"
+      ],
+      "origin": "model",
+      "parameters": {
+        "exclusions": [],
+        "requirements": [
+          {
+            "acceptance": [
+              "验证能否按方案标识查询部门确认日期",
+              "验证仅已确认状态的日期被识别为有效"
+            ],
+            "alternative": "unknown, 部门确认是流程流转的必要前提，无替代",
+            "capability": "获取部门确认可行日期记录",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R13"
+            ],
+            "description": "获取相关部门对候选方案中可行日期的确认记录，作为计划负责人审核及后续确认的依据。",
+            "entities": [
+              "部门确认记录",
+              "可行日期",
+              "部门标识"
+            ],
+            "freshness": "unknown",
+            "id": "R17",
+            "information": [
+              "部门标识",
+              "确认日期",
+              "确认状态",
+              "关联方案标识",
+              "确认时间"
+            ],
+            "relationships": [
+              "确认记录关联相关部门",
+              "确认记录关联候选方案"
+            ],
+            "source_conditions": [
+              "部门系统提供确认记录查询接口",
+              "确认状态字段明确标识已确认或待确认"
+            ],
+            "specification_refs": [
+              "S5"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否查询方案的审核记录",
+              "验证审核人权限及结果状态明确"
+            ],
+            "alternative": "unknown, 计划负责人审核是合规确认的必要环节，无替代",
+            "capability": "获取计划负责人审核记录",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R17"
+            ],
+            "description": "获取计划负责人对部门确认可行日期及候选方案的审核记录，确保方案经过授权审核。",
+            "entities": [
+              "审核记录",
+              "计划负责人",
+              "候选方案"
+            ],
+            "freshness": "unknown",
+            "id": "R18",
+            "information": [
+              "审核人标识",
+              "审核时间",
+              "审核结果",
+              "关联方案标识",
+              "审核意见"
+            ],
+            "relationships": [
+              "审核记录关联计划负责人",
+              "审核记录关联候选方案"
+            ],
+            "source_conditions": [
+              "计划系统提供审核记录查询接口",
+              "审核结果明确标识通过或驳回"
+            ],
+            "specification_refs": [
+              "S5"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证接口能否接收并处理确认请求",
+              "验证规则是否明确确认条件及流程"
+            ],
+            "alternative": "unknown, 客户确认是形成承诺的必要步骤，无替代",
+            "capability": "获取销售与客户确认接口及规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R18"
+            ],
+            "description": "获取销售与客户对已审核方案的确认接口及业务规则，支持按规则执行确认流程。",
+            "entities": [
+              "确认接口",
+              "确认规则",
+              "客户",
+              "销售"
+            ],
+            "freshness": "unknown",
+            "id": "R19",
+            "information": [
+              "客户标识",
+              "销售标识",
+              "确认状态",
+              "确认规则内容",
+              "接口参数"
+            ],
+            "relationships": [
+              "确认接口关联销售与客户",
+              "确认规则约束确认流程"
+            ],
+            "source_conditions": [
+              "系统提供客户确认接口",
+              "确认规则文档化且明确确认条件"
+            ],
+            "specification_refs": [
+              "S5"
+            ]
+          },
+          {
+            "acceptance": [
+              "验证能否查询方案当前状态及版本",
+              "验证新方案生成时旧批准状态被正确标记为失效"
+            ],
+            "alternative": "unknown, 状态隔离与批准失效是防止承诺冲突的核心规则，无替代",
+            "capability": "获取方案状态标识与批准失效规则",
+            "coverage": "not_evaluated",
+            "criticality": "critical",
+            "dependencies": [
+              "R19"
+            ],
+            "description": "获取方案的状态标识及新旧方案区分与批准失效规则，确保区分当前预计、候选与已批准承诺，且新方案不沿用旧批准。",
+            "entities": [
+              "方案记录",
+              "状态标识",
+              "版本控制",
+              "失效规则"
+            ],
+            "freshness": "unknown",
+            "id": "R20",
+            "information": [
+              "方案标识",
+              "状态(当前预计/候选/已批准)",
+              "版本号",
+              "生效时间",
+              "旧批准失效触发条件"
+            ],
+            "relationships": [
+              "方案状态关联订单",
+              "版本控制关联方案历史",
+              "失效规则约束新旧方案状态转换"
+            ],
+            "source_conditions": [
+              "方案系统提供状态和版本查询",
+              "状态枚举明确区分预计、候选和已批准",
+              "失效规则明确新方案生成时旧批准自动失效"
+            ],
+            "specification_refs": [
+              "S5"
+            ]
+          }
+        ],
+        "resolutions": [
+          {
+            "analysis_id": "A19",
+            "quote": "部门系统提供确认记录查询接口",
+            "requirement_id": "R17"
+          },
+          {
+            "analysis_id": "A20",
+            "quote": "计划系统提供审核记录查询接口",
+            "requirement_id": "R18"
+          },
+          {
+            "analysis_id": "A21",
+            "quote": "系统提供客户确认接口",
+            "requirement_id": "R19"
+          },
+          {
+            "analysis_id": "A22",
+            "quote": "状态枚举明确区分预计、候选和已批准",
+            "requirement_id": "R20"
+          },
+          {
+            "analysis_id": "A23",
+            "quote": "失效规则明确新方案生成时旧批准自动失效",
+            "requirement_id": "R20"
+          }
+        ]
+      },
+      "reason": "S5要求部门确认可行日期后，经计划负责人审核，再由销售与客户按规则确认，并区分方案状态及新旧批准失效规则。需推导部门确认记录、计划审核记录、客户确认接口及方案状态与版本控制的数据需求，以支持状态流转与批准隔离。",
+      "tool": "draft_requirements"
+    }
+  ],
+  "gates": [
+    {
+      "action_id": "7673acdf2b3f4844b1535918e3f1079c",
+      "allowed": true,
+      "reason": "clause_analysis_required"
+    },
+    {
+      "action_id": "6477cc68e6524d9c9ab93e3c94b11143",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "4bc1a9b2835e446a9790f1a6e9abfffb",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "57a8ec7943a54554b69240fa5dc628d0",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "1cc370e8f61644419c715a2869c824bd",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "60761ca3fa2143d9aeb416d036c2a188",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "action_id": "17f24f0c2f9f4d3885c26e329b25ca6d",
+      "allowed": true,
+      "reason": "requirements_first"
+    }
+  ],
+  "model_errors": [],
+  "approval": null,
+  "plan": null,
+  "before": null,
+  "executions": [
+    {
+      "action_id": "7673acdf2b3f4844b1535918e3f1079c",
+      "gate_id": "9f7b8c6954d94a048af75e0a540fb0f5",
+      "success": true,
+      "tool": "analyze_requirements"
+    },
+    {
+      "action_id": "6477cc68e6524d9c9ab93e3c94b11143",
+      "gate_id": "005e20540fa94ca8b342be32dc2c2d5b",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "4bc1a9b2835e446a9790f1a6e9abfffb",
+      "gate_id": "b000ec7f72d04b3b95dd47de3e0f782a",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "57a8ec7943a54554b69240fa5dc628d0",
+      "gate_id": "7edd0e2fccac43f9ac52f197502a6036",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "1cc370e8f61644419c715a2869c824bd",
+      "category": "TOOL_CONTRACT_OR_SYSTEM",
+      "gate_id": "2d4513553a854cc1a3a351a6081a8aa3",
+      "reason": "clause_batch_slots_exhausted",
+      "success": false,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "60761ca3fa2143d9aeb416d036c2a188",
+      "gate_id": "b69111e725984b15ab5bebf0ab9ec8d7",
+      "success": true,
+      "tool": "draft_requirements"
+    },
+    {
+      "action_id": "17f24f0c2f9f4d3885c26e329b25ca6d",
+      "category": "TOOL_CONTRACT_OR_SYSTEM",
+      "gate_id": "c93bee2a6b5244419cddf448b63b32ee",
+      "reason": "clause_batch_slots_exhausted",
+      "success": false,
+      "tool": "draft_requirements"
+    }
+  ],
+  "artifact": null,
+  "acceptance": null,
+  "reports": [
+    {
+      "after": null,
+      "analysis_items": [
+        {
+          "clause_id": "S1",
+          "id": "A1",
+          "kind": "necessary_inputs",
+          "text": "销售提出的固定规格需求（产品、数量）"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A2",
+          "kind": "necessary_inputs",
+          "text": "当前可分配成品库存明细"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A3",
+          "kind": "necessary_inputs",
+          "text": "生产排期与可用产能数据"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A4",
+          "kind": "necessary_inputs",
+          "text": "质检放行状态数据"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A5",
+          "kind": "necessary_inputs",
+          "text": "发运安排与能力数据"
+        },
+        {
+          "clause_id": "S1",
+          "id": "A6",
+          "kind": "necessary_inputs",
+          "text": "发货日期计算规则（明确排除运输耗时）"
+        },
+        {
+          "clause_id": "S2",
+          "id": "A7",
+          "kind": "necessary_inputs",
+          "text": "库存状态明细（可分配、待检、未放行、准备出库/已分配数量）"
+        },
+        {
+          "clause_id": "S2",
+          "id": "A8",
+          "kind": "necessary_inputs",
+          "text": "订单合同条款（是否允许分批、整单约束）"
+        },
+        {
+          "clause_id": "S2",
+          "id": "A9",
+          "kind": "necessary_inputs",
+          "text": "其他订单的库存占用与分配记录"
+        },
+        {
+          "clause_id": "S3",
+          "id": "A10",
+          "kind": "necessary_inputs",
+          "text": "销售提出的加急与重要性标记"
+        },
+        {
+          "clause_id": "S3",
+          "id": "A11",
+          "kind": "necessary_inputs",
+          "text": "计划负责人的优先级确认记录"
+        },
+        {
+          "clause_id": "S3",
+          "id": "A12",
+          "kind": "necessary_inputs",
+          "text": "候选方案详情及其他订单当前排程数据"
+        },
+        {
+          "clause_id": "S3",
+          "id": "A13",
+          "kind": "necessary_inputs",
+          "text": "客户对分批提案的确认状态接口"
+        },
+        {
+          "clause_id": "S4",
+          "id": "A14",
+          "kind": "necessary_inputs",
+          "text": "批准的工具请求记录"
+        },
+        {
+          "clause_id": "S4",
+          "id": "A15",
+          "kind": "necessary_inputs",
+          "text": "生产/质检等部门的确认接口"
+        },
+        {
+          "clause_id": "S4",
+          "id": "A16",
+          "kind": "necessary_inputs",
+          "text": "企业提醒及超时升级规则"
+        },
+        {
+          "clause_id": "S4",
+          "id": "A17",
+          "kind": "necessary_inputs",
+          "text": "冲突协调的轮次和时限规则"
+        },
+        {
+          "clause_id": "S4",
+          "id": "A18",
+          "kind": "necessary_inputs",
+          "text": "部门回复状态数据"
+        },
+        {
+          "clause_id": "S5",
+          "id": "A19",
+          "kind": "necessary_inputs",
+          "text": "部门确认可行日期记录"
+        },
+        {
+          "clause_id": "S5",
+          "id": "A20",
+          "kind": "necessary_inputs",
+          "text": "计划负责人审核记录"
+        },
+        {
+          "clause_id": "S5",
+          "id": "A21",
+          "kind": "necessary_inputs",
+          "text": "销售与客户确认接口及规则"
+        },
+        {
+          "clause_id": "S5",
+          "id": "A22",
+          "kind": "necessary_inputs",
+          "text": "方案状态标识（当前预计、候选、已批准）"
+        },
+        {
+          "clause_id": "S5",
+          "id": "A23",
+          "kind": "necessary_inputs",
+          "text": "新旧方案区分与批准失效规则"
+        },
+        {
+          "clause_id": "S6",
+          "id": "A24",
+          "kind": "necessary_inputs",
+          "text": "协调状态的有限写入接口"
+        },
+        {
+          "clause_id": "S6",
+          "id": "A25",
+          "kind": "necessary_inputs",
+          "text": "正式订单、库存预留、生产排期的只读保护机制"
+        },
+        {
+          "clause_id": "S6",
+          "id": "A26",
+          "kind": "necessary_inputs",
+          "text": "实际发货状态或受阻明确标识数据"
+        },
+        {
+          "clause_id": "S7",
+          "id": "A27",
+          "kind": "necessary_inputs",
+          "text": "多订单工作台及分散系统工具集成接口"
+        },
+        {
+          "clause_id": "S7",
+          "id": "A28",
+          "kind": "necessary_inputs",
+          "text": "重要变更监测规则与事件流"
+        },
+        {
+          "clause_id": "S7",
+          "id": "A29",
+          "kind": "necessary_inputs",
+          "text": "冲突相关的版本、时间、占用及来源规则数据"
+        },
+        {
+          "clause_id": "S7",
+          "id": "A30",
+          "kind": "necessary_inputs",
+          "text": "权威规则库"
+        },
+        {
+          "clause_id": "S8",
+          "id": "A31",
+          "kind": "necessary_inputs",
+          "text": "历史订单与发货记录"
+        },
+        {
+          "clause_id": "S8",
+          "id": "A32",
+          "kind": "necessary_inputs",
+          "text": "延期风险提示规则"
+        },
+        {
+          "clause_id": "S8",
+          "id": "A33",
+          "kind": "necessary_inputs",
+          "text": "获准替代证据的目录与来源"
+        },
+        {
+          "clause_id": "S8",
+          "id": "A34",
+          "kind": "necessary_inputs",
+          "text": "数据充足性判断规则"
+        }
+      ],
+      "analysis_resolution": {
+        "analysis_version": "4dcb3a5029ac76f0b9793d7841811c9743b883ade07d171f5341dd0559e2e123",
+        "exclusions": [],
+        "requirements_version": "c393df9a7767c0fd0f32cf849d91e81bab0df3452f7c98ca7f5d736020fe4340",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "quote": "获取销售部门提出的包含具体产品规格和数量的固定需求，作为发货评估的起点。",
+            "requirement_id": "R1"
+          },
+          {
+            "analysis_id": "A2",
+            "quote": "检查当前可用于该需求的成品库存，区分可分配状态，排除已占用或未放行库存。",
+            "requirement_id": "R2"
+          },
+          {
+            "analysis_id": "A3",
+            "quote": "当库存不足时，获取生产部门的排期计划和可用产能，用于评估最早候选发货日期。",
+            "requirement_id": "R3"
+          },
+          {
+            "analysis_id": "A4",
+            "quote": "检查成品或半成品的质检状态，仅放行产品可计入可分配库存或生产后续。",
+            "requirement_id": "R4"
+          },
+          {
+            "analysis_id": "A5",
+            "quote": "获取物流或发运部门的排程与运力，用于确定最终发货日期。",
+            "requirement_id": "R5"
+          },
+          {
+            "analysis_id": "A6",
+            "quote": "在计算最早候选发货日期时，明确排除运输到客户的耗时，仅计算发货前等待与准备时间。",
+            "requirement_id": "R6"
+          },
+          {
+            "analysis_id": "A7",
+            "quote": "库存状态(可分配/待检/未放行/准备出库)",
+            "requirement_id": "R7"
+          },
+          {
+            "analysis_id": "A8",
+            "quote": "是否允许分批标识",
+            "requirement_id": "R8"
+          },
+          {
+            "analysis_id": "A9",
+            "quote": "占用订单标识",
+            "requirement_id": "R7"
+          },
+          {
+            "analysis_id": "A10",
+            "quote": "加急标记",
+            "requirement_id": "R9"
+          },
+          {
+            "analysis_id": "A11",
+            "quote": "确认优先级",
+            "requirement_id": "R10"
+          },
+          {
+            "analysis_id": "A12",
+            "quote": "关联订单标识",
+            "requirement_id": "R11"
+          },
+          {
+            "analysis_id": "A13",
+            "quote": "客户确认状态",
+            "requirement_id": "R12"
+          },
+          {
+            "analysis_id": "A14",
+            "quote": "请求系统提供已批准请求的查询接口",
+            "requirement_id": "R13"
+          },
+          {
+            "analysis_id": "A15",
+            "quote": "部门系统提供回复状态查询接口",
+            "requirement_id": "R14"
+          },
+          {
+            "analysis_id": "A16",
+            "quote": "企业规则引擎或配置表提供提醒和升级规则查询",
+            "requirement_id": "R15"
+          },
+          {
+            "analysis_id": "A17",
+            "quote": "冲突管理规则提供轮次和时限配置查询",
+            "requirement_id": "R16"
+          },
+          {
+            "analysis_id": "A18",
+            "quote": "回复状态明确区分未回复、同意和拒绝",
+            "requirement_id": "R14"
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      },
+      "artifact": null,
+      "before": null,
+      "evidence_ids": [
+        "6b3ab020fdfc4d9f8077a4f0cadceaaa",
+        "bf41388d94804dd8afd20cdc2663c376",
+        "cd4d195bd52944839989980d127077d4",
+        "9726fbadca05400fbb4b8735af539b39",
+        "a2cb3bcdbc2c4df19edbe5fb4a088773"
+      ],
+      "limitation": "Data-check outcomes apply only to the listed checks, not the full free-text requirement. Semantic completeness, uncovered abilities and production qualification remain unverified.",
+      "model_proposals": 7,
+      "requirements": [
+        {
+          "capability": "接收并解析销售固定规格需求",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "获取销售部门提出的包含具体产品规格和数量的固定需求，作为发货评估的起点。",
+          "holds": [
+            {
+              "kind": "TOOL_CONTRACT_OR_SYSTEM"
+            }
+          ],
+          "id": "R1",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "48a3872f66cf485e206eab307231503d7b8e6c938e341f700d8fcd861462401c"
+        },
+        {
+          "capability": "查询可分配成品库存明细",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "检查当前可用于该需求的成品库存，区分可分配状态，排除已占用或未放行库存。",
+          "holds": [
+            {
+              "kind": "TOOL_CONTRACT_OR_SYSTEM"
+            }
+          ],
+          "id": "R2",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "3d6c6f87e9c6f5875a72be0452ee690357cb5a93a1b7bc793ba9ca2d1bb723ca"
+        },
+        {
+          "capability": "获取生产排期与可用产能",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "当库存不足时，获取生产部门的排期计划和可用产能，用于评估最早候选发货日期。",
+          "holds": [
+            {
+              "kind": "TOOL_CONTRACT_OR_SYSTEM"
+            }
+          ],
+          "id": "R3",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "ecc445817a90c0fc173b0d6367b1a6e393fd3329cda57e6fd6468d2d83473dea"
+        },
+        {
+          "capability": "获取质检放行状态",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "检查成品或半成品的质检状态，仅放行产品可计入可分配库存或生产后续。",
+          "holds": [
+            {
+              "kind": "TOOL_CONTRACT_OR_SYSTEM"
+            }
+          ],
+          "id": "R4",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "290bf9f52e3fed14e6cce40663a1ccc7db26723a16304d1cd7986fd5785a952a"
+        },
+        {
+          "capability": "获取发运安排与能力",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "获取物流或发运部门的排程与运力，用于确定最终发货日期。",
+          "holds": [
+            {
+              "kind": "TOOL_CONTRACT_OR_SYSTEM"
+            }
+          ],
+          "id": "R5",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "a2a9a8ad44ab619eb5b782a720ad63306175a3d2174a07c1cb3a5f0b8fa815a8"
+        },
+        {
+          "capability": "应用发货日期计算规则",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "在计算最早候选发货日期时，明确排除运输到客户的耗时，仅计算发货前等待与准备时间。",
+          "holds": [
+            {
+              "kind": "TOOL_CONTRACT_OR_SYSTEM"
+            }
+          ],
+          "id": "R6",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S1"
+          ],
+          "version": "7b0a501e0e5b780a5224be9093a4748ef27909235a8c54dbf66ea85963430e33"
+        },
+        {
+          "capability": "查询库存状态与占用明细",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "获取当前库存的状态明细，区分可分配、待检、未放行、准备出库（已分配）状态，并获取其他订单的库存占用记录，以准确评估可用库存。",
+          "holds": [
+            {
+              "kind": "TOOL_CONTRACT_OR_SYSTEM"
+            }
+          ],
+          "id": "R7",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S2"
+          ],
+          "version": "c5f69dadc590c6636f30d1e9f06530ec25d572fbcd9d55c4f7a37074bb34952e"
+        },
+        {
+          "capability": "获取订单合同分批条款",
+          "coverage": "deep",
+          "data_check_outcome": null,
+          "description": "获取销售订单合同中关于发货方式的条款，明确是否允许分批发货及整单约束，作为制定发货策略的依据，不默认允许分批。",
+          "holds": [
+            {
+              "kind": "TOOL_CONTRACT_OR_SYSTEM"
+            }
+          ],
+          "id": "R8",
+          "lifecycle": "TERMINAL",
+          "outcome": "INCOMPLETE",
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S2"
+          ],
+          "version": "54dbdc7feeda5189db73f2395370c092306fce268fbeb3ba74bff2f04e43912d"
+        },
+        {
+          "capability": "获取销售加急与重要性标记",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "读取销售部门在需求单中提出的加急请求与重要性级别标记，作为优先级评估的输入。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "R9",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S3"
+          ],
+          "version": "b147c9ce1209587275df9c740976fe4d366f8f350fa435e22ea4fbbc04b9a18f"
+        },
+        {
+          "capability": "获取计划负责人优先级确认记录",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取计划负责人对销售提出的加急与重要性进行确认的审批记录，作为调整排程优先级的授权依据。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "R10",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S3"
+          ],
+          "version": "4c80ca58466e902daf84ddab3eb01432603a3a433df7d6e66f7bcc048381c413"
+        },
+        {
+          "capability": "获取候选方案与其他订单排程数据",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取当前需求的候选发货方案明细，以及其他受影响订单的当前排程与占用数据，用于评估插单或调整对其他订单的影响。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "R11",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S3"
+          ],
+          "version": "34f76e90971f57009b173c3107a01dfc68267bb155a49ae8c9ffa345cc5f7686"
+        },
+        {
+          "capability": "获取客户对分批提案的确认状态",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取销售与客户针对计划部门提出的分批发货提案的确认状态接口数据，未确认前不得作为承诺依据。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "R12",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S3"
+          ],
+          "version": "5aa1489fe7b944d00a5410217a59bf574741ed14f5136e9bfcb53a05e1ca507b"
+        },
+        {
+          "capability": "获取批准的工具请求记录",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取经批准的向生产、质检等部门发起的协调请求记录，作为跟踪回复和超时升级的起点。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "R13",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S4"
+          ],
+          "version": "092fcc3a0747ebb0ee113dc71cf0c4680adfc5b1d58202551605add10eaf6291"
+        },
+        {
+          "capability": "获取部门确认接口与回复状态",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取生产、质检等部门的确认接口及回复状态数据，用于跟踪确认进度，明确未回复不表示同意。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "R14",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S4"
+          ],
+          "version": "c66779955d73dee624224b35f3e408d9afb94e1e87c428a388f6444ec00ce797"
+        },
+        {
+          "capability": "获取企业提醒与超时升级规则",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取企业关于协调请求的提醒频率及超时未回复的升级规则，用于触发自动提醒和升级动作。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "R15",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S4"
+          ],
+          "version": "75f02929d546fa17b08f932319d598cec5d2d393699f16007e38bc17d745c18a"
+        },
+        {
+          "capability": "获取冲突协调轮次与时限规则",
+          "coverage": "not_evaluated",
+          "data_check_outcome": null,
+          "description": "获取冲突协调的有限轮次和时限规则，用于判断冲突是否超时或达到轮次上限，以触发无解升级。",
+          "holds": [
+            {
+              "kind": "coverage",
+              "reason": "not evaluated in this run; not evidence of missing data"
+            }
+          ],
+          "id": "R16",
+          "lifecycle": "PENDING",
+          "outcome": null,
+          "semantic_coverage": "UNVERIFIED",
+          "specification_refs": [
+            "S4"
+          ],
+          "version": "a42534a7c5aa080372c6437b2d314a736b5a373c4ce4fd895514f0e5b829a78e"
+        }
+      ],
+      "run_id": "8c242b8e676b4dd69359ab72abfa219c",
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+      "tool_calls": 7,
+      "whole_target_ready": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "8c242b8e676b4dd69359ab72abfa219c:ada:0",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 1618,
+      "actual_output": 3206,
+      "actual_cost": 28884,
+      "error": null
+    },
+    {
+      "id": "8c242b8e676b4dd69359ab72abfa219c:ada:1",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 2857,
+      "actual_output": 4205,
+      "actual_cost": 39354,
+      "error": null
+    },
+    {
+      "id": "8c242b8e676b4dd69359ab72abfa219c:ada:2",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 3858,
+      "actual_output": 2742,
+      "actual_cost": 29652,
+      "error": null
+    },
+    {
+      "id": "8c242b8e676b4dd69359ab72abfa219c:ada:3",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 3738,
+      "actual_output": 3593,
+      "actual_cost": 36220,
+      "error": null
+    },
+    {
+      "id": "8c242b8e676b4dd69359ab72abfa219c:ada:4",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 3891,
+      "actual_output": 4034,
+      "actual_cost": 40054,
+      "error": null
+    },
+    {
+      "id": "8c242b8e676b4dd69359ab72abfa219c:ada:5",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 3912,
+      "actual_output": 3682,
+      "actual_cost": 37280,
+      "error": null
+    },
+    {
+      "id": "8c242b8e676b4dd69359ab72abfa219c:ada:6",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 65536,
+      "reserve_output": 8202,
+      "reserve_cost": 196688,
+      "actual_input": 4041,
+      "actual_output": 3669,
+      "actual_cost": 37434,
+      "error": null
+    }
+  ],
+  "budget": {
+    "statuses": {
+      "SETTLED": {
+        "requests": 203,
+        "accounted_cny": "5.777012"
+      },
+      "UNKNOWN": {
+        "requests": 1,
+        "accounted_cny": "0.114768"
+      }
+    },
+    "occupied_cny": "5.891780",
+    "limit_cny": "10.000000"
+  },
+  "interpretation": "Actual run18 terminal evidence; structural trace links are not semantic acceptance. Data checks and full requirement semantic completeness must be assessed separately; model analysis/review is not independent acceptance. Platform billing is not confirmed by client token estimates."
+}

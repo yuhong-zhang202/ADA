@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-23",
+  "status": "code review completed; v20 ledger not yet applied",
+  "authority": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6368824557",
+  "authority_sha256": "eb2359f624231fbd93b01513a4130530ef1cdc5519e4f57eb781888e453b8f77",
+  "tests": {
+    "passed": 324,
+    "seconds": 12.31,
+    "classification": "offline regression, not model quality or stage acceptance"
+  },
+  "initial_test_failures": [
+    "New resume test expected initialized analysis_items before any valid analysis; corrected assertion to absent-or-empty, without weakening no-analysis invariant.",
+    "Two old budget negative tests used 24 as an over-limit run value; v20 finite limit is 24, so moved negative value to 25; same-version tamper rejection unchanged."
+  ],
+  "history": {
+    "runs": 23,
+    "requests": 244,
+    "settled_estimate_cny": "7.124764",
+    "unknown_reserved_cny": "0.303264",
+    "occupied_cny": "7.428028",
+    "pending": 0
+  },
+  "changes": [
+    "Specification-driven native analysis count and allowed clause IDs",
+    "Host missing/duplicate/unexpected coverage diagnostics; original actual partial outputs stay rejected",
+    "Analysis instruction separates complete derivation from deep-testing scope",
+    "One finite continuation on original ledger; no currency/model/output/retry expansion"
+  ],
+  "semantic_status": "NOT_MET remains latest independent conclusion; no new real verification yet",
+  "review_receipt": "gate_a_local_review_5ed56c0.json"
+}

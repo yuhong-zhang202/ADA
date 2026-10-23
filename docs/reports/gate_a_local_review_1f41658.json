@@ -1,0 +1,49 @@
+{
+  "date": "2026-10-23",
+  "reviewed_commit": "1f41658b07fc6207d71692d313288f8a04de9831",
+  "base_commit": "d0a4169",
+  "method": "Dedicated local Codex Review, read-only, existing ChatGPT account",
+  "status": "COMPLETED",
+  "task_id": "01a16a1f-4583-7eb0-9330-e5fad8037ac1",
+  "report_sha256": "37302228f13f41aaa2fff6e84bdd951171129845f1deca2d3f68d1c16ed53a94",
+  "findings": [
+    {
+      "priority": "P2",
+      "summary": "Resume must recompute before acceptance and verify post-freeze event/order before assigning PASS/FIXED",
+      "path": "src/ada/agent/readiness.py",
+      "resolution": "Fixed: recompute immutable-source baseline and verify checkpoint, post-freeze event and pre-sandbox ordering; affected 136 tests passed."
+    },
+    {
+      "priority": "P2",
+      "summary": "v23 must permit exact historical SETTLED cache replay while prohibiting old-run new requests",
+      "path": "src/ada/state/stage.py",
+      "resolution": "Fixed: only exact historical SETTLED response replay is allowed; old-run new or uncertain requests remain blocked; affected 125 tests passed."
+    }
+  ],
+  "limitations": [
+    "Static code review, no tests run by dedicated reviewer",
+    "Does not establish model semantic quality, real new E2E or Gate A acceptance"
+  ],
+  "business_model_api_calls": 0,
+  "combined_focused_verification": {
+    "command": "pytest -q tests/integration/test_independent_review_checkpoint.py tests/unit/test_gate_a_v23_budget.py",
+    "passed": 24,
+    "seconds": 3.85
+  },
+  "bounded_rereview": {
+    "commit": "107ddaf",
+    "task_id": "01a16a26-8206-75d2-80d7-f5ccd841a346",
+    "report_sha256": "7d6b439a94039395bb870b83c0abb54334fa53b8f2553b7612a91170e736e0a1",
+    "status": "COMPLETED_ONE_P2",
+    "finding": "Explicitly denied prepare proposals must not count as actual preparation; pending, allowed or executed actions must retain order checks.",
+    "resolution": "Corrected shared event filter used by runtime and external evidence audit; 86 affected tests passed in 10.87 seconds. Initial test failed due to test assertion using report outcome instead of formal_outcome; corrected to actual auditor schema."
+  },
+  "final_fix_review": {
+    "commit": "d2c2a84",
+    "base": "107ddaf",
+    "task_id": "01a16a29-9c59-7351-8989-48a1910254f8",
+    "report_sha256": "e36420def6e423d98be0bc0e1ea8ff3cb1bd96cfa147e600d4ea3ab071bfbde9",
+    "status": "COMPLETED_NO_ACTIONABLE_P0_P1_P2",
+    "limitations": "Static targeted review; no tests or semantic/data acceptance performed by reviewer."
+  }
+}

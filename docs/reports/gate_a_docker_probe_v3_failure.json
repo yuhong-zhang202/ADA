@@ -1,0 +1,12 @@
+{
+  "commit": "8448348332c0efb018c8ff37cb9c7829b41c82aa",
+  "environment": "environment-v4",
+  "mode": "real Docker; deterministic caller/owner",
+  "attempt_id": "9c2509e4dc784589b6c2e741943b5552",
+  "status": "FAILED",
+  "primary_failure": "trusted input seed timeout after 5 seconds",
+  "cleanup_failure": "sandbox_cleanup_failed; dedicated output volume remained",
+  "followup": "separate filtered inspection found no remaining container; exact dedicated output volume removed",
+  "acceptance": null,
+  "model_api_calls": 0
+}

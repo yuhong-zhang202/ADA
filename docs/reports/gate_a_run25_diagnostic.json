@@ -1,0 +1,54 @@
+{
+  "run_id": "703f7083bf7843528e96b78c239fef38",
+  "status": "TERMINAL_FAILURE_PRESERVED",
+  "model_api_calls_in_diagnostic": 0,
+  "actual_run_requests": 7,
+  "actual_run_estimate_micros": 328672,
+  "accepted_clause_reviews": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5"
+  ],
+  "changed_definitions": [],
+  "failed_actions": [
+    {
+      "call": 6,
+      "requirement_id": "R24",
+      "declared_disposition": "retained",
+      "host_comparison": "revised",
+      "changed_fields": [
+        "source_conditions"
+      ]
+    },
+    {
+      "call": 7,
+      "requirement_id": "R24",
+      "declared_disposition": "retained",
+      "host_comparison": "revised",
+      "changed_fields": [
+        "source_conditions"
+      ]
+    }
+  ],
+  "cause": "A deterministic version/field change was required to be labeled correctly by the model; generic mismatch feedback did not lead to correction. No source/permission/trace defect is inferred from this failure.",
+  "next_hypothesis": "Let Host compute and record added/retained/revised from complete previous/proposed records in a new explicit mode; model still proposes all requirement content, counterexamples, rationale and citations. Preserve strict old modes and original failed replies.",
+  "not_established": [
+    "All eight clause reviews",
+    "Fresh data query revalidation",
+    "New owner/plan/artifact/acceptance",
+    "Improved independent semantic adequacy"
+  ],
+  "budget": {
+    "runs": 25,
+    "requests": 276,
+    "settled": 274,
+    "settled_estimate_micros": 8440478,
+    "unknown": 2,
+    "unknown_reserve_micros": 303264,
+    "occupied_micros": 8743742,
+    "remaining_micros": 1256258,
+    "pending": 0
+  }
+}

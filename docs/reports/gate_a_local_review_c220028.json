@@ -1,0 +1,10 @@
+{
+  "reviewed_commit": "c220028",
+  "base": "dbaa8e0",
+  "method": "User-authorized focused local Codex review",
+  "exit_code": 0,
+  "code_findings": [],
+  "completed_report": "已核查 c220028 相对 dbaa8e0 的实际差异及相关迁移代码，未发现可操作问题。修复仅补入已保存的 PLAN_V11，仍按完整计划比对拒绝未知或内容变更的计划，未改变原账本复用、历史保留及人民币10元预算约束。本次仅静态审查，未运行测试或迁移，不代表 Gate A 验收通过。",
+  "validation": "9 migration regressions pass; real CLI read-only amend-plan recognizes original v11, usage [178,852922,399524,4902036], zero model calls",
+  "semantic_and_stage_acceptance": false
+}

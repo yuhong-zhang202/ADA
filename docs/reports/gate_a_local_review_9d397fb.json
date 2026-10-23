@@ -1,0 +1,8 @@
+{
+  "reviewed_commit": "9d397fb",
+  "base": "50e77b7",
+  "method": "User-authorized dedicated local Codex review",
+  "exit_code": 0,
+  "completed_report": "静态审查发现一处新合同与既有格式恢复路径的兼容性回归。按要求未运行测试或模型调用；结构校验和离线记录不构成语义验收，run15 的未解决发现仍保留。\n\nReview comment:\n\n- [P2] 在格式修复上下文中保留需求追踪开关 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/src/ada/adapters/readiness_schema.py:69-69\n  启用追踪后，若 review_requirements 或 refine_requirements 返回参数完整但外层格式错误的响应，StageAccountedModel.propose 的修复分支会通过白名单丢弃 requirement_traceability_required。这里因此生成旧合同的 schema，并以 additionalProperties=false 禁止 resolutions/exclusions；修复响应若遵循 schema，就必须删除这两个原参数，随后触发 format_repair_changed_action，消耗修复请求却终止运行。应在修复上下文中保留该开关，并覆盖启用追踪时的格式恢复路径。",
+  "disposition": "P2 accepted. New review/refine format-repair regressions both reproduced format_repair_changed_action before fix. Preserve requirement_traceability_required in repair context; final focused review pending. No API calls."
+}

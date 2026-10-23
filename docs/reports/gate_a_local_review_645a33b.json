@@ -1,0 +1,12 @@
+{
+  "review_mode": "local codex review, read-only; explicit user approval in current thread",
+  "reviewed_commit": "645a33b8b5e8ab8af3c6f09da99f8e2ae29ed971",
+  "base_commit": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7",
+  "completed": true,
+  "exit_code": 0,
+  "raw_completed_report": "已完成指定提交的只读审查，发现上述证据检索缺陷。完整需求语义验收仍明确未完成，保守的 INCOMPLETE 不代表 Gate A 通过。本次未运行测试、ADA 或业务模型 API。\n\nReview comment:\n\n- [P2] 保留显式检索所请求的完整证据样本 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/src/ada/agent/readiness.py:71-72\n  当模型为查看 `inspect_source` 证据中被省略的第2–6条样本而调用 `retrieve_evidence` 时，执行器虽然取回原始 observation，这里却会再次无条件截到首行，即使输入预算充足。因此提示词承诺的“按需检索完整证据”实际不可用，重复检索只消耗有限调用额度，无法取得所需细节。应优先保留显式检索的有界内容，或提供分页，而不是将其按普通历史样本再次截断。",
+  "raw_report_sha256": "922adf3f49c5c68eabed060b6ae53182fd51a29b68228ed51762ea2c35d4fc14",
+  "finding_disposition": "P2 accepted; preserve explicit retrieval samples in context and both projection compaction paths; regression reproduced before fix; final fix review pending",
+  "business_model_api_calls": 0,
+  "limitations": "Code review is not Gate A acceptance. Reviewer did not run tests or ADA."
+}

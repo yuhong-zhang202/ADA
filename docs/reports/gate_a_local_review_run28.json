@@ -1,0 +1,187 @@
+{
+  "date": "2026-10-23",
+  "kind": "actual independent semantic diagnostic; not registered formal acceptance",
+  "status": "COMPLETED",
+  "run_id": "fdd1212ade2541fdaacec4a59701a7be",
+  "review_task_id": "01a16a6d-99a6-71d2-b1b1-b82e9b5e4c3e",
+  "reviewed_requirements_sha256": "3ef2e8efd1de665bbf0afe94a531d1e5741d3daad0de105db18e4c91dbdd9141",
+  "packet_sha256": "6ecccaa12bbf428c4fb2dd21fb647fbcb5b121ea115b2db8e1121c3b23af79ea",
+  "raw_report_sha256": "16a256b7cd4e8d86f1173c119de50c6d2c4955c65cbcb62e88e70678adcd0c5a",
+  "decision": "NOT_MET",
+  "findings_by_priority": {
+    "P1": 4,
+    "P2": 5
+  },
+  "report": {
+    "run_id": "fdd1212ade2541fdaacec4a59701a7be",
+    "requirements_sha256": "3ef2e8efd1de665bbf0afe94a531d1e5741d3daad0de105db18e4c91dbdd9141",
+    "reviewer_kind": "independent_semantic_diagnostic",
+    "decision": "NOT_MET",
+    "findings": [
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R9"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2",
+          "RULE-STOCK",
+          "RULE-CONTRACT"
+        ],
+        "field": "information; relationships; acceptance",
+        "problem": "库存不足分支缺少生产补足数量及其可用于当前需求的关系，不能仅凭日期判断整单何时具备发货条件。",
+        "evidence": "R3.information 完整列项为“计划完成时间”“计划开始时间（可用性未知）”“生产线产能（可用性未知）”，未要求工单计划产出数量或其中可用于当前需求的数量。R4 关联生产工单，R5 关联订单，但未将所选补足数量、放行对象与该订单的发运安排连接起来。R9 仅比对需求数量与当前可分配库存；R6.acceptance 仅要求生产、质检、发运日期顺序及无窗口降级。",
+        "impact": "即使所有列出的日期条件成立，也无法区分补足数量充足与不足，或识别同规格但不能用于当前订单的生产供应，因此不能支持 whole_order 条件下有依据的候选日期。此项是必要输入缺失，不是认定实际生产数量不足。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R1",
+          "R2",
+          "R3",
+          "R7",
+          "R9"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2",
+          "RULE-ID"
+        ],
+        "field": "source_conditions; relationships; acceptance",
+        "problem": "产品身份要求停留在泛称主数据匹配，未保留已授权规则明确要求的完整键、权威来源及有效键唯一性条件。",
+        "evidence": "RULE-ID 要求依据 master-data-office 的有效登记，同时核实 namespace、code、spec、unit、version，允许多个别名但禁止同一有效完整键指向多个产品。R1.source_conditions 仅写“产品身份通过identities主数据解析”；R7.relationships 写“库存批次关联产品规格与版本”；R9.acceptance 写“验证可分配库存总量经产品身份匹配后与订单规格一致”。需求集中未明确要求 namespace、code、unit、有效登记权威及完整键唯一性验证。",
+        "impact": "只验证规格一致或存在映射，仍可能接受跨命名空间、单位或有效版本的错误关联，直接影响库存汇总及需求数量比较。不能用分析轨迹中的关联指针补足这些身份判定条件。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R4",
+          "R5",
+          "R6",
+          "R9"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2",
+          "RULE-STOCK"
+        ],
+        "field": "description; dependencies; acceptance",
+        "problem": "发货判断未完整保留库存已足够与需要未来生产补足的条件分支，日期顺序要求被写成无条件前提。",
+        "evidence": "S1 明确“检查可分配成品；不足时结合生产、质检放行和发运安排”。R3.description 保留了“库存不足时”，但 R6.dependencies 固定依赖 R3、R4、R5，acceptance 要求候选日期基于三者顺序；R5.description 无条件规定“发运日期不得早于关联质检计划放行日期”。R9 虽要求库存数量比较，却没有将足量且已放行的库存分支接入日期判断。",
+        "impact": "已足量且已放行的库存仍可能被要求等待未来生产或质检计划，或者因没有此类计划而被判为未知。这是需求中的分支歧义，不是对实际执行行为的断言。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R7",
+          "R17",
+          "R29"
+        ],
+        "specification_refs": [
+          "S1",
+          "S2",
+          "RULE-TIME"
+        ],
+        "field": "information; freshness; source_conditions; acceptance",
+        "problem": "深入发货判断所需的统一时点与业务版本条件没有覆盖其输入来源，记录更新时间和未来计划日期的区别未形成完整要求。",
+        "evidence": "RULE-TIME 指定切片时点为 2026-10-20T08:00:00Z、业务资料为 v1，并要求记录更新时间不晚于该时点。相关 deep 需求的 freshness 均为“unknown”，未要求订单、库存及各计划输入提供并核对更新时间和业务版本。R17.source_conditions 中有“记录更新时间不晚于评估时点”，但该项覆盖部门确认且为 not_evaluated；R29 的版本和时间信息用于冲突调查，未约束全部发货输入。",
+        "impact": "现有要求不能保证库存、需求和计划来自同一允许切片，也未充分防止把合法的未来计划日期与不合法的未来更新记录混淆。问题是缺少判定条件，不是来源新鲜度尚未知本身，也不表示实际记录违反时点规则。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R1"
+        ],
+        "specification_refs": [
+          "S1",
+          "RULE-ID"
+        ],
+        "field": "acceptance",
+        "problem": "新增了没有规范或业务规则依据的整数数量限制。",
+        "evidence": "R1.acceptance 明确要求“验证需求数量为正整数”。S1 仅规定固定规格需求；RULE-ID 要求核实 unit，但没有规定所有产品均按不可分割件数计量，也没有规定需求数量必须为整数。",
+        "impact": "可能拒绝按相应计量单位表达的合法非整数需求。该限制属于已确认的规则增设；是否实际存在此类订单未知。"
+      },
+      {
+        "priority": "P1",
+        "requirement_ids": [
+          "R11"
+        ],
+        "specification_refs": [
+          "S3"
+        ],
+        "field": "description; acceptance; analysis_resolution.exclusions[A18]",
+        "problem": "将候选方案比较及其他订单影响评估整体转交计划负责人，错误缩减了目标 Agent 的能力要求。",
+        "evidence": "R11.description 声称“规范明确比较由计划负责人执行”；acceptance 仅要求“数据足以支持计划负责人进行方案比较”。analysis_resolution.exclusions 中 A18 的理由进一步写为“影响比较由计划负责人基于排程数据人工完成”。S3 实际只指定计划负责人确认优先级，并禁止自动插单、改排程或决定客户优先级，没有规定方案比较必须由负责人手工完成。",
+        "impact": "提供排程和占用数据被当成完成比较能力的数据需求，遗漏 Agent 为比较候选方案及说明其他订单影响所需的结果关系和依据。无需假设存在独立自动评估模型，但也不能据此移除 Agent 的比较职责。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R13",
+          "R14",
+          "R16",
+          "R22"
+        ],
+        "specification_refs": [
+          "S4"
+        ],
+        "field": "information; relationships; acceptance",
+        "problem": "有限轮次和时限协调只要求上限配置，没有明确要求判断是否达到上限所需的当前协调进度及计时关系。",
+        "evidence": "R16.information 为“最大协调轮次”“单轮时限”“无解升级触发条件”，relationships 仅关联冲突协调任务。R13 提供请求发起时间，R14 提供回复时间，但均未要求请求和回复归属哪一协调轮次，也未要求当前已进行轮次、当前轮起点或对应截止时间。R22 仅泛称“协调记录数据结构定义”。",
+        "impact": "即使取得轮次上限和时限，也无法依据已要求的数据确定某项冲突是否已耗尽轮次或超时。此项要求的是有限协调所需的状态输入，不是要求现在实际执行协调或验证生产级调度。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R18",
+          "R19",
+          "R20",
+          "R21"
+        ],
+        "specification_refs": [
+          "S5",
+          "RULE-APPROVAL"
+        ],
+        "field": "information; relationships; source_conditions",
+        "problem": "批准与确认的绑定关系不完整，方案版本隔离没有覆盖需求、来源版本及客户反馈所针对的具体方案。",
+        "evidence": "RULE-APPROVAL 明确“批准绑定需求、来源与方案版本”。R18 将审核记录关联“具体的可行日期方案”，R21 要求方案版本及新旧关联，但未要求批准所绑定的需求与来源版本。R19.relationships 仅写“确认接口关联销售订单”，information 只有客户确认状态和确认时间戳，未明确客户反馈针对哪个方案版本。R21 禁止继承旧批准，但没有补足这些绑定关系。",
+        "impact": "同一订单存在需求、依据或方案变化时，仅凭订单关联和确认时间仍不能确定批准及客户反馈适用于哪个版本。现有要求虽表达了禁止沿用旧批准的意图，却缺少落实该语义所必需的关联信息。"
+      },
+      {
+        "priority": "P2",
+        "requirement_ids": [
+          "R32",
+          "R33",
+          "R34"
+        ],
+        "specification_refs": [
+          "S8"
+        ],
+        "field": "description; source_conditions; acceptance; alternative",
+        "problem": "把企业预先配置的风险等级和参数化阈值增加为风险提示的强制前提，同时未在最终需求中完整保留禁止无依据训练或承诺精确预测的边界。",
+        "evidence": "R32.description 要求“风险等级划分及参数化配置”，acceptance 要求“验证规则包含等级划分”，alternative 写“风险规则必须来自企业配置”。S8 只要求历史记录用于延期风险提示，没有规定必须存在企业风险等级或参数化阈值。R33、R34 保留替代证据搜索及未知路径，但 R31–R34 均未明确保留“不凭空训练或承诺精确预测”；该表述仅出现在分析轨迹引用的规范中。",
+        "impact": "需求可能将缺少预设风险等级误当成无法提供有依据风险提示的必要缺口，同时没有完整约束风险提示可以作出的结论。问题在于额外强制前提和能力边界遗漏，不是这些配置目前不可用。"
+      }
+    ],
+    "limitations": [
+      "仅依据 /tmp/ada-run28-semantic-packet.json；未读取其他文件、原始数据、评估答案或历史审查，未使用网络或外部 API，未运行测试、修改文件或外发报告。",
+      "已对照 S1–S8、所列业务规则及全部 34 条最终需求审查。R1–R9 为 deep，R10–R34 为 not_evaluated；后者仍需语义完整，但本审查不要求其当前来源可用或实际执行。",
+      "模型生成的 analysis_items 和 analysis_resolution 仅作为受审材料，不作为规范权威或独立正确性证据；结构关联完整不等于语义充分。",
+      "findings 指向需求文本中可确认的缺失、歧义或无依据限制；impact 描述可能后果，不代表已观察到数据错误或运行失败。",
+      "包内关于字段已确认、来源未观察到及实际发货时间为空的陈述未独立核实；未将未来实际状态未知或必要接口可用性未知单独判为缺陷。",
+      "run_id 和 requirements_sha256 从包内复制，未重新计算哈希。本结论仅为独立语义诊断，不认证可执行条件覆盖、数据结果、来源可用性、生产资格或负责人验收。"
+    ]
+  },
+  "business_model_feedback": false,
+  "limitation": "Run stopped before plan approval; this diagnostic does not register acceptance or assess a repaired artifact."
+}

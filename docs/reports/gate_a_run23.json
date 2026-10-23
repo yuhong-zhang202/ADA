@@ -1,0 +1,227 @@
+{
+  "run_id": "b322666c790741b384c5e7696fe9c9fe",
+  "code_commit": "55d7a0b8161cb72b7747d50810594446139304d1",
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+  "model_proposals": 2,
+  "tool_calls": 2,
+  "requirements": [],
+  "condition_reviews": [],
+  "analysis_items": [],
+  "analysis_resolution": null,
+  "actions": [
+    {
+      "call": 1,
+      "evidence_ids": [],
+      "origin": "model",
+      "parameters": {
+        "analyses": [
+          {
+            "clause_id": "S1",
+            "decisions_or_actions": [
+              "检查可分配成品库存是否满足需求",
+              "结合生产、质检和发运安排评估指定发货日期",
+              "计算有依据的最早候选发货日期",
+              "严格区分发货完成与客户签收，不将运输耗时计入发货等待"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "销售提出的固定规格需求（产品、数量、期望日期）",
+              "当前可分配成品库存数据（按规格或批次）",
+              "生产排程与预计完工入库数据",
+              "质检状态及预计放行时间数据",
+              "发运准备时间及安排数据（明确不含运输耗时）",
+              "发货与签收时间界定的业务规则定义"
+            ],
+            "unsupported_assumptions": [
+              "假设生产、质检、发运系统数据已集成且状态实时准确",
+              "假设系统能自动剥离运输耗时，仅计算发货前等待时间"
+            ]
+          },
+          {
+            "clause_id": "S2",
+            "decisions_or_actions": [
+              "区分库存状态：可分配、待检或未放行、已被其他订单占用（准备出库）",
+              "根据合同条款判断整单或分批发货的合规性",
+              "执行不默认允许分批的严格控制逻辑"
+            ],
+            "draft_gaps": [],
+            "necessary_inputs": [
+              "库存状态明细数据（可用量、待检量、未放行量、已分配或准备出库量）",
+              "订单关联的合同条款数据（是否明确允许分批交货）",
+              "订单需求明细（总数量、已发货数量）",
+              "库存占用与释放的规则及状态机定义"
+            ],
+            "unsupported_assumptions": [
+              "假设库存系统具备细粒度的状态区分能力（如待检与未放行独立标识）",
+              "假设合同数据中结构化存储了分批交货许可规则，或可通过解析准确获取"
+            ]
+          }
+        ]
+      },
+      "reason": "需推导S1和S2发货判断的数据条件。当前无草稿，需从规范动词逆向推导操作所需的前置输入、状态和规则，识别缺失的数据源和未经证实的系统假设，为后续数据源发现提供明确的数据需求边界。",
+      "tool": "analyze_requirements"
+    },
+    {
+      "call": 2,
+      "evidence_ids": [],
+      "origin": "model",
+      "parameters": {
+        "analyses": [
+          {
+            "clause_id": "S1",
+            "decisions_or_actions": [
+              "接收销售提出的固定规格需求",
+              "检查可分配成品库存是否满足需求",
+              "结合生产、质检放行和发运安排评估指定发货日期",
+              "计算有依据的最早候选发货日期",
+              "严格区分发货完成与客户签收，不将运输耗时计入发货等待"
+            ],
+            "draft_gaps": [
+              "缺乏可分配成品的精确定义及库存状态机流转规则",
+              "缺乏发运准备时间的具体计算规则或标准工时数据",
+              "缺乏发货节点与签收节点的明确系统界定规则及时间戳定义",
+              "缺乏最早候选发货日期的具体计算逻辑或关键路径规则"
+            ],
+            "necessary_inputs": [
+              "销售需求明细：产品固定规格、需求数量、期望发货日期",
+              "可分配成品库存数据：按规格或批次划分的当前可用库存量",
+              "生产排程与预计完工入库数据：在制品或计划生产的预计完工时间及入库量",
+              "质检状态及预计放行时间数据：待检或未放行成品的预计放行时间",
+              "发运准备时间及安排数据：从成品就绪到完成发货动作所需的内部准备时间",
+              "业务规则：发货与客户签收的时间界定规则，明确发货完成节点不含运输耗时"
+            ],
+            "unsupported_assumptions": [
+              "假设生产、质检、发运系统数据已集成且状态实时准确",
+              "假设系统能自动剥离运输耗时，仅计算发货前等待时间",
+              "假设存在明确的算法或规则来计算有依据的最早候选发货日期"
+            ]
+          },
+          {
+            "clause_id": "S2",
+            "decisions_or_actions": [
+              "区分库存状态：可分配、待检或未放行、已被其他订单占用",
+              "根据合同条款判断整单或分批发货的合规性",
+              "执行不默认允许分批的严格控制逻辑"
+            ],
+            "draft_gaps": [
+              "缺乏库存状态在系统中的具体标识字段或待检与未放行的区分逻辑",
+              "缺乏合同条款中关于分批交货许可的结构化解析规则或人工确认接口",
+              "缺乏准备出库状态与已被其他订单占用之间的等价映射规则"
+            ],
+            "necessary_inputs": [
+              "库存状态明细数据：包含可用量、待检量、未放行量、已分配或准备出库量",
+              "订单关联的合同条款数据：明确是否允许分批交货的条款内容",
+              "订单需求明细：总需求量、已发货量、本次需求量",
+              "库存占用与释放规则：定义准备出库状态触发条件及状态机流转规则",
+              "业务规则：分批交货的默认策略及合同豁免或授权规则"
+            ],
+            "unsupported_assumptions": [
+              "假设库存系统具备细粒度的状态区分能力如待检与未放行独立标识",
+              "假设合同数据中结构化存储了分批交货许可规则或可通过解析准确获取",
+              "假设准备出库在系统中是一个明确的独立状态而非仅仅是已分配的别名"
+            ]
+          }
+        ]
+      },
+      "reason": "需推导S1和S2发货判断的数据条件。当前无草稿，需从规范动词逆向推导操作所需的前置输入、状态和规则，识别缺失的数据源和未经证实的系统假设，为后续数据源发现提供明确的数据需求边界。修正前次分析中未充分展开状态机界定、时间计算逻辑和合同解析规则缺失的问题。",
+      "tool": "analyze_requirements"
+    }
+  ],
+  "gates": [
+    {
+      "action_id": "188d6b3cef8a481aa5ee48b4cf6167fd",
+      "allowed": true,
+      "reason": "clause_analysis_required"
+    },
+    {
+      "action_id": "36ac5aa4468840b48fc459c81eb7972f",
+      "allowed": true,
+      "reason": "clause_analysis_required"
+    }
+  ],
+  "model_errors": [],
+  "approval": null,
+  "plan": null,
+  "before": null,
+  "executions": [
+    {
+      "action_id": "188d6b3cef8a481aa5ee48b4cf6167fd",
+      "category": "TOOL_CONTRACT_OR_SYSTEM",
+      "gate_id": "b1566ea296d84ad2b2fa4ed1637faa05",
+      "reason": "clause_analysis_incomplete",
+      "success": false,
+      "tool": "analyze_requirements"
+    },
+    {
+      "action_id": "36ac5aa4468840b48fc459c81eb7972f",
+      "category": "TOOL_CONTRACT_OR_SYSTEM",
+      "gate_id": "9ddfe46d1c1a4bb39d89333385e4cd6f",
+      "reason": "clause_analysis_incomplete",
+      "success": false,
+      "tool": "analyze_requirements"
+    }
+  ],
+  "artifact": null,
+  "acceptance": null,
+  "reports": [
+    {
+      "after": null,
+      "analysis_items": [],
+      "analysis_resolution": null,
+      "artifact": null,
+      "before": null,
+      "condition_reviews": [],
+      "evidence_ids": [],
+      "limitation": "Data-check outcomes apply only to the listed checks, not the full free-text requirement. Semantic completeness, uncovered abilities and production qualification remain unverified.",
+      "model_proposals": 2,
+      "requirements": [],
+      "run_id": "b322666c790741b384c5e7696fe9c9fe",
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+      "tool_calls": 2,
+      "whole_target_ready": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "b322666c790741b384c5e7696fe9c9fe:ada:0",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 1690,
+      "actual_output": 2614,
+      "actual_cost": 24292,
+      "error": null
+    },
+    {
+      "id": "b322666c790741b384c5e7696fe9c9fe:ada:1",
+      "role": "ada",
+      "status": "SETTLED",
+      "reserve_input": 61440,
+      "reserve_output": 8202,
+      "reserve_cost": 188496,
+      "actual_input": 2154,
+      "actual_output": 2686,
+      "actual_cost": 25796,
+      "error": null
+    }
+  ],
+  "budget": {
+    "statuses": {
+      "SETTLED": {
+        "requests": 242,
+        "accounted_cny": "7.124764"
+      },
+      "UNKNOWN": {
+        "requests": 2,
+        "accounted_cny": "0.303264"
+      }
+    },
+    "occupied_cny": "7.428028",
+    "limit_cny": "10.000000"
+  },
+  "interpretation": "Actual run23 terminal evidence; structural trace links are not semantic acceptance. Data checks and full requirement semantic completeness must be assessed separately; model analysis/review is not independent acceptance. Platform billing is not confirmed by client token estimates."
+}

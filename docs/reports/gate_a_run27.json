@@ -1,0 +1,93 @@
+{
+  "date": "2026-10-23",
+  "run_id": "990b6937260342df854100341da65fe6",
+  "commit": "6702057823f81116ac394f00485388ee151723d8",
+  "model": "qwen3.8-max-0902",
+  "budget_plan": "gate-a-stage-plan-v23",
+  "budget_window": "continuation",
+  "model_selection_evidence": "gate_a_local_review_run26.json",
+  "review_answers_sent_to_business_model": false,
+  "parent_candidate_run": "ed3b120fae64436c9b6ad75fe3672653",
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+  "progress_percent": 75,
+  "observed": {
+    "revalidated_queries": 7,
+    "settled_requests": 1,
+    "model_proposals": 1,
+    "clauses_reviewed": 0,
+    "requirements_changed": 0,
+    "owner_calls": 0,
+    "sandbox_attempts": 0,
+    "formal_acceptance": false
+  },
+  "failures": [
+    {
+      "operation": "review_requirements",
+      "reason": "condition_review_text",
+      "detail": "English counterexample text exceeded original v1 250-character field contract; entire proposal rejected.",
+      "violations": [
+        {
+          "requirement_id": "R1",
+          "field": "sufficiency_check",
+          "characters": 258
+        },
+        {
+          "requirement_id": "R2",
+          "field": "sufficiency_check",
+          "characters": 313
+        },
+        {
+          "requirement_id": "R3",
+          "field": "sufficiency_check",
+          "characters": 307
+        },
+        {
+          "requirement_id": "R4",
+          "field": "sufficiency_check",
+          "characters": 253
+        },
+        {
+          "requirement_id": "R5",
+          "field": "sufficiency_check",
+          "characters": 334
+        },
+        {
+          "requirement_id": "R6",
+          "field": "necessity_check",
+          "characters": 299
+        },
+        {
+          "requirement_id": "R6",
+          "field": "sufficiency_check",
+          "characters": 296
+        }
+      ]
+    },
+    {
+      "operation": "corrective context projection",
+      "reason": "input_projection_too_large",
+      "detail": "Review phase correctly has no candidate paging read authority; corrective input exceeded original limit and stopped before reserve/send."
+    }
+  ],
+  "usage": {
+    "input_tokens": 8813,
+    "output_tokens": 6353,
+    "settled_estimate_cny": "0.334464",
+    "new_unknown": 0,
+    "stage_runs": 27,
+    "stage_requests": 286,
+    "stage_settled_estimate_cny": "9.289446",
+    "stage_unknown_full_reserve_cny": "0.303264",
+    "stage_occupied_cny": "9.592710",
+    "stage_remaining_cny": "10.407290",
+    "stage_cap_cny": "20.00",
+    "pending": 0
+  },
+  "next": "Versioned bounded text-payload contract repair plus full offline replay of actual original response before considering the one remaining planned repair run.",
+  "limitations": [
+    "This is not evidence that Max satisfies or fails the complete semantic requirements.",
+    "Historical v1 request, rejection and report remain unchanged; offline replay under a newer contract is diagnostic only.",
+    "No new source/GT/data acceptance standard, token ceiling, cost ceiling or call allowance is authorized by this result."
+  ]
+}

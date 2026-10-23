@@ -1,0 +1,37 @@
+{
+  "reviewed_commit": "44f18d200f5861182d066607c5ce2108d6299eb4",
+  "base_commit": "c6f4b5717e5a4f3eac2ee333f3ee84e702c35d45",
+  "method": "local Codex exec review, read-only actual scoped diff",
+  "completed": true,
+  "business_acceptance": false,
+  "runtime_api_calls": 0,
+  "raw_report": "指定差异存在知识撤销跨候选续跑失效、未发送请求误记账及合法依赖误报三项可操作问题，已通过源码检查和内存合成复现核实。此次是只读代码审查，不是业务验收或真实模型评估；未调用真实模型，也未重跑所述1093项全套测试。\n\nFull review comments:\n\n- [P1] 将候选续跑绑定到父运行的知识授权版本 — src/ada/agent/readiness.py:215-220\n  当支持导出的父运行使用知识生成候选，随后语料变更或权限撤销时，`load_candidate_seed()` 仍可通过 `_replay()` 导出这些候选：知识观察未重新验证，导出内容也不携带可验证的知识会话绑定。这里仅检查子运行自己的 knowledge 配置，因此子运行省略知识配置或绑定新会话后，仍会将旧知识衍生的需求和分析发送给模型。内存复现确认原会话已撤销时重放仍成功。应保留并复核父知识授权链，或明确拒绝此类候选导入；普通原始数据查询重放不能替代知识权限检查。这也违反了 [AGENTS.md:72](AGENTS.md#L72) 的数据外发边界要求。\n\n- [P2] 将发送前的知识拒绝记为确定未发送 — src/ada/adapters/readiness_model.py:81-82\n  如果知识权限在投影完成后、实际发送前被撤销，这个检查会在 transport 调用之前抛错，但 `StageAccountedModel._propose_guarded()` 已预留预算，并将异常统一记为 `UNKNOWN`。内存复现得到零 transport 调用却留下 UNKNOWN；该错误又不在 `StageLedger.reserve()` 的可继续类别中，导致整个共享阶段后续请求报 `stage_billing_unknown`，不只是当前知识会话停止。应为确定未发送的拒绝增加可审计的预留释放路径，同时保留发送前检查，避免违反 [AGENTS.md:12](AGENTS.md#L12) 的受影响部分隔离原则。\n\n- [P2] 检查分批候选时纳入已有需求的依赖 — src/ada/adapters/knowledge.py:254-259\n  在实际启用的逐条款起草流程中，S2 的新需求 R2 可以合法依赖已接受的 S1 需求 R1，`append_clause_batch()` 明确支持这一点。但检查器只从本次提交建立 ids，因此将 R1 错报为悬空依赖；与此同时，`action_format()` 给检查工具复用了当前条款的 schema，禁止把 S1 的 R1 一并提交，模型无法通过补齐输入消除误报。内存复现确认同一候选可被起草器接受，却被检查器判为结构无效。应让检查器结合当前检查点中的需求，或为完整集合检查提供独立的输入模式。",
+  "findings": [
+    {
+      "priority": "P1",
+      "issue": "candidate import drops revocable knowledge provenance",
+      "resolution": "candidate-seed-v1 now explicitly rejects knowledge-backed parent manifests; legacy parents unchanged",
+      "regression": "tests/integration/test_knowledge_route.py::test_candidate_export_cannot_remove_knowledge_provenance",
+      "observed_before_fix": "candidate export succeeded after grant revocation; negative regression failed"
+    },
+    {
+      "priority": "P2",
+      "issue": "pre-transport revocation misclassified as UNKNOWN",
+      "resolution": "typed host-only pre-send refusal settles known zero usage with not_sent error; counted request and reservation receipt retained; entered-transport failures remain UNKNOWN",
+      "regression": "tests/unit/test_knowledge.py::test_revoke_after_reservation_is_audited_zero_usage_not_unknown"
+    },
+    {
+      "priority": "P2",
+      "issue": "batch candidate reports existing dependency as dangling",
+      "resolution": "checker combines candidate with accepted checkpoint definitions, preserving append/upsert distinction and version digest",
+      "regression": "tests/unit/test_knowledge.py::test_batch_dependencies_use_accepted_checkpoint_without_resubmitting_other_clauses"
+    }
+  ],
+  "followup_review": {
+    "completed": true,
+    "reviewed_commit": "1303e67da0b6eaca0226da220412be427367d4f3",
+    "base_commit": "44f18d200f5861182d066607c5ce2108d6299eb4",
+    "result": "NO_ACTIONABLE_P0_P1_P2_IN_BOUNDED_SCOPE",
+    "raw_report": "在 44f18d2→1303e67 的限定复审范围内，首轮三项问题均已修复，未发现新增 P0/P1/P2 缺陷。已核对实际代码、相关测试及交付记录，补充的纯内存结构检查通过；198 项回归仅核查记录，未重跑或确认另行运行的全套测试。本结论不代表业务验收或模型质量评估。"
+  }
+}

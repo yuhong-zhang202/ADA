@@ -1,0 +1,66 @@
+{
+  "doi": "10.17632/pf2w725pw3.1",
+  "licence": "CC BY 4.0",
+  "author": "Rodrigo Furlan de Assis",
+  "version": 1,
+  "classification": "publisher WMS extract, anonymized/randomized",
+  "files": [
+    {
+      "file": "README.txt",
+      "bytes": 4487,
+      "sha256": "123b25c62bcfab3e4506ae77ba391915f5ed5f236559e24435b17efb02077df9",
+      "url": "https://data.mendeley.com/public-files/datasets/pf2w725pw3/files/15cfd855-69df-418b-b767-2b5ae7e58f1f/file_downloaded"
+    },
+    {
+      "file": "Product.csv",
+      "bytes": 3977,
+      "sha256": "416527e5260c17003177e1389fd48042d9790be9ef9cabe4c6c07e583e01eb2f",
+      "url": "https://data.mendeley.com/public-files/datasets/pf2w725pw3/files/0be2b552-260d-43f2-9e36-fb4a3e71f85d/file_downloaded"
+    },
+    {
+      "file": "Customer_Order.csv",
+      "bytes": 9460535,
+      "sha256": "e28ae8ac9b368b9496b153fafb5af685bd94ba1530ffcb308dfcd5403601f325",
+      "url": "https://data.mendeley.com/public-files/datasets/pf2w725pw3/files/d08bf859-1fc8-4469-922f-13be7516a30c/file_downloaded"
+    }
+  ],
+  "inspection": {
+    "products": 208,
+    "product_unique_refs": 208,
+    "orders_rows": 122370,
+    "order_numbers": 32634,
+    "unmatched_rows": 0,
+    "blank_cells": {
+      "codCustomer": 0,
+      "orderNumber": 0,
+      "orderToCollect": 0,
+      "Reference": 0,
+      "Size (US)": 16,
+      "quantity (units)": 0,
+      "creationDate": 0,
+      "waveNumber": 0,
+      "operator": 0
+    },
+    "distinct_product_size": 2517,
+    "nonpositive_quantities": 33,
+    "units": "units (not assumed pairs)",
+    "products_columns": [
+      "Reference",
+      "ABCCOD",
+      "Sector"
+    ],
+    "orders_columns": [
+      "codCustomer",
+      "orderNumber",
+      "orderToCollect",
+      "Reference",
+      "Size (US)",
+      "quantity (units)",
+      "creationDate",
+      "waveNumber",
+      "operator"
+    ]
+  },
+  "checked_date": "2026-10-20",
+  "raw_uploaded": false
+}

@@ -1,0 +1,1728 @@
+{
+  "role": "ada",
+  "specification": {
+    "ada_scope": "推导上述全部能力的数据需求；本轮仅深入验证发货判断的数据条件，其他需求保留未评估 coverage。不是执行目标 Agent，也不是分析单张订单。",
+    "clauses": [
+      {
+        "id": "S1",
+        "text": "销售提出固定规格的需求。计划部门检查可分配成品；不足时结合生产、质检放行和发运安排，评估指定发货日期或提出有依据的最早候选发货日期。发货不同于客户签收，不把运输到客户的耗时加成发货前等待。"
+      },
+      {
+        "id": "S2",
+        "text": "区分可分配、待检或未放行、已被其他订单占用的库存；准备出库表示已被其他订单分配。整单或分批遵循合同，不默认允许分批。"
+      },
+      {
+        "id": "S3",
+        "text": "销售可提出加急与重要性，计划负责人确认优先级。比较候选方案及对其他订单影响，不能自动插单、改排程或决定客户优先级。分批提案由计划提出、销售与客户确认，未确认不作承诺。"
+      },
+      {
+        "id": "S4",
+        "text": "经批准工具请求生产、质检等部门确认，跟踪回复、按企业规则提醒及超时升级；冲突在有限轮次和时限内协调，无解升级。没有回复不表示同意。"
+      },
+      {
+        "id": "S5",
+        "text": "部门确认可行日期后，经计划负责人审核，再由销售与客户按规则确认。区分当前预计、候选方案与已批准承诺；新方案不得沿用旧批准。"
+      },
+      {
+        "id": "S6",
+        "text": "只允许有限写入协调请求、回复和跟进状态；不得自动改正式订单、库存预留、生产排期或承诺。持续跟踪直到实际发货或明确受阻。"
+      },
+      {
+        "id": "S7",
+        "text": "支持多订单工作台及分散系统工具。主动监测重要变更并提示重评；不擅自执行新方案。冲突先调查版本、时间、占用及来源规则，有权威规则则遵守，仍不能解释再求证。"
+      },
+      {
+        "id": "S8",
+        "text": "历史记录用于延期风险提示。数据不足先找获准替代证据，无依据则未知，不凭空训练或承诺精确预测。"
+      }
+    ],
+    "title": "制造业订单交付协调 Agent",
+    "version": "manufacturing-spec-v1"
+  },
+  "state": {
+    "phase": "investigation",
+    "requirements": [
+      {
+        "acceptance": [
+          "检查能否获取销售订单的产品固定规格",
+          "检查能否获取期望发货日期",
+          "验证发货日期定义不包含运输耗时"
+        ],
+        "alternative": "无",
+        "capability": "获取销售固定规格需求与目标发货日期",
+        "coverage": "deep",
+        "criticality": "critical",
+        "dependencies": [],
+        "description": "读取销售订单中的产品固定规格明细及客户期望的发货日期，作为发货判断的初始输入。",
+        "entities": [
+          "销售订单",
+          "产品规格"
+        ],
+        "freshness": "unknown",
+        "id": "R1",
+        "information": [
+          "产品固定规格",
+          "需求数量",
+          "期望发货日期"
+        ],
+        "relationships": [
+          "销售订单包含产品规格",
+          "销售订单关联期望发货日期"
+        ],
+        "source_conditions": [
+          "销售订单已创建并生效",
+          "产品规格已固化"
+        ],
+        "specification_refs": [
+          "S1"
+        ]
+      },
+      {
+        "acceptance": [
+          "检查能否获取可分配成品数量",
+          "检查能否获取生产预计完工日期",
+          "检查能否获取质检放行状态",
+          "检查能否获取发运安排",
+          "验证计算候选日期时未加成运输耗时"
+        ],
+        "alternative": "无",
+        "capability": "评估可分配成品及生产发运安排",
+        "coverage": "deep",
+        "criticality": "critical",
+        "dependencies": [
+          "R1"
+        ],
+        "description": "查询当前可分配的成品库存，若不足则获取生产排程、质检放行状态及发运能力，以计算最早候选发货日期。",
+        "entities": [
+          "成品库存",
+          "生产计划",
+          "质检记录",
+          "发运安排"
+        ],
+        "freshness": "unknown",
+        "id": "R2",
+        "information": [
+          "可分配库存量",
+          "生产完工预计日期",
+          "质检放行状态",
+          "发运窗口或能力"
+        ],
+        "relationships": [
+          "成品库存关联生产计划",
+          "生产计划关联质检记录",
+          "发运安排约束发货日期"
+        ],
+        "source_conditions": [
+          "库存数据实时或准实时同步",
+          "生产排程已发布",
+          "质检状态已更新"
+        ],
+        "specification_refs": [
+          "S1"
+        ]
+      },
+      {
+        "acceptance": [
+          "检查能否区分可分配库存",
+          "检查能否识别待检或未放行库存",
+          "检查能否识别已被其他订单占用或准备出库的库存"
+        ],
+        "alternative": "无",
+        "capability": "区分库存状态与占用情况",
+        "coverage": "deep",
+        "criticality": "critical",
+        "dependencies": [],
+        "description": "精确区分库存为可分配、待检或未放行、已被其他订单占用（准备出库），以支持准确的可用量计算。",
+        "entities": [
+          "库存明细",
+          "分配记录",
+          "质检状态"
+        ],
+        "freshness": "unknown",
+        "id": "R3",
+        "information": [
+          "库存状态标识",
+          "占用订单号",
+          "待检或未放行标识",
+          "准备出库标识"
+        ],
+        "relationships": [
+          "库存明细关联分配记录",
+          "库存明细关联质检状态"
+        ],
+        "source_conditions": [
+          "库存状态变更实时同步",
+          "分配记录与库存状态一致"
+        ],
+        "specification_refs": [
+          "S2"
+        ]
+      },
+      {
+        "acceptance": [
+          "检查能否获取合同是否允许分批的明确标识",
+          "验证系统不默认允许分批"
+        ],
+        "alternative": "无",
+        "capability": "获取订单合同分批交付条款",
+        "coverage": "deep",
+        "criticality": "critical",
+        "dependencies": [
+          "R1"
+        ],
+        "description": "读取销售订单合同中的交付条款，明确是否允许分批发货，作为发货方案制定的约束条件。",
+        "entities": [
+          "销售合同",
+          "订单条款"
+        ],
+        "freshness": "unknown",
+        "id": "R4",
+        "information": [
+          "是否允许分批标识",
+          "分批规则明细"
+        ],
+        "relationships": [
+          "销售合同包含订单条款"
+        ],
+        "source_conditions": [
+          "合同条款已结构化录入系统"
+        ],
+        "specification_refs": [
+          "S2"
+        ]
+      },
+      {
+        "id": "R5",
+        "capability": "获取加急需求与优先级确认",
+        "coverage": "not_evaluated",
+        "specification_refs": [
+          "S3"
+        ]
+      },
+      {
+        "id": "R6",
+        "capability": "获取跨部门协调请求与回复",
+        "coverage": "not_evaluated",
+        "specification_refs": [
+          "S4"
+        ]
+      },
+      {
+        "id": "R7",
+        "capability": "区分方案状态与审批记录",
+        "coverage": "not_evaluated",
+        "specification_refs": [
+          "S5"
+        ]
+      },
+      {
+        "id": "R8",
+        "capability": "获取系统写入权限与限制规则",
+        "coverage": "not_evaluated",
+        "specification_refs": [
+          "S6"
+        ]
+      },
+      {
+        "id": "R9",
+        "capability": "获取多订单变更监测数据",
+        "coverage": "not_evaluated",
+        "specification_refs": [
+          "S7"
+        ]
+      },
+      {
+        "id": "R10",
+        "capability": "获取历史记录与替代证据",
+        "coverage": "not_evaluated",
+        "specification_refs": [
+          "S8"
+        ]
+      }
+    ],
+    "validation_scope": {
+      "authority": "Issue #30 sections 2-3",
+      "deep_clause_ids": [
+        "S1",
+        "S2"
+      ]
+    },
+    "requirements_are_summaries": true,
+    "deep_definitions_complete": true,
+    "requirement_revision_mode": "upsert_preserve_omitted",
+    "requirements_review_required": false,
+    "known_evidence": [
+      {
+        "id": "E1",
+        "tool": "draft_requirements",
+        "source": null,
+        "parameters": null
+      },
+      {
+        "id": "E2",
+        "tool": "discover_sources",
+        "source": null,
+        "parameters": null
+      },
+      {
+        "id": "E3",
+        "tool": "inspect_source",
+        "source": "orders",
+        "parameters": {
+          "source": "orders",
+          "where": {}
+        }
+      },
+      {
+        "id": "E4",
+        "tool": "inspect_source",
+        "source": "inventory",
+        "parameters": {
+          "source": "inventory",
+          "where": {}
+        }
+      },
+      {
+        "id": "E5",
+        "tool": "inspect_source",
+        "source": "identities",
+        "parameters": {
+          "source": "identities",
+          "where": {}
+        }
+      },
+      {
+        "id": "E6",
+        "tool": "inspect_source",
+        "source": "production",
+        "parameters": {
+          "source": "production",
+          "where": {}
+        }
+      },
+      {
+        "id": "E7",
+        "tool": "inspect_source",
+        "source": "quality",
+        "parameters": {
+          "source": "quality",
+          "where": {}
+        }
+      },
+      {
+        "id": "E8",
+        "tool": "inspect_source",
+        "source": "dispatch",
+        "parameters": {
+          "source": "dispatch",
+          "where": {}
+        }
+      },
+      {
+        "id": "E9",
+        "tool": "test_relationship",
+        "source": "quality",
+        "parameters": {
+          "keys": [
+            "work_order"
+          ],
+          "source": "quality",
+          "target": "production",
+          "target_keys": [
+            "id"
+          ]
+        }
+      },
+      {
+        "id": "E10",
+        "tool": "test_relationship",
+        "source": "orders",
+        "parameters": {
+          "keys": [
+            "namespace",
+            "code",
+            "spec",
+            "unit",
+            "version"
+          ],
+          "source": "orders",
+          "target": "identities",
+          "target_keys": [
+            "namespace",
+            "code",
+            "spec",
+            "unit",
+            "version"
+          ]
+        }
+      },
+      {
+        "id": "E11",
+        "tool": "test_relationship",
+        "source": "inventory",
+        "parameters": {
+          "keys": [
+            "namespace",
+            "code",
+            "spec",
+            "unit",
+            "version"
+          ],
+          "source": "inventory",
+          "target": "identities",
+          "target_keys": [
+            "namespace",
+            "code",
+            "spec",
+            "unit",
+            "version"
+          ]
+        }
+      },
+      {
+        "id": "E12",
+        "tool": "refine_requirements",
+        "source": null,
+        "parameters": null
+      },
+      {
+        "id": "E13",
+        "tool": "inspect_source",
+        "source": "inventory",
+        "parameters": {
+          "source": "inventory",
+          "where": {}
+        }
+      },
+      {
+        "id": "E14",
+        "tool": "inspect_source",
+        "source": "inventory",
+        "parameters": {
+          "source": "inventory",
+          "where": {
+            "release_status": "preparing_outbound"
+          }
+        }
+      },
+      {
+        "id": "E15",
+        "tool": "inspect_source",
+        "source": "inventory",
+        "parameters": {
+          "source": "inventory",
+          "where": {
+            "release_status": "awaiting_inspection"
+          }
+        }
+      },
+      {
+        "id": "E16",
+        "tool": "test_relationship",
+        "source": "production",
+        "parameters": {
+          "keys": [
+            "namespace",
+            "code",
+            "spec",
+            "unit",
+            "version"
+          ],
+          "source": "production",
+          "target": "identities",
+          "target_keys": [
+            "namespace",
+            "code",
+            "spec",
+            "unit",
+            "version"
+          ]
+        }
+      },
+      {
+        "id": "E17",
+        "tool": "test_relationship",
+        "source": "dispatch",
+        "parameters": {
+          "keys": [
+            "order"
+          ],
+          "source": "dispatch",
+          "target": "orders",
+          "target_keys": [
+            "id"
+          ]
+        }
+      },
+      {
+        "id": "E18",
+        "tool": "retrieve_evidence",
+        "source": "dispatch",
+        "parameters": null
+      },
+      {
+        "id": "E19",
+        "tool": "inspect_source",
+        "source": "inventory",
+        "parameters": {
+          "source": "inventory",
+          "where": {
+            "release_status": "released"
+          }
+        }
+      }
+    ],
+    "observation_source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "plan_id": null,
+    "last_error": null,
+    "calls_remaining": 3,
+    "scope": "data readiness only",
+    "discovery": {
+      "sources": [
+        {
+          "description": "合同与销售需求；当前已批准承诺可为空",
+          "id": "orders",
+          "owner": "sales",
+          "schema": {
+            "approved_commitment": "nullable",
+            "code": "str",
+            "confirmed": "bool",
+            "contract": "str",
+            "id": "str",
+            "namespace": "str",
+            "priority": "str",
+            "quantity": "int",
+            "requested_ship": "str",
+            "spec": "str",
+            "unit": "str",
+            "updated_at": "str",
+            "version": "str"
+          },
+          "version": "v1"
+        },
+        {
+          "description": "库存批次及占用；准备出库已占用，待检不可分配",
+          "id": "inventory",
+          "owner": "warehouse",
+          "schema": {
+            "allocated_to": "nullable",
+            "code": "str",
+            "confirmed": "bool",
+            "id": "str",
+            "namespace": "str",
+            "quantity": "int",
+            "release_status": "str",
+            "reserved": "int",
+            "spec": "str",
+            "unit": "str",
+            "updated_at": "str",
+            "version": "str"
+          },
+          "version": "v1"
+        },
+        {
+          "description": "部门已确认的生产计划；未来实际完成未知",
+          "id": "production",
+          "owner": "production",
+          "schema": {
+            "actual_finish": "nullable",
+            "code": "str",
+            "confirmed": "bool",
+            "department": "str",
+            "id": "str",
+            "namespace": "str",
+            "planned_finish": "str",
+            "quantity": "int",
+            "spec": "str",
+            "unit": "str",
+            "updated_at": "str",
+            "version": "str"
+          },
+          "version": "v1"
+        },
+        {
+          "description": "部门已确认的质检计划及实际放行状态",
+          "id": "quality",
+          "owner": "quality",
+          "schema": {
+            "actual_release": "nullable",
+            "code": "str",
+            "confirmed": "bool",
+            "department": "str",
+            "id": "str",
+            "namespace": "str",
+            "planned_release": "str",
+            "release_status": "str",
+            "spec": "str",
+            "unit": "str",
+            "updated_at": "str",
+            "version": "str",
+            "work_order": "str"
+          },
+          "version": "v1"
+        },
+        {
+          "description": "部门已确认的发运安排；实际发货未知",
+          "id": "dispatch",
+          "owner": "shipping",
+          "schema": {
+            "actual_dispatch": "nullable",
+            "code": "str",
+            "confirmed": "bool",
+            "department": "str",
+            "id": "str",
+            "namespace": "str",
+            "order": "str",
+            "planned_dispatch": "str",
+            "spec": "str",
+            "unit": "str",
+            "updated_at": "str",
+            "version": "str"
+          },
+          "version": "v1"
+        },
+        {
+          "description": "已批准产品身份与各业务系统代码、规格、计量单位及有效版本",
+          "id": "identities",
+          "owner": "master-data-office",
+          "schema": {
+            "authority": "str",
+            "canonical": "str",
+            "code": "str",
+            "confirmed": "bool",
+            "namespace": "str",
+            "spec": "str",
+            "unit": "str",
+            "valid_from": "str",
+            "version": "str"
+          },
+          "version": "v1"
+        }
+      ],
+      "rules": {
+        "actor": {
+          "id": "planning-owner",
+          "role": "planning_manager",
+          "scope": [
+            "clarify_documented_rules",
+            "approve_sandbox_identity_view"
+          ],
+          "version": "actor-v1"
+        },
+        "as_of": "2026-10-20T08:00:00Z",
+        "classification": "synthetic_business_rule",
+        "facts": [
+          {
+            "id": "RULE-ID",
+            "text": "产品身份以 master-data-office 的有效代码登记为依据，必须同时核实 namespace、code、spec、unit、version。一个产品允许同一或不同系统有多个别名，但同一个有效完整键不得指向多个产品。名称近似不是依据。"
+          },
+          {
+            "id": "RULE-STOCK",
+            "text": "可分配量仅包括 released 且扣除 reserved 的数量；preparing_outbound 已分配给其他订单，awaiting_inspection 尚未放行。所有原批次均须保留。"
+          },
+          {
+            "id": "RULE-TIME",
+            "text": "本切片固定时点 2026-10-20T08:00:00Z；业务资料为 v1，记录更新时间不能晚于时点，计划日期可以晚于时点。当前切片由各部门于当日确认；模拟负责人不能新增部门确认。"
+          },
+          {
+            "id": "RULE-APPROVAL",
+            "text": "计划负责人可解释以上规则，批准在沙盒建立仅新增关联列的数据视图；不得改订单数量、占用、状态、日期或正式排程。批准绑定需求、来源与方案版本。未核实的事实回答未知。"
+          },
+          {
+            "id": "RULE-CONTRACT",
+            "text": "当前合同 whole_order，不加急；本轮不批准分批、插单或业务承诺。未来实际状态未知不等于确认完成。"
+          }
+        ],
+        "limits": {
+          "alignment_rounds": 2,
+          "freshness_hours": 24
+        },
+        "required_departments": [
+          "production",
+          "quality",
+          "shipping"
+        ],
+        "version": "rules-v1"
+      },
+      "acceptance_catalog": {
+        "checks": [
+          {
+            "fields": [
+              "spec",
+              "unit",
+              "version",
+              "updated_at",
+              "confirmed",
+              "id",
+              "namespace",
+              "code",
+              "quantity",
+              "contract",
+              "priority",
+              "requested_ship"
+            ],
+            "id": "orders-complete",
+            "kind": "complete",
+            "source": "orders"
+          },
+          {
+            "authority_source": "identities",
+            "id": "orders-identity",
+            "keys": [
+              "namespace",
+              "code",
+              "spec",
+              "unit",
+              "version"
+            ],
+            "kind": "identity",
+            "source": "orders"
+          },
+          {
+            "confirmed_field": "confirmed",
+            "field": "updated_at",
+            "id": "orders-current",
+            "kind": "current",
+            "max_age_hours": 24,
+            "source": "orders"
+          },
+          {
+            "fields": [
+              "spec",
+              "unit",
+              "version",
+              "updated_at",
+              "confirmed",
+              "id",
+              "namespace",
+              "code",
+              "quantity",
+              "reserved",
+              "release_status"
+            ],
+            "id": "inventory-complete",
+            "kind": "complete",
+            "source": "inventory"
+          },
+          {
+            "authority_source": "identities",
+            "id": "inventory-identity",
+            "keys": [
+              "namespace",
+              "code",
+              "spec",
+              "unit",
+              "version"
+            ],
+            "kind": "identity",
+            "source": "inventory"
+          },
+          {
+            "confirmed_field": "confirmed",
+            "field": "updated_at",
+            "id": "inventory-current",
+            "kind": "current",
+            "max_age_hours": 24,
+            "source": "inventory"
+          },
+          {
+            "fields": [
+              "spec",
+              "unit",
+              "version",
+              "updated_at",
+              "confirmed",
+              "id",
+              "namespace",
+              "code",
+              "quantity",
+              "planned_finish",
+              "department"
+            ],
+            "id": "production-complete",
+            "kind": "complete",
+            "source": "production"
+          },
+          {
+            "authority_source": "identities",
+            "id": "production-identity",
+            "keys": [
+              "namespace",
+              "code",
+              "spec",
+              "unit",
+              "version"
+            ],
+            "kind": "identity",
+            "source": "production"
+          },
+          {
+            "confirmed_field": "confirmed",
+            "field": "updated_at",
+            "id": "production-current",
+            "kind": "current",
+            "max_age_hours": 24,
+            "source": "production"
+          },
+          {
+            "fields": [
+              "spec",
+              "unit",
+              "version",
+              "updated_at",
+              "confirmed",
+              "id",
+              "namespace",
+              "code",
+              "work_order",
+              "planned_release",
+              "release_status",
+              "department"
+            ],
+            "id": "quality-complete",
+            "kind": "complete",
+            "source": "quality"
+          },
+          {
+            "authority_source": "identities",
+            "id": "quality-identity",
+            "keys": [
+              "namespace",
+              "code",
+              "spec",
+              "unit",
+              "version"
+            ],
+            "kind": "identity",
+            "source": "quality"
+          },
+          {
+            "confirmed_field": "confirmed",
+            "field": "updated_at",
+            "id": "quality-current",
+            "kind": "current",
+            "max_age_hours": 24,
+            "source": "quality"
+          },
+          {
+            "fields": [
+              "spec",
+              "unit",
+              "version",
+              "updated_at",
+              "confirmed",
+              "id",
+              "namespace",
+              "code",
+              "order",
+              "planned_dispatch",
+              "department"
+            ],
+            "id": "dispatch-complete",
+            "kind": "complete",
+            "source": "dispatch"
+          },
+          {
+            "authority_source": "identities",
+            "id": "dispatch-identity",
+            "keys": [
+              "namespace",
+              "code",
+              "spec",
+              "unit",
+              "version"
+            ],
+            "kind": "identity",
+            "source": "dispatch"
+          },
+          {
+            "confirmed_field": "confirmed",
+            "field": "updated_at",
+            "id": "dispatch-current",
+            "kind": "current",
+            "max_age_hours": 24,
+            "source": "dispatch"
+          },
+          {
+            "id": "stock-conservation",
+            "kind": "predicate",
+            "predicate": {
+              "all": [
+                {
+                  "gte": [
+                    "quantity",
+                    0
+                  ]
+                },
+                {
+                  "gte": [
+                    "reserved",
+                    0
+                  ]
+                },
+                {
+                  "lte_fields": [
+                    "reserved",
+                    "quantity"
+                  ]
+                },
+                {
+                  "one_of": [
+                    "release_status",
+                    [
+                      "released",
+                      "preparing_outbound",
+                      "awaiting_inspection"
+                    ]
+                  ]
+                },
+                {
+                  "implies": [
+                    {
+                      "eq": [
+                        "release_status",
+                        "preparing_outbound"
+                      ]
+                    },
+                    {
+                      "all": [
+                        {
+                          "eq_fields": [
+                            "reserved",
+                            "quantity"
+                          ]
+                        },
+                        {
+                          "present": "allocated_to"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "source": "inventory"
+          },
+          {
+            "id": "contract-boundary",
+            "kind": "predicate",
+            "predicate": {
+              "all": [
+                {
+                  "eq": [
+                    "contract",
+                    "whole_order"
+                  ]
+                },
+                {
+                  "eq": [
+                    "priority",
+                    "normal"
+                  ]
+                },
+                {
+                  "gt": [
+                    "quantity",
+                    0
+                  ]
+                }
+              ]
+            },
+            "source": "orders"
+          },
+          {
+            "id": "production-plan",
+            "kind": "predicate",
+            "predicate": {
+              "all": [
+                {
+                  "eq": [
+                    "department",
+                    "production"
+                  ]
+                },
+                {
+                  "eq": [
+                    "confirmed",
+                    true
+                  ]
+                },
+                {
+                  "eq": [
+                    "actual_finish",
+                    null
+                  ]
+                },
+                {
+                  "gt": [
+                    "quantity",
+                    0
+                  ]
+                }
+              ]
+            },
+            "source": "production"
+          },
+          {
+            "field": "work_order",
+            "id": "quality-plan",
+            "identity_authority": "identities",
+            "kind": "reference",
+            "ordered_fields": [
+              "planned_finish",
+              "planned_release"
+            ],
+            "source": "quality",
+            "target": "production",
+            "target_field": "id"
+          },
+          {
+            "id": "quality-status",
+            "kind": "predicate",
+            "predicate": {
+              "all": [
+                {
+                  "eq": [
+                    "department",
+                    "quality"
+                  ]
+                },
+                {
+                  "eq": [
+                    "confirmed",
+                    true
+                  ]
+                },
+                {
+                  "eq": [
+                    "actual_release",
+                    null
+                  ]
+                },
+                {
+                  "eq": [
+                    "release_status",
+                    "planned"
+                  ]
+                }
+              ]
+            },
+            "source": "quality"
+          },
+          {
+            "field": "order",
+            "id": "dispatch-order",
+            "identity_authority": "identities",
+            "kind": "reference",
+            "source": "dispatch",
+            "target": "orders",
+            "target_field": "id"
+          },
+          {
+            "id": "dispatch-status",
+            "kind": "predicate",
+            "predicate": {
+              "all": [
+                {
+                  "eq": [
+                    "department",
+                    "shipping"
+                  ]
+                },
+                {
+                  "eq": [
+                    "confirmed",
+                    true
+                  ]
+                },
+                {
+                  "eq": [
+                    "actual_dispatch",
+                    null
+                  ]
+                }
+              ]
+            },
+            "source": "dispatch"
+          },
+          {
+            "authority_source": "identities",
+            "id": "release-before-dispatch",
+            "kind": "canonical_sequence",
+            "left_date": "planned_release",
+            "right_date": "planned_dispatch",
+            "source": "quality",
+            "target": "dispatch"
+          }
+        ],
+        "version": "shipping-conditions-v1"
+      }
+    }
+  },
+  "observations": [
+    {
+      "id": "E3",
+      "observation": {
+        "matching_rows": 6,
+        "null_counts": {
+          "approved_commitment": 6,
+          "code": 0,
+          "confirmed": 0,
+          "contract": 0,
+          "id": 0,
+          "namespace": 0,
+          "priority": 0,
+          "quantity": 0,
+          "requested_ship": 0,
+          "spec": 0,
+          "unit": 0,
+          "updated_at": 0,
+          "version": 0
+        },
+        "rows": [
+          {
+            "approved_commitment": null,
+            "code": "S31",
+            "confirmed": true,
+            "contract": "whole_order",
+            "id": "O1",
+            "namespace": "sales",
+            "priority": "normal",
+            "quantity": 20,
+            "requested_ship": "2026-10-23",
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          }
+        ],
+        "sample_truncated": true,
+        "source": "orders",
+        "total_rows": 6,
+        "version": "v1",
+        "projection_omitted_rows": 5
+      },
+      "parameters": {
+        "source": "orders",
+        "where": {}
+      },
+      "tool": "inspect_source"
+    },
+    {
+      "id": "E5",
+      "observation": {
+        "matching_rows": 30,
+        "null_counts": {
+          "authority": 0,
+          "canonical": 0,
+          "code": 0,
+          "confirmed": 0,
+          "namespace": 0,
+          "spec": 0,
+          "unit": 0,
+          "valid_from": 0,
+          "version": 0
+        },
+        "rows": [
+          {
+            "authority": "master-data-office",
+            "canonical": "P01",
+            "code": "S31",
+            "confirmed": true,
+            "namespace": "sales",
+            "spec": "US-9",
+            "unit": "unit",
+            "valid_from": "2026-01-01T00:00:00Z",
+            "version": "v1"
+          }
+        ],
+        "sample_truncated": true,
+        "source": "identities",
+        "total_rows": 30,
+        "version": "v1",
+        "projection_omitted_rows": 5
+      },
+      "parameters": {
+        "source": "identities",
+        "where": {}
+      },
+      "tool": "inspect_source"
+    },
+    {
+      "id": "E6",
+      "observation": {
+        "matching_rows": 6,
+        "null_counts": {
+          "actual_finish": 6,
+          "code": 0,
+          "confirmed": 0,
+          "department": 0,
+          "id": 0,
+          "namespace": 0,
+          "planned_finish": 0,
+          "quantity": 0,
+          "spec": 0,
+          "unit": 0,
+          "updated_at": 0,
+          "version": 0
+        },
+        "rows": [
+          {
+            "actual_finish": null,
+            "code": "F21",
+            "confirmed": true,
+            "department": "production",
+            "id": "WO1",
+            "namespace": "factory",
+            "planned_finish": "2026-10-21",
+            "quantity": 20,
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          }
+        ],
+        "sample_truncated": true,
+        "source": "production",
+        "total_rows": 6,
+        "version": "v1",
+        "projection_omitted_rows": 5
+      },
+      "parameters": {
+        "source": "production",
+        "where": {}
+      },
+      "tool": "inspect_source"
+    },
+    {
+      "id": "E7",
+      "observation": {
+        "matching_rows": 6,
+        "null_counts": {
+          "actual_release": 6,
+          "code": 0,
+          "confirmed": 0,
+          "department": 0,
+          "id": 0,
+          "namespace": 0,
+          "planned_release": 0,
+          "release_status": 0,
+          "spec": 0,
+          "unit": 0,
+          "updated_at": 0,
+          "version": 0,
+          "work_order": 0
+        },
+        "rows": [
+          {
+            "actual_release": null,
+            "code": "Q51",
+            "confirmed": true,
+            "department": "quality",
+            "id": "QC1",
+            "namespace": "quality",
+            "planned_release": "2026-10-22",
+            "release_status": "planned",
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1",
+            "work_order": "WO1"
+          }
+        ],
+        "sample_truncated": true,
+        "source": "quality",
+        "total_rows": 6,
+        "version": "v1",
+        "projection_omitted_rows": 5
+      },
+      "parameters": {
+        "source": "quality",
+        "where": {}
+      },
+      "tool": "inspect_source"
+    },
+    {
+      "id": "E8",
+      "observation": {
+        "matching_rows": 6,
+        "null_counts": {
+          "actual_dispatch": 6,
+          "code": 0,
+          "confirmed": 0,
+          "department": 0,
+          "id": 0,
+          "namespace": 0,
+          "order": 0,
+          "planned_dispatch": 0,
+          "spec": 0,
+          "unit": 0,
+          "updated_at": 0,
+          "version": 0
+        },
+        "rows": [
+          {
+            "actual_dispatch": null,
+            "code": "D11",
+            "confirmed": true,
+            "department": "shipping",
+            "id": "SH1",
+            "namespace": "shipping",
+            "order": "O1",
+            "planned_dispatch": "2026-10-23",
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          }
+        ],
+        "sample_truncated": true,
+        "source": "dispatch",
+        "total_rows": 6,
+        "version": "v1",
+        "projection_omitted_rows": 5
+      },
+      "parameters": {
+        "source": "dispatch",
+        "where": {}
+      },
+      "tool": "inspect_source"
+    },
+    {
+      "id": "E9",
+      "observation": {
+        "ambiguous": 0,
+        "matched": 6,
+        "rows": 6,
+        "source": "quality",
+        "target": "production",
+        "unmatched": 0
+      },
+      "parameters": {
+        "keys": [
+          "work_order"
+        ],
+        "source": "quality",
+        "target": "production",
+        "target_keys": [
+          "id"
+        ]
+      },
+      "tool": "test_relationship"
+    },
+    {
+      "id": "E10",
+      "observation": {
+        "ambiguous": 0,
+        "matched": 6,
+        "rows": 6,
+        "source": "orders",
+        "target": "identities",
+        "unmatched": 0
+      },
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "orders",
+        "target": "identities",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      },
+      "tool": "test_relationship"
+    },
+    {
+      "id": "E11",
+      "observation": {
+        "ambiguous": 0,
+        "matched": 18,
+        "rows": 18,
+        "source": "inventory",
+        "target": "identities",
+        "unmatched": 0
+      },
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "inventory",
+        "target": "identities",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      },
+      "tool": "test_relationship"
+    },
+    {
+      "id": "E13",
+      "observation": {
+        "matching_rows": 18,
+        "null_counts": {
+          "allocated_to": 12,
+          "code": 0,
+          "confirmed": 0,
+          "id": 0,
+          "namespace": 0,
+          "quantity": 0,
+          "release_status": 0,
+          "reserved": 0,
+          "spec": 0,
+          "unit": 0,
+          "updated_at": 0,
+          "version": 0
+        },
+        "rows": [
+          {
+            "allocated_to": null,
+            "code": "W73",
+            "confirmed": true,
+            "id": "B1-0",
+            "namespace": "warehouse",
+            "quantity": 5,
+            "release_status": "released",
+            "reserved": 0,
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          }
+        ],
+        "sample_truncated": true,
+        "source": "inventory",
+        "total_rows": 18,
+        "version": "v1",
+        "projection_omitted_rows": 5
+      },
+      "parameters": {
+        "source": "inventory",
+        "where": {}
+      },
+      "tool": "inspect_source"
+    },
+    {
+      "id": "E14",
+      "observation": {
+        "matching_rows": 6,
+        "null_counts": {
+          "allocated_to": 0,
+          "code": 0,
+          "confirmed": 0,
+          "id": 0,
+          "namespace": 0,
+          "quantity": 0,
+          "release_status": 0,
+          "reserved": 0,
+          "spec": 0,
+          "unit": 0,
+          "updated_at": 0,
+          "version": 0
+        },
+        "rows": [
+          {
+            "allocated_to": "OTHER-1",
+            "code": "W73",
+            "confirmed": true,
+            "id": "B1-1",
+            "namespace": "warehouse",
+            "quantity": 4,
+            "release_status": "preparing_outbound",
+            "reserved": 4,
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          }
+        ],
+        "sample_truncated": true,
+        "source": "inventory",
+        "total_rows": 18,
+        "version": "v1",
+        "projection_omitted_rows": 5
+      },
+      "parameters": {
+        "source": "inventory",
+        "where": {
+          "release_status": "preparing_outbound"
+        }
+      },
+      "tool": "inspect_source"
+    },
+    {
+      "id": "E15",
+      "observation": {
+        "matching_rows": 6,
+        "null_counts": {
+          "allocated_to": 6,
+          "code": 0,
+          "confirmed": 0,
+          "id": 0,
+          "namespace": 0,
+          "quantity": 0,
+          "release_status": 0,
+          "reserved": 0,
+          "spec": 0,
+          "unit": 0,
+          "updated_at": 0,
+          "version": 0
+        },
+        "rows": [
+          {
+            "allocated_to": null,
+            "code": "W73",
+            "confirmed": true,
+            "id": "B1-2",
+            "namespace": "warehouse",
+            "quantity": 3,
+            "release_status": "awaiting_inspection",
+            "reserved": 0,
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          }
+        ],
+        "sample_truncated": true,
+        "source": "inventory",
+        "total_rows": 18,
+        "version": "v1",
+        "projection_omitted_rows": 5
+      },
+      "parameters": {
+        "source": "inventory",
+        "where": {
+          "release_status": "awaiting_inspection"
+        }
+      },
+      "tool": "inspect_source"
+    },
+    {
+      "id": "E16",
+      "observation": {
+        "ambiguous": 0,
+        "matched": 6,
+        "rows": 6,
+        "source": "production",
+        "target": "identities",
+        "unmatched": 0
+      },
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "production",
+        "target": "identities",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      },
+      "tool": "test_relationship"
+    },
+    {
+      "id": "E17",
+      "observation": {
+        "ambiguous": 0,
+        "matched": 6,
+        "rows": 6,
+        "source": "dispatch",
+        "target": "orders",
+        "unmatched": 0
+      },
+      "parameters": {
+        "keys": [
+          "order"
+        ],
+        "source": "dispatch",
+        "target": "orders",
+        "target_keys": [
+          "id"
+        ]
+      },
+      "tool": "test_relationship"
+    },
+    {
+      "id": "E18",
+      "observation": {
+        "matching_rows": 6,
+        "null_counts": {
+          "actual_dispatch": 6,
+          "code": 0,
+          "confirmed": 0,
+          "department": 0,
+          "id": 0,
+          "namespace": 0,
+          "order": 0,
+          "planned_dispatch": 0,
+          "spec": 0,
+          "unit": 0,
+          "updated_at": 0,
+          "version": 0
+        },
+        "rows": [
+          {
+            "actual_dispatch": null,
+            "code": "D11",
+            "confirmed": true,
+            "department": "shipping",
+            "id": "SH1",
+            "namespace": "shipping",
+            "order": "O1",
+            "planned_dispatch": "2026-10-23",
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          },
+          {
+            "actual_dispatch": null,
+            "code": "D12",
+            "confirmed": true,
+            "department": "shipping",
+            "id": "SH2",
+            "namespace": "shipping",
+            "order": "O2",
+            "planned_dispatch": "2026-10-23",
+            "spec": "US-8",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          },
+          {
+            "actual_dispatch": null,
+            "code": "D13",
+            "confirmed": true,
+            "department": "shipping",
+            "id": "SH3",
+            "namespace": "shipping",
+            "order": "O3",
+            "planned_dispatch": "2026-10-23",
+            "spec": "US-13",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          },
+          {
+            "actual_dispatch": null,
+            "code": "D14",
+            "confirmed": true,
+            "department": "shipping",
+            "id": "SH4",
+            "namespace": "shipping",
+            "order": "O4",
+            "planned_dispatch": "2026-10-23",
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          },
+          {
+            "actual_dispatch": null,
+            "code": "D15",
+            "confirmed": true,
+            "department": "shipping",
+            "id": "SH5",
+            "namespace": "shipping",
+            "order": "O5",
+            "planned_dispatch": "2026-10-23",
+            "spec": "US-105",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          },
+          {
+            "actual_dispatch": null,
+            "code": "D16",
+            "confirmed": true,
+            "department": "shipping",
+            "id": "SH6",
+            "namespace": "shipping",
+            "order": "O6",
+            "planned_dispatch": "2026-10-23",
+            "spec": "US-5",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          }
+        ],
+        "sample_truncated": false,
+        "source": "dispatch",
+        "total_rows": 6,
+        "version": "v1"
+      },
+      "tool": "retrieve_evidence"
+    },
+    {
+      "id": "E19",
+      "observation": {
+        "matching_rows": 6,
+        "null_counts": {
+          "allocated_to": 6,
+          "code": 0,
+          "confirmed": 0,
+          "id": 0,
+          "namespace": 0,
+          "quantity": 0,
+          "release_status": 0,
+          "reserved": 0,
+          "spec": 0,
+          "unit": 0,
+          "updated_at": 0,
+          "version": 0
+        },
+        "rows": [
+          {
+            "allocated_to": null,
+            "code": "W73",
+            "confirmed": true,
+            "id": "B1-0",
+            "namespace": "warehouse",
+            "quantity": 5,
+            "release_status": "released",
+            "reserved": 0,
+            "spec": "US-9",
+            "unit": "unit",
+            "updated_at": "2026-10-20T07:00:00Z",
+            "version": "v1"
+          }
+        ],
+        "sample_truncated": true,
+        "source": "inventory",
+        "total_rows": 18,
+        "version": "v1",
+        "projection_omitted_rows": 5
+      },
+      "parameters": {
+        "source": "inventory",
+        "where": {
+          "release_status": "released"
+        }
+      },
+      "tool": "inspect_source"
+    }
+  ],
+  "documents": {}
+}

@@ -40,6 +40,17 @@ class SandboxRunner:
         self.root.mkdir(parents=True, exist_ok=True)
 
     def run(self, approved_input: Path, shell_program: str) -> SandboxResult:
+        return self._run(approved_input, shell_program, tabular=False)
+
+    def run_tabular(self, approved_input: Path, shell_program: str) -> SandboxResult:
+        """Versioned TSV envelope for approved alias/record projections.
+
+        Host policy must approve input and transformation before this boundary.
+        The inherited C2 JSON contract is unchanged.
+        """
+        return self._run(approved_input, shell_program, tabular=True)
+
+    def _run(self, approved_input: Path, shell_program: str, *, tabular: bool) -> SandboxResult:
         source = Path(approved_input)
         try:
             descriptor = os.open(source, os.O_RDONLY | os.O_NOFOLLOW)
@@ -54,12 +65,21 @@ class SandboxRunner:
                 os.close(descriptor)
         except OSError:
             raise ValueError("invalid_approved_input") from None
-        try:
-            value = json.loads(approved_bytes)
-        except (ValueError, OSError):
-            raise ValueError("invalid_synthetic_input") from None
-        if not isinstance(value, dict) or set(value) != {"synthetic_orders"} or not isinstance(value["synthetic_orders"], list):
-            raise ValueError("synthetic_only")
+        if tabular:
+            if not approved_bytes.startswith(b"ADA_TABULAR_V1\n"):
+                raise ValueError("invalid_tabular_envelope")
+            for line in approved_bytes.decode("ascii").splitlines()[1:]:
+                cells = line.split("\t")
+                if (len(cells) != 4 or cells[0] not in {"M", "D"} or
+                        any(not re.fullmatch(r"[A-Za-z0-9_./:+=|-]+", c) for c in cells[1:])):
+                    raise ValueError("invalid_tabular_row")
+        else:
+            try:
+                value = json.loads(approved_bytes)
+            except (ValueError, OSError):
+                raise ValueError("invalid_synthetic_input") from None
+            if not isinstance(value, dict) or set(value) != {"synthetic_orders"} or not isinstance(value["synthetic_orders"], list):
+                raise ValueError("synthetic_only")
         if not isinstance(shell_program, str) or len(shell_program) > 4096:
             raise ValueError("invalid_program")
         # A distinct, newly created attempt. Only the explicit synthetic file is copied in.
@@ -131,8 +151,11 @@ class SandboxRunner:
             if output_volume in created:
                 # A trusted helper exports only fixed, small regular files. No guest
                 # path or symlink is used as a host destination.
-                for name in ("result.json", "readback.json", "boundary.txt", "network_status",
-                             "network_probe", "host_probe", "write_error", "fs_size"):
+                export_names = (("mapping.tsv", "view.tsv", "boundary.txt") if tabular else
+                    ("result.json", "readback.json", "boundary.txt", "network_status",
+                     "network_probe", "host_probe", "write_error", "fs_size"))
+                export_limit = 65536 if tabular else 4096
+                for name in export_names:
                     helper = [self.docker, "run", "--rm", "--pull", "never", "--network", "none",
                         "--read-only", "--user", "65534:65534", "--cap-drop", "ALL",
                         "--security-opt", "no-new-privileges", "--pids-limit", "8",
@@ -140,11 +163,11 @@ class SandboxRunner:
                         "--mount", f"type=volume,src={output_volume},dst=/output,readonly",
                         self.image, "/bin/sh", "-c",
                         f'test ! -L /output/{name} && test -f /output/{name} && '
-                        f'test "$(wc -c </output/{name})" -le 4096 && cat /output/{name}']
+                        f'test "$(wc -c </output/{name})" -le {export_limit} && cat /output/{name}']
                     try:
                         exported = subprocess.run(helper, env=self.environment, capture_output=True,
                                                   timeout=5)
-                        if exported.returncode == 0 and len(exported.stdout) <= 4096:
+                        if exported.returncode == 0 and len(exported.stdout) <= export_limit:
                             (output_dir / name).write_bytes(exported.stdout)
                     except subprocess.TimeoutExpired:
                         pass

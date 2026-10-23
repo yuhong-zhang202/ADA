@@ -27,3 +27,6 @@ A已经验收并经PR #6合并；当前B尚待自身审查／验收，不是完�
 任务上下文→本地模型动作建议→程序门控→schema/profile/relationship只读统计→SQLite与证据文件→独立条件检查→结构化输出。条件不满足保留问题、不直接判最终BLOCKED；模型对结果的assessment不签发验收。没有任意SQL／shell、源写入、沙盒修复或C恢复实现。
 
 范围、输入契约、故障、采样、预算与比较入口见[ B协议](docs/B_PROTOCOL.md)。软件测试与真实模型评估分开；权重、源投影、原始响应和运行数据库只在`.local/`。两候选不能同时加载，调用只限回环；未授权付费／云端fallback、合并B、关闭#4或启动C。
+
+
+Gate A 制造业路线与运行入口：见 [运行说明](docs/GATE_A.md) 和 [当前状态](docs/GATE_A_WORKLOG.md)。`python -m ada.cli gate-a --help`。实现、测试、真实模型运行与负责人验收分开记录；不以历史 B/C 工程通过代表 Gate A 完成。

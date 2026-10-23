@@ -1,0 +1,9 @@
+{
+  "reviewed_commit": "875b7b2da1220aed411afc0d219acd315e05bab6",
+  "base_commit": "6f699b49190d0130e1f315ff188000982b37576e",
+  "review_method": "Bounded dedicated local Codex re-review of compatibility fix and finite window",
+  "status": "COMPLETED",
+  "raw_report": "指定差异内未发现新增可操作的 P0/P1/P2：不兼容追踪在状态初始化及模型调用前被拒绝，兼容 v2 与同 Manifest 恢复路径保留。v21 的累计 25 runs/286 requests、ADA14/负责人2/格式修正1及候选入口限制与计划一致，保留历史账目、UNKNOWN 占用和调用前全额预留，不保证17次全部有资金。仅静态审查，未运行测试或模型、未核验实际账本，不构成语义或阶段验收；END_REVIEW_875B7B2",
+  "actionable_findings": [],
+  "limit": "Static review only; no semantic/stage acceptance or verification of actual ledger/run."
+}

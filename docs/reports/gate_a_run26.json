@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-23",
+  "run_id": "e39864b5737d4b87b19dbcd3e38b79a4",
+  "commit": "8217735c6a11da8bc29a5752a7d6da2f242ab865",
+  "budget_plan": "gate-a-stage-plan-v23",
+  "budget_window": "plus_validation",
+  "model": "qwen3.7-plus-2026-05-26",
+  "parent_candidate_run": "ed3b120fae64436c9b6ad75fe3672653",
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+  "progress_percent": 75,
+  "progress_change": 0,
+  "observed": {
+    "revalidated_parent_queries": 7,
+    "clauses_reviewed": 8,
+    "total_clauses": 8,
+    "requirements": 34,
+    "deep_requirements": 9,
+    "changed_requirement_versions": 9,
+    "model_proposals": 9,
+    "tool_attempts": 16,
+    "tool_successes": 15,
+    "gate_denials": 0,
+    "owner_calls": 0,
+    "sandbox_attempts": 0,
+    "data_acceptance_completed": false
+  },
+  "failures": [
+    {
+      "observed_runtime": true,
+      "operation": "refine_requirements",
+      "reason": "condition_review_investigation_required",
+      "detail": "R6 condition review cited no original investigation evidence; whole proposed revision rejected."
+    },
+    {
+      "observed_runtime": false,
+      "diagnosed_in_rejected_proposal": true,
+      "reason": "condition_review_contract",
+      "detail": "R8 submitted necessance_check instead of necessity_check; first validation error prevented reaching this check."
+    },
+    {
+      "observed_runtime": true,
+      "operation": "next model proposal projection",
+      "reason": "input_projection_too_large",
+      "detail": "Corrective context after rejected refinement exceeded unchanged input limit; blocked before reservation or transport."
+    }
+  ],
+  "usage": {
+    "requests": 9,
+    "settled": 9,
+    "input_tokens": 79524,
+    "output_tokens": 44432,
+    "settled_estimate_cny": "0.514504",
+    "new_unknown": 0,
+    "stage_requests": 285,
+    "stage_runs": 26,
+    "stage_settled_estimate_cny": "8.954982",
+    "stage_unknown_full_reserve_cny": "0.303264",
+    "stage_occupied_cny": "9.258246",
+    "stage_remaining_cny": "10.741754",
+    "stage_cap_cny": "20.00",
+    "pending": 0
+  },
+  "semantic_diagnostic_review": {
+    "status": "NOT_MET",
+    "P1": 8,
+    "P2": 5,
+    "evidence": "gate_a_local_review_run26.json"
+  },
+  "limitations": [
+    "Eight completed model candidate reviews are not independent semantic acceptance.",
+    "No planning-owner approval, sandbox artifact or before/after acceptance in this run.",
+    "Input projection failure is a program issue; it does not by itself justify model escalation.",
+    "All historical failures and UNKNOWN reserves remain in the original ledger."
+  ],
+  "next_model_decision": "Conditional Max continuation after deterministic projection repair, offline validation and dedicated code review; same evidence checkpoint and standards; no diagnostic findings sent to business model."
+}

@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-23",
+  "tests": {
+    "passed": 163,
+    "seconds": 7.34,
+    "command": "PYTHONPATH=src:. python -m pytest -q tests/integration/test_clause_drafting.py tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py",
+    "classification": "offline regressions, including original run17 failures; not semantic acceptance"
+  },
+  "stage_before_new_window": {
+    "runs": 17,
+    "requests": 197,
+    "settled_estimate_cny": "5.528134",
+    "unknown_reserved_cny": "0.114768",
+    "occupied_cny": "5.642902",
+    "pending": 0,
+    "ledger_plan": "gate-a-stage-plan-v13"
+  },
+  "proposed_window": {
+    "authority": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6365535731",
+    "authority_sha256": "c991eeb9600f3f64dcad3cf98899dc4f963bd4d9bcbc0c4450296e82629dba06",
+    "max_total_runs": 18,
+    "max_total_requests": 219,
+    "new_requests": 22,
+    "max_new_cost_cny": "4.327136",
+    "max_stage_occupied_cny": "9.970038",
+    "applied": false
+  },
+  "dedicated_review": "9b6715d completed, no actionable findings",
+  "semantic_quality": "UNVERIFIED; run17 stopped before completing first clause, run16 NOT_MET retained",
+  "runtime_commit": "9b6715d"
+}

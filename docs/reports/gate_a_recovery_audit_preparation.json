@@ -1,0 +1,48 @@
+{
+  "base_commit": "d9a5c4ebd4d5cd786b30db64180e4bdb08077e07",
+  "changes": [
+    "Read-only external evidence audit with actual-source/artifact replay and required event order, never semantic acceptance",
+    "Lossless repeated-context references under existing byte/token caps",
+    "Bounded deterministic aggregation of invalid analysis-to-requirement references"
+  ],
+  "code_sha256": {
+    "eval/gate_a_evidence.py": "7273101fa4c4f843e8f06d9284c5352a6f561f841265cfa4b7e7d6b9d7dc7002",
+    "src/ada/adapters/readiness_model.py": "b7b1bf3cdea165ca36f9fb831b2fb3e62946af0602861c256021e304274f6655",
+    "src/ada/adapters/readiness_projection.py": "279da3ece00b32b5ec7a1110a40e01e57ad77d1a636e445faad2918ba83102ac",
+    "src/ada/domain/requirement_trace.py": "ce6623754038a909414e0fcd22c0f9abdb43d16def65aeade831dd68adaa2e59"
+  },
+  "tests": {
+    "result": "386 passed",
+    "seconds": 15.69,
+    "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_readiness_projection.py tests/unit/test_gate_a_evidence.py tests/unit/test_requirement_pointers.py tests/unit/test_analysis_coverage_contract.py tests/unit/test_native_schema_compatibility.py tests/unit/test_c3_control.py tests/unit/test_stage_window_funding.py tests/unit/test_condition_review.py tests/integration/test_condition_review_route.py tests/unit/test_requirement_trace.py tests/integration/test_clause_drafting.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py"
+  },
+  "development_review": {
+    "findings": [
+      "Historical approval could follow artifact execution",
+      "Historical acceptance event could precede artifact creation"
+    ],
+    "disposition": "Both fixed with event-order negative tests; legitimate same-version fixture still passes"
+  },
+  "actual_run24_replay": "gate_a_run24_recovery_diagnostic.json",
+  "actual_run24_evidence_audit": "gate_a_run24_evidence_reviewed.json",
+  "dedicated_final_code_review": "1ffcb54 completed with two P2; both repaired in 4165a39. Bounded dedicated re-review completed with no new actionable P1/P2; see gate_a_local_review_4165a39.json.",
+  "api_calls": 0,
+  "budget_changed": false,
+  "semantic_defects_resolved": false,
+  "gate_a_complete": false,
+  "review_repairs": {
+    "review": "gate_a_local_review_1ffcb54.json",
+    "tests": {
+      "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_gate_a_evidence.py",
+      "result": "49 passed",
+      "seconds": 6.25
+    },
+    "code_sha256": "4823b9c817cc9e909aac3c0f6f4d637bc49e4a14c7bb4baba3d3efd6ea9d4f98",
+    "failure_history": [
+      "Two existing tests initially failed because new alignment checks rejected earlier; expected categories updated while preserving their tested intent. The fabricated-before test now consistently changes historical copies so actual-data recheck remains the rejecting gate.",
+      "A legitimate duplicate-source action fixture first failed; audit now matches runtime set normalization and that positive case passes."
+    ],
+    "actual_run24_reaudit": "Same missing evidence and INCOMPLETE/UNVERIFIED; new auditor hash recorded. Prior audit preserved in commit 1ffcb54.",
+    "api_calls": 0
+  }
+}

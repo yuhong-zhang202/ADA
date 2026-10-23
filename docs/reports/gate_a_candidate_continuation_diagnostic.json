@@ -1,0 +1,119 @@
+{
+  "date": "2026-10-23",
+  "kind": "zero API diagnostic on actual run24 records",
+  "model_api_calls": 0,
+  "lineage": {
+    "seed_version": "candidate-seed-v1",
+    "parent_run_id": "ed3b120fae64436c9b6ad75fe3672653",
+    "parent_manifest_sha256": "db11d8d286efef37f653d1f10e54a13456466efbf7efb97e5cdc04ae2489315e",
+    "candidate_snapshot_sha256": "16c92d46e15d7daf2e2322fb69b34483bcab32f47d8563042328cc7f6194774b",
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "parent_event_sha256": "98192cc9ca3a417cd0ff43646ad0e1b0233cbf5793f2ffc439ac1fe9ed7d4747"
+  },
+  "complete_requirements": 34,
+  "analysis_items": 46,
+  "queries": [
+    {
+      "tool": "discover_sources",
+      "parameters_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "observation_sha256": "ea4cb4088ae9a7819fe24e8775f5cde3a73f7bbb12ec82f77aa26ab11e78a0f5",
+      "matches_parent": true
+    },
+    {
+      "tool": "inspect_source",
+      "parameters_sha256": "1e9fdda66d026ba0ba6f07f13cb6a34d19f6765dad97a349e45dab133544b072",
+      "observation_sha256": "3399f2078a4c1c0a8b348bb576ec3a71909aad4651af460249cd5779582d936d",
+      "matches_parent": true
+    },
+    {
+      "tool": "inspect_source",
+      "parameters_sha256": "65ace3108310386c790c009d06aefe7ff26c148a918275aa19c437b193440020",
+      "observation_sha256": "0e57ce73197ffabe8f4cce35281d27b7872b1213fac1958639ce2ea6ca23e6fc",
+      "matches_parent": true
+    },
+    {
+      "tool": "inspect_source",
+      "parameters_sha256": "ee2d82d728a429c62521f13b978ec80ac34f26b0c369e7d7e94facca2e97e768",
+      "observation_sha256": "a430096ad22ebc5e8b4251df8140d034348b8b5f5f8942b703c0648fea803398",
+      "matches_parent": true
+    },
+    {
+      "tool": "inspect_source",
+      "parameters_sha256": "04a9e918a937f078c5076a1931b7656880ea42d904aab270e37deda350f73b5f",
+      "observation_sha256": "8660137388f34c15db17efd5a8174c8eb66928b54e247b2ff1312bc7456bdc66",
+      "matches_parent": true
+    },
+    {
+      "tool": "inspect_source",
+      "parameters_sha256": "0ac2ed19721205cd2c74af48b0e4a8892912ab67a96817ef2da19ea1f7827297",
+      "observation_sha256": "11f2fd0722daf615dfb402c0bafb8d000bbc4f96f0bad36d5560995bc1583a5e",
+      "matches_parent": true
+    },
+    {
+      "tool": "inspect_source",
+      "parameters_sha256": "0522ade334bbba30e237c2263e171469d02f5503f485747ffe1c91b425c798ad",
+      "observation_sha256": "5b84eef296fc177e829e189564189cd4254cbbaa36c7ed54c7c26da5e0cf6e49",
+      "matches_parent": true
+    }
+  ],
+  "static_clause_projections": [
+    {
+      "clause_id": "S1",
+      "conservative_input_tokens": 32674,
+      "max_input_tokens": 61440
+    },
+    {
+      "clause_id": "S2",
+      "conservative_input_tokens": 28758,
+      "max_input_tokens": 61440
+    },
+    {
+      "clause_id": "S3",
+      "conservative_input_tokens": 29778,
+      "max_input_tokens": 61440
+    },
+    {
+      "clause_id": "S4",
+      "conservative_input_tokens": 31100,
+      "max_input_tokens": 61440
+    },
+    {
+      "clause_id": "S5",
+      "conservative_input_tokens": 31322,
+      "max_input_tokens": 61440
+    },
+    {
+      "clause_id": "S6",
+      "conservative_input_tokens": 31694,
+      "max_input_tokens": 61440
+    },
+    {
+      "clause_id": "S7",
+      "conservative_input_tokens": 30956,
+      "max_input_tokens": 61440
+    },
+    {
+      "clause_id": "S8",
+      "conservative_input_tokens": 28660,
+      "max_input_tokens": 61440
+    }
+  ],
+  "ledger_by_status": [
+    [
+      "SETTLED",
+      267,
+      8111806
+    ],
+    [
+      "UNKNOWN",
+      2,
+      303264
+    ]
+  ],
+  "diagnostic_retry": "Initial local config reconstruction rejected JSON list provider_parameters; restored declared tuple type then re-ran. No transport or credential used.",
+  "limits": [
+    "Parent and ledger opened read only; no history, billing state, budget plan or credential changed.",
+    "Static projections use current parent definitions and one import record; they do not bound future model-authored revisions or later context.",
+    "No child run, approval, sandbox, model quality or independent semantic acceptance is established."
+  ]
+}

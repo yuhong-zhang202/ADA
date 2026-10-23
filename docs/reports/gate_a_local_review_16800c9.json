@@ -1,0 +1,31 @@
+{
+  "reviewed_commit": "16800c9",
+  "base_commit": "8217735",
+  "method": "Dedicated bounded local Codex Review",
+  "task_id": "01a16a44-95de-7592-9a67-4c54de3ee79e",
+  "report_sha256": "205b81c6f5f42236362bff54fa04522cc6235aa2cc30cfa12b61c968216428e7",
+  "status": "COMPLETED_TWO_P2",
+  "findings": [
+    {
+      "priority": "P2",
+      "summary": "Lossy acceptance compaction could alter malformed rejected candidate pages",
+      "resolution": "Excluded candidate pages from lossy compaction; actual bounded projection tests preserve nested checks, observations and non-object list entries."
+    },
+    {
+      "priority": "P2",
+      "summary": "Paging could hide rejected review candidates behind a tool unavailable in that phase",
+      "resolution": "Paging index restricted to refinement candidates; final fallback additionally checks actual native allowed tool set for read_requirement."
+    }
+  ],
+  "bounded_rereview": {
+    "reviewed_commit": "80fde13",
+    "base_commit": "16800c9",
+    "task_id": "01a16a49-0f4b-7df1-a901-8aeb7749c912",
+    "status": "COMPLETED_NO_ACTIONABLE_P0_P1_P2",
+    "report_sha256": "a28c9587401cce857721488fe4b166e8a21ad9f0bca7f7224978509ec74f58c0"
+  },
+  "business_model_api_calls": 0,
+  "limitations": [
+    "Static code review; not requirement semantics or data acceptance."
+  ]
+}

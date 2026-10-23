@@ -1,0 +1,275 @@
+{
+  "audit_version": "gate-a-evidence-audit-v1",
+  "run_id": "fdd1212ade2541fdaacec4a59701a7be",
+  "run_manifest_sha256": "a421ef37d54bd4a08a566af1d9327f83a2ac9bc5c1840dbb8c87e73d9a7beca5",
+  "code_commit": "3f99c902e9249999f485b139f3a1605801d2e728",
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "specification_sha256": "0e9baddb29bd5e1a5e4d0edc06f1b5d76df237b43f29f222ffd3655f77da9c38",
+  "rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+  "conditions_sha256": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+  "validator_hashes": {
+    "src/ada/tools/validation/readiness.py": "489c596aaddf06cedddf08a6b22e26f145600a5d43d570d40791a5c0a7a58505",
+    "src/ada/adapters/catalog.py": "4b5cd11e1be86410b243c7f1c6815cdde8c538ff3504fe12133df9e6a115a74b",
+    "src/ada/domain/readiness.py": "a2baf09e9dcd649e862f39b2e43731eac37fd16378207f4b22feca5d18b0751b",
+    "src/ada/domain/acceptance_plan.py": "5d081794f85b0cf1b39cdd873563af05f4ab572b471afcaa337d52900a759533",
+    "src/ada/state/readiness_review.py": "60397f88360bd9b5120b36d61ae4ae5ef149296080597f79c2216d1bd3692dbb",
+    "eval/gate_a_evidence.py": "acbfa9eded94cf4821ed3013c00940a38828335af91987eab192ec050036026a"
+  },
+  "source_files_sha256": {
+    "catalog.json": "2d9fef4833e9ce62fc0ab2373eb63ec08c30c5c6290c8a860fdff3be7a1cd5e4",
+    "conditions.json": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "rules.json": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+    "sources/dispatch.json": "24fa54143580b23a0a75a6b5c54dc21a0c992428520118cd0cf7779dd82b7f03",
+    "sources/identities.json": "f5a3dfcf2237263c3d444c15ff92f7506e24e7cb37247621e30a10efa6d18028",
+    "sources/inventory.json": "9b15dad0aea05eabea8a222c3704db4acb96db16de5dab3851e570fdaabc3529",
+    "sources/orders.json": "5255ecb867a48e1e0439973e7e6f3c2fa17c50e9ec585d0fa712fe9662970a2a",
+    "sources/production.json": "eba174ddd6ffd3ae56caba5a6c3f5000647acd50bfc7ddbc355bbf1e11c06aff",
+    "sources/quality.json": "a3fe9398fd67c0e078f8fa9b52522a986aa3e0821a1cd611a89ddcd34cf54ab4",
+    "specification.json": "0e9baddb29bd5e1a5e4d0edc06f1b5d76df237b43f29f222ffd3655f77da9c38"
+  },
+  "requirements_sha256": "3ef2e8efd1de665bbf0afe94a531d1e5741d3daad0de105db18e4c91dbdd9141",
+  "artifact": null,
+  "artifact_sha256": null,
+  "missing": [
+    "artifact_absent",
+    "historical_before_absent",
+    "historical_after_absent",
+    "independent_semantic_coverage_review_required"
+  ],
+  "historical_comparison": {
+    "before": "UNVERIFIED",
+    "after": "UNVERIFIED"
+  },
+  "formal_outcome": "INCOMPLETE",
+  "semantic_coverage": "UNVERIFIED",
+  "deep_scope_ready": false,
+  "whole_target_ready": false,
+  "limits": [
+    "No model calls, budget changes or original-state writes.",
+    "Independent review supports coverage; candidate bindings and matching hashes alone do not establish it.",
+    "Events are host records, not cryptographically authenticated provenance.",
+    "This audit does not attest provider execution, autonomy, budget accounting or overall Gate A acceptance.",
+    "Fresh checks are an audit; absent historical acceptance is never backfilled."
+  ],
+  "actual_recheck_before": {
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "conditions_version": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "artifact_sha256": null,
+    "source_unchanged": true,
+    "records_conserved": true,
+    "checks": [
+      {
+        "check_id": "orders-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "orders-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "orders-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "inventory-complete",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "missing_rows": 0,
+          "unique_ids": 18
+        }
+      },
+      {
+        "check_id": "inventory-identity",
+        "passed": false,
+        "observations": {
+          "rows": 18,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 18,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "inventory-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 18
+        }
+      },
+      {
+        "check_id": "production-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "production-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "production-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "quality-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "quality-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "quality-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "dispatch-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "dispatch-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "dispatch-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "stock-conservation",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "contract-boundary",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "production-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "quality-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "quality-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "dispatch-order",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "dispatch-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "release-before-dispatch",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_identity_or_invalid_sequence": 0
+        }
+      }
+    ],
+    "passed": false,
+    "validator": "external-readiness-v2"
+  },
+  "raw_audit_sha256": "f9a957631a76ca45b61e7c5dc515854d226b07f4fd68ffaea7dabc8079fb8b5f"
+}

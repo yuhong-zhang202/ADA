@@ -16,9 +16,10 @@ from ada.domain.contracts import Action
 
 
 class ModelCallError(Exception):
-    def __init__(self, category: str):
+    def __init__(self, category: str, *, http_status=None):
         super().__init__(category)
         self.category = category
+        self.http_status = http_status if type(http_status) is int and 100 <= http_status <= 599 else None
 
 
 @dataclass(frozen=True)
@@ -47,8 +48,8 @@ class CloudConfig:
                 not parsed.path.endswith("/chat/completions") or
                 not self.credential_ref.startswith("env:") or
                 not re.fullmatch(r"[A-Z][A-Z0-9_]*", self.credential_ref[4:]) or
-                self.data_rule != "synthetic_only" or
-                type(self.timeout_seconds) is not int or not 1 <= self.timeout_seconds <= 30 or
+                self.data_rule not in {"synthetic_only", "readiness_projection_v1"} or
+                type(self.timeout_seconds) is not int or not 1 <= self.timeout_seconds <= (180 if self.data_rule == "readiness_projection_v1" else 30) or
                 type(self.max_input_bytes) is not int or not 1 <= self.max_input_bytes <= 65536 or
                 type(self.max_input_tokens) is not int or self.max_input_tokens < 1 or
                 type(self.max_output_tokens) is not int or self.max_output_tokens < 1 or
@@ -105,7 +106,7 @@ class HTTPSJSONTransport:
                 raw = response.read(131073)
         except HTTPError as error:
             raise ModelCallError({401: "authentication_denied", 403: "access_denied",
-                429: "rate_limited"}.get(error.code, "http_failure")) from None
+                429: "rate_limited"}.get(error.code, "http_failure"), http_status=error.code) from None
         except (TimeoutError, socket.timeout):
             raise ModelCallError("timeout_unknown") from None
         except URLError as error:
