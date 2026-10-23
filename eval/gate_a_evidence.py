@@ -33,6 +33,14 @@ def _require(condition, reason):
         raise EvidenceAuditError(reason)
 
 
+def _same(left, right):
+    """Compare JSON values without Python's bool/int/float equality coercion."""
+    try:
+        return canonical(left) == canonical(right)
+    except (TypeError, ValueError):
+        raise EvidenceAuditError('noncanonical_json') from None
+
+
 def _root(path):
     path = Path(path)
     _require(not path.is_symlink() and path.is_dir(), 'unsafe_root')
@@ -78,7 +86,7 @@ def _latest(events, kind):
 
 def _historical(events, kind, expected):
     row = _latest(events, kind)
-    _require(row is not None and row['payload'] == expected, kind + '_event_mismatch')
+    _require(row is not None and _same(row['payload'], expected), kind + '_event_mismatch')
     return row['id']
 
 
@@ -89,7 +97,7 @@ def _execution_evidence(events, tool, observation, plan_id=None, after_sequence=
                and e['payload'].get('tool') == tool]
     _require(bool(matches), tool + '_evidence_missing')
     evidence = matches[-1]
-    _require(evidence['payload'].get('observation') == observation,
+    _require(_same(evidence['payload'].get('observation'), observation),
              tool + '_evidence_mismatch')
     by_id = {e['id']: e for e in events}
     execution = by_id.get(evidence['payload'].get('execution_id'), {})
@@ -112,8 +120,64 @@ def _execution_evidence(events, tool, observation, plan_id=None, after_sequence=
         _require(gate['sequence'] < result_event['sequence'] < execution['sequence'],
                  tool + '_result_order_mismatch')
     if plan_id is not None:
-        _require(action['payload'].get('parameters') == {'plan_id': plan_id},
+        _require(_same(action['payload'].get('parameters'), {'plan_id': plan_id}),
                  'artifact_plan_mismatch')
+    return evidence
+
+
+def _alignment_evidence(state, events, source, plan, approval):
+    """Match standalone alignment records to the actual successful operation."""
+    matches = [e for e in events if e['kind'] == 'evidence'
+               and e['payload'].get('tool') == 'align_plan']
+    _require(bool(matches), 'align_plan_evidence_missing')
+    evidence = matches[-1]
+    observation = evidence['payload'].get('observation')
+    recorded = [e for e in state.get('evidence', []) if e.get('id') == evidence['id']]
+    _require(len(recorded) == 1 and recorded[0].get('tool') == 'align_plan'
+             and _same(recorded[0].get('observation'), observation), 'align_plan_checkpoint_mismatch')
+    actor = source.rules['actor']
+    fields = {'actor', 'scope', 'document_ids', 'decision', 'explanation', 'usage',
+              'natural_language_is_not_authority', 'plan_id', 'approved', 'before'}
+    _require(isinstance(observation, dict) and set(observation) == fields,
+             'align_plan_observation_contract')
+    documents = observation['document_ids']
+    _require(observation['actor'] == actor['id']
+             and observation['scope'] == 'approve_sandbox_identity_view'
+             and observation['scope'] in actor['scope']
+             and isinstance(documents, list) and bool(documents)
+             and all(isinstance(ref, str) for ref in documents)
+             and set(documents) <= {item['id'] for item in source.rules['facts']}
+             and isinstance(observation['explanation'], str)
+             and observation['natural_language_is_not_authority'] is True
+             and observation['plan_id'] == plan['id']
+             and _same(observation['before'], state.get('before'))
+             and evidence['payload'].get('source_version') == source.version,
+             'align_plan_observation_mismatch')
+    _require((approval is not None and observation['decision'] == 'approve'
+              and observation['approved'] is True)
+             or (approval is None and observation['decision'] in {'deny', 'unknown'}
+                 and observation['approved'] is False), 'align_plan_approval_mismatch')
+    before_event = _latest(events, 'before_acceptance')
+    plan_event = _latest(events, 'plan')
+    approval_event = _latest(events, 'approval')
+    _require(approval_event is not None, 'align_plan_approval_event_missing')
+    _execution_evidence(events, 'align_plan', observation, result_event=approval_event)
+    by_id = {e['id']: e for e in events}
+    execution = by_id[evidence['payload']['execution_id']]
+    gate = by_id[execution['payload']['gate_id']]
+    action = by_id[execution['payload']['action_id']]
+    _require(gate['sequence'] < before_event['sequence'] < plan_event['sequence']
+             < approval_event['sequence'] < execution['sequence'], 'align_plan_result_order_mismatch')
+    parameters = action['payload'].get('parameters')
+    _require(isinstance(parameters, dict) and set(parameters) == {
+        'questions', 'bindings', 'mapping_source', 'data_sources', 'unresolved'}, 'align_plan_action_mismatch')
+    data_sources = parameters['data_sources']
+    _require(isinstance(data_sources, list) and all(isinstance(name, str) for name in data_sources)
+             and _same(sorted(set(data_sources)), plan.get('data_sources'))
+             and _same(parameters['bindings'], plan.get('bindings'))
+             and parameters['mapping_source'] == plan.get('mapping_source')
+             and _same(parameters['unresolved'], [])
+             and plan.get('transformation') == 'identity_view_v1', 'align_plan_action_mismatch')
     return evidence
 
 
@@ -126,13 +190,13 @@ def _validate_state(state, events, source, approved):
               **{name + '_sha256': digest(getattr(source, name))
                  for name in ('specification', 'rules', 'conditions')}}
     _require(set(approved) == set(actual) | {'validation_scope'}
-             and all(approved[k] == v for k, v in actual.items()), 'environment_not_approved')
+             and all(_same(approved[k], v) for k, v in actual.items()), 'environment_not_approved')
     manifest = state.get('manifest', {})
     _require(state.get('source_version') == source.version
-             and manifest.get('source_manifest') == source.manifest
+             and _same(manifest.get('source_manifest'), source.manifest)
              and manifest.get('specification_sha256') == actual['specification_sha256']
              and manifest.get('conditions_sha256') == actual['conditions_sha256']
-             and manifest.get('validation_scope') == approved['validation_scope'],
+             and _same(manifest.get('validation_scope'), approved['validation_scope']),
              'run_environment_mismatch')
     _historical(events, 'manifest', manifest)
     _historical(events, 'use_case', source.specification)
@@ -163,7 +227,7 @@ def _validate_state(state, events, source, approved):
         if event['kind'] == 'requirement':
             recorded[event['payload'].get('id')] = event['payload']
             requirement_events[event['payload'].get('id')] = event
-    _require(recorded == {r['id']: r for r in requirements}, 'requirement_event_mismatch')
+    _require(_same(recorded, {r['id']: r for r in requirements}), 'requirement_event_mismatch')
     scope = set(approved['validation_scope']['deep_clause_ids'])
     _require(all(set(r['specification_refs']) <= scope for r in requirements
                  if r['coverage'] == 'deep'), 'requirement_scope_changed')
@@ -173,13 +237,13 @@ def _validate_state(state, events, source, approved):
                         ('acceptance', state.get('acceptance'))):
         event = _latest(events, kind)
         if event is not None:
-            _require(event['payload'] == value, kind + '_event_mismatch')
+            _require(_same(event['payload'], value), kind + '_event_mismatch')
         elif value is not None:
             raise EvidenceAuditError(kind + '_event_missing')
     if plan:
         _historical(events, 'plan', plan)
         _require(plan.get('id') == digest({k: v for k, v in plan.items() if k != 'id'})
-                 and plan.get('requirement_versions') == versions
+                 and _same(plan.get('requirement_versions'), versions)
                  and plan.get('source_version') == source.version
                  and plan.get('rules_version') == actual['rules_sha256']
                  and plan.get('conditions_version') == actual['conditions_sha256'],
@@ -210,7 +274,7 @@ def _validate_state(state, events, source, approved):
         _historical(events, 'approval', approval)
         actor = source.rules['actor']
         _require(bool(plan) and approval.get('plan_id') == plan['id']
-                 and approval.get('requirement_versions') == versions
+                 and _same(approval.get('requirement_versions'), versions)
                  and approval.get('source_version') == source.version
                  and approval.get('rules_version') == actual['rules_sha256']
                  and approval.get('actor') == actor['id']
@@ -219,6 +283,8 @@ def _validate_state(state, events, source, approved):
                  and approval['scope'] in actor['scope'], 'approval_version_mismatch')
         _require(_latest(events, 'plan')['sequence'] < _latest(events, 'approval')['sequence'],
                  'approval_plan_order_mismatch')
+    if plan:
+        _alignment_evidence(state, events, source, plan, approval)
     return actual, hashes
 
 
@@ -276,7 +342,7 @@ def _audit_snapshot(state, events, source, sandbox_root, approved, run_id):
     history_before, history_after = state.get('before'), state.get('acceptance')
     if history_before is not None:
         links['before_event'] = _historical(events, 'before_acceptance', history_before)
-        _require(before == history_before, 'historical_before_mismatch')
+        _require(_same(before, history_before), 'historical_before_mismatch')
     else:
         missing.append('historical_before_absent')
     if history_after is not None:
@@ -287,7 +353,7 @@ def _audit_snapshot(state, events, source, sandbox_root, approved, run_id):
         _require(acceptance_event['payload'].get('source_version') == source.version
                  and artifact_event['sequence'] < acceptance_event['sequence'], 'acceptance_artifact_link_mismatch')
         links['acceptance_evidence'] = acceptance_event['id']
-        _require(after == history_after, 'historical_after_mismatch')
+        _require(_same(after, history_after), 'historical_after_mismatch')
     else:
         missing.append('historical_after_absent')
     source.check_unchanged()

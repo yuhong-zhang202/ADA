@@ -25,9 +25,24 @@
   },
   "actual_run24_replay": "gate_a_run24_recovery_diagnostic.json",
   "actual_run24_evidence_audit": "gate_a_run24_evidence_reviewed.json",
-  "dedicated_final_code_review": "pending",
+  "dedicated_final_code_review": "1ffcb54 review completed with two P2; both repaired; affected re-review pending",
   "api_calls": 0,
   "budget_changed": false,
   "semantic_defects_resolved": false,
-  "gate_a_complete": false
+  "gate_a_complete": false,
+  "review_repairs": {
+    "review": "gate_a_local_review_1ffcb54.json",
+    "tests": {
+      "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_gate_a_evidence.py",
+      "result": "49 passed",
+      "seconds": 6.25
+    },
+    "code_sha256": "4823b9c817cc9e909aac3c0f6f4d637bc49e4a14c7bb4baba3d3efd6ea9d4f98",
+    "failure_history": [
+      "Two existing tests initially failed because new alignment checks rejected earlier; expected categories updated while preserving their tested intent. The fabricated-before test now consistently changes historical copies so actual-data recheck remains the rejecting gate.",
+      "A legitimate duplicate-source action fixture first failed; audit now matches runtime set normalization and that positive case passes."
+    ],
+    "actual_run24_reaudit": "Same missing evidence and INCOMPLETE/UNVERIFIED; new auditor hash recorded. Prior audit preserved in commit 1ffcb54.",
+    "api_calls": 0
+  }
 }

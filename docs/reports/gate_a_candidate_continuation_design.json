@@ -1,0 +1,57 @@
+{
+  "status": "PROPOSED_NOT_IMPLEMENTED",
+  "purpose": "Reuse prior accepted model candidates without restarting analysis and eight drafts; never reuse approval or acceptance. Reduces repeated generation, not evidence of better semantics.",
+  "design_review": "Independent read-only development design against current code; no .local, credentials, model calls or edits by designer.",
+  "interfaces": {
+    "new_module": "src/ada/state/readiness_seed.py",
+    "loader": "load_candidate_seed(parent, source, ledger)",
+    "cli": "--continue-candidates PARENT_RUN_ID, mutually exclusive with --resume",
+    "workflow": "validated candidate_seed argument; ordinary resume still requires exact manifest match"
+  },
+  "validation": [
+    "Parent terminal, unlocked, no unresolved execution effect, registered in the same original ledger",
+    "Checkpoint/event/ledger manifest agreement; candidate-producing requests SETTLED with verifiable response provenance, including format-repair lineage",
+    "Reparse complete requirements, digests, full clause coverage and structural trace; do not reconstruct non-deep definitions from summaries",
+    "Child manifest binds parent run, parent manifest, candidate snapshot, source version and seed format; first version rejects nested imports",
+    "Only previously successful model-selected read-only discovery/inspection/profile/relationship queries may be revalidated through current permissions against unchanged approved sources",
+    "Fresh query results must strictly match historical results; child creates new evidence IDs with explicit parent links",
+    "All clauses reviewed again with complete definitions, then evidence-driven refinement required; eight reviews remain, so expected saving is nine initial analysis/draft calls rather than seventeen",
+    "New investigation remains model-selected; no fixed case route or forced early finish",
+    "New owner alignment, plan, approval, sandbox artifact and independent actual-data acceptance required"
+  ],
+  "never_inherit": [
+    "plan",
+    "approval",
+    "artifact",
+    "before",
+    "acceptance",
+    "acceptance_invalidated",
+    "pending_effect",
+    "action",
+    "action_id",
+    "gate_id",
+    "rejected_proposal",
+    "last_error",
+    "done",
+    "stop_reason",
+    "requirements_refined",
+    "requirement_draft_reviewed",
+    "reviewed_clause_ids",
+    "condition_reviews"
+  ],
+  "external_audit": "Recognize candidate_import and source_revalidation provenance, but require final child requirements -> new plan -> new approval -> new preparation -> new acceptance. Parent events remain parent events.",
+  "negative_tests": [
+    "Active or effect-unresolved parent",
+    "Changed source/specification/rules or candidate digest",
+    "UNKNOWN or reconciled-without-response candidate",
+    "Missing complete non-deep definitions",
+    "Stale parent evidence IDs or requery mismatch",
+    "Inherited approval/artifact or skipped clause review",
+    "Revised requirements with old plan",
+    "Parent not in shared ledger",
+    "Finite window or remaining budget insufficient",
+    "Resume with changed seed/manifest"
+  ],
+  "budget": "Original CNY10 ledger and full UNKNOWN reservations unchanged. No v21 plan or paid continuation is created by this design.",
+  "open_quality_work": "The existing eight candidate self-reviews did not eliminate semantic defects. A new general derivation/critique hypothesis still needs evaluation without exposing independent review answers; candidate import alone cannot close GA-AC-03."
+}

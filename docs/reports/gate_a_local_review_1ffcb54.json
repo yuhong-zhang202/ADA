@@ -1,0 +1,12 @@
+{
+  "reviewed_commit": "1ffcb54",
+  "baseline": "d9a5c4e",
+  "method": "User-authorized dedicated local Codex static read-only code review of actual commit diff, relevant source/tests and sanitized reports",
+  "status": "completed",
+  "completed_report": "发现两项可能造成虚假历史匹配的 P2 问题。结论基于指定提交差异、相关源码、测试代码及脱敏记录的只读静态审查；未运行测试、ADA 或任何外部请求，386 passed 未独立复验。run24 失败终态和独立语义 NOT_MET 不变，本审查不构成 Gate A 验收。\n\nFull review comments:\n\n- [P2] 将批准记录绑定到成功的 align_plan 事件链 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/eval/gate_a_evidence.py:209-221\n  当 `align_plan` 的 execution 被标记为失败，或其 evidence 中的决定为 `deny`，但独立 approval 记录仍存在时，这里只检查批准字段和先后顺序，审计仍可输出历史前后检查 `MATCH`。`_execution_evidence` 目前只用于准备产物和验收，没有核对产生 plan、before 和 approval 的对齐操作，因而漏过相互矛盾的历史记录。应验证对应 align_plan 的 action/gate/execution/evidence 链、批准决定及关联版本；缺失时拒绝或标记未验证，而不是仅信任 approval 对象。这也符合仓库对缺证据状态的要求（[AGENTS.md:74](AGENTS.md#L74)）。\n\n- [P2] 使用保留 JSON 类型的比较核对历史记录 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/eval/gate_a_evidence.py:79-82\n  仅将 acceptance 事件中的 `passed` 从 JSON `true` 改成数字 `1`，保持 checkpoint 和 evidence 不变，当前审计仍会输出 `MATCH`：Python 字典比较将 `True` 与 `1` 视为相等，后续也没有校验该结果字段的类型。同样的问题存在于事件 observation 和历史重验结果的比较中，会把格式已损坏或类型已变化的记录误认为原始结果。应统一采用 canonical JSON 比较或严格结构及类型校验，并增加布尔值与数字互换的负例。",
+  "findings": {
+    "P2": 2,
+    "disposition": "Both P2 repaired; 49 affected offline tests passed in 6.25s, including legitimate duplicate-source normalization and strict-type attacks. Dedicated affected re-review pending."
+  },
+  "limits": "No tests, business calls or external data reads in review. Not semantic or stage acceptance."
+}
