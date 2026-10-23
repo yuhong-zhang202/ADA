@@ -1,0 +1,259 @@
+{
+  "date": "2026-10-23",
+  "kind": "readonly historical-trajectory funding and continuation-feasibility diagnostic",
+  "run_id": "fdd1212ade2541fdaacec4a59701a7be",
+  "goal_progress_percent": 75,
+  "model_api_calls": 0,
+  "source_ledger_changed": false,
+  "original_checkpoint_changed": false,
+  "stage_remaining_micros": 5323250,
+  "observed_requests": 24,
+  "observed_cost_micros": 5084040,
+  "observed_outcome": "TOOL_CONTRACT_OR_SYSTEM before owner approval/sandbox/acceptance",
+  "trajectory": [
+    {
+      "ordinal": 1,
+      "kind": "review_requirements",
+      "settled_cost_micros": 309168,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 0,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 2,
+      "kind": "review_requirements",
+      "settled_cost_micros": 239052,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 309168,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 3,
+      "kind": "review_requirements",
+      "settled_cost_micros": 240384,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 548220,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 4,
+      "kind": "review_requirements",
+      "settled_cost_micros": 260772,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 788604,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 5,
+      "kind": "review_requirements",
+      "settled_cost_micros": 294876,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 1049376,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 6,
+      "kind": "review_requirements",
+      "settled_cost_micros": 254964,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 1344252,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 7,
+      "kind": "review_requirements",
+      "settled_cost_micros": 283872,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 1599216,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 8,
+      "kind": "review_requirements",
+      "settled_cost_micros": 249312,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 1883088,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 9,
+      "kind": "test_relationship",
+      "settled_cost_micros": 169248,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 2132400,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 10,
+      "kind": "test_relationship",
+      "settled_cost_micros": 160704,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 2301648,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 11,
+      "kind": "test_relationship",
+      "settled_cost_micros": 176076,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 2462352,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 12,
+      "kind": "test_relationship",
+      "settled_cost_micros": 158448,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 2638428,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 13,
+      "kind": "refine_requirements",
+      "settled_cost_micros": 369012,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 2796876,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 14,
+      "kind": "test_relationship",
+      "settled_cost_micros": 156564,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 3165888,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 15,
+      "kind": "test_relationship",
+      "settled_cost_micros": 165036,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 3322452,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 16,
+      "kind": "test_relationship",
+      "settled_cost_micros": 147816,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 3487488,
+      "within_16_request_count": true,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 17,
+      "kind": "inspect_source",
+      "settled_cost_micros": 160212,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 3635304,
+      "within_16_request_count": false,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 18,
+      "kind": "inspect_source",
+      "settled_cost_micros": 179904,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 3795516,
+      "within_16_request_count": false,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 19,
+      "kind": "inspect_source",
+      "settled_cost_micros": 204468,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 3975420,
+      "within_16_request_count": false,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 20,
+      "kind": "inspect_source",
+      "settled_cost_micros": 207792,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 4179888,
+      "within_16_request_count": false,
+      "full_reservation_feasible_from_remaining_budget": true
+    },
+    {
+      "ordinal": 21,
+      "kind": "profile_source",
+      "settled_cost_micros": 210300,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 4387680,
+      "within_16_request_count": false,
+      "full_reservation_feasible_from_remaining_budget": false
+    },
+    {
+      "ordinal": 22,
+      "kind": "align_plan",
+      "settled_cost_micros": 226812,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 4597980,
+      "within_16_request_count": false,
+      "full_reservation_feasible_from_remaining_budget": false
+    },
+    {
+      "ordinal": 23,
+      "kind": "format_correction",
+      "settled_cost_micros": 63900,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 4824792,
+      "within_16_request_count": false,
+      "full_reservation_feasible_from_remaining_budget": false
+    },
+    {
+      "ordinal": 24,
+      "kind": "align_plan",
+      "settled_cost_micros": 195348,
+      "reserve_micros": 1032552,
+      "prior_spend_micros": 4888692,
+      "within_16_request_count": false,
+      "full_reservation_feasible_from_remaining_budget": false
+    }
+  ],
+  "counterfactual_first_reservation_stop": {
+    "request_ordinal": 21,
+    "request_id": "fdd1212ade2541fdaacec4a59701a7be:ada:20",
+    "prior_spend_micros": 4387680,
+    "required_reserve_micros": 1032552,
+    "remaining_micros": 935570
+  },
+  "at_16_requests": {
+    "latest_request_kind": "test_relationship",
+    "cumulative_cost_micros": 3635304,
+    "owner_or_sandbox_reached": false
+  },
+  "continuation_constraints": {
+    "nested_candidate_import": "currently forbidden by readiness_seed._validate_parent",
+    "supported_parent_review_mode": "legacy only; run28 uses counterexample_host_disposition_v2",
+    "terminal_resume": "does not imply permitted new execution after code/manifest change",
+    "conclusion": "Cannot assume new window can simply resume run28 remaining steps or inherit its investigations as current accepted evidence."
+  },
+  "proposal_implications": [
+    "16 requests is only an upper bound, not a demonstrated complete-route allowance. The actual run28 trajectory takes 24 paid requests to reach a failed plan, with no owner/sandbox.",
+    "An implementation and zero-API preflight must explicitly establish the permitted continuation path, mandatory stage/request allocation, and per-request reserve protection before a new window is sent.",
+    "Do not auto-expand request count or budget if a new proposal does not fit; return the revised feasibility evidence to owner."
+  ],
+  "limitations": [
+    "Counterfactual reuses observed historical costs and order solely to test funding; future model costs and selected tool paths may differ.",
+    "No model instructions, evaluator answers, runtime gates, candidate lineage rules, plan caps or actual ledger entries were changed.",
+    "This is not a new model run, production estimate, semantic acceptance or stage completion."
+  ]
+}
