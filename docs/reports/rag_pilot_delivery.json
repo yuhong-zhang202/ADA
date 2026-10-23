@@ -1,5 +1,5 @@
 {
-  "status": "OFFLINE_PREPARED_REVIEW_FIX_VERIFIED_FOLLOWUP_PENDING",
+  "status": "OFFLINE_PREPARATION_COMPLETE_LIVE_PENDING_APPROVAL",
   "base_commit": "68c9444883d73420ec9c812d3187bd920a3c9126",
   "gate_a_progress_percent": 75,
   "progress_meaning": "engineering tracking estimate, not accepted AC ratio",
@@ -39,7 +39,6 @@
     "historical_requirement_text_used_in_input": false
   },
   "pending": [
-    "dedicated code review",
     "owner approval of two-run nine-request window",
     "explicit cloud-data whitelist",
     "independent scoring sheet freeze before real outputs",
@@ -58,6 +57,18 @@
     "finding_status": "Fixed and regression verified: per-request max(actual,reserved) for unsettled obligations, matching StageLedger.usage. Original snapshot unaffected.",
     "regression_before_fix": "1 failed: observed 460, expected 560 micros",
     "regression_after_fix": "87 passed",
-    "followup": "pending"
+    "followup": {
+      "reviewed_commit": "95dd5be15b540169a721484e6dec207880954713",
+      "report": "未发现剩余可操作的 P0/P1/P2 问题。修复与 StageLedger.usage 的逐请求计费逻辑一致；新增回归用例预期为 560，而按状态汇总后取最大值会得到 460，能够捕获该聚合陷阱。本次仅静态检查 fix.patch 和相关源码；遵守禁止写入要求，未运行测试，结论不代表整体方案验收。",
+      "result": "No remaining actionable P0/P1/P2 in scoped fix; static review, not semantic acceptance"
+    }
+  },
+  "tested_implementation_commit": "95dd5be15b540169a721484e6dec207880954713",
+  "final_checks": {
+    "diff_check": "passed",
+    "ledger_snapshot_and_hash": "unchanged",
+    "published_capacity_report_matches_post_fix_reprobe": true,
+    "source_check": "passed in both arms",
+    "business_api_calls": 0
   }
 }
