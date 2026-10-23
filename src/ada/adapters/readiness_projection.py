@@ -31,7 +31,7 @@ def rejected_candidate_access(action, requirements):
     trace entries are retained verbatim in the first page.
     """
     if (not isinstance(action, dict) or set(action) != {'tool', 'parameters', 'reason', 'evidence_ids'}
-            or action['tool'] not in {'refine_requirements', 'review_requirements'}):
+            or action['tool'] != 'refine_requirements'):
         return None
     parameters = action['parameters']
     names = ('requirements', 'condition_reviews', 'resolutions', 'exclusions')

@@ -183,7 +183,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                     for nested in value.values(): compact_acceptance(nested)
                 elif isinstance(value,list):
                     for nested in value: compact_acceptance(nested)
-            compact_acceptance([e for e in envelope['observations'] if e.get('tool')!='retrieve_evidence'])
+            compact_acceptance([e for e in envelope['observations'] if e.get('tool')!='retrieve_evidence'
+                                and 'rejected_candidate' not in e.get('observation',{})])
             messages[1]['content']=json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))
             encoded=canonical(messages)
         if len(encoded)>message_budget:
@@ -199,7 +200,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 messages[1]['content']=json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))
                 encoded=canonical(messages)
                 if len(encoded)<=message_budget: break
-        if role=='ada' and len(encoded)>message_budget:
+        if (role=='ada' and len(encoded)>message_budget and
+                'read_requirement' in output_format['json_schema']['schema']['properties']['tool']['enum']):
             # Keep the rejected action intact in the checkpoint. Only after all
             # lossless reductions fail, expose an explicit hash-bound index;
             # the existing read_requirement tool returns its exact pages.

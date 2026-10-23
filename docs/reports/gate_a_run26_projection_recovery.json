@@ -112,7 +112,25 @@
     "initial_failures": [
       "New test initially assumed read non-deep definitions appear in full_definition_ids; corrected to verify existing actual version-access Gate using full preserved evidence.",
       "One command referenced a nonexistent test filename and ran no tests; corrected command completed validation."
+    ],
+    "initial_commands": [
+      {
+        "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_rejected_candidate_paging.py tests/unit/test_readiness_projection.py tests/integration/test_candidate_continuation.py tests/integration/test_independent_review_checkpoint.py tests/integration/test_condition_review_route.py",
+        "passed": 84,
+        "seconds": 10.52
+      },
+      {
+        "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_native_schema_compatibility.py",
+        "passed": 37,
+        "seconds": 0.28
+      }
     ]
   },
-  "dedicated_review": "PENDING"
+  "dedicated_review": "PENDING",
+  "review_fixes_verification": {
+    "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_rejected_candidate_paging.py tests/unit/test_readiness_projection.py tests/integration/test_candidate_continuation.py tests/integration/test_independent_review_checkpoint.py tests/integration/test_condition_review_route.py tests/unit/test_native_schema_compatibility.py",
+    "passed": 124,
+    "seconds": 10.3,
+    "git_diff_check": "PASS"
+  }
 }
