@@ -1,6 +1,6 @@
 # 当前阶段：Gate A / Issue #30
 
-Issue #32 正在独立依赖分支实施（基线为未合并 PR #31 c6f4b57）：本地检索/条款读取/结构检查已接入原 Harness，最终1093项完整离线回归通过；真实需求质量改善未验证，整体75%不变。无新增业务API、原账本未改。独立PR及专门Review尚待完成，详见 REQUIREMENT_KNOWLEDGE.md。
+Issue #32 离线工程交付已完成，待负责人验收：独立依赖 [PR #33](https://github.com/yuhong-zhang202/ADA/pull/33)，基于未合并 PR #31 c6f4b57。本地检索/条款读取/结构检查已接入原 Harness；修复专门Review的3项意见后，1097项完整回归通过，限定复审无新增P0/P1/P2。真实模型需求质量改善未验证，Gate A整体75%不变；新增业务API为0，原账本字节不变。详见 [交付记录](reports/issue32_delivery.json)。
 
 ### 当前：目标进度75%，关键卡点为完整需求质量与同版验收闭环
 

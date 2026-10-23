@@ -27,5 +27,11 @@
       "regression": "tests/unit/test_knowledge.py::test_batch_dependencies_use_accepted_checkpoint_without_resubmitting_other_clauses"
     }
   ],
-  "followup_review": "PENDING"
+  "followup_review": {
+    "completed": true,
+    "reviewed_commit": "1303e67da0b6eaca0226da220412be427367d4f3",
+    "base_commit": "44f18d200f5861182d066607c5ce2108d6299eb4",
+    "result": "NO_ACTIONABLE_P0_P1_P2_IN_BOUNDED_SCOPE",
+    "raw_report": "在 44f18d2→1303e67 的限定复审范围内，首轮三项问题均已修复，未发现新增 P0/P1/P2 缺陷。已核对实际代码、相关测试及交付记录，补充的纯内存结构检查通过；198 项回归仅核查记录，未重跑或确认另行运行的全套测试。本结论不代表业务验收或模型质量评估。"
+  }
 }
