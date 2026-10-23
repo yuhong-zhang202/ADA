@@ -1,0 +1,54 @@
+{
+  "status": "OFFLINE_PREPARED_REVIEW_PENDING",
+  "base_commit": "68c9444883d73420ec9c812d3187bd920a3c9126",
+  "gate_a_progress_percent": 75,
+  "progress_meaning": "engineering tracking estimate, not accepted AC ratio",
+  "production_source_changes": false,
+  "runtime_api_calls": 0,
+  "credential_loads": 0,
+  "ledger_changed": false,
+  "budget_authorization_cny": 22,
+  "budget_authorization_source": "Owner chat: 追加2元预算 on 2026-10-24",
+  "runtime_window_changed": false,
+  "persistent_cloud_grants_changed": false,
+  "tests": {
+    "command": "PYTHONPATH=src:. python -m pytest tests/integration/test_rag_pilot_preflight.py tests/integration/test_knowledge_route.py tests/unit/test_knowledge.py -q",
+    "result": "31 passed",
+    "transport": "fake provider, real workflow/knowledge tools/model adapter",
+    "new_tests": 7
+  },
+  "evidence": [
+    "rag_pilot_capacity.json",
+    "rag_pilot_too_small.json",
+    "rag_pilot_plan.json"
+  ],
+  "negative_evidence": "24576 input cap stops both arms with INCOMPLETE_MODEL_input_projection_too_large; retained, not accepted",
+  "historical_size_only_reference": {
+    "run": "fdd1212ade2541fdaacec4a59701a7be",
+    "S1_review_input_tokens": 8853,
+    "S1_review_output_tokens": 5637,
+    "S1_review_response_utf8_bytes": 17823,
+    "S1_requirement_bytes": [
+      1047,
+      1199,
+      1144,
+      1101,
+      1183,
+      1255
+    ],
+    "historical_requirement_text_used_in_input": false
+  },
+  "pending": [
+    "dedicated code review",
+    "owner approval of two-run nine-request window",
+    "explicit cloud-data whitelist",
+    "independent scoring sheet freeze before real outputs",
+    "versioned budget/window/config amendment before real execution"
+  ],
+  "not_claimed": [
+    "real semantic improvement",
+    "Gate A PASS",
+    "generalization",
+    "merged PR"
+  ]
+}

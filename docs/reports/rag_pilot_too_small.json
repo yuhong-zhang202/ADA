@@ -1,0 +1,174 @@
+{
+  "base_commit": "68c9444883d73420ec9c812d3187bd920a3c9126",
+  "offline_only": true,
+  "execution_authorized": false,
+  "ledger": {
+    "sha256": "0f0c81d951987eaf1c97627bd2a8da97ed6e45fd4a5389a228f51d5d380a8805",
+    "runs": 28,
+    "requests": 310,
+    "by_status": [
+      [
+        "SETTLED",
+        308,
+        14373486,
+        72236632
+      ],
+      [
+        "UNKNOWN",
+        2,
+        null,
+        303264
+      ]
+    ],
+    "occupied_micros": 14676750,
+    "balance_micros": 5323250
+  },
+  "ledger_unchanged": true,
+  "arms": [
+    {
+      "arm": "control",
+      "input_cap": 24576,
+      "fixture_requirements": 8,
+      "fixture_padding": 180,
+      "complete_requirement_prefix": false,
+      "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+      "last_error": null,
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "conservative_input_tokens": 14293,
+          "messages_bytes": 12223,
+          "schema_bytes": 1353,
+          "response_bytes": 487,
+          "business_reference_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "conservative_input_tokens": 19200,
+          "messages_bytes": 15661,
+          "schema_bytes": 2822,
+          "response_bytes": 13058,
+          "business_reference_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00"
+        }
+      ],
+      "requests": 2,
+      "maximum_input_bound": 19200,
+      "requirement_bytes": [
+        1479,
+        1479,
+        1479,
+        1479,
+        1479,
+        1479,
+        1479,
+        1479
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "specification_sha256": "dae98b8dadd34fdb2d66610a6f52571510e09e2078c1f79dc4b86a1e4b182879",
+      "original_business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "runtime_api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "raw_record_calls": 0,
+      "fixture_grants_disposable": true,
+      "persisted_grants_cloud_default": {
+        "documents": {
+          "analysis-method": {
+            "cloud_roles": [],
+            "local_roles": [
+              "ada"
+            ]
+          },
+          "enterprise-rules": {
+            "cloud_roles": [],
+            "local_roles": [
+              "ada"
+            ]
+          }
+        },
+        "version": "knowledge-grants-v1"
+      }
+    },
+    {
+      "arm": "enhanced",
+      "input_cap": 24576,
+      "fixture_requirements": 8,
+      "fixture_padding": 180,
+      "complete_requirement_prefix": false,
+      "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+      "last_error": null,
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "search_knowledge",
+          "conservative_input_tokens": 17514,
+          "messages_bytes": 12666,
+          "schema_bytes": 4131,
+          "response_bytes": 179,
+          "business_reference_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00"
+        },
+        {
+          "phase": "requirement_analysis",
+          "tool": "read_knowledge",
+          "conservative_input_tokens": 19457,
+          "messages_bytes": 14608,
+          "schema_bytes": 4132,
+          "response_bytes": 307,
+          "business_reference_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00"
+        },
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "conservative_input_tokens": 21747,
+          "messages_bytes": 16893,
+          "schema_bytes": 4137,
+          "response_bytes": 491,
+          "business_reference_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00"
+        }
+      ],
+      "requests": 3,
+      "maximum_input_bound": 21747,
+      "requirement_bytes": [
+        1479,
+        1479,
+        1479,
+        1479,
+        1479,
+        1479,
+        1479,
+        1479
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "specification_sha256": "dae98b8dadd34fdb2d66610a6f52571510e09e2078c1f79dc4b86a1e4b182879",
+      "original_business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "runtime_api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "raw_record_calls": 0,
+      "fixture_grants_disposable": true,
+      "persisted_grants_cloud_default": {
+        "documents": {
+          "analysis-method": {
+            "cloud_roles": [],
+            "local_roles": [
+              "ada"
+            ]
+          },
+          "enterprise-rules": {
+            "cloud_roles": [],
+            "local_roles": [
+              "ada"
+            ]
+          }
+        },
+        "version": "knowledge-grants-v1"
+      }
+    }
+  ],
+  "input_cap": 24576,
+  "output_cap": 8192,
+  "worst_requests": 9,
+  "request_reservation_micros": 590184,
+  "worst_new_cost_micros": 5311656,
+  "extra_budget_required_micros": 0
+}
