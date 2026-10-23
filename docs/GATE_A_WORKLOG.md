@@ -138,3 +138,5 @@ GitHub旧专门Review仍无完成结果。本地Codex专门Review启动被自动
 run=a4c521bea28946afaa9e372765127c7c，manifest代码d45d37b，运行时eb5a585已审查。22 ADA提议＋1 owner请求全部结算；一次align缺scoped checks由模型有限纠正；Harness经原Gate自动prepare/accept，24工具动作。真实Docker产物42记录，外部固定23检查全部通过，之前5身份关联项失败；source_unchanged/records_conserved=true。程序终止DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING，整条需求INCOMPLETE，未评估项保留。完整需求仍有遗漏/无依据假设，已启动获批的独立证据审查。
 
 原总账15run/178请求，177 SETTLED估算¥4.787268＋UNKNOWN全额¥0.114768=¥4.902036；无PENDING，无新增预算窗口。目标进度82%仅里程碑估计。参见reports/gate_a_run15.json；run1～14历史失败不改。
+
+run15独立证据审查（75b745a）已完成：真实链证据MET、完整需求NOT_MET，2项P1/7项P2语义发现已接受并保留待修复；不把该审查作为数据或阶段验收。完整原文见reports/gate_a_local_review_run15.json。下一修复重点为通用分析→最终需求传递及事实依据，不向模型注入这些案例答案。
