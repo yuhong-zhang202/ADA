@@ -1,0 +1,9 @@
+{
+  "reviewed_commit": "d6fe5ab",
+  "base": "aa96477",
+  "method": "User-authorized dedicated local Codex review",
+  "exit_code": 0,
+  "code_findings": [],
+  "completed_report": "已完成 d6fe5ab 相对 aa96477 的限定静态审查，未发现新增且可操作的正确性、安全或回归问题。已核对字段引用与快照、失败提议恢复、格式纠正合同、预算迁移及相关测试代码；run19 和 v16 报告仅作辅助证据。按要求未运行测试或外部调用，本结论不代表语义验收、真实运行通过或合并批准。",
+  "semantic_and_stage_acceptance": false
+}

@@ -42,6 +42,19 @@
     "max_stage_occupied_cny": "9.993006",
     "applied": false
   },
-  "dedicated_review": "pending",
-  "semantic_quality": "UNVERIFIED; run19 terminal failure and run16 NOT_MET retained"
+  "dedicated_review": "d6fe5ab completed, no actionable findings",
+  "semantic_quality": "UNVERIFIED; run19 terminal failure and run16 NOT_MET retained",
+  "runtime_commit": "d6fe5ab",
+  "schema_reference": {
+    "url": "https://help.aliyun.com/en/model-studio/qwen-structured-output",
+    "checked_date": "2026-10-23",
+    "supported_keyword_observation": "type union including null, integer bounds, conditional schemas and array min/maxItems are documented; host validation remains authoritative",
+    "budget_boundary": "fixed output token cap is retained despite documentation advice to omit it"
+  },
+  "docker": {
+    "server": "29.5.2 linux arm64",
+    "image": "alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8",
+    "read_only_check": true,
+    "credential_filtered_environment": true
+  }
 }
