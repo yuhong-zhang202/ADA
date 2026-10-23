@@ -626,7 +626,8 @@ def test_clause_analysis_cannot_skip_or_incompletely_cover_specification(tmp_pat
 
 
 @pytest.mark.parametrize('tamper_after_crash',[False,True])
-def test_recover_after_acceptance_save_before_report_uses_no_model(tmp_path,tamper_after_crash):
+@pytest.mark.parametrize('second_crash',[False,True])
+def test_recover_after_acceptance_save_before_report_uses_no_model(tmp_path,tamper_after_crash,second_crash):
     source,runner,tools,store,model=setup(tmp_path)
     manifest={'execute_approved_plan':True}
     original_save=store.save
@@ -643,6 +644,16 @@ def test_recover_after_acceptance_save_before_report_uses_no_model(tmp_path,tamp
     run_id=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',run_id)
     class NoModel:
         def propose(self,*args):raise AssertionError('Persisted program acceptance must report without a model call')
+    if second_crash:
+        resume_save=store.save
+        def crash_again(state):
+            resume_save(state)
+            if state.get('done') or state.get('acceptance_invalidated'):
+                raise RuntimeError('second simulated crash')
+        store.save=crash_again
+        with pytest.raises(RuntimeError,match='second simulated crash'):
+            run(source,NoModel(),tools,store,manifest,offline_owner=True)
+        store.close();store=ReadinessStore(tmp_path/'runs',run_id)
     result=run(source,NoModel(),tools,store,manifest,offline_owner=True)
     assert store.load()['done'] and runner.calls==1
     if tamper_after_crash:

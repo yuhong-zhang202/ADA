@@ -116,6 +116,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     state['acceptance']=current
                     state['acceptance_invalidated']=True
                     state['stop_reason']='SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED'
+                    state['done']=True  # Persist terminality with invalidation, even if reporting is interrupted again.
                     store.append(identity,'acceptance_invalidated',{'previous':previous,'current':current})
                     store.save(state)
             result=report(state,store.run_id)

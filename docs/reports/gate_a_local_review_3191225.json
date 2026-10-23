@@ -1,0 +1,8 @@
+{
+  "reviewed_commit": "3191225",
+  "base": "9df83cb",
+  "method": "User-authorized focused local Codex review",
+  "exit_code": 0,
+  "completed_report": "已完成指定差异及相关恢复、验收、报告代码和测试的静态审查。原始单次中断路径已修复，但产物失效处理留下二次中断窗口，P2尚未完全闭环；按要求未运行测试或ADA。\n\nReview comment:\n\n- [P2] 将验收失效后的检查点也保留在程序收尾路径 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/src/ada/agent/readiness.py:103-105\n  若首次恢复发现产物变化（例如删除部分完整行，仍可解析），第120行会保存新的验收结果及 `SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED`，但此时 `done=False`。如果在第123行前再次中断，下次恢复便不满足这里的停止原因白名单；`next_work()` 因已有验收结果而进入 `propose`，再次消耗模型预算或覆盖已确定的阻塞原因。应在保存失效结果时同时持久化终态，或让该检查点继续直接生成报告，并补充二次中断回归；[AGENTS.md 第45行](AGENTS.md#L45)要求恢复验证覆盖实际行为。",
+  "disposition": "Accept P2. Mark invalidated acceptance terminal in the same checkpoint save; regress interruption during both successful and invalidated report recovery."
+}
