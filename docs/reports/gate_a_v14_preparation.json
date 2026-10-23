@@ -25,6 +25,7 @@
     "max_stage_occupied_cny": "9.970038",
     "applied": false
   },
-  "dedicated_review": "pending",
-  "semantic_quality": "UNVERIFIED; run17 stopped before completing first clause, run16 NOT_MET retained"
+  "dedicated_review": "9b6715d completed, no actionable findings",
+  "semantic_quality": "UNVERIFIED; run17 stopped before completing first clause, run16 NOT_MET retained",
+  "runtime_commit": "9b6715d"
 }

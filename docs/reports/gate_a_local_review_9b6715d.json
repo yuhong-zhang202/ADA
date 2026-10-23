@@ -1,0 +1,9 @@
+{
+  "reviewed_commit": "9b6715d",
+  "base": "bfb0017",
+  "method": "User-authorized focused dedicated local Codex review",
+  "exit_code": 0,
+  "code_findings": [],
+  "completed_report": "已完成 9b6715d 相对 bfb0017 的限定专门审查，未发现可操作的正确性、安全或回归问题：动态条款约束、付费格式修正、主程序拒绝逻辑及历史账本／UNKNOWN／人民币10元上限保持一致。脱敏 run17 收据支持“跨条款草案、随后 alternative 为空”的失败诊断，相关测试代码覆盖了这些失败及修正恢复、账本迁移路径。仅做只读静态审查，未运行测试或调用服务；本结论不代表语义完整性或 Gate A 验收通过。",
+  "semantic_and_stage_acceptance": false
+}

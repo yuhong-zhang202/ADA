@@ -4,7 +4,7 @@
 
 原总账17run/197请求，196 SETTLED估算¥5.528134＋UNKNOWN预留¥0.114768=¥5.642902/¥10，无PENDING。新修复在Schema中限定当前输入条款及覆盖，明确已有非空/长度约束，提供字段级错误；格式修正保持同一动态Schema，不填默认值、删字段或放宽Host校验。163项定向回归通过（7.34秒），包含实际失败重放、任意条款ID、修正/恢复Schema一致性、v13迁移及历史保留。
 
-v14有限窗口已固定：新增最多1run/22请求，累计18run/219请求，最坏连历史¥9.970038；待专门Review后应用同一账本并run18，尚无新增调用。见[run17失败](reports/gate_a_run17.json)、[逐项报告](reports/gate_a_issue30.md)。完整需求独立验收仍未满足，未合并、未关闭Issue、未启动Gate B/C。
+v14有限窗口已固定：新增最多1run/22请求，累计18run/219请求，最坏连历史¥9.970038；9b6715d专门Review已完成，无新增可操作问题；准备应用原账本并run18，尚无新增调用。见[run17失败](reports/gate_a_run17.json)、[逐项报告](reports/gate_a_issue30.md)。完整需求独立验收仍未满足，未合并、未关闭Issue、未启动Gate B/C。
 
 <details><summary>历史状态（不代表当前进度）</summary>
 
