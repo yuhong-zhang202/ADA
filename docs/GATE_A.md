@@ -2,6 +2,8 @@
 
 授权和验收条件：[Issue #30](https://github.com/yuhong-zhang202/ADA/issues/30)。本轮不是目标 Agent 开发，模型没有 PASS/FIXED 或生产写入权。
 
+正式流程先由模型分析完整说明书，再按输入条款顺序追加完整需求及分析承接；程序保留此前定义、限制总量和检查阶段。全条款完成后才发现数据源，后续调查仍由模型依据观察决定。结构承接检查不代表独立语义验收。
+
 ## 获取与准备
 
 使用锁定 Python 3.12 环境（`uv sync --locked --group dev`），然后：
@@ -15,9 +17,9 @@ PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment-v
 
 ## 调用前冻结与正式运行
 
-代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v12` 固定最多 16 runs/202 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
+代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v13` 固定最多 17 runs/216 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
 
-专门Review及检查通过后，先用下文`gate-a amend-plan --apply`把有限v12写入原账本（零模型请求），不另建账本。然后在同一 shell 加载凭据并启动；不打印文件或完整环境：
+专门Review及检查通过后，先用下文`gate-a amend-plan --apply`把有限v13写入原账本（零模型请求），不另建账本。然后在同一 shell 加载凭据并启动；不打印文件或完整环境：
 
 ```sh
 set +x
@@ -37,7 +39,7 @@ PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-
 ## 软件测试、真实容器和模型评估分开
 
 ```sh
-PYTHONPATH=src:. python -m pytest -q tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py
+PYTHONPATH=src:. python -m pytest -q tests/integration/test_clause_drafting.py tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py
 PYTHONPATH=src:. python scripts/gate_a_docker_probe.py --environment .local/gate-a/environment-v4 --output .local/gate-a/docker-probe
 ```
 

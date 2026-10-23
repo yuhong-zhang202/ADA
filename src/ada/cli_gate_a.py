@@ -44,9 +44,9 @@ BASE_PLAN={
  'boundary':'Estimates without discounts; no unknown billing retries; no production qualification.'}
 
 
-CONTINUATION_COMMENT=6364430595
-CONTINUATION_HASH='74d2516d31ce1f05a7e91657140e2bb9d681f41260267cf0520a21c7659453cc'
-CONTINUATION_RECORDS={6363652691:'7e948a18a109c415219bc061e7e7c4808fc673a3e9f64bade53dbb1c6b509a66',6363231616:'910949acd1a6c77fc6dfc32de364b3a767c02beae7989dd19307117dd8fe2b4e',6362690134:'6e66ce7013ba640148136d9aaaf9ae8d1ef4d76c08e22ec5f78c231312ed08c3',6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',6350255273:'3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800',6350915251:'1764c7214017326a8937f3eab0470041276c12d4cbe94d7697b6c9ff5ab05e07',6351600724:'e856cca748727c8048f26a1fa9d7772a9470f13ce8153f80477286358107365e',6352053934:'49d27c8089ccb30b2ca1cbde78d7022cc01d0e3c9a489fa43c714e7bd1069a20',6352398983:'c694f85f132a66b13a9483593aeb60aadd956f0fff490e04a3bd77962e89ca15',CONTINUATION_COMMENT:CONTINUATION_HASH}
+CONTINUATION_COMMENT=6365255849
+CONTINUATION_HASH='5ac0bc1dc6ab51e84427582fbc2202478366ab4b265895784a92bb427fcc00cf'
+CONTINUATION_RECORDS={6364430595:'74d2516d31ce1f05a7e91657140e2bb9d681f41260267cf0520a21c7659453cc',6363652691:'7e948a18a109c415219bc061e7e7c4808fc673a3e9f64bade53dbb1c6b509a66',6363231616:'910949acd1a6c77fc6dfc32de364b3a767c02beae7989dd19307117dd8fe2b4e',6362690134:'6e66ce7013ba640148136d9aaaf9ae8d1ef4d76c08e22ec5f78c231312ed08c3',6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',6350255273:'3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800',6350915251:'1764c7214017326a8937f3eab0470041276c12d4cbe94d7697b6c9ff5ab05e07',6351600724:'e856cca748727c8048f26a1fa9d7772a9470f13ce8153f80477286358107365e',6352053934:'49d27c8089ccb30b2ca1cbde78d7022cc01d0e3c9a489fa43c714e7bd1069a20',6352398983:'c694f85f132a66b13a9483593aeb60aadd956f0fff490e04a3bd77962e89ca15',CONTINUATION_COMMENT:CONTINUATION_HASH}
 PLAN_V2=dict(BASE_PLAN, version='gate-a-stage-plan-v2', max_runs=6,
           timeout_seconds=180, price_checked_date='2026-10-22',
           unknown_billing_policy='retain_reservation_and_continue',
@@ -93,6 +93,10 @@ PLAN_V11=json.loads(json.dumps(PLAN))
 PLAN.update(version='gate-a-stage-plan-v12',max_runs=16)
 PLAN['limits']['stage'].update(calls=202,input_tokens=202*65536,output_tokens=202*8202)
 PLAN['all_call_reservations_micros']=202*196688
+PLAN_V12=json.loads(json.dumps(PLAN))
+PLAN.update(version='gate-a-stage-plan-v13',max_runs=17,max_proposals_per_run=21)
+PLAN['limits']['stage'].update(calls=216,input_tokens=216*65536,output_tokens=216*8202)
+PLAN['all_call_reservations_micros']=216*196688
 
 
 
@@ -161,7 +165,7 @@ def existing_plan(directory):
     db=sqlite3.connect(f'file:{path}?mode=ro',uri=True)
     try: current=json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
     finally: db.close()
-    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN_V4,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8,PLAN_V9,PLAN_V10,PLAN_V11,PLAN): raise ValueError('unsupported_plan_revision')
+    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN_V4,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8,PLAN_V9,PLAN_V10,PLAN_V11,PLAN_V12,PLAN): raise ValueError('unsupported_plan_revision')
     return current
 
 
@@ -224,7 +228,7 @@ def code_manifest(root,source):
     paths += [root/'pyproject.toml',root/'uv.lock']
     return {'commit':git(root,'rev-parse','HEAD'),'code':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
             'source_manifest':source.manifest,'plan':PLAN,'plan_sha256':digest(PLAN),
-            'validation_scope':APPROVED_VALIDATION_SCOPE,'requirement_draft_review':True,
+            'validation_scope':APPROVED_VALIDATION_SCOPE,'requirement_draft_review':False,'clause_drafting':True,
             'requirement_analysis':True,'requirement_traceability':True,'execute_approved_plan':True,
             'conditions_sha256':digest(source.conditions),'specification_sha256':digest(source.specification)}
 

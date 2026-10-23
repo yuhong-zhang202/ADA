@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v6'
+VERSION='readiness-action-v7'
 TOOLS={
  'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
  'discover_sources': {},
@@ -123,14 +123,18 @@ def validate_analysis(values,spec_refs):
     if len(set(ids))!=len(ids) or set(ids)!=set(spec_refs): raise ValueError('clause_analysis_reference')
 
 
-def tool_contract(name, traceability=False):
+def tool_contract(name, traceability=False, clause_drafting=False):
     contract=dict(TOOLS[name])
-    if traceability and name in {'review_requirements','refine_requirements'}:
+    if clause_drafting and name=='analyze_requirements':
+        contract['analyses'] += ' No draft exists yet: work independently from the complete specification. draft_gaps may be empty. For comparisons identify both operands and their alignment; for each operation work backward to observable inputs, governing rules and authorized interfaces, not its computed outputs. Preserve conditional branches and uncertainty. Do not assume upstream computations exist.'
+    if clause_drafting and name=='draft_requirements':
+        contract['requirements'] += ' This call drafts ONLY current_clause. Append new unique requirement IDs, never repeat or rewrite prior definitions. Each specification_refs must equal [current_clause.id], with deep only when that clause is in validation_scope. Split compound operations into concrete input conditions as needed; reserve one slot per remaining clause within the total 20. Dependencies may refer only to existing IDs or IDs in this batch. Carry every current-clause analysis item into explicit input/interface/rule conditions or a justified exclusion; do not merely restate capability labels.'
+    if traceability and (name in {'review_requirements','refine_requirements'} or clause_drafting and name=='draft_requirements'):
         contract['resolutions']=("List of exactly {analysis_id, requirement_id, quote}. Address every supplied analysis item. "
             "quote must equal one COMPLETE information/relationship/source_condition/acceptance list item or description/alternative/freshness field "
             "of the referenced requirement, which must cover that analysis clause. It must actually express the input, gap resolution, or explicitly unknown assumption; "
             "a related label is insufficient. Several analysis items may point to the same complete condition when it addresses all of them. "
-            "On review, supply all links; on refinement, supply changed/new links only, with omitted links retained and rechecked against the new definitions. "
+            "On review or clause drafting, supply all links for the supplied analysis items; on refinement, supply changed/new links only, with omitted links retained and rechecked against the new definitions. "
             "These are model candidate links, not semantic acceptance.")
         contract['exclusions']=("List of exactly {analysis_id, specification_quote, reason}. Use only when the earlier model analysis item is mistaken or unsupported "
             "and should not become a requirement. Quote an exact passage from its original specification clause and explain why; do not exclude a valid input "

@@ -5,7 +5,7 @@ from ada.domain.readiness import TOOLS,tool_contract
 def check(action,state):
     if action.tool not in TOOLS:
         return False,'tool_not_allowed'
-    if set(action.parameters)!=set(tool_contract(action.tool,state.get('manifest',{}).get('requirement_traceability',False))):
+    if set(action.parameters)!=set(tool_contract(action.tool,state.get('manifest',{}).get('requirement_traceability',False),state.get('manifest',{}).get('clause_drafting',False))):
         return False,'exact_parameters_required'
     known={e['id'] for e in state['evidence']}
     if not set(action.evidence_ids)<=known:
@@ -14,7 +14,7 @@ def check(action,state):
     if state['phase']=='requirements':
         return (action.tool=='draft_requirements','requirements_first')
     if state['phase']=='requirement_analysis':
-        return (action.tool=='analyze_requirements' and bool(action.evidence_ids),'clause_analysis_required')
+        return (action.tool=='analyze_requirements' and (bool(action.evidence_ids) or state.get('manifest',{}).get('clause_drafting') and not state['requirements']),'clause_analysis_required')
     if state['phase']=='requirement_review':
         return (action.tool=='review_requirements' and bool(action.evidence_ids),'complete_draft_review_required')
     if not state['discovered']:

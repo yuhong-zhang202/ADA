@@ -1,0 +1,31 @@
+{
+  "date": "2026-10-23",
+  "tests": {
+    "command": "PYTHONPATH=src:. python -m pytest -q tests/integration/test_clause_drafting.py tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py",
+    "passed": 159,
+    "seconds": 7.05,
+    "classification": "offline software regressions; not semantic acceptance"
+  },
+  "main": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7",
+  "stage_before_new_window": {
+    "runs": 16,
+    "requests": 194,
+    "settled_estimate_cny": "5.423698",
+    "unknown_reserved_cny": "0.114768",
+    "occupied_cny": "5.538466",
+    "pending": 0,
+    "ledger_plan": "gate-a-stage-plan-v12"
+  },
+  "proposed_window": {
+    "authority": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6365255849",
+    "authority_sha256": "5ac0bc1dc6ab51e84427582fbc2202478366ab4b265895784a92bb427fcc00cf",
+    "max_total_runs": 17,
+    "max_total_requests": 216,
+    "new_requests": 22,
+    "max_new_cost_cny": "4.327136",
+    "max_stage_occupied_cny": "9.865602",
+    "applied": false
+  },
+  "dedicated_review": "pending",
+  "semantic_quality": "UNVERIFIED; run16 NOT_MET retained"
+}

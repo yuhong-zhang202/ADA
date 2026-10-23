@@ -96,7 +96,7 @@ def test_real_analysis_and_complete_draft_trace_projection_is_bounded_and_read_o
     assert len(canonical(payload))+512<=PLAN['max_input_tokens']
 
 
-@pytest.mark.parametrize('tool',['review_requirements','refine_requirements'])
+@pytest.mark.parametrize('tool',['draft_requirements','review_requirements','refine_requirements'])
 def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_path,monkeypatch,tool):
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.state.stage import StageLedger
@@ -117,7 +117,8 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
     t=ShapeRespectingTransport();ledger=StageLedger(tmp_path,PLAN);ledger.register_run('run',{})
     adapter=StageAccountedModel(ReadinessModel(config(),t),ledger,'run',lambda:None)
     envelope={'role':'ada','specification':{},'documents':{},'observations':[], 'state':{
-        'phase':'requirement_review' if tool=='review_requirements' else 'investigation',
+        'phase':{'draft_requirements':'requirements','review_requirements':'requirement_review','refine_requirements':'investigation'}[tool],
+        'clause_drafting':tool=='draft_requirements',
         'requirement_traceability_required':True,'known_evidence':[{'id':'E1','tool':'inspect_source'}]}}
     raw,usage=adapter.propose(envelope,'first','R1')
     assert json.loads(raw)['parameters']==original and t.calls==2

@@ -93,7 +93,11 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 raise ModelCallError('unexpected_document_projection')
             system=SYSTEM
             if envelope['state'].get('phase')=='requirement_analysis':
-                system += ' Your immediate task is a critical clause-by-clause analysis, not another draft. Work from specification verbs to facts required before each operation. Identify missing operands and unsupported upstream computations, systems or timing assumptions. The next step will revise the draft using this analysis. This is not independent acceptance.'
+                system += ' Your immediate task is clause-by-clause input analysis. Work from specification verbs to facts required before each operation. Identify comparison operands and their alignment, conditional dependencies, and unsupported upstream computations, systems or timing assumptions. This is not independent acceptance.'
+                if envelope['state'].get('clause_drafting'):
+                    system += ' No draft exists yet; do not anchor on a prior definition. Analyze the complete specification before any source discovery.'
+            if envelope['state'].get('clause_drafting') and envelope['state'].get('phase')=='requirements':
+                system += ' Draft only current_clause in this call, in sufficient detail to identify concrete inputs before its operations. Append new definitions; never rewrite previous clauses. Link all supplied analysis items, retaining valid uncertainties rather than excluding them to satisfy structure. Other clauses will have separate drafting calls.'
         if role=='ada' and envelope['state'].get('requirement_traceability_required'):
             system += ' The supplied analysis_items are earlier model candidates, not authority. Before discovery, explicitly resolve every item into a complete requirement condition or explain its rejection against the specification. When refining, recheck all links and preserve complete general requirements and alternatives; supply changed links as needed. Structural trace validation is not semantic acceptance.'
         # No arbitrary messages or provider parameters accepted from model/tools.
@@ -111,7 +115,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         output_format=action_format(envelope)
         if role=='ada':
             names=output_format['json_schema']['schema']['properties']['tool']['enum']
-            content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False)) for name in names}
+            content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False)) for name in names}
             # Refinement shares the draft item contract even when drafting is no
             # longer available. Never omit the definition needed for that action.
             if {'refine_requirements','review_requirements'} & set(names):
@@ -193,7 +197,7 @@ class StageAccountedModel:
                     if used>=self.ledger.plan['format_repairs']: raise ModelCallError('format_repair_limit') from None
                 import copy
                 repair=copy.deepcopy(envelope)
-                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope','requirement_traceability_required'}}
+                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope','requirement_traceability_required','clause_drafting'}}
                 repair['observations']=[]  # shape repair cannot choose a different action
                 repair['state']['format_feedback']={
                     'invalid_previous_response':original['response'],

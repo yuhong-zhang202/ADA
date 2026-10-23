@@ -611,7 +611,7 @@ def test_v5_only_uses_original_call_and_currency_limits(tmp_path):
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
         x.amend_plan(dict(last,max_runs=13),ev)
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
-        x.amend_plan(dict(last,version='new-version',max_runs=17),ev)
+        x.amend_plan(dict(last,version='new-version',max_runs=18),ev)
     x.close()
 
 
@@ -700,11 +700,11 @@ def test_format_repair_rejects_unverifiable_original_without_second_call(tmp_pat
     x.close()
 
 
-@pytest.mark.parametrize("revision,historical,old_runs",[("v6",60,9),("v7",79,10),("v8",94,11),("v9",113,12),("v10",132,13),("v11",155,14),("v12",178,15)])
-def test_continuation_uses_remaining_cost_and_preserves_entire_history(tmp_path,revision,historical,old_runs):
+@pytest.mark.parametrize("revision,historical,old_runs,additional",[("v6",60,9,24),("v7",79,10,24),("v8",94,11,24),("v9",113,12,24),("v10",132,13,24),("v11",155,14,24),("v12",178,15,24),("v13",194,16,22)])
+def test_continuation_uses_remaining_cost_and_preserves_entire_history(tmp_path,revision,historical,old_runs,additional):
     from copy import deepcopy
-    from ada.cli_gate_a import PLAN,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8,PLAN_V9,PLAN_V10,PLAN_V11
-    previous,revised={"v6":(PLAN_V5,PLAN_V6),"v7":(PLAN_V6,PLAN_V7),"v8":(PLAN_V7,PLAN_V8),"v9":(PLAN_V8,PLAN_V9),"v10":(PLAN_V9,PLAN_V10),"v11":(PLAN_V10,PLAN_V11),"v12":(PLAN_V11,PLAN)}[revision]
+    from ada.cli_gate_a import PLAN,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8,PLAN_V9,PLAN_V10,PLAN_V11,PLAN_V12
+    previous,revised={"v6":(PLAN_V5,PLAN_V6),"v7":(PLAN_V6,PLAN_V7),"v8":(PLAN_V7,PLAN_V8),"v9":(PLAN_V8,PLAN_V9),"v10":(PLAN_V9,PLAN_V10),"v11":(PLAN_V10,PLAN_V11),"v12":(PLAN_V11,PLAN_V12),"v13":(PLAN_V12,PLAN)}[revision]
     x=StageLedger(tmp_path,previous)
     from ada.cli_gate_a import existing_plan
     assert existing_plan(tmp_path)==previous  # CLI must recognize the actual prior ledger before migration.
@@ -722,12 +722,12 @@ def test_continuation_uses_remaining_cost_and_preserves_entire_history(tmp_path,
     before=x.usage();rows=x.db.execute('SELECT * FROM requests ORDER BY id').fetchall()
     x.amend_plan(revised,ev)
     assert x.usage()==before and x.db.execute('SELECT * FROM requests ORDER BY id').fetchall()==rows
-    assert x.plan['limits']['stage']['calls']-before[0]==24
-    assert before[3]+24*revised['max_reservation_per_call_micros']<10000000
+    assert x.plan['limits']['stage']['calls']-before[0]==additional
+    assert before[3]+additional*revised['max_reservation_per_call_micros']<10000000
     x.register_run('last',{})
     with pytest.raises(ValueError,match='stage_run_limit'): x.register_run('extra',{})
-    for n in range(24):
-        x.reserve(f'new{n}','last','R','planning_owner' if n==23 else 'ada',str(n),Reservation(1,1,10))
+    for n in range(additional):
+        x.reserve(f'new{n}','last','R','planning_owner' if n==additional-1 else 'ada',str(n),Reservation(1,1,10))
         assert x.settle(f'new{n}',{'input_tokens':1,'output_tokens':1},10,'{}')
     with pytest.raises(ValueError,match='stage_budget_exhausted'):
         x.reserve('overflow','last','R','ada','end',Reservation(1,1,10))
