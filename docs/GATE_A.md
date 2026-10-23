@@ -15,7 +15,7 @@ PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment -
 
 ## 调用前冻结与正式运行
 
-代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v8` 固定最多 12 runs/118 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
+代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v9` 固定最多 13 runs/137 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
 
 在同一 shell 加载凭据并启动；不打印文件或完整环境：
 
@@ -139,3 +139,15 @@ GitHub旧专门Review仍无完成结果。本地Codex专门Review启动被自动
 作者追加自检复现两种误放行：产物confirmed从true变成数字1，或quantity从整数变成同值浮点数，旧Python字典相等仍认为业务字段未改。两项新增测试先失败；现以规范JSON比较完整原记录，外部验证器标识更新为external-readiness-v2，验收条件/源数据/GT均未变。100项定向回归通过（4.05秒）。
 
 对保存的真实Docker probe v4产物独立复核：原哈希不变、23项检查通过；两份改变字段类型的副本均records_conserved=false且passed=false。见[验证收据](reports/gate_a_validator_v2_regression.json)。诊断脚本首次误假设首行有quantity而KeyError，已保留该失败；第二次按实际字段选记录后完成。没有新Docker或模型请求，旧产物不改，不能宣称新正式LLM E2E。专门审查补充授权仍待回复；GitHub既有Review无新增完成结果。进度68%，11run/94请求/¥2.522278占用不变。
+
+### 2026-10-23：run12真实沙盒完成，模型漏验收与v9修复
+
+目标进度76%（里程碑估计，非验收率）。run12=a8d575d89f0d4e0e8d56115532103643，代码13decb0，8项需求/2项deep。实际完成六源调查、质检→生产及发运→订单关联检查、库存状态分组检查、需求修订；第一次方案漏6项检查被拒绝并纠正。18次ADA请求（含一次格式纠正）和1次负责人请求全部SETTLED。首次取得有效受约束负责人批准并在真实受限Docker生成视图，42条业务记录，源只读，容器无网络/Key/socket。
+
+模型随后选择finish而未调用accept_requirements，并作出充分就绪的无效判断；宿主报告保持INCOMPLETE_OR_UNRESOLVED。旧失败见[run12](reports/gate_a_run12_incomplete.json)。单独事后容器外复核真实产物23项通过，源/原产物未改，见[事后数据检查](reports/gate_a_run12_postrun_data_check.json)；它不是原运行内验收，不能补签E2E完成。
+
+作者语义核查仍未满足：深验定义未明确列出指定日期比较的全部业务输入，把planned_dispatch称为准备时间；实时要求无确认依据，多项acceptance仍测试目标Agent行为而非输入数据。6条未评估定义虽完整保留，但较概括，尚无独立语义完整性通过证据。产品仍不签整条自由文本需求PASS/FIXED。
+
+修复：真实产物准备后Harness自动提出accept_requirements，仍经过同一Gate/Executor与证据链，origin=harness且不增加模型调用；暂停恢复先验证，模型额度耗尽仍可完成确定性验收，验证异常停止而不自动重试。不改变源/规则/GT/条件。提示补充领域无关“到期提醒”输入条件示例，避免把Agent行为测试当数据验收，不向模型提供本案例评估答案。
+
+[v9有限计划](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6362690134)待原账本迁移：累计13run/137请求（已有12run/113请求，新增1run/24请求），单次/每run限制不变；112次SETTLED估算¥2.931742＋UNKNOWN预留¥0.114768=¥3.046510，阶段新窗口最坏¥6.253294<¥10。迁移追加拒绝同版本改限制，保留原v5边界测试，避免用同一计划身份改写含义。实际代码复审和新run13尚待完成。

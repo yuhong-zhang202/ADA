@@ -12,7 +12,7 @@ TOOLS={
  'retrieve_evidence': {'evidence_id':'previous observation id'},
  'read_requirement': {'requirement_id':'existing requirement id; returns the complete persisted definition and version, read only'},
  'align_plan': {'questions':'list of consolidated questions; this tool is for a complete executable plan, not early source discovery. Inspect every proposed data source and mapping source first; resolve factual uncertainties with authorized tools before requesting approval.','bindings':'object mapping every deep requirement id to nonempty list of discovered acceptance check ids. Cover all current scoped checks; not_evaluated requirements have no binding.', 'mapping_source':'catalog id of authoritative identity evidence','data_sources':'list of catalog ids requiring data views','unresolved':'list of unresolved uncertainties; use [] only if none'},
- 'prepare_view': {'plan_id':'exact approved plan id'},
+ 'prepare_view': {'plan_id':'exact approved plan id; the host automatically validates the resulting artifact'},
  'accept_requirements': {},
  'finish': {'reason':'evidence-based explanation of stopping; does not sign PASS/FIXED'},
 }

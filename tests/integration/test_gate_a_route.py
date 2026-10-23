@@ -99,6 +99,54 @@ def test_unchecked_free_text_condition_cannot_be_signed_fixed(tmp_path):
     assert result['stop_reason']=='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING'
 
 
+@pytest.mark.parametrize('resume_after_preparation',[False,True])
+def test_harness_validates_artifact_before_model_can_finish(tmp_path,resume_after_preparation):
+    source,runner,tools,store,scripted=setup(tmp_path)
+    class EarlyFinish(Scripted):
+        def propose(self,envelope,request_id,requirement_id):
+            n=int(request_id.split(':')[-1])
+            if n==11:
+                return json.dumps({'tool':'finish','parameters':{'reason':'Model claims sufficient data'},
+                    'reason':'Model claims sufficient data','evidence_ids':[]}),{'offline':True}
+            return super().propose(envelope,request_id,requirement_id)
+    model=EarlyFinish(source)
+    if resume_after_preparation:
+        paused=run(source,model,tools,store,{},offline_owner=True,pause_after=11)
+        assert paused['stop_reason']=='PAUSED_CHECKPOINT' and runner.calls==1
+        run_id=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',run_id)
+    result=run(source,model,tools,store,{},offline_owner=True)
+    assert result['after'] and result['after']['passed']
+    assert runner.calls==1 and result['model_proposals']==12
+    assert result['requirements'][0]['data_check_outcome']=='FIXED'
+    assert result['requirements'][0]['outcome']=='INCOMPLETE'
+    actions=[e['payload'] for e in store.events() if e['kind']=='action']
+    assert len([a for a in actions if a.get('origin')=='harness' and a['tool']=='accept_requirements'])==1
+    store.close()
+
+
+@pytest.mark.parametrize('validator_fails',[False,True])
+def test_mandatory_validation_uses_no_model_and_does_not_retry_errors(tmp_path,validator_fails):
+    source,runner,tools,store,scripted=setup(tmp_path)
+    run(source,scripted,tools,store,{},offline_owner=True,pause_after=11)
+    state=store.load();state['model_calls']=22;store.save(state)
+    calls=[];original=tools.accept
+    def checked(path=None):
+        calls.append(path)
+        if validator_fails: raise OSError('test diagnostic must not be logged')
+        return original(path)
+    tools.accept=checked
+    class NoModel:
+        def propose(self,*args): raise AssertionError('No model calls after exhaustion')
+    result=run(source,NoModel(),tools,store,{},offline_owner=True)
+    assert len(calls)==1 and runner.calls==1
+    if validator_fails:
+        assert result['after'] is None and result['stop_reason']=='TOOL_CONTRACT_OR_SYSTEM'
+        assert store.load()['last_error']['reason']=='OSError'
+    else:
+        assert result['after']['passed'] and result['stop_reason']=='INCOMPLETE_CALL_LIMIT'
+    store.close()
+
+
 def test_pending_effect_never_repeats(tmp_path):
     source,runner,tools,store,model=setup(tmp_path)
     run(source,model,tools,store,{},offline_owner=True,pause_after=10)

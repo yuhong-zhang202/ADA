@@ -137,13 +137,29 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             action=resolve_references(Action.parse(json.loads(raw)),d)
             d['model_calls']+=1
             d['action']=vars(action)
-            d['action_id']=store.append(identity,'action',dict(vars(action),call=d['model_calls']))
+            d['action_origin']='model'
+            d['action_id']=store.append(identity,'action',dict(vars(action),call=d['model_calls'],origin='model'))
             store.save(d)
             return {'data':d,'stop':False}
         except Exception as exc:
             d['stop_reason']='INCOMPLETE_MODEL_'+model_failure_category(exc)
             store.append(identity,'model_error',{'category':d['stop_reason']})
             return {'data':d,'stop':True}
+
+    def needs_validation(d):
+        return bool(d.get('artifact')) and not d.get('acceptance') and not d.get('pending_effect')
+
+    def validate_artifact(s):
+        # Completion of a prepared view must not depend on the model asking for
+        # validation. Use the same gate/executor/evidence path, without an LLM call.
+        d=s['data']
+        if not d.get('action'):
+            refs=[e['id'] for e in d['evidence'] if e['tool']=='prepare_view']
+            action=Action('accept_requirements',{},'Mandatory external check of the prepared artifact',refs)
+            d['action']=vars(action); d['action_origin']='harness'
+            d['action_id']=store.append(identity,'action',dict(vars(action),call=None,origin='harness'))
+            store.save(d)
+        return {'data':d,'stop':False}
 
     def gate(s):
         d=s['data']; action=Action.parse(d['action'])
@@ -234,9 +250,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'tool':tool,'success':False,'category':category,'reason':reason[:120]})
             d['last_error']={'category':category,'tool':tool,'reason':reason[:120]}
             d['contract_errors']=d.get('contract_errors',0)+1
-            if d['pending_effect'] or owner_requested or category=='ACCESS_BLOCKED' or d['contract_errors']>=2:
+            if (d['pending_effect'] or owner_requested or d.get('action_origin')=='harness'
+                    or category=='ACCESS_BLOCKED' or d['contract_errors']>=2):
                 d['stop_reason']=category; stop=True
-        d.pop('action',None); store.save(d)
+        d.pop('action',None); d.pop('action_origin',None); store.save(d)
         if pause_after and d['tool_calls']>=pause_after and not stop:
             d['stop_reason']='PAUSED_CHECKPOINT'; stop=True
         return {'data':d,'stop':stop}
@@ -249,11 +266,12 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         return {'data':d,'stop':True}
 
     graph=StateGraph(GraphState)
-    for name,node in [('propose',propose),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
-    graph.add_edge(START,'propose')
+    for name,node in [('propose',propose),('validate',validate_artifact),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
+    graph.add_conditional_edges(START,lambda s:'validate' if needs_validation(s['data']) else 'propose')
+    graph.add_edge('validate','gate')
     graph.add_conditional_edges('propose',lambda s:'report' if s['stop'] else 'gate')
     graph.add_conditional_edges('gate',lambda s:'report' if s['stop'] else 'execute')
-    graph.add_conditional_edges('execute',lambda s:'report' if s['stop'] else 'propose')
+    graph.add_conditional_edges('execute',lambda s:'report' if s['stop'] else 'validate' if needs_validation(s['data']) else 'propose')
     graph.add_edge('report',END)
     final=graph.compile().invoke({'data':state,'stop':False},{'recursion_limit':180})
     return report(final['data'],store.run_id)

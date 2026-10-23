@@ -610,6 +610,8 @@ def test_v5_only_uses_original_call_and_currency_limits(tmp_path):
     assert x.db.execute('SELECT count(*) FROM runs').fetchone()[0]==1
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
         x.amend_plan(dict(last,max_runs=13),ev)
+    with pytest.raises(ValueError,match='invalid_plan_amendment'):
+        x.amend_plan(dict(last,version='new-version',max_runs=14),ev)
     x.close()
 
 
@@ -698,11 +700,11 @@ def test_format_repair_rejects_unverifiable_original_without_second_call(tmp_pat
     x.close()
 
 
-@pytest.mark.parametrize("revision,historical,old_runs",[("v6",60,9),("v7",79,10),("v8",94,11)])
+@pytest.mark.parametrize("revision,historical,old_runs",[("v6",60,9),("v7",79,10),("v8",94,11),("v9",113,12)])
 def test_continuation_uses_remaining_cost_and_preserves_entire_history(tmp_path,revision,historical,old_runs):
     from copy import deepcopy
-    from ada.cli_gate_a import PLAN,PLAN_V5,PLAN_V6,PLAN_V7
-    previous,revised={"v6":(PLAN_V5,PLAN_V6),"v7":(PLAN_V6,PLAN_V7),"v8":(PLAN_V7,PLAN)}[revision]
+    from ada.cli_gate_a import PLAN,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8
+    previous,revised={"v6":(PLAN_V5,PLAN_V6),"v7":(PLAN_V6,PLAN_V7),"v8":(PLAN_V7,PLAN_V8),"v9":(PLAN_V8,PLAN)}[revision]
     x=StageLedger(tmp_path,previous)
     ev={'url':'https://github.com/example/issue#v6','body_sha256':'b'*64}
     # The same 84-call plan is unsafe without already settled history.
