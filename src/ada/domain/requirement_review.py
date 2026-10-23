@@ -1,5 +1,5 @@
 """Structural checks for model self-review; never independent semantic acceptance."""
-from ada.domain.readiness import MAX_REQUIREMENTS, validate_revision
+from ada.domain.readiness import CONDITION_REVIEW_MODES, COUNTEREXAMPLE_CHECKS, MAX_REQUIREMENTS, validate_revision
 
 
 def review_clause(specification, reviewed):
@@ -26,9 +26,13 @@ def merge_clause_review(specification, reviewed, previous, updates):
     return merged, reviewed + [clause]
 
 
-def validate_condition_reviews(notes, previous, updates, evidence, cited, *, investigated=False):
+def validate_condition_reviews(notes, previous, updates, evidence, cited, *, investigated=False, review_mode='legacy'):
     """Require explicit dispositions and real references, without judging their meaning."""
+    if review_mode not in CONDITION_REVIEW_MODES:
+        raise ValueError('condition_review_mode_unknown')
     fields = {'requirement_id', 'challenge', 'disposition', 'rationale', 'evidence_ids'}
+    if review_mode=='counterexample_v1':
+        fields = (fields-{'challenge'}) | set(COUNTEREXAMPLE_CHECKS)
     if not isinstance(notes, list) or len(notes) != len(updates):
         raise ValueError('condition_review_incomplete')
     old = {r['id']: r for r in previous}
@@ -45,7 +49,12 @@ def validate_condition_reviews(notes, previous, updates, evidence, cited, *, inv
         expected = 'added' if rid not in old else 'retained' if old[rid] == new[rid] else 'revised'
         if note['disposition'] != expected:
             raise ValueError('condition_review_disposition')
-        if any(not isinstance(note[k], str) or not 1 <= len(note[k]) <= 800 for k in ('challenge', 'rationale')):
+        texts = ('challenge', 'rationale') if review_mode=='legacy' else ('rationale',)
+        if any(not isinstance(note[k], str) or not 1 <= len(note[k]) <= 800 for k in texts):
+            raise ValueError('condition_review_text')
+        if review_mode=='counterexample_v1' and any(
+                not isinstance(note[k], str) or not note[k].strip() or len(note[k]) > 250
+                for k in COUNTEREXAMPLE_CHECKS):
             raise ValueError('condition_review_text')
         refs = note['evidence_ids']
         if (not isinstance(refs, list) or any(not isinstance(x, str) for x in refs)

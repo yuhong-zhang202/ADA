@@ -4,6 +4,8 @@ import re
 
 VERSION='readiness-action-v12'
 MAX_REQUIREMENTS=40
+CONDITION_REVIEW_MODES=('legacy','counterexample_v1')
+COUNTEREXAMPLE_CHECKS=('necessity_check','sufficiency_check','outcome_independence_check')
 TOOLS={
  'draft_requirements': {'requirements':f'list of 1..{MAX_REQUIREMENTS} requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). All scalar text fields, including alternative, must contain 1..800 characters; if no alternative is established, explicitly state unknown and why, never use an empty string. Text lists have at most 20 items, each 1..300 characters. Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
  'discover_sources': {},
@@ -127,7 +129,9 @@ def validate_analysis(values,spec_refs):
                          f'duplicate_count={len(ids)-len(set(ids))}; unexpected_count={len(set(ids)-set(spec_refs))}')
 
 
-def tool_contract(name, traceability=False, clause_drafting=False, reference_mode="quote", condition_review=False):
+def tool_contract(name, traceability=False, clause_drafting=False, reference_mode="quote", condition_review=False, review_mode='legacy'):
+    if review_mode not in CONDITION_REVIEW_MODES:
+        raise ValueError('condition_review_mode_unknown')
     contract=dict(TOOLS[name])
     if clause_drafting and name=='analyze_requirements':
         contract['analyses'] += ' No draft exists yet: work independently from the complete specification. draft_gaps may be empty. For comparisons identify both operands and their alignment; for each operation work backward to observable inputs, governing rules and authorized interfaces, not its computed outputs. Preserve conditional branches and uncertainty. Do not assume upstream computations exist.'
@@ -177,4 +181,21 @@ def tool_contract(name, traceability=False, clause_drafting=False, reference_mod
                 "Submit all existing current-clause ids with complete definitions and any necessary new ids for that clause; "
                 "do not edit other clauses or remove ids. The host preserves other definitions and checks all existing analysis links. "
                 "Use the full draft_requirements item schema. This is a separate candidate self-review, not independent acceptance.")
+        if review_mode=='counterexample_v1':
+            contract['condition_reviews']=("First perform the three checks for each submitted requirement, then update its definition and explain its disposition. "
+                "One entry for EVERY submitted requirement, exactly {necessity_check, sufficiency_check, outcome_independence_check, requirement_id, disposition, rationale, evidence_ids}. "
+                "Each check is nonblank text of 1..250 characters; rationale contains 1..800 characters. "
+                "necessity_check: could the specified operation still be correctly supported without this condition, or is the condition needed only on a stated branch? "
+                "sufficiency_check: even if all proposed input conditions hold, could the operation still lack an input, relationship, rule or authorized interface? "
+                "outcome_independence_check: could complete and accurate input data describe an adverse business result while remaining ready for the specified operation? "
+                "Use concrete counterexamples where supported by the specification; if none is found, explain why instead of inventing a defect. "
+                "These are separate checks of the proposed conditions, not three required defects. Do not invent business rules, systems or evidence. "
+                "Use disposition retained for an identical definition, revised for a changed definition, added for a new id; explain correction or justified retention in rationale. "
+                "evidence_ids is at most 20 distinct known ids also cited by the action. "
+                "On refinement, each entry must cite an original discover_sources/inspect_source/profile_source/test_relationship evidence id and explain what it establishes and what remains unknown. "
+                "Retain unconfirmed conditions as unknown rather than shrinking requirements to observed data. "
+                "Checks are candidate self-review, never independent semantic acceptance. JSON key order is not an acceptance condition.")
+            # Present checks before definitions without imposing an order on JSON.
+            contract={'condition_reviews':contract['condition_reviews'],
+                      **{k:v for k,v in contract.items() if k!='condition_reviews'}}
     return contract

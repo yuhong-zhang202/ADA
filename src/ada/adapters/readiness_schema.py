@@ -2,7 +2,7 @@
 
 Host policy and actual-data acceptance remain authoritative even with strict decoding.
 """
-from ada.domain.readiness import TOOLS,tool_contract,MAX_REQUIREMENTS
+from ada.domain.readiness import TOOLS,tool_contract,MAX_REQUIREMENTS,COUNTEREXAMPLE_CHECKS
 
 
 def requirement_schema(envelope):
@@ -82,6 +82,9 @@ def action_format(envelope):
             'disposition':{'enum':['retained','revised','added']},
             'rationale':{'type':'string','minLength':1,'maxLength':800},
             'evidence_ids':{'type':'array','maxItems':20,'items':string}}
+        if state.get('condition_review_mode','legacy')=='counterexample_v1':
+            note_fields={**{k:{'type':'string','minLength':1,'maxLength':250} for k in COUNTEREXAMPLE_CHECKS},
+                         **{k:v for k,v in note_fields.items() if k!='challenge'}}
         types['condition_reviews']={'type':'array','minItems':1,'maxItems':MAX_REQUIREMENTS,
             'items':{'type':'object','properties':note_fields,'required':list(note_fields),'additionalProperties':False}}
         types.update({k:strings for k in ('keys','target_keys','questions','data_sources','unresolved')})
@@ -101,7 +104,7 @@ def action_format(envelope):
             else: names.remove('refine_requirements')
             if phase in {'validating','reporting'}:
                 names=[n for n in names if n not in {'align_plan','prepare_view'}]
-        parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False))} for name in names}
+        parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False),envelope['state'].get('condition_review_mode','legacy'))} for name in names}
         refs=[e['id'] for e in envelope['state'].get('known_evidence',[])]
     schema={'type':'object','properties':{
         'tool':{'type':'string','enum':list(parameter_sets)},

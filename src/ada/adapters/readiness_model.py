@@ -120,7 +120,17 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         validate_native_schema(output_format['json_schema']['schema'])
         if role=='ada':
             names=output_format['json_schema']['schema']['properties']['tool']['enum']
-            content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False)) for name in names}
+            if (envelope['state'].get('condition_review_required') and
+                    envelope['state'].get('condition_review_mode','legacy')=='counterexample_v1' and
+                    {'review_requirements','refine_requirements'} & set(names)):
+                system += (' For each submitted requirement, perform necessity_check, sufficiency_check and outcome_independence_check before updating its definition. '
+                    'Each check must contain 1..250 nonblank characters: challenge whether the condition is needed for the specified operation or only a branch; '
+                    'whether satisfying the proposed conditions could still leave a necessary input or relationship unavailable; '
+                    'and whether complete, accurate data could describe an adverse business result without failing data readiness. '
+                    'Use the specification and available evidence, not imagined business rules. If no counterexample is found, explain why; do not invent a defect. '
+                    'Then retain, revise or add the definition with its rationale and evidence references. These checks never sign independent semantic acceptance. '
+                    'This reasoning sequence does not make JSON key order an acceptance requirement.')
+            content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False),envelope['state'].get('condition_review_mode','legacy')) for name in names}
             # Refinement shares the draft item contract even when drafting is no
             # longer available. Never omit the definition needed for that action.
             if {'refine_requirements','review_requirements'} & set(names):
@@ -214,7 +224,7 @@ class StageAccountedModel:
                     if used>=self.ledger.plan['format_repairs']: raise ModelCallError('format_repair_limit') from None
                 import copy
                 repair=copy.deepcopy(envelope)
-                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope','requirement_traceability_required','clause_drafting','current_clause','validation_scope','current_clause_requirement_limit','analysis_reference_mode','condition_review_required','review_clause'}}
+                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope','requirement_traceability_required','clause_drafting','current_clause','validation_scope','current_clause_requirement_limit','analysis_reference_mode','condition_review_required','condition_review_mode','review_clause'}}
                 repair['observations']=[]  # shape repair cannot choose a different action
                 repair['state']['format_feedback']={
                     'invalid_previous_response':original['response'],

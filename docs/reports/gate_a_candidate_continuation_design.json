@@ -1,16 +1,16 @@
 {
-  "status": "PROPOSED_NOT_IMPLEMENTED",
+  "status": "IMPLEMENTED_OFFLINE_VERIFIED_DEDICATED_REVIEW_PENDING",
   "purpose": "Reuse prior accepted model candidates without restarting analysis and eight drafts; never reuse approval or acceptance. Reduces repeated generation, not evidence of better semantics.",
   "design_review": "Independent read-only development design against current code; no .local, credentials, model calls or edits by designer.",
   "interfaces": {
     "new_module": "src/ada/state/readiness_seed.py",
-    "loader": "load_candidate_seed(parent, source, ledger)",
+    "loader": "load_candidate_seed(parent_directory, source, ledger, *, validation_scope=APPROVED_VALIDATION_SCOPE)",
     "cli": "--continue-candidates PARENT_RUN_ID, mutually exclusive with --resume",
     "workflow": "validated candidate_seed argument; ordinary resume still requires exact manifest match"
   },
   "validation": [
     "Parent terminal, unlocked, no unresolved execution effect, registered in the same original ledger",
-    "Checkpoint/event/ledger manifest agreement; candidate-producing requests SETTLED with verifiable response provenance, including format-repair lineage",
+    "Checkpoint/event/ledger manifest agreement; all candidate-producing actions replayed from original SETTLED responses. Format-repaired history is explicitly unsupported in this first version.",
     "Reparse complete requirements, digests, full clause coverage and structural trace; do not reconstruct non-deep definitions from summaries",
     "Child manifest binds parent run, parent manifest, candidate snapshot, source version and seed format; first version rejects nested imports",
     "Only previously successful model-selected read-only discovery/inspection/profile/relationship queries may be revalidated through current permissions against unchanged approved sources",
@@ -39,7 +39,7 @@
     "reviewed_clause_ids",
     "condition_reviews"
   ],
-  "external_audit": "Recognize candidate_import and source_revalidation provenance, but require final child requirements -> new plan -> new approval -> new preparation -> new acceptance. Parent events remain parent events.",
+  "external_audit": "Candidate import is lineage only and excluded from plan data evidence; child fresh-query evidence remains included. Audit requires new child plan/approval/artifact/acceptance and labels parent provenance NOT_INDEPENDENTLY_AUDITED; host loader checks the original parent/ledger separately.",
   "negative_tests": [
     "Active or effect-unresolved parent",
     "Changed source/specification/rules or candidate digest",
@@ -53,5 +53,22 @@
     "Resume with changed seed/manifest"
   ],
   "budget": "Original CNY10 ledger and full UNKNOWN reservations unchanged. No v21 plan or paid continuation is created by this design.",
-  "open_quality_work": "The existing eight candidate self-reviews did not eliminate semantic defects. A new general derivation/critique hypothesis still needs evaluation without exposing independent review answers; candidate import alone cannot close GA-AC-03."
+  "open_quality_work": "The existing eight candidate self-reviews did not eliminate semantic defects. A new general derivation/critique hypothesis still needs evaluation without exposing independent review answers; candidate import alone cannot close GA-AC-03.",
+  "limitations": [
+    "First version supports complete clause-drafted legacy parents only; nested imports, nonlegacy parent review mode and format-repaired parents fail closed.",
+    "Hash/event/ledger consistency is not a signature and does not resist simultaneous host tampering.",
+    "A child remains a new finite-budget run; current v20 has no remaining run slot. No paid run is authorized by this implementation receipt alone."
+  ],
+  "counterexample_mode": {
+    "name": "counterexample_v1",
+    "checks": [
+      "necessity_check",
+      "sufficiency_check",
+      "outcome_independence_check"
+    ],
+    "limit_characters_per_check": 250,
+    "additional_review_calls": 0,
+    "semantic_acceptance": false,
+    "hypothesis": "Explicit independent checks within the existing eight reviews may expose unsupported or insufficient conditions. Only a new real run and independent result review can establish improvement."
+  }
 }

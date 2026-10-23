@@ -1,4 +1,5 @@
 """Gate A route in the existing single-agent LangGraph architecture."""
+import copy
 import json
 from typing import TypedDict
 from langgraph.graph import StateGraph,START,END
@@ -137,6 +138,7 @@ def context(source,state):
                      'analysis_reference_mode':state['manifest'].get('analysis_reference_mode','quote'),
                      'rejected_proposal':rejected,
                      'condition_review_required':bool(state['manifest'].get('clause_requirement_review')),
+                     'condition_review_mode':state['manifest'].get('condition_review_mode','legacy'),
                      'review_clause':review_current,'reviewed_clause_ids':reviewed,
                      'clause_drafting':bool(state['manifest'].get('clause_drafting')),
                      'current_clause':current,'drafted_clause_ids':completed,
@@ -158,7 +160,33 @@ def context(source,state):
             'observations':observations, 'documents':{}}
 
 
-def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None):
+def validate_candidate_seed(seed,manifest,source):
+    """Check the immutable import payload; the CLI verifies its parent/ledger provenance."""
+    fields={'lineage','requirements','analysis_items','analysis_resolution','queries'}
+    if not isinstance(seed,dict) or set(seed)!=fields:
+        raise ValueError('candidate_seed_contract')
+    lineage=seed['lineage']
+    if (not isinstance(lineage,dict) or lineage!=manifest.get('candidate_lineage') or
+        lineage.get('source_version')!=source.version or
+        lineage.get('candidate_snapshot_sha256')!=digest({k:seed[k] for k in fields-{'lineage'}})):
+        raise ValueError('candidate_seed_changed')
+    if not manifest.get('clause_requirement_review'):
+        raise ValueError('candidate_seed_requires_clause_review')
+    refs={c['id'] for c in source.specification['clauses']}
+    requirements=seed['requirements']
+    if not isinstance(requirements,list) or not 1<=len(requirements)<=MAX_REQUIREMENTS:
+        raise ValueError('candidate_seed_requirements')
+    parsed=[DataRequirement.parse({k:v for k,v in r.items() if k!='version'},refs).record() for r in requirements]
+    if digest(parsed)!=digest(requirements): raise ValueError('candidate_seed_requirement_version')
+    validate_scope(parsed,manifest.get('validation_scope'))
+    if {c for r in parsed for c in r['specification_refs']}!=refs:
+        raise ValueError('candidate_seed_clause_coverage')
+    if not isinstance(seed['queries'],list) or any(q.get('tool') not in {
+            'discover_sources','inspect_source','profile_source','test_relationship'} for q in seed['queries']):
+        raise ValueError('candidate_seed_query_contract')
+
+
+def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None,candidate_seed=None):
     if manifest.get('clause_requirement_review') and not manifest.get('clause_drafting'):
         raise ValueError('clause_review_requires_clause_drafting')
     if manifest.get('clause_drafting') and not (manifest.get('requirement_analysis') and manifest.get('requirement_traceability')):
@@ -167,11 +195,21 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         raise ValueError('unsupported_analysis_reference_mode')
     if manifest.get('analysis_reference_mode') in {'field_pointer_v1','field_pointer_v2'} and not manifest.get('requirement_traceability'):
         raise ValueError('analysis_pointers_require_traceability')
+    if manifest.get('condition_review_mode','legacy') not in {'legacy','counterexample_v1'}:
+        raise ValueError('unsupported_condition_review_mode')
+    if manifest.get('condition_review_mode')=='counterexample_v1' and not manifest.get('clause_requirement_review'):
+        raise ValueError('counterexample_requires_clause_review')
     identity=RunIdentity()
     state=store.load()
     if state:
         if state['manifest']!=manifest or state['source_version']!=source.version:
             raise ValueError('resume_version_changed')
+        if manifest.get('candidate_lineage'):
+            validate_candidate_seed(state.get('candidate_seed'),manifest,source)
+            if candidate_seed is not None and digest(candidate_seed)!=digest(state['candidate_seed']):
+                raise ValueError('candidate_seed_changed')
+        elif candidate_seed is not None:
+            raise ValueError('candidate_seed_resume_missing_lineage')
         source.check_unchanged()
         if state.get('pending_effect'):
             state['stop_reason']='SYSTEM_BLOCKED_UNKNOWN_EFFECT'; store.save(state)
@@ -200,11 +238,27 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 state['done']=True;store.save(state);store.append(identity,'report',result)
             return result
     else:
+        if candidate_seed is not None or manifest.get('candidate_lineage'):
+            validate_candidate_seed(candidate_seed,manifest,source)
         state={'manifest':manifest,'source_version':source.version,'phase':'requirement_analysis' if manifest.get('clause_drafting') else 'requirements','requirements':[],
                'evidence':[],'model_calls':0,'tool_calls':0,'discovered':False,'gate_denials':0,
                'alignments':0,'pending_effect':False,'done':False}
         store.append(identity,'use_case',source.specification)
         store.append(identity,'manifest',manifest)
+        if candidate_seed is not None:
+            seed=copy.deepcopy(candidate_seed)
+            state.update(candidate_seed=seed,requirements=copy.deepcopy(seed['requirements']),
+                analysis_items=copy.deepcopy(seed['analysis_items']),analysis_resolution=copy.deepcopy(seed['analysis_resolution']),
+                requirement_analysis_done=True,drafted_clause_ids=[c['id'] for c in source.specification['clauses']],
+                reviewed_clause_ids=[],requirements_refined=False,requirement_draft_reviewed=False,
+                phase='requirement_review',candidate_query_cursor=0)
+            observation={'lineage':seed['lineage'],'requirements_version':digest(seed['requirements']),
+                'analysis_version':digest(seed['analysis_items']),'model_candidate_import':True,'formal_acceptance':False}
+            event_id=store.append(identity,'candidate_import',observation)
+            state['evidence'].append({'id':event_id,'tool':'candidate_import','observation':observation})
+            store.append(identity,'analysis_resolution',seed['analysis_resolution'])
+            for r in seed['requirements']:
+                store.append(DataRequirement(r['id'],r['version'],r),'requirement',r)
         store.save(state)
 
     def propose(s):
@@ -249,8 +303,27 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             store.save(d)
         return {'data':d,'stop':False}
 
+    def needs_revalidation(d):
+        return (d.get('candidate_seed') is not None and d['phase'] in {'discovery','investigation'}
+                and d['candidate_query_cursor']<len(d['candidate_seed']['queries']))
+
+    def revalidate_query(s):
+        # Replay only parent model-selected read-only queries, through today's
+        # normal gate/executor. Parent observations are never imported as facts.
+        d=s['data']
+        if not d.get('action'):
+            query=d['candidate_seed']['queries'][d['candidate_query_cursor']]
+            refs=[e['id'] for e in d['evidence']][-1:]
+            action=Action(query['tool'],copy.deepcopy(query['parameters']),
+                'Revalidate a recorded parent model query against the unchanged authorized source',refs)
+            d['action']=vars(action);d['action_origin']='parent_query_revalidation'
+            d['action_id']=store.append(identity,'action',dict(vars(action),call=None,origin=d['action_origin']))
+            store.save(d)
+        return {'data':d,'stop':False}
+
     def next_work(d):
-        return 'validate' if needs_validation(d) else 'prepare' if needs_preparation(d) else 'propose'
+        return ('validate' if needs_validation(d) else 'prepare' if needs_preparation(d)
+                else 'revalidate' if needs_revalidation(d) else 'propose')
 
     def validate_artifact(s):
         # Completion of a prepared view must not depend on the model asking for
@@ -270,10 +343,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         d['gate_id']=store.append(identity,'gate',{'action_id':d['action_id'],'allowed':allowed,'reason':reason})
         if not allowed:
             d['gate_denials']+=1; d['last_error']=reason; d['rejected_proposal']=d.pop('action')
-            if d['gate_denials']>=2:
+            if d['gate_denials']>=2 or d.get('action_origin')=='parent_query_revalidation':
                 d['stop_reason']='INCOMPLETE_GATE_'+reason
             store.save(d)
-        return {'data':d,'stop':not allowed and d['gate_denials']>=2}
+        return {'data':d,'stop':not allowed and (d['gate_denials']>=2 or d.get('action_origin')=='parent_query_revalidation')}
 
     def execute(s):
         d=s['data']
@@ -296,7 +369,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     reqs,reviewed=merge_clause_review(source.specification,reviewed,d['requirements'],updates)
                 condition_review=None
                 if d['manifest'].get('clause_requirement_review') and tool in {'review_requirements','refine_requirements'}:
-                    condition_review=validate_condition_reviews(p['condition_reviews'],d['requirements'],updates,d['evidence'],action.evidence_ids,investigated=tool=='refine_requirements')
+                    condition_review=validate_condition_reviews(p['condition_reviews'],d['requirements'],updates,d['evidence'],action.evidence_ids,investigated=tool=='refine_requirements',review_mode=d['manifest'].get('condition_review_mode','legacy'))
                 completed=d.get('drafted_clause_ids',[]); complete=True
                 if batching:
                     reqs,completed,complete=append_clause_batch(source.specification,d['manifest'].get('validation_scope'),completed,d['requirements'],reqs)
@@ -395,12 +468,24 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 d['stop_reason']='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if d.get('acceptance',{}).get('passed') else 'INCOMPLETE_OR_UNRESOLVED'
                 stop=True
             else: raise ValueError('tool_not_implemented')
+            revalidating=d.get('action_origin')=='parent_query_revalidation'
+            if revalidating:
+                query=d['candidate_seed']['queries'][d['candidate_query_cursor']]
+                if (tool!=query['tool'] or digest(p)!=digest(query['parameters']) or
+                        digest(observation)!=query['observation_sha256']):
+                    raise ValueError('candidate_source_observation_changed')
             d['last_error']=None;d.pop('rejected_proposal',None)
             result=store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':True,'tool':tool})
             entry={'tool':tool,'observation':observation}
             if tool in {'inspect_source','profile_source','test_relationship','read_requirement'}: entry['parameters']=p
             evidence_id=store.append(identity,'evidence',dict(entry,execution_id=result,source_version=source.version))
             d['evidence'].append(dict(entry,id=evidence_id))
+            if revalidating:
+                store.append(identity,'source_revalidation',dict(query,query_index=d['candidate_query_cursor'],
+                    parent_run_id=d['candidate_seed']['lineage']['parent_run_id'],
+                    child_action_id=d['action_id'],child_gate_id=d['gate_id'],child_execution_id=result,
+                    child_evidence_id=evidence_id,formal_acceptance=False))
+                d['candidate_query_cursor']+=1
         except Exception as exc:
             reason=exc.category if isinstance(exc,ModelCallError) else str(exc) if isinstance(exc,(ValueError,PermissionError)) else type(exc).__name__
             # Tools use categorical errors only; never persist transport exception text.
@@ -409,7 +494,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             d['last_error']={'category':category,'tool':tool,'reason':reason[:120]}
             d['rejected_proposal']=d['action']
             d['contract_errors']=d.get('contract_errors',0)+1
-            if (d['pending_effect'] or owner_requested or d.get('action_origin')=='harness'
+            if (d['pending_effect'] or owner_requested or d.get('action_origin') in {'harness','parent_query_revalidation'}
                     or category=='ACCESS_BLOCKED' or d['contract_errors']>=2):
                 d['stop_reason']=category; stop=True
         d.pop('action',None); d.pop('action_origin',None); store.save(d)
@@ -425,10 +510,11 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         return {'data':d,'stop':True}
 
     graph=StateGraph(GraphState)
-    for name,node in [('propose',propose),('prepare',prepare_approved),('validate',validate_artifact),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
+    for name,node in [('propose',propose),('prepare',prepare_approved),('validate',validate_artifact),('revalidate',revalidate_query),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
     graph.add_conditional_edges(START,lambda s:next_work(s['data']))
     graph.add_edge('prepare','gate')
     graph.add_edge('validate','gate')
+    graph.add_edge('revalidate','gate')
     graph.add_conditional_edges('propose',lambda s:'report' if s['stop'] else 'gate')
     graph.add_conditional_edges('gate',lambda s:'report' if s['stop'] else 'execute')
     graph.add_conditional_edges('execute',lambda s:'report' if s['stop'] else next_work(s['data']))

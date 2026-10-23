@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-23",
+  "status": "IMPLEMENTED_TESTED_REVIEW_PENDING",
+  "base_commit": "ced944cab2928a90804927a07afa3e5fac62701d",
+  "main_verified": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7",
+  "goal_progress_percent": 75,
+  "model_api_calls": 0,
+  "budget_changed": false,
+  "tests": {
+    "passed": 505,
+    "seconds": 36.34,
+    "scope": "New seed/counterexample/continuation/external-audit tests plus affected projection, trace, native schema, gate, stage funding, C3 control and original route regressions."
+  },
+  "development_review": {
+    "finding": "P2: candidate_import in plan data basis made external audit reject every successful continuation.",
+    "resolution": "Exclude candidate-only import from plan data evidence, retain lineage and all fresh query evidence; actual-file workflow -> external audit regression passes.",
+    "dedicated_review": "PENDING"
+  },
+  "actual_parent_diagnostic": "gate_a_candidate_continuation_diagnostic.json",
+  "failures_preserved": [
+    "Initial combined test command referenced not-yet-created counterexample test file; no tests ran; reran after implementation.",
+    "Initial local diagnostic reconstructed tuple config as JSON lists; rejected before transport; fixed diagnostic deserialization only."
+  ],
+  "source_hashes": {
+    "src/ada/state/readiness_seed.py": "def05f0487f7d552622512426911aba130ac978ecd1192d09e8d1f6b9c9e1340",
+    "src/ada/agent/readiness.py": "13478d0328813fbaf84cfd5569a12dc69a33f9d886932d8b8e35f725415f0e56",
+    "src/ada/cli_gate_a.py": "47c52c225f7a1f9273777af0a6d719f4da02501bdfa7c1b55f2fe7d185db9e04",
+    "src/ada/domain/readiness.py": "a183759d883c1830b8b9b44d3c4c5446184a3cd3e5fff9dac16bdab2691e301b",
+    "src/ada/domain/requirement_review.py": "326105cdda0ebebc0fb6edb3f3bad09dadfa2a3c939fe0d87f40a33a0593a069",
+    "src/ada/adapters/readiness_model.py": "475823b8a5b2a7c9e81a56f159985c53f41d8efc07fb7e7629d417f833ddf9fc",
+    "src/ada/adapters/readiness_schema.py": "dd8aa2c13911b555dae776f4420a1bf2f7506a5d41ac829f280b3832f926268a",
+    "src/ada/policies/readiness.py": "1f1611aa31aa1e30c53d71ebd2f1967b53a521d2d34355d78e2b8fe1de9c120f",
+    "src/ada/reporting/readiness.py": "c08667d71c500304747371ecfc93b84a4756906c2bd49c180e88200458196f1a",
+    "src/ada/tools/readiness.py": "3f3b440820a67522fbf300ffd19751e6834b2003651b5c8cac27441aabcfa4b9",
+    "eval/gate_a_evidence.py": "d3bc3ccf4e5a9a76265861a93202bd15aafd89dadf3150ad9f273b586f708e7a"
+  },
+  "not_established": [
+    "New real model semantic quality",
+    "New child run approval/artifact/acceptance",
+    "GA-AC-03, GA-AC-07, GA-AC-08, GA-AC-10 closure"
+  ],
+  "next": "Bounded dedicated review, then prepare a finite continuation window in the original ledger if remaining budget and preflight permit."
+}

@@ -34,6 +34,8 @@ def report(state,run_id):
             'stop_reason':state.get('stop_reason'),'model_proposals':state['model_calls'],
             'tool_calls':state['tool_calls'],'whole_target_ready':False,
             'condition_reviews':state.get('condition_reviews',[]),
+            'candidate_lineage':state.get('manifest',{}).get('candidate_lineage'),
+            'revalidated_parent_queries':state.get('candidate_query_cursor',0),
             'analysis_items':state.get('analysis_items',[]),'analysis_resolution':state.get('analysis_resolution'),
             'limitation':'Data-check outcomes apply only to the listed checks, not the full free-text requirement. Semantic completeness, uncovered abilities and production qualification remain unverified.',
             'evidence_ids':[e['id'] for e in state['evidence']]}

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -12,6 +13,7 @@ from ada.adapters.cloud import CloudConfig,HTTPSJSONTransport
 from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
 from ada.agent.readiness import run
 from ada.state.readiness_store import ReadinessStore
+from ada.state.readiness_seed import load_candidate_seed
 from ada.state.stage import StageLedger
 from ada.tools.readiness import ReadinessTools
 from ada.tools.sandbox.runner import SandboxRunner
@@ -264,7 +266,7 @@ def code_manifest(root,source):
     return {'commit':git(root,'rev-parse','HEAD'),'code':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
             'source_manifest':source.manifest,'plan':PLAN,'plan_sha256':digest(PLAN),
             'validation_scope':APPROVED_VALIDATION_SCOPE,'requirement_draft_review':False,'clause_drafting':True,
-            'requirement_analysis':True,'requirement_traceability':True,'clause_requirement_review':True,'analysis_reference_mode':'field_pointer_v2','execute_approved_plan':True,
+            'requirement_analysis':True,'requirement_traceability':True,'clause_requirement_review':True,'condition_review_mode':'counterexample_v1','analysis_reference_mode':'field_pointer_v2','execute_approved_plan':True,
             'conditions_sha256':digest(source.conditions),'specification_sha256':digest(source.specification)}
 
 def check_approved_environment(source):
@@ -317,6 +319,28 @@ def save_report(directory,result):
     temporary.replace(directory/'report.json')
 
 
+def candidate_continuation(args,source,ledger,manifest):
+    """Use the registered manifest for resume identity, never caller-supplied lineage."""
+    parent=args.continue_candidates
+    registered=None
+    if args.resume:
+        if not re.fullmatch(r'[a-f0-9]{32}',args.resume): raise ValueError('unsafe_run_id')
+        row=ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(args.resume,)).fetchone()
+        if row is None: raise ValueError('resume_run_not_registered')
+        registered=json.loads(row[0])
+        if registered.get('candidate_lineage'):
+            parent=registered['candidate_lineage']['parent_run_id']
+    seed=None
+    if parent is not None:
+        if not isinstance(parent,str) or not re.fullmatch(r'[a-f0-9]{32}',parent):
+            raise ValueError('unsafe_candidate_parent_id')
+        seed=load_candidate_seed(args.runs/parent,source,ledger,validation_scope=APPROVED_VALIDATION_SCOPE)
+        manifest['candidate_lineage']=seed['lineage']
+    if registered is not None and canonical(registered)!=canonical(manifest):
+        raise ValueError('resume_version_changed')
+    return seed
+
+
 def main(argv=None):
     if argv and argv[0]=='amend-plan':
         return amend_main(argv[1:])
@@ -325,7 +349,10 @@ def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--environment',type=Path,required=True)
     p.add_argument('--runs',type=Path,default=Path('.local/gate-a/runs'))
-    p.add_argument('--resume')
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument('--resume')
+    mode.add_argument('--continue-candidates',metavar='PARENT_RUN_ID',
+                      help='New run from verified parent candidates; no approval or acceptance inherited')
     p.add_argument('--execute',action='store_true',help='Run the authorized paid E2E; omission is zero-call preflight')
     args=p.parse_args(argv)
     root=project_root(); source=CatalogSource(args.environment)
@@ -337,6 +364,7 @@ def main(argv=None):
     # Immutable plan shared by all worktrees; preflight itself spends zero.
     ledger=StageLedger(shared_stage(root),PLAN)
     try:
+        seed=candidate_continuation(args,source,ledger,manifest)
         if not args.execute:
             print(json.dumps({'preflight':'PASS','model_api_calls':0,'stage_usage':ledger.usage(),
                               'plan_sha256':digest(PLAN),'manifest':manifest},ensure_ascii=False,indent=2))
@@ -350,7 +378,7 @@ def main(argv=None):
             model=StageAccountedModel(ReadinessModel(cfg,HTTPSJSONTransport()),ledger,store.run_id,
                                       lambda:authenticated_authorization(auth))
             tools=ReadinessTools(source,sandbox,model)
-            result=run(source,model,tools,store,manifest)
+            result=run(source,model,tools,store,manifest,candidate_seed=seed)
             result['cost_estimate_and_reserved_usage']=ledger.usage()
             save_report(store.directory,result)
             print(json.dumps(result,ensure_ascii=False,indent=2))

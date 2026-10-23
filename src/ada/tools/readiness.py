@@ -55,7 +55,8 @@ class ReadinessTools:
               'data_sources':sorted(expected),'bindings':bindings,'source_version':source.version,
               'requirement_versions':{r['id']:r['version'] for r in requirements},
               'conditions_version':digest(source.conditions),'rules_version':digest(source.rules),
-              'evidence_ids':[e['id'] for e in evidence]}
+              # Imported candidates explain lineage, not current data facts.
+              'evidence_ids':[e['id'] for e in evidence if e['tool']!='candidate_import']}
         return dict(plan,id=digest(plan))
 
     def align(self,parameters,plan,request_id,offline=False):

@@ -380,6 +380,11 @@ def _audit_snapshot(state, events, source, sandbox_root, approved, run_id):
         'specification': source.specification, 'rules': source.rules,
         'source_manifest': source.manifest, 'validation_scope': approved['validation_scope'],
         'requirements_sha256': digest(requirements), 'requirements': requirements,
+        'candidate_continuation': {'lineage': state['manifest'].get('candidate_lineage'),
+            'parent_provenance': 'NOT_INDEPENDENTLY_AUDITED' if state['manifest'].get('candidate_lineage') else 'NOT_APPLICABLE',
+            'source_revalidation_events': [dict(event_id=e['id'], **e['payload']) for e in events
+                                           if e['kind']=='source_revalidation'],
+            'scope': 'Child artifact and acceptance are audited below; listed parent links alone are not proof of parent provenance.'},
         'conditions': conditions, 'check_definitions': source.conditions['checks'],
         'artifact': artifact, 'artifact_sha256': _sha(artifact_bytes) if artifact_bytes is not None else None,
         'event_links': links, 'missing': missing,
