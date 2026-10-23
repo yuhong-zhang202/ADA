@@ -1,0 +1,10 @@
+{
+  "reviewed_commit": "4010f4d0d27d51d425425c13d4548d9fea14884c",
+  "base": "4cd8107",
+  "method": "User-authorized local Codex dedicated read-only review",
+  "exit_code": 0,
+  "code_findings": [],
+  "tests_or_business_api_run_by_reviewer": false,
+  "completed_report": "对 4010f4d 相对 4cd8107 的独立静态审查未发现可操作的新增代码缺陷：完整草案复核在源发现之前受门控约束，不授予审批或验收权，共享 ¥10 总账、历史预留及有限调用限制仍保留；按要求未运行测试、ADA、模型或网络请求。\n\n单独的 run13 语义核查——对照 [S1–S8 公共规范](testbed/manufacturing/prepare.py#L20-L29)：[R1–R3](docs/reports/gate_a_run13_incomplete.json#L10-L126) 缺少生产可用数量、计量单位、预计放行时间及订单与供给的明确身份关联，R2 的“验证计算候选日期”还混入目标 Agent 行为测试；[R5](docs/reports/gate_a_run13_incomplete.json#L163-L196) 未覆盖候选方案对其他订单的影响及分批提案确认；[R6](docs/reports/gate_a_run13_incomplete.json#L199-L233) 缺请求时间、截止时间、协调轮次与上限、未回复状态及提醒接口条件；[R7](docs/reports/gate_a_run13_incomplete.json#L236-L270) 缺部门可行日期确认和批准绑定方案版本的要求；[R8](docs/reports/gate_a_run13_incomplete.json#L273-L303) 未定义持续跟踪所需的实际发货／明确受阻终态证据；[R9](docs/reports/gate_a_run13_incomplete.json#L306-L339) 无依据地要求事件总线和实时推送，同时遗漏冲突调查所需的版本、时间及来源权威规则；[R10](docs/reports/gate_a_run13_incomplete.json#L342-L374) 未明确历史延期的比较基准和实际发货记录，难以核查延期口径。\n\n这些是历史运行需求定义的不足，不应改写原始报告或计为本补丁新增代码缺陷；后续定义应补足必要输入、移除未经确认的实现假设，本次结论不构成正式数据 PASS、语义完整性验收或阶段验收。",
+  "semantic_review_target": "run13 historical definitions; NOT_MET; findings not supplied to runtime"
+}
