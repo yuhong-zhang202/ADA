@@ -68,7 +68,7 @@ def context(source,state):
         # A shared immutable source version is stated once in context. Keep any
         # different version explicit rather than masking conflicting evidence.
         if obs.get('source_version')==source.version: obs.pop('source_version')
-        if isinstance(obs.get('rows'),list) and len(obs['rows'])>1:
+        if e['tool']!='retrieve_evidence' and isinstance(obs.get('rows'),list) and len(obs['rows'])>1:
             obs.update(rows=obs['rows'][:1],projection_omitted_rows=len(obs['rows'])-1,sample_truncated=True)
         observations.append(dict(e,id=aliases[e['id']],observation=obs))
     return {'role':'ada','specification':source.specification,

@@ -104,3 +104,9 @@ GitHub旧专门Review仍无完成结果。本地Codex专门Review启动被自动
 作者追加自检复现两种误放行：产物confirmed从true变成数字1，或quantity从整数变成同值浮点数，旧Python字典相等仍认为业务字段未改。两项新增测试先失败；现以规范JSON比较完整原记录，外部验证器标识更新为external-readiness-v2，验收条件/源数据/GT均未变。100项定向回归通过（4.05秒）。
 
 对保存的真实Docker probe v4产物独立复核：原哈希不变、23项检查通过；两份改变字段类型的副本均records_conserved=false且passed=false。见[验证收据](reports/gate_a_validator_v2_regression.json)。诊断脚本首次误假设首行有quantity而KeyError，已保留该失败；第二次按实际字段选记录后完成。没有新Docker或模型请求，旧产物不改，不能宣称新正式LLM E2E。专门审查补充授权仍待回复；GitHub既有Review无新增完成结果。进度68%，11run/94请求/¥2.522278占用不变。
+
+### 2026-10-23：本地专门Review完成及P2修复
+
+负责人明确批准本次差异、相关源码和脱敏报告发送至现有ChatGPT账户Codex审查服务。只读本地codex review已完成645a33b相对main0ce33b2审查（退出0），实际报告见[审查记录](reports/gate_a_local_review_645a33b.json)。未发送密钥、原始数据或.local，审查没有调用业务模型或执行ADA，不替代阶段验收。
+
+发现P2：retrieve_evidence取回2～6行后上下文再次截成首行。已接受，context与Adapter两层均保留显式检索的完整有界内容，容量不足在发送前停止；历史普通样本仍可明确标记后压缩。两项原始反例均先失败；修复后正例最初使用历史v1容量而超限，改为当前已冻结v8容量，实际运行上限未调整。最终103项回归通过（3.44秒），覆盖当前六行投影、近期和较早的超限检索拒绝；最终修复的受影响部分复审待完成。目标68%，原¥10总账94请求/¥2.522278不变，v8尚未迁移、run12未启动。

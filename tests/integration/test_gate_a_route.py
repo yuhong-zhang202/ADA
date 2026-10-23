@@ -232,6 +232,35 @@ def test_short_refs_resolve_only_allocated_evidence_and_preserve_canonical_trace
     store.close()
 
 
+def test_explicit_evidence_retrieval_delivers_all_bounded_rows(tmp_path):
+    from dataclasses import replace
+    from ada.agent.readiness import context
+    from ada.adapters.readiness_model import ReadinessModel
+    from ada.cli_gate_a import PLAN as current_plan
+    from tests.unit.test_gate_a import config
+    source,runner,tools,store,scripted=setup(tmp_path)
+    run(source,scripted,tools,store,{},offline_owner=True,pause_after=3)
+    original=store.load()['evidence'][-1]['observation']['rows']
+    assert len(original)==6
+    class Retrieve:
+        def propose(self,*args):
+            return json.dumps({'tool':'retrieve_evidence','parameters':{'evidence_id':'E3'},
+                               'reason':'Inspect omitted rows','evidence_ids':['E3']}),{'offline':True}
+    run(source,Retrieve(),tools,store,{},offline_owner=True,pause_after=4)
+    envelope=context(source,store.load())
+    retrieved=envelope['observations'][-1]
+    assert retrieved['tool']=='retrieve_evidence'
+    assert retrieved['observation']['rows']==original
+    cfg=replace(config(),max_input_bytes=current_plan['max_input_bytes'],
+                max_input_tokens=current_plan['max_input_tokens'])
+    payload=ReadinessModel(cfg,None).project(envelope)
+    from ada.adapters.catalog import canonical
+    assert len(canonical(payload))+512<=cfg.max_input_tokens
+    projected=json.loads(payload['messages'][1]['content'])['context']
+    assert projected['observations'][-1]['observation']['rows']==original
+    store.close()
+
+
 def test_requirements_revised_before_alignment_and_history_retained(tmp_path):
     source,runner,tools,store,model=setup(tmp_path)
     run(source,model,tools,store,{},offline_owner=True,pause_after=10)

@@ -118,6 +118,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             # Full evidence stays in the checkpoint. Bound repeated row samples,
             # never silently remove requirements, catalog, business rules or contracts.
             for evidence in envelope['observations']:
+                if evidence.get('tool')=='retrieve_evidence': continue
                 observation=evidence.get('observation',{})
                 rows=observation.get('rows')
                 if isinstance(rows,list) and len(rows)>1:
@@ -132,13 +133,14 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                     for nested in value.values(): compact_acceptance(nested)
                 elif isinstance(value,list):
                     for nested in value: compact_acceptance(nested)
-            compact_acceptance(envelope['observations'])
+            compact_acceptance([e for e in envelope['observations'] if e.get('tool')!='retrieve_evidence'])
             messages[1]['content']=json.dumps(content,ensure_ascii=False,separators=(',',':'))
             encoded=canonical(messages)
         if len(encoded)>message_budget:
             # Prefer preserving complete requirement definitions to old row samples.
             # Keep all computed statistics and the two most recent observations.
             for evidence in envelope['observations'][:-2]:
+                if evidence.get('tool')=='retrieve_evidence': continue
                 observation=evidence.get('observation',{})
                 rows=observation.get('rows')
                 if not isinstance(rows,list) or not rows: continue

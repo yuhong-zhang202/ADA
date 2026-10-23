@@ -875,3 +875,17 @@ def test_projection_deduplicates_only_identical_parameter_metadata():
     assert projected['state']['known_evidence'][0]['parameters']==envelope['observations'][0]['parameters']
     assert projected['observations'][1]['parameters']==envelope['observations'][1]['parameters']
     assert projected['observations'][0]['observation']=={'matching_rows':2}
+
+
+@pytest.mark.parametrize('following_observations',[0,2])
+def test_explicit_retrieval_over_budget_stops_without_truncating(following_observations):
+    from ada.adapters.readiness_model import ReadinessModel
+    from ada.adapters.cloud import ModelCallError
+    envelope={'role':'ada','specification':{},'documents':{},'state':{},'observations':[
+        {'id':'E1','tool':'retrieve_evidence','observation':{'rows':[{'value':'x'*6000} for _ in range(6)]}}]}
+    envelope['observations'] += [{'id':f'E{i+2}','tool':'profile_source','observation':{'rows':1}}
+                                for i in range(following_observations)]
+    before=canonical(envelope)
+    with pytest.raises(ModelCallError,match='input_projection_too_large'):
+        ReadinessModel(config(),None).project(envelope)
+    assert canonical(envelope)==before
