@@ -1,6 +1,6 @@
 {
   "date": "2026-10-23",
-  "status": "prepared; dedicated code review pending; v19 ledger not applied",
+  "status": "dedicated code review completed; v19 ledger not yet applied",
   "authority": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6368524048",
   "authority_sha256": "d48baccac004869b6ec6784341b18222b14ab8a846f800277bbea7a8111e69bb",
   "tests": {
@@ -33,5 +33,6 @@
     "all_slots_funded": false
   },
   "source_documentation": "https://help.aliyun.com/en/model-studio/qwen-structured-output",
-  "semantic_quality": "UNVERIFIED; run21 NOT_MET retained; run22 never completed candidate self-review"
+  "semantic_quality": "UNVERIFIED; run21 NOT_MET retained; run22 never completed candidate self-review",
+  "review_receipt": "gate_a_local_review_e6d3047.json"
 }
