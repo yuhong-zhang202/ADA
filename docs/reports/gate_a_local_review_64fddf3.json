@@ -1,0 +1,12 @@
+{
+  "review_mode": "local codex review focused follow-up",
+  "reviewed_commit": "64fddf3594f0334838615404bd943ebd6337c87f",
+  "base_commit": "8202054",
+  "completed": true,
+  "exit_code": 0,
+  "raw_completed_report": "已完成 64fddf3 相对 8202054 的限定只读复审，原 P2 已关闭，无新增可操作问题。readiness.py:228–233 在准备副作用前清除旧 acceptance、追加保留原值的历史事件并持久化检查点；结合 Gate、自动验证路由和新增回归测试，源验收→prepare→finish 及暂停恢复均不会跳过新产物验证。110 项测试为作者报告，本次未执行测试、ADA 或网络请求；本结论不代表 Gate A 验收。",
+  "raw_report_sha256": "560aff860f8fbcd003723a44e895187461049ea71538cdfaf31aa545f352c4f0",
+  "finding_disposition": "P2 closed; no new actionable findings",
+  "business_model_api_calls": 0,
+  "limitation": "Review is not Gate A acceptance; tests are author-run."
+}

@@ -126,3 +126,5 @@ GitHub旧专门Review仍无完成结果。本地Codex专门Review启动被自动
 [v9有限计划](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6362690134)待原账本迁移：累计13run/137请求（已有12run/113请求，新增1run/24请求），单次/每run限制不变；112次SETTLED估算¥2.931742＋UNKNOWN预留¥0.114768=¥3.046510，阶段新窗口最坏¥6.253294<¥10。迁移追加拒绝同版本改限制，保留原v5边界测试，避免用同一计划身份改写含义。实际代码复审和新run13尚待完成。
 
 8202054本地专门Review完成：P2指出先验原数据再prepare时旧acceptance会抑制新产物自动检查。已接受修复，在准备新产物前使旧acceptance失效并记录原值，正常及暂停恢复反例先失败后通过。最终110项回归通过；原v9预算和条件不变。review实际报告见reports/gate_a_local_review_8202054.json；最终受影响代码复审待完成。
+
+64fddf3限定只读复审已完成，原P2关闭，无新增可操作问题；见reports/gate_a_local_review_64fddf3.json。110项测试为作者实测，复审不代替Gate A验收。仅追加审查记录后迁移v9并前检/执行新run13，不重置历史账本。
