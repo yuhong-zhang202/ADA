@@ -1,5 +1,14 @@
 # 当前阶段：Gate A / Issue #30
 
+### 当前：run24完成草案、自评和六源调查；修订失败后输入超限停止
+
+目标进度暂记82%（旧里程碑估计，当前分项不可复算，不是验收通过率）。run24（ed3b120fae64436c9b6ad75fe3672653，manifest801faf7）完成全部8条款34项需求、46项分析、8次候选复核和6个源检查。第25次refine_requirements因analysis_resolution_requirement拒绝；下一纠正请求投影超限，在预留/发送前停止。终态INCOMPLETE_MODEL_input_projection_too_large，没有本轮负责人批准、沙盒或验收。候选修订并非正式需求，不以旧run产物补签。
+
+原总账24run/269请求，267 SETTLED估算¥8.111806＋2 UNKNOWN全额预留¥0.303264=¥8.415070/¥10，余¥1.584930，无PENDING。本轮25请求均结算。v20轮次已用尽，不立即开启从头重跑。先保存原失败、零API回放引用/上下文缺陷，并对实际最终需求做独立语义审查；再决定最小必要修复和有限验证。完整目标尚未达成。
+
+两项并行只读诊断确认：完整需求语义与同版实际验收证据仍未闭合，候选自查不是独立验收。基线允许证据支持的BLOCKED/DEFERRED正确终态，不要求全部需求PASS；但工具失败/未知覆盖不能冒充业务受阻。外部证据审计器正在开发，目的是重验真实产物与列出未覆盖条件，不能凭AI PASS标签给整条需求放行。详见gate_a_run24.json及gate_a_bottleneck_audit.json。
+
+
 ### 当前：run23完整分析覆盖失败；v20通用覆盖修复已审查
 
 目标进度82%。run23（b322666c790741b384c5e7696fe9c9fe，manifest55d7a0b）两次只分析S1/S2，宿主拒绝后模型误修为增加同两条的细节，仍遗漏S3–S8；终态TOOL_CONTRACT_OR_SYSTEM，无正式需求/调查/沙盒/验收。两次均SETTLED；原总账23run/244请求，242 SETTLED估算¥7.124764＋2 UNKNOWN预留¥0.303264=¥7.428028，余¥2.571972，无PENDING。见[run23收据](reports/gate_a_run23.json)。
