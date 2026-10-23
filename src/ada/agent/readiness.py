@@ -5,7 +5,7 @@ from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
 from ada.adapters.cloud import ModelCallError
 from ada.domain.contracts import Action
-from ada.domain.readiness import DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision
+from ada.domain.readiness import DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision,validate_analysis
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 
@@ -73,11 +73,11 @@ def context(source,state):
         observations.append(dict(e,id=aliases[e['id']],observation=obs))
     return {'role':'ada','specification':source.specification,
             'state':{'phase':state['phase'],'requirements':[
-                {k:v for k,v in r.items() if k!='version'} if r['coverage']=='deep' or state['phase']=='requirement_review'
+                {k:v for k,v in r.items() if k!='version'} if r['coverage']=='deep' or state['phase'] in {'requirement_analysis','requirement_review'}
                 else dict({k:r[k] for k in fields},capability=r['capability'].encode()[:128].decode(errors='ignore'))
                 for r in state['requirements']],
                      'validation_scope':state['manifest'].get('validation_scope'),
-                     'requirements_are_summaries':state['phase']!='requirement_review',
+                     'requirements_are_summaries':state['phase'] not in {'requirement_analysis','requirement_review'},
                      'deep_definitions_complete':True,
                      'requirement_revision_mode':'upsert_preserve_omitted',
                      'requirements_review_required':not state.get('requirements_refined',False),
@@ -85,7 +85,7 @@ def context(source,state):
                         'parameters':e.get('parameters')} for e in state['evidence']],
                      'observation_source_version':source.version,
                      'plan_id':state.get('plan',{}).get('id'),'last_error':state.get('last_error'),
-                     'calls_remaining':22-state['model_calls'],'scope':'data readiness only',
+                     'calls_remaining':state['manifest'].get('plan',{}).get('max_proposals_per_run',22)-state['model_calls'],'scope':'data readiness only',
                      'discovery':{'sources':source.catalog,'rules':source.rules,'acceptance_catalog':source.conditions} if state['discovered'] else None},
             'observations':observations, 'documents':{}}
 
@@ -127,7 +127,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
     def propose(s):
         d=s['data']; source.check_unchanged()
         if d.get('action'): return {'data':d,'stop':False}
-        if d['model_calls']>=22:
+        if d['model_calls']>=d['manifest'].get('plan',{}).get('max_proposals_per_run',22):
             d['stop_reason']='INCOMPLETE_CALL_LIMIT'; return {'data':d,'stop':True}
         try:
             req=d['requirements'][0]['id'] if d['requirements'] else 'requirements'
@@ -148,6 +148,23 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
 
     def needs_validation(d):
         return bool(d.get('artifact')) and not d.get('acceptance') and not d.get('pending_effect')
+
+    def needs_preparation(d):
+        return (d['manifest'].get('execute_approved_plan') and d.get('plan') and d.get('approval')
+                and not d.get('artifact') and not d.get('pending_effect'))
+
+    def prepare_approved(s):
+        d=s['data']
+        if not d.get('action'):
+            refs=[e['id'] for e in d['evidence'] if e['tool']=='align_plan']
+            action=Action('prepare_view',{'plan_id':d['plan']['id']},'Execute the approved version-bound sandbox plan',refs)
+            d['action']=vars(action);d['action_origin']='harness'
+            d['action_id']=store.append(identity,'action',dict(vars(action),call=None,origin='harness'))
+            store.save(d)
+        return {'data':d,'stop':False}
+
+    def next_work(d):
+        return 'validate' if needs_validation(d) else 'prepare' if needs_preparation(d) else 'propose'
 
     def validate_artifact(s):
         # Completion of a prepared view must not depend on the model asking for
@@ -199,9 +216,13 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     if tool=='refine_requirements': d['requirements_refined']=True
                     else: d['requirement_draft_reviewed']=True
                 d['requirements']=reqs
-                d['phase']=('requirement_review' if d['manifest'].get('requirement_draft_review') else 'discovery') if tool=='draft_requirements' else 'discovery' if tool=='review_requirements' else 'investigation'
+                d['phase']=('requirement_analysis' if d['manifest'].get('requirement_analysis') else 'requirement_review' if d['manifest'].get('requirement_draft_review') else 'discovery') if tool=='draft_requirements' else 'discovery' if tool=='review_requirements' else 'investigation'
                 for r in reqs: store.append(DataRequirement(r['id'],r['version'],r),'requirement',r)
                 observation={'requirements_version':digest(reqs),'count':len(reqs),'coverage':'clause references checked; semantic coverage needs independent evaluation'}
+            elif tool=='analyze_requirements':
+                validate_analysis(p['analyses'],{c['id'] for c in source.specification['clauses']})
+                observation={'analyses':p['analyses'],'model_candidate_analysis':True,'formal_acceptance':False}
+                d['requirement_analysis_done']=True;d['phase']='requirement_review'
             elif tool=='discover_sources':
                 observation=source.discover(); d['discovered']=True; d['phase']='investigation'
             elif tool=='inspect_source': observation=source.inspect(p['source'],p['where'])
@@ -239,6 +260,9 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 observation=tools.accept(d.get('artifact',{}).get('view_path'))
                 d['acceptance']=observation; d['phase']='reporting'
                 store.append(identity,'acceptance',observation)
+                if d['manifest'].get('execute_approved_plan') and d.get('action_origin')=='harness':
+                    d['stop_reason']='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if observation['passed'] else 'ACCEPTANCE_NOT_SATISFIED'
+                    stop=True
             elif tool=='finish':
                 observation={'model_explanation':p['reason'],'formal_result':'external acceptance only'}
                 d['stop_reason']='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if d.get('acceptance',{}).get('passed') else 'INCOMPLETE_OR_UNRESOLVED'
@@ -273,12 +297,13 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         return {'data':d,'stop':True}
 
     graph=StateGraph(GraphState)
-    for name,node in [('propose',propose),('validate',validate_artifact),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
-    graph.add_conditional_edges(START,lambda s:'validate' if needs_validation(s['data']) else 'propose')
+    for name,node in [('propose',propose),('prepare',prepare_approved),('validate',validate_artifact),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
+    graph.add_conditional_edges(START,lambda s:next_work(s['data']))
+    graph.add_edge('prepare','gate')
     graph.add_edge('validate','gate')
     graph.add_conditional_edges('propose',lambda s:'report' if s['stop'] else 'gate')
     graph.add_conditional_edges('gate',lambda s:'report' if s['stop'] else 'execute')
-    graph.add_conditional_edges('execute',lambda s:'report' if s['stop'] else 'validate' if needs_validation(s['data']) else 'propose')
+    graph.add_conditional_edges('execute',lambda s:'report' if s['stop'] else next_work(s['data']))
     graph.add_edge('report',END)
     final=graph.compile().invoke({'data':state,'stop':False},{'recursion_limit':180})
     return report(final['data'],store.run_id)

@@ -541,3 +541,85 @@ def test_run13_context_regression_fits_new_reservation_without_losing_retrieval(
             assert next(e['observation'] for e in projected['observations'] if e['id']==entry['id'])==entry['observation']
     assert canonical(fixture)==before
     print('run13 bounded payload:',len(canonical(payload))+512)
+
+
+@pytest.mark.parametrize('resume_mode',['normal','approved_quota','prepared','bad_approval','unknown_effect'])
+def test_approved_execution_is_harness_owned_without_new_model_call(tmp_path,resume_mode):
+    source,runner,tools,store,scripted=setup(tmp_path)
+    manifest={'execute_approved_plan':True,'plan':{'max_proposals_per_run':23}}
+    class NoExtraProposal:
+        def propose(self,envelope,request_id,requirement_id):
+            assert int(request_id.split(':')[-1])<10, 'Approved execution/report must not use another model call'
+            return scripted.propose(envelope,request_id,requirement_id)
+    model=NoExtraProposal()
+    if resume_mode!='normal':
+        paused=run(source,model,tools,store,manifest,offline_owner=True,pause_after=11 if resume_mode=='prepared' else 10)
+        assert paused['stop_reason']=='PAUSED_CHECKPOINT'
+        state=store.load()
+        if resume_mode=='approved_quota':state['model_calls']=23
+        if resume_mode=='bad_approval':state['approval']['source_version']='changed'
+        if resume_mode=='unknown_effect':state['pending_effect']=True
+        store.save(state);run_id=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',run_id)
+    result=run(source,model,tools,store,manifest,offline_owner=True)
+    if resume_mode in {'bad_approval','unknown_effect'}:
+        assert runner.calls==0 and result['after'] is None
+        if resume_mode=='unknown_effect':assert result['stop_reason']=='SYSTEM_BLOCKED_UNKNOWN_EFFECT'
+    else:
+        assert runner.calls==1 and result['after']['passed']
+        assert result['stop_reason']=='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING'
+        assert result['requirements'][0]['data_check_outcome']=='FIXED'
+        assert result['requirements'][0]['outcome']=='INCOMPLETE'
+        actions=[e['payload'] for e in store.events() if e['kind']=='action']
+        owned=[a['tool'] for a in actions if a.get('origin')=='harness']
+        assert owned==['prepare_view','accept_requirements']
+    store.close()
+
+
+def test_clause_analysis_full_review_and_approved_execution_route(tmp_path):
+    from ada.adapters.readiness_schema import action_format
+    source,runner,tools,store,scripted=setup(tmp_path)
+    class Analyzing:
+        def propose(self,envelope,request_id,requirement_id):
+            n=int(request_id.split(':')[-1]);state=envelope['state']
+            if n in (1,2):
+                assert state['requirements']==requirements() and state['discovery'] is None
+                assert not state['requirements_are_summaries']
+                tool='analyze_requirements' if n==1 else 'review_requirements'
+                assert action_format(envelope)['json_schema']['schema']['properties']['tool']['enum']==[tool]
+                if n==1:
+                    p={'analyses':[{'clause_id':c['id'],'decisions_or_actions':['Identify operation'],
+                        'necessary_inputs':['Authorized input records'], 'draft_gaps':[], 'unsupported_assumptions':[]}
+                        for c in source.specification['clauses']]}
+                else:
+                    analysis=[e for e in envelope['observations'] if e['tool']=='analyze_requirements'][0]
+                    assert analysis['observation']['model_candidate_analysis'] and not analysis['observation']['formal_acceptance']
+                    p={'requirements':requirements()}
+                return json.dumps({'tool':tool,'parameters':p,'reason':'Check source facts required by each operation','evidence_ids':['E1']}),{'offline':True}
+            assert n<12
+            return scripted.propose(envelope,request_id if n==0 else request_id.rsplit(':',1)[0]+':'+str(n-2),requirement_id)
+    manifest={'requirement_analysis':True,'requirement_draft_review':True,'execute_approved_plan':True}
+    result=run(source,Analyzing(),tools,store,manifest,offline_owner=True)
+    assert result['after']['passed'] and runner.calls==1 and result['model_proposals']==12
+    assert store.load()['requirement_analysis_done'] and store.load()['requirement_draft_reviewed']
+    assert result['requirements'][0]['semantic_coverage']=='UNVERIFIED'
+    store.close()
+
+
+@pytest.mark.parametrize('attack',['skip','missing','duplicate','empty_inputs'])
+def test_clause_analysis_cannot_skip_or_incompletely_cover_specification(tmp_path,attack):
+    source,runner,tools,store,scripted=setup(tmp_path)
+    class BadAnalysis:
+        def propose(self,envelope,*args):
+            if envelope['state']['phase']!='requirement_analysis':return scripted.propose(envelope,*args)
+            values=[{'clause_id':c['id'],'decisions_or_actions':['Operation'],'necessary_inputs':['Fact'],
+                     'draft_gaps':[],'unsupported_assumptions':[]} for c in source.specification['clauses']]
+            if attack=='missing':values.pop()
+            if attack=='duplicate':values[-1]=values[0]
+            if attack=='empty_inputs':values[0]['necessary_inputs']=[]
+            tool='discover_sources' if attack=='skip' else 'analyze_requirements'
+            return json.dumps({'tool':tool,'parameters':{} if attack=='skip' else {'analyses':values},
+                'reason':'Attempt incomplete analysis','evidence_ids':['E1']}),{'offline':True}
+    result=run(source,BadAnalysis(),tools,store,{'requirement_analysis':True},offline_owner=True)
+    assert not store.load()['discovered'] and not store.load().get('requirement_analysis_done')
+    assert runner.calls==0 and result['after'] is None
+    store.close()

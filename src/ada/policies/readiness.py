@@ -13,11 +13,13 @@ def check(action,state):
     if not action.reason.strip(): return False,'specific_uncertainty_required'
     if state['phase']=='requirements':
         return (action.tool=='draft_requirements','requirements_first')
+    if state['phase']=='requirement_analysis':
+        return (action.tool=='analyze_requirements' and bool(action.evidence_ids),'clause_analysis_required')
     if state['phase']=='requirement_review':
         return (action.tool=='review_requirements' and bool(action.evidence_ids),'complete_draft_review_required')
     if not state['discovered']:
         return (action.tool=='discover_sources','discovery_required')
-    if action.tool in {'draft_requirements','review_requirements','discover_sources'}:
+    if action.tool in {'draft_requirements','analyze_requirements','review_requirements','discover_sources'}:
         return False,'phase_already_completed'
     if action.tool not in {'retrieve_evidence','finish'} and not action.evidence_ids:
         return False,'evidence_required'

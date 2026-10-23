@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v4'
+VERSION='readiness-action-v5'
 TOOLS={
  'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
  'discover_sources': {},
@@ -16,6 +16,8 @@ TOOLS={
  'accept_requirements': {},
  'finish': {'reason':'evidence-based explanation of stopping; does not sign PASS/FIXED'},
 }
+
+TOOLS['analyze_requirements']={'analyses':"One analysis per specification clause; all text lists contain at most 20 nonempty strings of at most 300 characters. Each exactly clause_id, decisions_or_actions (nonempty list of text), necessary_inputs (nonempty list of source facts, relationships, rules or authorized interfaces needed BEFORE those actions), draft_gaps (list of missing inputs in the current draft), unsupported_assumptions (list of claims lacking specification support). Derive inputs from the business actions, not by copying the draft. Do not substitute the target agent's computed results or decisions for its inputs unless the specification explicitly supplies them upstream. Do not invent installed systems or freshness thresholds. Empty gaps/assumptions allowed when justified. This is model candidate analysis, not facts or acceptance."}
 
 TOOLS['review_requirements']={'requirements':'Before discovering sources, compare every clause of the complete specification against all draft definitions. Return the complete revised list using the draft item schema. Preserve existing ids, coverage and specification_refs; additions allowed within scope. Decompose compound capabilities into their necessary data, relationships, rules and authorized interfaces. Separate input-readiness checks from target-agent behavior. Remove unsupported assumptions or mark unknown. This is a model draft review, not independent semantic acceptance.'}
 
@@ -103,3 +105,19 @@ def validate_revision_access(previous,updates,evidence,cited):
         if (prior and prior['coverage']=='not_evaluated' and prior['version']!=r['version']
                 and (prior['id'],prior['version']) not in read):
             raise ValueError('requirement_revision_needs_full_definition:'+r['id'])
+
+
+def validate_analysis(values,spec_refs):
+    fields={'clause_id','decisions_or_actions','necessary_inputs','draft_gaps','unsupported_assumptions'}
+    if not isinstance(values,list) or len(values)!=len(spec_refs): raise ValueError('clause_analysis_incomplete')
+    ids=[]
+    for item in values:
+        if not isinstance(item,dict) or set(item)!=fields: raise ValueError('clause_analysis_contract')
+        if not isinstance(item['clause_id'],str): raise ValueError('clause_analysis_reference')
+        ids.append(item['clause_id'])
+        for field in fields-{'clause_id'}:
+            v=item[field]
+            if not isinstance(v,list) or len(v)>20 or any(not isinstance(x,str) or not 1<=len(x)<=300 for x in v):
+                raise ValueError('clause_analysis_text')
+        if not item['decisions_or_actions'] or not item['necessary_inputs']: raise ValueError('clause_analysis_operands_required')
+    if len(set(ids))!=len(ids) or set(ids)!=set(spec_refs): raise ValueError('clause_analysis_reference')

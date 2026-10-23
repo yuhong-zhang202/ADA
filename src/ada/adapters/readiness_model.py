@@ -21,7 +21,7 @@ SYSTEM = (
  'Example: expiration alerts need an expiry date, documented lead-time rule, clock/timezone, recipient and authorized notification interface, not an acceptance test that an agent sends alerts. '
  'Use the host validation_scope for deep coverage; other capabilities remain not_evaluated, with complete data and tool requirements. '
  'Unknown availability is not missing data. Sample values are not universal rules. Similar names/codes do not establish identity. '
- 'During requirement_review all draft definitions are complete. Later, full deep definitions remain supplied and only untested requirements are summaries, with complete originals retained in the host checkpoint. '
+ 'During requirement_analysis and requirement_review all draft definitions are complete. Later, full deep definitions remain supplied and only untested requirements are summaries, with complete originals retained in the host checkpoint. '
  'Do not reconstruct summarized requirements. Omit them from refinement unless a specific change is needed; first read_requirement and cite its complete current-version evidence to change one. '
  'Investigation reveals available evidence, not a replacement specification: never shrink untested requirements to available sample columns. '
  'After investigation, refine once before alignment by explicit upsert: submit full definitions for all deep requirements and any other intended updates. Omitted requirements remain unchanged. Retain existing ids, coverage and specification_refs. '
@@ -90,6 +90,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             if envelope['documents']:
                 raise ModelCallError('unexpected_document_projection')
             system=SYSTEM
+            if envelope['state'].get('phase')=='requirement_analysis':
+                system += ' Your immediate task is a critical clause-by-clause analysis, not another draft. Work from specification verbs to facts required before each operation. Identify missing operands and unsupported upstream computations, systems or timing assumptions. The next step will revise the draft using this analysis. This is not independent acceptance.'
         # No arbitrary messages or provider parameters accepted from model/tools.
         import copy
         envelope=copy.deepcopy(envelope)
