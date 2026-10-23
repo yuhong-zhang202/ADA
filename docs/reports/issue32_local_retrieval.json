@@ -1,0 +1,78 @@
+{
+  "corpus_sha256": "9479f36a347bbfd57d2ea7b6672ab9eb9adbdc143845bcf2aa39a8eb1d6928cd",
+  "grants_sha256": "e710fdd9c011e92ca6898cd0a72cb3405de99b02b233227be4f4654f5ab8f5fb",
+  "results": [
+    {
+      "query": "产品身份",
+      "authorized_hits": 1,
+      "reads": [
+        {
+          "location": "enterprise-rules#RULE-ID",
+          "document_sha256": "fe396593b6fe22a150b8092f28ace681cdf83ed5d0d1d68f356825fb810f47e8",
+          "section_sha256": "219558c6d2c9848d9d1c8449986db12abb7d62f3b35620fe4a175d30c130e4b0",
+          "characters": 122,
+          "truncated": false
+        }
+      ],
+      "cloud_hits": 0
+    },
+    {
+      "query": "可分配量",
+      "authorized_hits": 1,
+      "reads": [
+        {
+          "location": "enterprise-rules#RULE-STOCK",
+          "document_sha256": "fe396593b6fe22a150b8092f28ace681cdf83ed5d0d1d68f356825fb810f47e8",
+          "section_sha256": "0d47c535aa91ac4b037d18c12abd56da88ecd9cfc2df87ec2d486e6dfa3f325a",
+          "characters": 97,
+          "truncated": false
+        }
+      ],
+      "cloud_hits": 0
+    },
+    {
+      "query": "合同",
+      "authorized_hits": 1,
+      "reads": [
+        {
+          "location": "enterprise-rules#RULE-CONTRACT",
+          "document_sha256": "fe396593b6fe22a150b8092f28ace681cdf83ed5d0d1d68f356825fb810f47e8",
+          "section_sha256": "85d2760e71e02359c95ca927d01c05604731eca8da4f6799052693db56a01325",
+          "characters": 53,
+          "truncated": false
+        }
+      ],
+      "cloud_hits": 0
+    },
+    {
+      "query": "条件",
+      "authorized_hits": 3,
+      "reads": [
+        {
+          "location": "analysis-method#conditions",
+          "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1",
+          "section_sha256": "e00e2ab9d0276cc54957e0825683652703a7857e5514dfca9542f4c48b750c61",
+          "characters": 158,
+          "truncated": false
+        },
+        {
+          "location": "analysis-method#evidence",
+          "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1",
+          "section_sha256": "fc71c9d89fa97b93ffede9605859f0a300e20316cf7a779b26f8c31b25ab351a",
+          "characters": 193,
+          "truncated": false
+        },
+        {
+          "location": "analysis-method#inputs",
+          "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1",
+          "section_sha256": "83397c276453aa6b619157caf02722972788bdb41179bb920b6dd71df6f2cae4",
+          "characters": 166,
+          "truncated": false
+        }
+      ],
+      "cloud_hits": 0
+    }
+  ],
+  "model_api_calls": 0,
+  "semantic_acceptance": false
+}

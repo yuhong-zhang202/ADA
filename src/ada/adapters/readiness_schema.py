@@ -92,6 +92,8 @@ def action_format(envelope):
         types['condition_reviews']={'type':'array','minItems':1,'maxItems':MAX_REQUIREMENTS,
             'items':{'type':'object','properties':note_fields,'required':list(note_fields),'additionalProperties':False}}
         types.update({k:strings for k in ('keys','target_keys','questions','data_sources','unresolved')})
+        types['offset']={'type':'integer','minimum':0,'maximum':16000}
+        types['references']={'type':'array','maxItems':20,'items':string}
         phase=envelope['state'].get('phase')
         if phase=='requirements': names=['draft_requirements']
         elif phase=='requirement_analysis': names=['analyze_requirements']
@@ -108,6 +110,10 @@ def action_format(envelope):
             else: names.remove('refine_requirements')
             if phase in {'validating','reporting'}:
                 names=[n for n in names if n not in {'align_plan','prepare_view'}]
+        from ada.adapters.knowledge import KNOWLEDGE_TOOLS,KNOWLEDGE_PHASES
+        names=[n for n in names if n not in KNOWLEDGE_TOOLS]
+        if state.get('knowledge') and phase in KNOWLEDGE_PHASES and state.get('knowledge_calls_remaining',0)>0:
+            names.extend(sorted(KNOWLEDGE_TOOLS))
         parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False),envelope['state'].get('condition_review_mode','legacy'))} for name in names}
         refs=[e['id'] for e in envelope['state'].get('known_evidence',[])]
     schema={'type':'object','properties':{

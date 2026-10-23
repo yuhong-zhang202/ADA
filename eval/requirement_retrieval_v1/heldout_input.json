@@ -1,0 +1,31 @@
+{
+  "id": "dispatch-holdout-v1",
+  "classification": "synthetic_evaluation_input",
+  "scope": "one-clause mechanism comparison, not full Gate A",
+  "specification": {
+    "title": "有条件分批发货判断",
+    "version": "holdout-spec-v1",
+    "clauses": [
+      {
+        "id": "H1",
+        "text": "根据客户合同判断当前已放行库存能否组成允许的发货批次；不足时标明需要补充的已确认信息，不推断未来产出。"
+      }
+    ]
+  },
+  "business_documents": [
+    {
+      "id": "H-CONTRACT",
+      "version": "1",
+      "confirmed": true,
+      "effective_date": "2026-10-23",
+      "text": "合同允许分批，单次至少两整箱；每箱装十二双。同一批次不得混用不同产品规格。合同例外：最后尾批允许一整箱，但只有销售确认本单为最终尾批时适用。"
+    },
+    {
+      "id": "H-STOCK",
+      "version": "1",
+      "confirmed": true,
+      "effective_date": "2026-10-23",
+      "text": "库存记录数量以双计，只有质检已放行且未分配给其他订单的数量可考虑；不得因名称近似合并产品。仓库与主数据办公室共同确认产品标识、规格和包装换算；现有记录若未确认则应求证。"
+    }
+  ]
+}

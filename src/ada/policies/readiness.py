@@ -1,5 +1,6 @@
 """Exact tool, stage, reference and scoped plan gates for readiness-v1."""
 from ada.domain.readiness import TOOLS,tool_contract
+from ada.adapters.knowledge import KNOWLEDGE_TOOLS,KNOWLEDGE_PHASES
 
 
 def check(action,state):
@@ -11,6 +12,15 @@ def check(action,state):
     if not set(action.evidence_ids)<=known:
         return False,'unknown_evidence_reference'
     if not action.reason.strip(): return False,'specific_uncertainty_required'
+    if state['tool_calls']>=40:
+        return False,'tool_budget_exhausted'
+    if action.tool in KNOWLEDGE_TOOLS:
+        config=state.get('manifest',{}).get('knowledge')
+        if not config or state['phase'] not in KNOWLEDGE_PHASES:
+            return False,'knowledge_stage_not_authorized'
+        if state.get('knowledge_calls',0)>=config['max_calls']:
+            return False,'knowledge_tool_budget_exhausted'
+        return True,'authorized_readonly_knowledge'
     if state['phase']=='requirements':
         return (action.tool=='draft_requirements','requirements_first')
     if state['phase']=='requirement_analysis':
@@ -38,6 +48,4 @@ def check(action,state):
         return False,'prepared_run_requires_new_version'
     if action.tool=='accept_requirements' and not state.get('plan'):
         return False,'confirmed_requirement_bindings_required'
-    if state['tool_calls']>=40:
-        return False,'tool_budget_exhausted'
     return True,'allowed'

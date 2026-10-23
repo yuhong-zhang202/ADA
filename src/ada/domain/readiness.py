@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v13'
+VERSION='readiness-action-v14'
 MAX_REQUIREMENTS=40
 HOST_DISPOSITION_REVIEW_MODE='counterexample_host_disposition_v1'
 HOST_DISPOSITION_REVIEW_MODE_V2='counterexample_host_disposition_v2'
@@ -39,6 +39,13 @@ TOOLS['review_requirements']={'requirements':'Before discovering sources, compar
 
 TOOLS['refine_requirements']={'requirements':'Explicit upsert: each submitted item uses the full draft_requirements item schema. Submit all existing deep requirements after checking observed operands, identities/units, relations and authority/time conditions; include other revised or new requirements only when needed. Omitted requirements are retained unchanged by the host, never deleted. Existing ids, coverage and specification_refs cannot change. This is not a replacement of the full list. Do not merely copy feature descriptions.'}
 TOOLS['refine_requirements']['requirements']+=' To change an existing summarized not_evaluated item, first read_requirement and cite that current-version evidence; otherwise omit it.'
+
+TOOLS['search_knowledge']={'query':'1..200 character keyword query over authorized reference sections, not source records',
+    'offset':'integer page offset starting at zero; follow next_offset; no match does not prove business data absent'}
+TOOLS['read_knowledge']={'document_id':'authorized document id from search', 'section_id':'section id from search or adjacent context',
+    'document_sha256':'exact current document hash from search', 'offset':'integer character offset starting at zero; follow next_offset to read complete section and adjacent exceptions'}
+TOOLS['check_requirement_structure']={'requirements':TOOLS['draft_requirements']['requirements'],
+    'references':'list of observed read_knowledge evidence ids; host combines the current candidate with accepted checkpoint requirements for dependency/coverage checks. Checks only structure, declared coverage, references and explicit applicability, never semantic completeness'}
 
 @dataclass(frozen=True)
 class DataRequirement:

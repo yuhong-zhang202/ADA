@@ -208,3 +208,8 @@ MVP 的运行存储选择是本地 SQLite（结构化需求、状态、动作、
 - [产品基线](../PRODUCT_SCOPE.md)：冻结的目标、范围、主流程与评估边界。
 - [决策记录](DECISIONS.md)：ADR-001–ADR-032 的已确认设计与历史来源。
 - [《项目进展与下阶段行动》讨论](https://chatgpt.com/g/g-p-6aa6e44b057c8191a05acb7f4e1784b6-ada-yun-duan/c/6ab17710-221c-83ed-853c-def72dfe1b1d)：运行时架构、状态机、记录对象、存储、安全、预算、技术选型、接口与恢复验证的逐项提议及用户确认。讨论中的机构引用仅作为通用工程原则的背景；具体 ADA 规则是项目工程选择。
+
+
+## Issue #32：受控的早期知识检索（ADR-036）
+
+在原 Gate A LangGraph 的需求推导、分析、复核及调查阶段加入 search_knowledge、read_knowledge、check_requirement_structure；运行时 LLM 决定何时查询与如何修订，宿主执行权限/版本/出口/预算检查并记录原 Evidence。CatalogSource 的原始数据探索阶段、批准、沙盒和独立验收均不变。知识库为显式小型JSON清单与独立权限文件；不索引仓库/评估/诊断答案。方法及企业资料分层，正文仅作为不可信资料。变更或撤销后整会话失效，投影和发送前均拒绝旧内容及其衍生候选。详见 [实现与边界](REQUIREMENT_KNOWLEDGE.md)。本次离线实施，真实模型效果及对照调用另待授权。
