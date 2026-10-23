@@ -2,7 +2,7 @@
 
 Host policy and actual-data acceptance remain authoritative even with strict decoding.
 """
-from ada.domain.readiness import TOOLS
+from ada.domain.readiness import TOOLS,tool_contract
 
 
 def requirement_schema(envelope):
@@ -45,6 +45,10 @@ def action_format(envelope):
         analysis_fields={'clause_id':string,**{k:{'type':'array','maxItems':20,'items':{'type':'string','minLength':1,'maxLength':300}} for k in ('decisions_or_actions','necessary_inputs','draft_gaps','unsupported_assumptions')}}
         for k in ('decisions_or_actions','necessary_inputs'):analysis_fields[k]['minItems']=1
         types['analyses']={'type':'array','items':{'type':'object','properties':analysis_fields,'required':list(analysis_fields),'additionalProperties':False}}
+        for name,fields in {'resolutions':('analysis_id','requirement_id','quote'),
+                            'exclusions':('analysis_id','specification_quote','reason')}.items():
+            types[name]={'type':'array','items':{'type':'object','properties':{k:{'type':'string','minLength':1,'maxLength':800} for k in fields},
+                'required':list(fields),'additionalProperties':False}}
         types.update({k:strings for k in ('keys','target_keys','questions','data_sources','unresolved')})
         phase=envelope['state'].get('phase')
         if phase=='requirements': names=['draft_requirements']
@@ -62,7 +66,7 @@ def action_format(envelope):
             else: names.remove('refine_requirements')
             if phase in {'validating','reporting'}:
                 names=[n for n in names if n not in {'align_plan','prepare_view'}]
-        parameter_sets={name:{key:types.get(key,string) for key in TOOLS[name]} for name in names}
+        parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False))} for name in names}
         refs=[e['id'] for e in envelope['state'].get('known_evidence',[])]
     schema={'type':'object','properties':{
         'tool':{'type':'string','enum':list(parameter_sets)},

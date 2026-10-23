@@ -3,7 +3,7 @@ import json
 import os
 from ada.adapters.cloud import OpenAICompatibleProposalModel, ModelCallError
 from ada.adapters.catalog import canonical, digest
-from ada.domain.readiness import TOOLS, VERSION
+from ada.domain.readiness import TOOLS, VERSION, tool_contract
 from ada.state.control import Reservation
 
 SYSTEM = (
@@ -23,7 +23,9 @@ SYSTEM = (
  'Unknown availability is not missing data. Sample values are not universal rules. Similar names/codes do not establish identity. '
  'During requirement_analysis and requirement_review all draft definitions are complete. Later, full deep definitions remain supplied and only untested requirements are summaries, with complete originals retained in the host checkpoint. '
  'Do not reconstruct summarized requirements. Omit them from refinement unless a specific change is needed; first read_requirement and cite its complete current-version evidence to change one. '
- 'Investigation reveals available evidence, not a replacement specification: never shrink untested requirements to available sample columns. '
+ 'Investigation reveals available evidence, not a replacement specification: never shrink requirements or alternatives to available sample columns or values. '
+ 'Keep general data conditions separate from assertions about the current slice. A plan, estimate or prediction is not an authoritative decision rule. '
+ 'Do not invent installed systems, formula equivalences or universal conditions from observed examples; retain unsupported rules as unknown. '
  'After investigation, refine once before alignment by explicit upsert: submit full definitions for all deep requirements and any other intended updates. Omitted requirements remain unchanged. Retain existing ids, coverage and specification_refs. '
  'Return exactly the requirement contract fields; version is host-generated and must not be submitted. '
  'Use preserved source statistics; retrieve full evidence only for a specific missing detail. '
@@ -92,6 +94,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             system=SYSTEM
             if envelope['state'].get('phase')=='requirement_analysis':
                 system += ' Your immediate task is a critical clause-by-clause analysis, not another draft. Work from specification verbs to facts required before each operation. Identify missing operands and unsupported upstream computations, systems or timing assumptions. The next step will revise the draft using this analysis. This is not independent acceptance.'
+        if role=='ada' and envelope['state'].get('requirement_traceability_required'):
+            system += ' The supplied analysis_items are earlier model candidates, not authority. Before discovery, explicitly resolve every item into a complete requirement condition or explain its rejection against the specification. When refining, recheck all links and preserve complete general requirements and alternatives; supply changed links as needed. Structural trace validation is not semantic acceptance.'
         # No arbitrary messages or provider parameters accepted from model/tools.
         import copy
         envelope=copy.deepcopy(envelope)
@@ -107,7 +111,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         output_format=action_format(envelope)
         if role=='ada':
             names=output_format['json_schema']['schema']['properties']['tool']['enum']
-            content['tools']={name:TOOLS[name] for name in names}
+            content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False)) for name in names}
             # Refinement shares the draft item contract even when drafting is no
             # longer available. Never omit the definition needed for that action.
             if {'refine_requirements','review_requirements'} & set(names):

@@ -44,9 +44,9 @@ BASE_PLAN={
  'boundary':'Estimates without discounts; no unknown billing retries; no production qualification.'}
 
 
-CONTINUATION_COMMENT=6363652691
-CONTINUATION_HASH='7e948a18a109c415219bc061e7e7c4808fc673a3e9f64bade53dbb1c6b509a66'
-CONTINUATION_RECORDS={6363231616:'910949acd1a6c77fc6dfc32de364b3a767c02beae7989dd19307117dd8fe2b4e',6362690134:'6e66ce7013ba640148136d9aaaf9ae8d1ef4d76c08e22ec5f78c231312ed08c3',6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',6350255273:'3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800',6350915251:'1764c7214017326a8937f3eab0470041276c12d4cbe94d7697b6c9ff5ab05e07',6351600724:'e856cca748727c8048f26a1fa9d7772a9470f13ce8153f80477286358107365e',6352053934:'49d27c8089ccb30b2ca1cbde78d7022cc01d0e3c9a489fa43c714e7bd1069a20',6352398983:'c694f85f132a66b13a9483593aeb60aadd956f0fff490e04a3bd77962e89ca15',CONTINUATION_COMMENT:CONTINUATION_HASH}
+CONTINUATION_COMMENT=6364430595
+CONTINUATION_HASH='74d2516d31ce1f05a7e91657140e2bb9d681f41260267cf0520a21c7659453cc'
+CONTINUATION_RECORDS={6363652691:'7e948a18a109c415219bc061e7e7c4808fc673a3e9f64bade53dbb1c6b509a66',6363231616:'910949acd1a6c77fc6dfc32de364b3a767c02beae7989dd19307117dd8fe2b4e',6362690134:'6e66ce7013ba640148136d9aaaf9ae8d1ef4d76c08e22ec5f78c231312ed08c3',6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',6350255273:'3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800',6350915251:'1764c7214017326a8937f3eab0470041276c12d4cbe94d7697b6c9ff5ab05e07',6351600724:'e856cca748727c8048f26a1fa9d7772a9470f13ce8153f80477286358107365e',6352053934:'49d27c8089ccb30b2ca1cbde78d7022cc01d0e3c9a489fa43c714e7bd1069a20',6352398983:'c694f85f132a66b13a9483593aeb60aadd956f0fff490e04a3bd77962e89ca15',CONTINUATION_COMMENT:CONTINUATION_HASH}
 PLAN_V2=dict(BASE_PLAN, version='gate-a-stage-plan-v2', max_runs=6,
           timeout_seconds=180, price_checked_date='2026-10-22',
           unknown_billing_policy='retain_reservation_and_continue',
@@ -89,6 +89,10 @@ PLAN_V10=json.loads(json.dumps(PLAN))
 PLAN.update(version='gate-a-stage-plan-v11',max_runs=15,max_proposals_per_run=23)
 PLAN['limits']['stage'].update(calls=179,input_tokens=179*65536,output_tokens=179*8202)
 PLAN['all_call_reservations_micros']=179*196688
+PLAN_V11=json.loads(json.dumps(PLAN))
+PLAN.update(version='gate-a-stage-plan-v12',max_runs=16)
+PLAN['limits']['stage'].update(calls=202,input_tokens=202*65536,output_tokens=202*8202)
+PLAN['all_call_reservations_micros']=202*196688
 
 
 
@@ -221,7 +225,7 @@ def code_manifest(root,source):
     return {'commit':git(root,'rev-parse','HEAD'),'code':{str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
             'source_manifest':source.manifest,'plan':PLAN,'plan_sha256':digest(PLAN),
             'validation_scope':APPROVED_VALIDATION_SCOPE,'requirement_draft_review':True,
-            'requirement_analysis':True,'execute_approved_plan':True,
+            'requirement_analysis':True,'requirement_traceability':True,'execute_approved_plan':True,
             'conditions_sha256':digest(source.conditions),'specification_sha256':digest(source.specification)}
 
 def check_approved_environment(source):

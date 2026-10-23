@@ -1,11 +1,11 @@
 """Exact tool, stage, reference and scoped plan gates for readiness-v1."""
-from ada.domain.readiness import TOOLS
+from ada.domain.readiness import TOOLS,tool_contract
 
 
 def check(action,state):
     if action.tool not in TOOLS:
         return False,'tool_not_allowed'
-    if set(action.parameters)!=set(TOOLS[action.tool]):
+    if set(action.parameters)!=set(tool_contract(action.tool,state.get('manifest',{}).get('requirement_traceability',False))):
         return False,'exact_parameters_required'
     known={e['id'] for e in state['evidence']}
     if not set(action.evidence_ids)<=known:

@@ -33,5 +33,6 @@ def report(state,run_id):
             'before':before,'after':after,'artifact':state.get('artifact'),
             'stop_reason':state.get('stop_reason'),'model_proposals':state['model_calls'],
             'tool_calls':state['tool_calls'],'whole_target_ready':False,
+            'analysis_items':state.get('analysis_items',[]),'analysis_resolution':state.get('analysis_resolution'),
             'limitation':'Data-check outcomes apply only to the listed checks, not the full free-text requirement. Semantic completeness, uncovered abilities and production qualification remain unverified.',
             'evidence_ids':[e['id'] for e in state['evidence']]}

@@ -6,6 +6,7 @@ from ada.adapters.catalog import digest
 from ada.adapters.cloud import ModelCallError
 from ada.domain.contracts import Action
 from ada.domain.readiness import DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision,validate_analysis
+from ada.domain.requirement_trace import analysis_items,resolve_analysis
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 
@@ -77,6 +78,9 @@ def context(source,state):
                 else dict({k:r[k] for k in fields},capability=r['capability'].encode()[:128].decode(errors='ignore'))
                 for r in state['requirements']],
                      'validation_scope':state['manifest'].get('validation_scope'),
+                     'requirement_traceability_required':bool(state['manifest'].get('requirement_traceability')),
+                     'analysis_items':state.get('analysis_items',[]),
+                     'analysis_resolution':state.get('analysis_resolution'),
                      'requirements_are_summaries':state['phase'] not in {'requirement_analysis','requirement_review'},
                      'deep_definitions_complete':True,
                      'requirement_revision_mode':'upsert_preserve_omitted',
@@ -218,6 +222,11 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 if len(ids)!=len(reqs) or any(not set(r['dependencies'])<=ids or r['id'] in r['dependencies'] for r in reqs): raise ValueError('requirement_dependencies')
                 if set(x for r in reqs for x in r['specification_refs'])!=refs: raise ValueError('specification_coverage_missing')
                 if not any(r['coverage']=='deep' for r in reqs): raise ValueError('deep_scope_missing')
+                if tool in {'review_requirements','refine_requirements'} and d['manifest'].get('requirement_traceability'):
+                    resolution=resolve_analysis(d['analysis_items'],reqs,source.specification,
+                        p['resolutions'],p['exclusions'],d.get('analysis_resolution') if tool=='refine_requirements' else None)
+                    d['analysis_resolution']=resolution
+                    store.append(identity,'analysis_resolution',resolution)
                 if tool in {'review_requirements','refine_requirements'}:
                     store.append(identity,'requirements_revised',{'previous_versions':{r['id']:r['version'] for r in d['requirements']},'new_versions':{r['id']:r['version'] for r in reqs}})
                     if tool=='refine_requirements': d['requirements_refined']=True
@@ -229,6 +238,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             elif tool=='analyze_requirements':
                 validate_analysis(p['analyses'],{c['id'] for c in source.specification['clauses']})
                 observation={'analyses':p['analyses'],'model_candidate_analysis':True,'formal_acceptance':False}
+                d['analysis_items']=analysis_items(p['analyses'])
                 d['requirement_analysis_done']=True;d['phase']='requirement_review'
             elif tool=='discover_sources':
                 observation=source.discover(); d['discovered']=True; d['phase']='investigation'

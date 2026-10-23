@@ -140,3 +140,11 @@ run=a4c521bea28946afaa9e372765127c7c，manifest代码d45d37b，运行时eb5a585�
 原总账15run/178请求，177 SETTLED估算¥4.787268＋UNKNOWN全额¥0.114768=¥4.902036；无PENDING，无新增预算窗口。目标进度82%仅里程碑估计。参见reports/gate_a_run15.json；run1～14历史失败不改。
 
 run15独立证据审查（75b745a）已完成：真实链证据MET、完整需求NOT_MET，2项P1/7项P2语义发现已接受并保留待修复；不把该审查作为数据或阶段验收。完整原文见reports/gate_a_local_review_run15.json。下一修复重点为通用分析→最终需求传递及事实依据，不向模型注入这些案例答案。
+
+## 2026-10-23 通用需求追踪修复，v12待专门审查
+
+目标进度仍82%；run15完整需求NOT_MET不变。readiness-action-v6在正式manifest启用requirement_traceability：review_requirements逐项处理模型analysis_items，每项引用同条款需求中的完整条件原文，或用原说明书引文和理由显式排除错误分析。refine_requirements对resolutions/exclusions执行显式更新，省略保留，所有原链接都重新校验；条件消失即拒绝修订。分析、引用和排除理由均属模型候选，结构校验不判语义正确，报告继续INCOMPLETE/semantic_coverage=UNVERIFIED。模型提示明确区分一般需求和当前样本/计划值，未注入本案例答案。
+
+145项定向回归通过（8.01秒）：实际run15无承接记录的复核被拒绝、漏项/重复/假引用/跨条款/截短引文/虚假说明书引文、正常修订/明确排除/暂停恢复后条件丢失、原总账迁移及所有既有回归。初次新测试1失败/142通过，是测试误读后续门控覆盖的last_error；改为核查持久失败事件及未改需求，未放宽功能断言。真实57项分析的容量诊断仅在内存合成扩充需求用于投影检查，最大载荷61286<65536、单需求最多18信息项；不是模型结果或语义通过，源/原轨迹未改。
+
+[v12有限窗口](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6364430595)最多新增1run/24请求、累计16run/202请求。固定模型/价格/token/输出/重试/owner/工具/沙盒/每run¥3.33不变，历史¥4.902036加新增24次最坏¥4.720512=¥9.622548<¥10。PLAN_V11与旧记录保留；先完成专门Review再应用原账本和前检，不因写入计划而调用API。

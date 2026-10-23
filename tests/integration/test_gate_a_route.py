@@ -663,3 +663,54 @@ def test_recover_after_acceptance_save_before_report_uses_no_model(tmp_path,tamp
         assert result['stop_reason']=='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING'
         assert result['after']['passed']
     store.close()
+
+
+@pytest.mark.parametrize('attack',['none','omit','stale_after_resume'])
+def test_analysis_links_required_and_revalidated_across_refinement_resume(tmp_path,attack):
+    from ada.adapters.readiness_schema import action_format
+    source,runner,tools,store,scripted=setup(tmp_path)
+    class Traced:
+        def propose(self,envelope,request_id,requirement_id):
+            n=int(request_id.split(':')[-1]);state=envelope['state']
+            if state['phase']=='requirement_analysis':
+                return json.dumps({'tool':'analyze_requirements','parameters':{'analyses':[
+                    {'clause_id':c['id'],'decisions_or_actions':['Operation'],
+                     'necessary_inputs':['required business facts'],'draft_gaps':[], 'unsupported_assumptions':[]}
+                    for c in source.specification['clauses']]},'reason':'Identify necessary facts','evidence_ids':['E1']}),{'offline':True}
+            if state['phase']=='requirement_review':
+                schema=action_format(envelope)['json_schema']['schema']
+                assert {'resolutions','exclusions'}<=set(schema['properties']['parameters']['required'])
+                reqs=requirements()
+                links=[{'analysis_id':x['id'],'requirement_id':next(r['id'] for r in reqs if x['clause_id'] in r['specification_refs']),
+                        'quote':'required business facts'} for x in state['analysis_items']]
+                if attack=='omit':links.pop()
+                return json.dumps({'tool':'review_requirements','parameters':{'requirements':reqs,'resolutions':links,'exclusions':[]},
+                    'reason':'Carry analysis to explicit definitions','evidence_ids':['E1']}),{'offline':True}
+            raw,usage=scripted.propose(envelope,request_id if n==0 else request_id.rsplit(':',1)[0]+':'+str(n-2),requirement_id)
+            a=json.loads(raw)
+            if a['tool']=='refine_requirements':
+                assert state['analysis_resolution']['structural_links_checked']
+                a['parameters'].update(resolutions=[],exclusions=[])
+                if attack=='stale_after_resume':a['parameters']['requirements'][0]['information']=['Changed condition loses old input']
+            return json.dumps(a),usage
+    manifest={'requirement_analysis':True,'requirement_draft_review':True,
+              'requirement_traceability':True,'execute_approved_plan':True}
+    if attack=='stale_after_resume':
+        run(source,Traced(),tools,store,manifest,offline_owner=True,pause_after=10)
+        run_id=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',run_id)
+    result=run(source,Traced(),tools,store,manifest,offline_owner=True)
+    if attack=='none':
+        assert runner.calls==1 and result['after']['passed']
+        assert result['analysis_resolution']['structural_links_checked']
+        assert not result['analysis_resolution']['semantic_acceptance']
+        assert result['requirements'][0]['outcome']=='INCOMPLETE'
+        assert len(result['analysis_resolution']['resolutions'])==8
+    else:
+        assert runner.calls==0 and result['after'] is None
+        assert not store.load().get('requirements_refined')
+        if attack=='omit':assert not store.load()['discovered']
+        else:
+            failures=[e['payload'] for e in store.events() if e['kind']=='execution' and not e['payload']['success']]
+            assert any('quote_stale' in e.get('reason','') for e in failures)
+            assert store.load()['requirements'][0]['information']==['required business facts']
+    store.close()
