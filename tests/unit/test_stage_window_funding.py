@@ -97,8 +97,8 @@ def test_new_funding_policy_does_not_allow_other_limits_to_expand(tmp_path,chang
     elif change=='retries':altered['transport_retries']=1
     elif change=='model':altered['model']='unapproved'
     elif change=='policy':altered['reservation_policy']='skip-reservation'
-    elif change=='count':altered['limits']['stage']['calls']=287
-    elif change=='runs':altered['max_runs']=26
+    elif change=='count':altered['limits']['stage']['calls']=294
+    elif change=='runs':altered['max_runs']=27
     elif change=='per_run_cost':altered['limits']['run']['cost_micros']=10000000
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
         ledger.amend_plan(altered,EVIDENCE)
@@ -165,7 +165,7 @@ def test_v20_preserves_two_settled_failed_analysis_requests_and_unknown_history(
 
 
 def test_v21_adds_one_candidate_run_and_seventeen_shared_requests_without_reset(tmp_path):
-    from ada.cli_gate_a import PLAN_V19,PLAN_V20,PLAN as v21
+    from ada.cli_gate_a import PLAN_V19,PLAN_V20,PLAN_V21 as v21
     ledger=history(tmp_path)
     for plan,run,count in ((PLAN,'run22',10),(PLAN_V19,'run23',2),(PLAN_V20,'run24',25)):
         ledger.amend_plan(plan,EVIDENCE);ledger.register_run(run,{})
@@ -191,4 +191,103 @@ def test_v21_adds_one_candidate_run_and_seventeen_shared_requests_without_reset(
     with pytest.raises(ValueError,match='stage_budget_exhausted'):
         ledger.reserve('extra-request','child25','R','ada','extra',Reservation(1,1,10))
     assert ledger.request('history-0')['status']==ledger.request('run22-9')['status']=='UNKNOWN'
+    ledger.close()
+
+
+def v21_history(tmp_path):
+    """Entirely invented requests matching the finite-window starting totals."""
+    from ada.cli_gate_a import PLAN_V19,PLAN_V20,PLAN_V21
+    ledger=history(tmp_path,cost=36504)
+    for plan,run,count in ((PLAN,'run22',10),(PLAN_V19,'run23',2),(PLAN_V20,'run24',25),(PLAN_V21,'run25',7)):
+        ledger.amend_plan(plan,EVIDENCE);ledger.register_run(run,{})
+        for n in range(count):
+            request=f'{run}-{n}'
+            ledger.reserve(request,run,'R','ada',request,Reservation(61440,8202,188496))
+            if run=='run22' and n==9:
+                ledger.unknown(request,'http_failure')
+            else:
+                cost=7634 if run=='run25' and n==6 else 10
+                assert ledger.settle(request,{'input_tokens':1,'output_tokens':(cost-2)//8},cost,'{}')
+    assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==25
+    assert ledger.usage()[0]==276 and 10000000-ledger.usage()[3]==1256258
+    return ledger
+
+
+def test_v22_preserves_v21_history_and_adds_only_one_seventeen_request_window(tmp_path):
+    from ada.cli_gate_a import PLAN_V21,PLAN as v22
+    ledger=v21_history(tmp_path)
+    stale=StageLedger(tmp_path,PLAN_V21)
+    rows=ledger.db.execute('SELECT * FROM requests ORDER BY id').fetchall();before=ledger.usage()
+    assert existing_plan(tmp_path)==PLAN_V21
+    ledger.amend_plan(v22,EVIDENCE)
+    assert existing_plan(tmp_path)==v22 and ledger.usage()==before
+    assert ledger.db.execute('SELECT * FROM requests ORDER BY id').fetchall()==rows
+    assert v22['limits']['stage']['calls']-before[0]==17
+    assert v22['max_proposals_per_run']==14 and v22['max_owner_calls_per_run']==2 and v22['format_repairs']==1
+    assert v22['limits']['run']==PLAN_V21['limits']['run']
+    assert v22['limits']['requirement']==PLAN_V21['limits']['requirement']
+    assert v22['limits']['stage']['cost_micros']==PLAN_V21['limits']['stage']['cost_micros']==10000000
+    unchanged=copy.deepcopy(v22)
+    for field in ('version','max_runs','limits','all_call_reservations_micros'):
+        unchanged[field]=PLAN_V21[field]
+    assert unchanged==PLAN_V21
+    with pytest.raises(ValueError,match='stage_plan_changed'):
+        stale.reserve('stale','run25','R','ada','stale',Reservation(1,1,10))
+    stale.close()
+    ledger.register_run('child26',{'candidate_lineage':{'parent_run_id':'run24'}})
+    with pytest.raises(ValueError,match='stage_run_limit'):ledger.register_run('child27',{})
+    # A second application cannot grant another run or erase the first window.
+    with pytest.raises(ValueError,match='amendment_finite_window_required'):
+        ledger.amend_plan(v22,EVIDENCE)
+    assert ledger.db.execute('SELECT count(*) FROM plan_amendments').fetchone()[0]==5
+    for n in range(17):
+        role='planning_owner' if 14<=n<16 else 'ada'
+        request=f'child26-{n}' if n<16 else 'child26-0:format:1'
+        ledger.reserve(request,'child26','R',role,str(n),Reservation(61440,8202,188496))
+        assert ledger.usage()[3]<=10000000
+        assert ledger.settle(request,{'input_tokens':1,'output_tokens':1},10,'{}')
+    with pytest.raises(ValueError,match='stage_budget_exhausted'):
+        ledger.reserve('eighteenth','child26','R','ada','extra',Reservation(1,1,10))
+    assert ledger.usage()[0]==293 and ledger.usage()[3]==before[3]+170
+    assert ledger.request('history-0')['status']==ledger.request('run22-9')['status']=='UNKNOWN'
+    assert ledger.request('history-0')['reserve_cost']==114768 and ledger.request('run22-9')['reserve_cost']==188496
+    ledger.close()
+
+
+def test_v22_unused_call_slots_cannot_spend_unreserved_remaining_currency(tmp_path,monkeypatch):
+    from ada.cli_gate_a import PLAN as v22
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.adapters.cloud import ModelCallError
+    from tests.unit.test_gate_a import config
+    ledger=v21_history(tmp_path);ledger.amend_plan(v22,EVIDENCE);ledger.register_run('child26',{})
+    for n in range(6):
+        request=f'expensive-{n}'
+        ledger.reserve(request,'child26','R','ada',request,Reservation(61440,8202,188496))
+        assert ledger.settle(request,{'input_tokens':61440,'output_tokens':8202},188496,'{}')
+    before=ledger.usage()
+    assert before[0]==282<293 and 10000000-before[3]==125282<188496
+    class NeverSend:
+        def post(self,*args):pytest.fail('An unfunded v22 request reached transport')
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
+    cfg=replace(config(),max_input_tokens=61440,max_input_bytes=60000)
+    model=StageAccountedModel(ReadinessModel(cfg,NeverSend()),ledger,'child26',lambda:None)
+    with pytest.raises((ValueError,ModelCallError),match='stage_budget_exhausted'):
+        model.propose({'role':'ada','specification':{},'documents':{},'observations':[],'state':{}},'unfunded','R')
+    assert ledger.request('unfunded') is None and ledger.usage()==before
+    assert ledger.request('history-0')['status']==ledger.request('run22-9')['status']=='UNKNOWN'
+    ledger.close()
+
+
+@pytest.mark.parametrize('field',['runs','calls'])
+def test_v22_hard_upper_bounds_refuse_an_additional_window(tmp_path,field):
+    from ada.cli_gate_a import PLAN as v22
+    ledger=v21_history(tmp_path);before=ledger.usage();altered=copy.deepcopy(v22)
+    if field=='runs':altered['max_runs']=27
+    else:
+        altered['limits']['stage'].update(calls=294,input_tokens=294*61440,output_tokens=294*8202)
+        altered['all_call_reservations_micros']=294*188496
+    with pytest.raises(ValueError,match='invalid_plan_amendment'):
+        ledger.amend_plan(altered,EVIDENCE)
+    assert ledger.usage()==before
+    assert ledger.db.execute('SELECT count(*) FROM plan_amendments').fetchone()[0]==4
     ledger.close()

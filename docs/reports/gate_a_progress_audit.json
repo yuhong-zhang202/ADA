@@ -27,10 +27,10 @@
       "id": "GA-AC-03",
       "status": "not_met",
       "points": 0,
-      "basis": "run24 has 34 definitions and full clause references; independent semantic review still found nine P2 defects.",
+      "basis": "run25 retains all 34 parent definitions without change; independent review of final definitions found five P1 and four P2 gaps. No complete same-version acceptance.",
       "evidence": [
-        "docs/reports/gate_a_run24.json",
-        "docs/reports/gate_a_local_review_run24.json"
+        "docs/reports/gate_a_run25.json",
+        "docs/reports/gate_a_local_review_run25.json"
       ]
     },
     {
@@ -85,10 +85,10 @@
       "id": "GA-AC-09",
       "status": "evidenced",
       "points": 10,
-      "basis": "Shared ledger retains all 269 requests and two UNKNOWN full reservations; no pending request. Original cap CNY10 and safety/recovery tests preserved. Estimates are not provider billing.",
+      "basis": "Shared original ledger retains all 276 requests and two UNKNOWN full reservations; no pending request. Original CNY10 cap and safety/recovery tests preserved. Estimates are not provider billing.",
       "evidence": [
-        "docs/reports/gate_a_run24.json",
-        "docs/reports/gate_a_v20_preparation.json"
+        "docs/reports/gate_a_run25.json",
+        "docs/reports/gate_a_v21_preparation.json"
       ]
     },
     {
@@ -127,7 +127,7 @@
   "latest_run": {
     "run_id": "703f7083bf7843528e96b78c239fef38",
     "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
-    "independent_review": "PENDING",
+    "independent_review": "NOT_MET: 5 P1 and 4 P2; definitions identical to parent",
     "progress_change": 0,
     "reason": "Candidate continuation reached five clause reviews but no complete same-version closure or new acceptance."
   }

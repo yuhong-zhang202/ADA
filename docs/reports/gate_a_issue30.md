@@ -1,3 +1,5 @@
+> 当前更新（2026-10-23）：目标交付证据进度 **75%**，Gate A 未完成。run25 的五次复核未改变任何最终需求；S6 两次变更类别错误后停止。独立审查仍 **NOT_MET（5 P1 / 4 P2）**，无新产物或验收。原总账276请求，累计占用 **¥8.743742**，保守余额 **¥1.256258**，两笔UNKNOWN全额保留。已准备新模式由程序记录真实字段改动，仍须专门审查及有限v22前检；下文旧窗口金额/状态是历史快照。见[run25独立审查](gate_a_local_review_run25.json)、[真实失败离线回放](gate_a_run25_host_disposition_replay.json)。
+
 ### 最新：run25在候选复核中停止，目标进度75%
 
 候选续做已真实启动（703f7083bf7843528e96b78c239fef38，manifest3040cd1），跳过初始分析/起草并完成S1–S5复核。S6两次提议均修改R24.source_conditions却标retained，被Host拒绝，终态TOOL_CONTRACT_OR_SYSTEM。7次请求全部SETTLED，估算¥0.328672；无新调查重验、负责人批准、产物或验收。原完整候选和失败动作均保留。[真实收据](gate_a_run25.json) · [零API失败诊断](gate_a_run25_diagnostic.json) · [容器外实际证据审计](gate_a_run25_evidence.json)。

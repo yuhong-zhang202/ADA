@@ -1,6 +1,6 @@
 {
   "date": "2026-10-23",
-  "status": "IMPLEMENTED_TESTED_REVIEWED_REAL_CONTINUATION_PENDING",
+  "status": "REAL_RUN25_FAILED_BEFORE_COMPLETE_REVIEW",
   "base_commit": "ced944cab2928a90804927a07afa3e5fac62701d",
   "main_verified": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7",
   "goal_progress_percent": 75,
@@ -39,7 +39,7 @@
     "New child run approval/artifact/acceptance",
     "GA-AC-03, GA-AC-07, GA-AC-08, GA-AC-10 closure"
   ],
-  "next": "Apply prepared v21 to the original ledger, run credential-presence/preflight checks, then one finite real candidate continuation.",
+  "next": "Explicit host-derived disposition mode under one reviewed finite v22 window; quality improvement remains unestablished.",
   "formal_zero_api_preflight": {
     "commit": "6f699b49190d0130e1f315ff188000982b37576e",
     "result": "PASS",
@@ -63,5 +63,13 @@
     "passed": 209,
     "seconds": 19.09
   },
-  "bounded_rereview_receipt": "gate_a_local_review_875b7b2.json"
+  "bounded_rereview_receipt": "gate_a_local_review_875b7b2.json",
+  "execution_update": {
+    "run_id": "703f7083bf7843528e96b78c239fef38",
+    "accepted_clause_reviews": 5,
+    "changed_definitions": 0,
+    "failure": "Two S6 replies changed source_conditions while declaring retained; original failures preserved.",
+    "independent_review": "gate_a_local_review_run25.json",
+    "next": "Explicit host-derived disposition mode under one reviewed finite v22 window; quality improvement remains unestablished."
+  }
 }

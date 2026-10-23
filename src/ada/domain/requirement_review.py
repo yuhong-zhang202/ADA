@@ -1,5 +1,10 @@
 """Structural checks for model self-review; never independent semantic acceptance."""
-from ada.domain.readiness import CONDITION_REVIEW_MODES, COUNTEREXAMPLE_CHECKS, MAX_REQUIREMENTS, validate_revision
+from copy import deepcopy
+
+from ada.adapters.catalog import canonical
+from ada.domain.readiness import (CONDITION_REVIEW_MODES, COUNTEREXAMPLE_CHECKS,
+                                 COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODE,
+                                 MAX_REQUIREMENTS, validate_revision)
 
 
 def review_clause(specification, reviewed):
@@ -30,15 +35,19 @@ def validate_condition_reviews(notes, previous, updates, evidence, cited, *, inv
     """Require explicit dispositions and real references, without judging their meaning."""
     if review_mode not in CONDITION_REVIEW_MODES:
         raise ValueError('condition_review_mode_unknown')
+    host_disposition = review_mode==HOST_DISPOSITION_REVIEW_MODE
     fields = {'requirement_id', 'challenge', 'disposition', 'rationale', 'evidence_ids'}
-    if review_mode=='counterexample_v1':
+    if review_mode in COUNTEREXAMPLE_REVIEW_MODES:
         fields = (fields-{'challenge'}) | set(COUNTEREXAMPLE_CHECKS)
+    if host_disposition:
+        fields.remove('disposition')
     if not isinstance(notes, list) or len(notes) != len(updates):
         raise ValueError('condition_review_incomplete')
     old = {r['id']: r for r in previous}
     new = {r['id']: r for r in updates}
     known = {e['id']: e for e in evidence}
     seen = set()
+    reviews = [] if host_disposition else notes
     for note in notes:
         if not isinstance(note, dict) or set(note) != fields:
             raise ValueError('condition_review_contract')
@@ -46,13 +55,16 @@ def validate_condition_reviews(notes, previous, updates, evidence, cited, *, inv
         if not isinstance(rid, str) or rid not in new or rid in seen:
             raise ValueError('condition_review_reference')
         seen.add(rid)
-        expected = 'added' if rid not in old else 'retained' if old[rid] == new[rid] else 'revised'
-        if note['disposition'] != expected:
+        if host_disposition:
+            expected = 'added' if rid not in old else 'retained' if canonical(old[rid]) == canonical(new[rid]) else 'revised'
+        else:
+            expected = 'added' if rid not in old else 'retained' if old[rid] == new[rid] else 'revised'
+        if not host_disposition and note['disposition'] != expected:
             raise ValueError('condition_review_disposition')
         texts = ('challenge', 'rationale') if review_mode=='legacy' else ('rationale',)
         if any(not isinstance(note[k], str) or not 1 <= len(note[k]) <= 800 for k in texts):
             raise ValueError('condition_review_text')
-        if review_mode=='counterexample_v1' and any(
+        if review_mode in COUNTEREXAMPLE_REVIEW_MODES and any(
                 not isinstance(note[k], str) or not note[k].strip() or len(note[k]) > 250
                 for k in COUNTEREXAMPLE_CHECKS):
             raise ValueError('condition_review_text')
@@ -63,6 +75,8 @@ def validate_condition_reviews(notes, previous, updates, evidence, cited, *, inv
             raise ValueError('condition_review_evidence')
         if investigated and not any(known[x]['tool'] in {'discover_sources', 'inspect_source', 'profile_source', 'test_relationship'} for x in refs):
             raise ValueError('condition_review_investigation_required')
-    return {'reviews': notes, 'candidate_self_review': True, 'semantic_acceptance': False,
+        if host_disposition:
+            reviews.append(dict(deepcopy(note), disposition=expected, disposition_origin='host'))
+    return {'reviews': reviews, 'candidate_self_review': True, 'semantic_acceptance': False,
             'previous_versions': {r['id']: r['version'] for r in previous if r['id'] in new},
             'reviewed_versions': {r['id']: r['version'] for r in updates}}

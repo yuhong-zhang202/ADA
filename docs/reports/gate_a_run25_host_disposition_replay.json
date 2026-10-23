@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-23",
+  "run_id": "703f7083bf7843528e96b78c239fef38",
+  "model_api_calls": 0,
+  "original_report_sha256": "5ac5f7b5751456f69b7b02194630f7c7f9bf90195965dd327d9c01116fb62edb",
+  "replayed_replies": [
+    {
+      "call": 6,
+      "old_contract_failure": "condition_review_disposition",
+      "new_contract": "PASS_OFFLINE_TRANSFORMED_NOTE",
+      "transformation": "Remove only model disposition to exercise the explicit new input contract; do not replace historical replies or record them as executed.",
+      "host_dispositions": {
+        "R22": "retained",
+        "R23": "retained",
+        "R24": "revised",
+        "R25": "retained"
+      },
+      "requirements_unmodified": true,
+      "semantic_acceptance": false
+    },
+    {
+      "call": 7,
+      "old_contract_failure": "condition_review_disposition",
+      "new_contract": "PASS_OFFLINE_TRANSFORMED_NOTE",
+      "transformation": "Remove only model disposition to exercise the explicit new input contract; do not replace historical replies or record them as executed.",
+      "host_dispositions": {
+        "R22": "retained",
+        "R23": "retained",
+        "R24": "revised",
+        "R25": "retained"
+      },
+      "requirements_unmodified": true,
+      "semantic_acceptance": false
+    }
+  ],
+  "meaning": "Structural regression of actual failed candidate definitions only; no paid execution, independent semantic pass, approval or artifact."
+}

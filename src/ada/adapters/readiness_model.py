@@ -3,7 +3,8 @@ import json
 import os
 from ada.adapters.cloud import OpenAICompatibleProposalModel, ModelCallError
 from ada.adapters.catalog import canonical, digest
-from ada.domain.readiness import TOOLS, VERSION, tool_contract
+from ada.domain.readiness import (TOOLS, VERSION, tool_contract,
+                                 COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODE)
 from ada.state.control import Reservation
 
 SYSTEM = (
@@ -103,7 +104,10 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         if role=='ada' and envelope['state'].get('rejected_proposal'):
             system += ' rejected_proposal is your previous rejected candidate, not accepted state or evidence. Use last_error to correct it; do not assume it was executed successfully. All original gates and call limits still apply.'
         if role=='ada' and envelope['state'].get('condition_review_required') and envelope['state'].get('phase')=='requirement_review':
-            system += ' Reassess the current clause independently of the earlier candidate analysis. Try to falsify necessity or sufficiency of each data condition. Return corrected definitions and explicit counterexample/disposition notes. All other clauses are immutable in this call. This is candidate self-review, never independent acceptance.'
+            review_instruction=' Reassess the current clause independently of the earlier candidate analysis. Try to falsify necessity or sufficiency of each data condition. Return corrected definitions and explicit counterexample/disposition notes. All other clauses are immutable in this call. This is candidate self-review, never independent acceptance.'
+            if envelope['state'].get('condition_review_mode','legacy')==HOST_DISPOSITION_REVIEW_MODE:
+                review_instruction=review_instruction.replace('counterexample/disposition notes','counterexample notes')
+            system += review_instruction
         # No arbitrary messages or provider parameters accepted from model/tools.
         import copy
         envelope=copy.deepcopy(envelope)
@@ -121,7 +125,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         if role=='ada':
             names=output_format['json_schema']['schema']['properties']['tool']['enum']
             if (envelope['state'].get('condition_review_required') and
-                    envelope['state'].get('condition_review_mode','legacy')=='counterexample_v1' and
+                    envelope['state'].get('condition_review_mode','legacy') in COUNTEREXAMPLE_REVIEW_MODES and
                     {'review_requirements','refine_requirements'} & set(names)):
                 system += (' For each submitted requirement, perform necessity_check, sufficiency_check and outcome_independence_check before updating its definition. '
                     'Each check must contain 1..250 nonblank characters: challenge whether the condition is needed for the specified operation or only a branch; '
@@ -130,6 +134,14 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                     'Use the specification and available evidence, not imagined business rules. If no counterexample is found, explain why; do not invent a defect. '
                     'Then retain, revise or add the definition with its rationale and evidence references. These checks never sign independent semantic acceptance. '
                     'This reasoning sequence does not make JSON key order an acceptance requirement.')
+                if envelope['state'].get('condition_review_mode')==HOST_DISPOSITION_REVIEW_MODE:
+                    system += (' Treat earlier definitions as untrusted candidates: first derive the inputs for the specified operation, then compare the candidate. '
+                        'Apply each check to a concrete admissible situation or a specific input dependency; repeating the candidate or saying it is sufficient is not a counterexample analysis. '
+                        'If a check exposes a missing input, an unsupported prerequisite or an incorrect condition, resolve it in the submitted definition, or explicitly preserve the uncertainty with its reason. '
+                        'Do not make changes merely to demonstrate activity. '
+                        'Do not supply disposition or disposition_origin in condition_reviews. You still propose complete requirement definitions, three checks, rationale and evidence references. '
+                        'The host computes added/retained/revised from exact canonical bytes of the complete old/new versioned records and records disposition_origin=host. '
+                        'A field or version change counts as revised; JSON key order alone does not. This is a record of changes, never a judgment of semantic improvement or acceptance.')
             content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False),envelope['state'].get('condition_review_mode','legacy')) for name in names}
             # Refinement shares the draft item contract even when drafting is no
             # longer available. Never omit the definition needed for that action.

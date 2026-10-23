@@ -158,16 +158,18 @@ def test_cli_continuation_is_bound_to_registered_child_manifest(tmp_path,monkeyp
 
 
 @pytest.mark.parametrize('invalid',[False,True])
-def test_counterexample_mode_connects_to_seed_route_without_extra_review_calls(tmp_path,invalid):
+@pytest.mark.parametrize('mode',['counterexample_v1','counterexample_host_disposition_v1'])
+def test_counterexample_mode_connects_to_seed_route_without_extra_review_calls(tmp_path,invalid,mode):
     source,tools,store,manifest,seed=candidate_fixture(tmp_path)
-    manifest['condition_review_mode']='counterexample_v1'
+    manifest['condition_review_mode']=mode
     class Counterexamples(ReviewedModel):
         def propose(self,envelope,*args):
-            assert envelope['state']['condition_review_mode']=='counterexample_v1'
+            assert envelope['state']['condition_review_mode']==mode
             raw,usage=super().propose(envelope,*args)
             action=json.loads(raw)
             for note in action['parameters'].get('condition_reviews',[]):
                 note.pop('challenge')
+                if mode=='counterexample_host_disposition_v1': note.pop('disposition')
                 note.update(necessity_check='Test whether the input is necessary for the stated branch.',
                     sufficiency_check='Test whether all operands are present for the stated operation.',
                     outcome_independence_check='A negative outcome may still have complete input data.')
@@ -181,6 +183,8 @@ def test_counterexample_mode_connects_to_seed_route_without_extra_review_calls(t
     else:
         assert model.calls==10 and len(result['condition_reviews'])==9 and result['after']['passed']
         assert all(not note['semantic_acceptance'] for note in result['condition_reviews'])
+        if mode=='counterexample_host_disposition_v1':
+            assert all(note['disposition_origin']=='host' for review in result['condition_reviews'] for note in review['reviews'])
     store.close()
 
 

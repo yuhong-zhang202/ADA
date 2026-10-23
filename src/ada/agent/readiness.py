@@ -6,7 +6,7 @@ from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
 from ada.adapters.cloud import ModelCallError
 from ada.domain.contracts import Action
-from ada.domain.readiness import MAX_REQUIREMENTS,DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision,validate_analysis
+from ada.domain.readiness import CONDITION_REVIEW_MODES,COUNTEREXAMPLE_REVIEW_MODES,MAX_REQUIREMENTS,DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision,validate_analysis
 from ada.domain.requirement_trace import analysis_items,resolve_analysis,resolve_pointer_analysis
 from ada.domain.requirement_drafting import append_clause_batch,clause_capacity
 from ada.domain.requirement_review import review_clause,merge_clause_review,validate_condition_reviews
@@ -199,9 +199,9 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         raise ValueError('unsupported_analysis_reference_mode')
     if manifest.get('analysis_reference_mode') in {'field_pointer_v1','field_pointer_v2'} and not manifest.get('requirement_traceability'):
         raise ValueError('analysis_pointers_require_traceability')
-    if manifest.get('condition_review_mode','legacy') not in {'legacy','counterexample_v1'}:
+    if manifest.get('condition_review_mode','legacy') not in CONDITION_REVIEW_MODES:
         raise ValueError('unsupported_condition_review_mode')
-    if manifest.get('condition_review_mode')=='counterexample_v1' and not manifest.get('clause_requirement_review'):
+    if manifest.get('condition_review_mode') in COUNTEREXAMPLE_REVIEW_MODES and not manifest.get('clause_requirement_review'):
         raise ValueError('counterexample_requires_clause_review')
     identity=RunIdentity()
     state=store.load()

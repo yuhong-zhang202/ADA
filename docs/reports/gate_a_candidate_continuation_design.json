@@ -1,5 +1,5 @@
 {
-  "status": "IMPLEMENTED_OFFLINE_VERIFIED_REVIEWED_REAL_CONTINUATION_PENDING",
+  "status": "REAL_RUN25_FAILED_BEFORE_COMPLETE_REVIEW",
   "purpose": "Reuse prior accepted model candidates without restarting analysis and eight drafts; never reuse approval or acceptance. Reduces repeated generation, not evidence of better semantics.",
   "design_review": "Independent read-only development design against current code; no .local, credentials, model calls or edits by designer.",
   "interfaces": {
@@ -70,5 +70,13 @@
     "additional_review_calls": 0,
     "semantic_acceptance": false,
     "hypothesis": "Explicit independent checks within the existing eight reviews may expose unsupported or insufficient conditions. Only a new real run and independent result review can establish improvement."
+  },
+  "execution_update": {
+    "run_id": "703f7083bf7843528e96b78c239fef38",
+    "accepted_clause_reviews": 5,
+    "changed_definitions": 0,
+    "failure": "Two S6 replies changed source_conditions while declaring retained; original failures preserved.",
+    "independent_review": "gate_a_local_review_run25.json",
+    "next": "Explicit host-derived disposition mode under one reviewed finite v22 window; quality improvement remains unestablished."
   }
 }
