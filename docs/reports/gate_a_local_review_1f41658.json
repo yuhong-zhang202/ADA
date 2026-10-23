@@ -30,5 +30,12 @@
     "passed": 24,
     "seconds": 3.85
   },
-  "bounded_rereview": "PENDING"
+  "bounded_rereview": {
+    "commit": "107ddaf",
+    "task_id": "01a16a26-8206-75d2-80d7-f5ccd841a346",
+    "report_sha256": "7d6b439a94039395bb870b83c0abb54334fa53b8f2553b7612a91170e736e0a1",
+    "status": "COMPLETED_ONE_P2",
+    "finding": "Explicitly denied prepare proposals must not count as actual preparation; pending, allowed or executed actions must retain order checks.",
+    "resolution": "Corrected shared event filter used by runtime and external evidence audit; 86 affected tests passed in 10.87 seconds. Initial test failed due to test assertion using report outcome instead of formal_outcome; corrected to actual auditor schema."
+  }
 }

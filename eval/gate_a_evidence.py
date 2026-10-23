@@ -18,7 +18,7 @@ import tempfile
 from ada.adapters.catalog import CatalogSource, canonical, digest
 from ada.domain.readiness import DataRequirement
 from ada.tools.validation.readiness import accept, accept_plan
-from ada.state.readiness_review import verify_review_registration
+from ada.state.readiness_review import verify_review_registration, preparation_actions
 
 
 class EvidenceAuditError(ValueError):
@@ -113,8 +113,7 @@ def _reviewed_plan(state, events, source):
     before = _latest(events, 'before_acceptance')
     _require(_latest(events, 'approval')['sequence'] < started['sequence']
              and frozen_event['sequence'] < before['sequence'], 'acceptance_review_order')
-    preparations = [event for event in events if event['kind'] == 'action'
-                    and event['payload'].get('tool') == 'prepare_view']
+    preparations = preparation_actions(events)
     _require(all(before['sequence'] < event['sequence'] for event in preparations),
              'acceptance_review_after_sandbox')
     return frozen

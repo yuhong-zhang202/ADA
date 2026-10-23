@@ -20,7 +20,8 @@ from tests.unit.test_gate_a import view
 
 @pytest.fixture
 def make_run(tmp_path):
-    def build(*, extra_condition=False, stop_early=False, duplicate_sources=False, independent_review=False):
+    def build(*, extra_condition=False, stop_early=False, duplicate_sources=False, independent_review=False,
+              premature_prepare=False):
         prepare(tmp_path / 'environment')
         source = CatalogSource(tmp_path / 'environment')
         sandbox = tmp_path / 'sandbox'
@@ -43,6 +44,15 @@ def make_run(tmp_path):
                 if stop_early:
                     return json.dumps({'tool': 'finish', 'parameters': {'reason': 'offline early stop'},
                                        'reason': 'offline early stop', 'evidence_ids': []}), {'offline': True}
+                if premature_prepare:
+                    request_id, requirement_id = args
+                    prefix, number = request_id.rsplit(':', 1)
+                    number = int(number)
+                    if number == 9:
+                        return json.dumps({'tool': 'prepare_view', 'parameters': {'plan_id': 'unapproved'},
+                            'reason': 'Test denied proposal before approval', 'evidence_ids': []}), {'offline': True}
+                    if number > 9:
+                        args = (prefix + ':' + str(number - 1), requirement_id)
                 raw, usage = scripted.propose(envelope, *args)
                 action = json.loads(raw)
                 if extra_condition and action['tool'] in {'draft_requirements', 'refine_requirements'}:
@@ -99,6 +109,26 @@ def make_run(tmp_path):
 
 def audit(case):
     return audit_run(case.directory, case.source, case.sandbox, approved_environment=case.approved)
+
+
+def test_denied_prepare_proposal_does_not_block_later_reviewed_execution(make_run):
+    case = make_run(independent_review=True, premature_prepare=True)
+    result = audit(case)
+    assert result['formal_outcome'] == 'FIXED' and result['deep_scope_ready']
+
+
+@pytest.mark.parametrize('following,retained', [
+    ([], True),
+    ([('gate', {'allowed': False})], False),
+    ([('gate', {'allowed': False}), ('gate', {'allowed': True})], True),
+    ([('gate', {'allowed': False}), ('execution', {'success': False})], True),
+])
+def test_preparation_order_only_excludes_denied_unexecuted_actions(following, retained):
+    from ada.state.readiness_review import preparation_actions
+    action = {'id': 'proposal', 'kind': 'action', 'payload': {'tool': 'prepare_view'}}
+    events = [action] + [{'kind': kind, 'payload': dict(payload, action_id='proposal')}
+                         for kind, payload in following]
+    assert bool(preparation_actions(events)) is retained
 
 
 def mutate(case, update):

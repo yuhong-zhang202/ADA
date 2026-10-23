@@ -20,6 +20,18 @@ class ReviewIdentity:
     version = 'v1'
 
 
+def preparation_actions(events):
+    """Keep pending/allowed/executed preparations; exclude explicitly denied proposals."""
+    denied = {e['payload']['action_id'] for e in events if e['kind'] == 'gate'
+              and e['payload'].get('allowed') is False}
+    proceeded = {e['payload']['action_id'] for e in events
+                 if e['kind'] == 'execution' or
+                 (e['kind'] == 'gate' and e['payload'].get('allowed') is True)}
+    return [e for e in events if e['kind'] == 'action'
+            and e['payload'].get('tool') == 'prepare_view'
+            and (e['id'] not in denied or e['id'] in proceeded)]
+
+
 def _waiting(source,state):
     source.check_unchanged()
     if (not state or state.get('done') or state.get('pending_effect') or state.get('artifact')

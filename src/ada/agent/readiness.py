@@ -212,7 +212,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             if not d.get('acceptance_plan'):
                 raise ValueError('independent_acceptance_plan_required')
             frozen=d['acceptance_plan']
-            from ada.state.readiness_review import verify_review_registration
+            from ada.state.readiness_review import verify_review_registration,preparation_actions
             verify_review_registration(source,d,store.events())
             # The model has no tool that writes this host-side event. Check its
             # exact content on every use, including restart and artifact replay.
@@ -230,8 +230,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     digest(baselines[-1][1]['payload'])!=digest(before) or
                     baselines[-1][0]<=min(freezes)):
                 raise ValueError('acceptance_baseline_changed')
-            preparations=[i for i,e in enumerate(events) if e['kind']=='action'
-                          and e['payload'].get('tool')=='prepare_view']
+            preparation_ids={e['id'] for e in preparation_actions(events)}
+            preparations=[i for i,e in enumerate(events) if e['id'] in preparation_ids]
             if preparations and baselines[-1][0]>=min(preparations):
                 raise ValueError('acceptance_baseline_order')
             return tools.accept(view_path,acceptance_plan=frozen,
