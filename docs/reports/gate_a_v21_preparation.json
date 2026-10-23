@@ -1,5 +1,5 @@
 {
-  "status": "PREPARED_NOT_APPLIED_REREVIEW_PENDING",
+  "status": "PREPARED_REVIEWED_NOT_APPLIED",
   "date": "2026-10-23",
   "comment_url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6370751212",
   "comment_body_sha256": "148b764f9f9bc875c0e32048164d9498689a63f04a6bda1c8656e708e9a54875",
@@ -35,11 +35,17 @@
     "passed": 209,
     "seconds": 19.09
   },
-  "review": "PENDING bounded trace compatibility fix and finite window review",
+  "review": "875b7b2 bounded dedicated review completed, no new actionable P0/P1/P2",
   "model_api_calls": 0,
   "final_affected_tests": {
     "passed": 35,
     "seconds": 7.58,
     "scope": "candidate continuation and stage window funding, including final candidate-only guard"
+  },
+  "review_receipt": "gate_a_local_review_875b7b2.json",
+  "docker_readonly_check": {
+    "runtime": "29.5.2/aarch64",
+    "dedicated_socket": true,
+    "model_api_calls": 0
   }
 }
