@@ -706,6 +706,8 @@ def test_continuation_uses_remaining_cost_and_preserves_entire_history(tmp_path,
     from ada.cli_gate_a import PLAN,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8,PLAN_V9,PLAN_V10,PLAN_V11
     previous,revised={"v6":(PLAN_V5,PLAN_V6),"v7":(PLAN_V6,PLAN_V7),"v8":(PLAN_V7,PLAN_V8),"v9":(PLAN_V8,PLAN_V9),"v10":(PLAN_V9,PLAN_V10),"v11":(PLAN_V10,PLAN_V11),"v12":(PLAN_V11,PLAN)}[revision]
     x=StageLedger(tmp_path,previous)
+    from ada.cli_gate_a import existing_plan
+    assert existing_plan(tmp_path)==previous  # CLI must recognize the actual prior ledger before migration.
     ev={'url':'https://github.com/example/issue#v6','body_sha256':'b'*64}
     # The same 84-call plan is unsafe without already settled history.
     with pytest.raises(ValueError,match='amendment_remaining_budget_insufficient'):

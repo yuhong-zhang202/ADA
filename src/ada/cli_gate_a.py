@@ -161,7 +161,7 @@ def existing_plan(directory):
     db=sqlite3.connect(f'file:{path}?mode=ro',uri=True)
     try: current=json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
     finally: db.close()
-    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN_V4,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8,PLAN_V9,PLAN_V10,PLAN): raise ValueError('unsupported_plan_revision')
+    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN_V4,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8,PLAN_V9,PLAN_V10,PLAN_V11,PLAN): raise ValueError('unsupported_plan_revision')
     return current
 
 
