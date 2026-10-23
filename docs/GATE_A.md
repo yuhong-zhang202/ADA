@@ -2,7 +2,7 @@
 
 授权和验收条件：[Issue #30](https://github.com/yuhong-zhang202/ADA/issues/30)。本轮不是目标 Agent 开发，模型没有 PASS/FIXED 或生产写入权。
 
-正式流程先由模型分析完整说明书，再按输入条款顺序追加完整需求及分析承接；程序保留此前定义，限制总量40项，并公开每批可用名额；为后续条款保留名额且检查阶段。全条款完成后才发现数据源，后续调查仍由模型依据观察决定。结构承接检查不代表独立语义验收。
+正式流程先由模型分析完整说明书，再按输入条款顺序追加完整需求及分析承接；程序保留此前定义，限制总量40项，并公开每批可用名额；为后续条款保留名额且检查阶段。全条款完成后才发现数据源，后续调查仍由模型依据观察决定。正式manifest采用field_pointer_v1：模型以requirement_id/field/index选择1～8个同条款字段，程序提取对应完整原文并保存引用快照；标量index为null，列表从0开始。修改引用内容或位置时需显式更新，否则拒绝。排除项由模型说明理由、程序附原条款全文；仍需独立审查是否成立。失败提议在下一上下文标为未接受，成功后清除。结构承接检查不代表独立语义验收。
 
 ## 获取与准备
 
@@ -17,9 +17,9 @@ PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment-v
 
 ## 调用前冻结与正式运行
 
-代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v15` 固定最多 19 runs/224 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
+代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v16` 固定最多 20 runs/229 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
 
-专门Review及检查通过后，先用下文`gate-a amend-plan --apply`把有限v15写入原账本（零模型请求），不另建账本。然后在同一 shell 加载凭据并启动；不打印文件或完整环境：
+专门Review及检查通过后，先用下文`gate-a amend-plan --apply`把有限v16写入原账本（零模型请求），不另建账本。然后在同一 shell 加载凭据并启动；不打印文件或完整环境：
 
 ```sh
 set +x
@@ -39,7 +39,7 @@ PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-
 ## 软件测试、真实容器和模型评估分开
 
 ```sh
-PYTHONPATH=src:. python -m pytest -q tests/integration/test_clause_drafting.py tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py
+PYTHONPATH=src:. python -m pytest -q tests/unit/test_requirement_pointers.py tests/integration/test_clause_drafting.py tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py
 PYTHONPATH=src:. python scripts/gate_a_docker_probe.py --environment .local/gate-a/environment-v4 --output .local/gate-a/docker-probe
 ```
 

@@ -6,7 +6,7 @@ from ada.adapters.catalog import digest
 from ada.adapters.cloud import ModelCallError
 from ada.domain.contracts import Action
 from ada.domain.readiness import MAX_REQUIREMENTS,DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision,validate_analysis
-from ada.domain.requirement_trace import analysis_items,resolve_analysis
+from ada.domain.requirement_trace import analysis_items,resolve_analysis,resolve_pointer_analysis
 from ada.domain.requirement_drafting import append_clause_batch,clause_capacity
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
@@ -85,6 +85,8 @@ def context(source,state):
                 for r in state['requirements']],
                      'validation_scope':state['manifest'].get('validation_scope'),
                      'requirement_traceability_required':bool(state['manifest'].get('requirement_traceability')),
+                     'analysis_reference_mode':state['manifest'].get('analysis_reference_mode','quote'),
+                     'rejected_proposal':dict(state['rejected_proposal'],evidence_ids=[aliases.get(x,x) for x in state['rejected_proposal']['evidence_ids']]) if state.get('rejected_proposal') else None,
                      'clause_drafting':bool(state['manifest'].get('clause_drafting')),
                      'current_clause':current,'drafted_clause_ids':completed,
                      'remaining_requirement_slots':MAX_REQUIREMENTS-len(state['requirements']),
@@ -107,6 +109,10 @@ def context(source,state):
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None):
     if manifest.get('clause_drafting') and not (manifest.get('requirement_analysis') and manifest.get('requirement_traceability')):
         raise ValueError('clause_drafting_requires_analysis_and_traceability')
+    if manifest.get('analysis_reference_mode','quote') not in {'quote','field_pointer_v1'}:
+        raise ValueError('unsupported_analysis_reference_mode')
+    if manifest.get('analysis_reference_mode')=='field_pointer_v1' and not manifest.get('requirement_traceability'):
+        raise ValueError('analysis_pointers_require_traceability')
     identity=RunIdentity()
     state=store.load()
     if state:
@@ -206,7 +212,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         allowed,reason=check(action,d)
         d['gate_id']=store.append(identity,'gate',{'action_id':d['action_id'],'allowed':allowed,'reason':reason})
         if not allowed:
-            d['gate_denials']+=1; d['last_error']=reason; d.pop('action',None)
+            d['gate_denials']+=1; d['last_error']=reason; d['rejected_proposal']=d.pop('action')
             if d['gate_denials']>=2:
                 d['stop_reason']='INCOMPLETE_GATE_'+reason
             store.save(d)
@@ -246,7 +252,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                         if any(x.get('analysis_id') not in current_ids for x in p['resolutions']+p['exclusions']):
                             raise ValueError('clause_batch_trace_outside_clause')
                         items=[x for x in items if x['clause_id'] in completed]
-                    resolution=resolve_analysis(items,reqs,source.specification,
+                    resolver=resolve_pointer_analysis if d['manifest'].get('analysis_reference_mode')=='field_pointer_v1' else resolve_analysis
+                    resolution=resolver(items,reqs,source.specification,
                         p['resolutions'],p['exclusions'],d.get('analysis_resolution') if batching or tool=='refine_requirements' else None)
                     d['analysis_resolution']=resolution
                     store.append(identity,'analysis_resolution',resolution)
@@ -312,7 +319,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 d['stop_reason']='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if d.get('acceptance',{}).get('passed') else 'INCOMPLETE_OR_UNRESOLVED'
                 stop=True
             else: raise ValueError('tool_not_implemented')
-            d['last_error']=None
+            d['last_error']=None;d.pop('rejected_proposal',None)
             result=store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':True,'tool':tool})
             entry={'tool':tool,'observation':observation}
             if tool in {'inspect_source','profile_source','test_relationship','read_requirement'}: entry['parameters']=p
@@ -324,6 +331,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             category='ACCESS_BLOCKED' if isinstance(exc,PermissionError) else 'TOOL_CONTRACT_OR_SYSTEM'
             store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'tool':tool,'success':False,'category':category,'reason':reason[:120]})
             d['last_error']={'category':category,'tool':tool,'reason':reason[:120]}
+            d['rejected_proposal']=d['action']
             d['contract_errors']=d.get('contract_errors',0)+1
             if (d['pending_effect'] or owner_requested or d.get('action_origin')=='harness'
                     or category=='ACCESS_BLOCKED' or d['contract_errors']>=2):

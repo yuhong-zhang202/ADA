@@ -57,6 +57,17 @@ def action_format(envelope):
                             'exclusions':('analysis_id','specification_quote','reason')}.items():
             types[name]={'type':'array','items':{'type':'object','properties':{k:{'type':'string','minLength':1,'maxLength':800} for k in fields},
                 'required':list(fields),'additionalProperties':False}}
+        if state.get('analysis_reference_mode')=='field_pointer_v1':
+            from ada.domain.requirement_trace import FIELDS
+            target={'type':'object','properties':{'requirement_id':{'type':'string','minLength':1,'maxLength':40},
+                'field':{'type':'string','enum':list(FIELDS)},'index':{'type':['integer','null'],'minimum':0,'maximum':19}},
+                'required':['requirement_id','field','index'],'additionalProperties':False}
+            types['resolutions']={'type':'array','items':{'type':'object','properties':{
+                'analysis_id':string,'targets':{'type':'array','minItems':1,'maxItems':8,'items':target}},
+                'required':['analysis_id','targets'],'additionalProperties':False}}
+            types['exclusions']={'type':'array','items':{'type':'object','properties':{
+                'analysis_id':string,'reason':{'type':'string','minLength':1,'maxLength':800}},
+                'required':['analysis_id','reason'],'additionalProperties':False}}
         types.update({k:strings for k in ('keys','target_keys','questions','data_sources','unresolved')})
         phase=envelope['state'].get('phase')
         if phase=='requirements': names=['draft_requirements']
@@ -74,7 +85,7 @@ def action_format(envelope):
             else: names.remove('refine_requirements')
             if phase in {'validating','reporting'}:
                 names=[n for n in names if n not in {'align_plan','prepare_view'}]
-        parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False))} for name in names}
+        parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'))} for name in names}
         refs=[e['id'] for e in envelope['state'].get('known_evidence',[])]
     schema={'type':'object','properties':{
         'tool':{'type':'string','enum':list(parameter_sets)},

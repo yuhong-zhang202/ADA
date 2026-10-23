@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v9'
+VERSION='readiness-action-v10'
 MAX_REQUIREMENTS=40
 TOOLS={
  'draft_requirements': {'requirements':f'list of 1..{MAX_REQUIREMENTS} requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). All scalar text fields, including alternative, must contain 1..800 characters; if no alternative is established, explicitly state unknown and why, never use an empty string. Text lists have at most 20 items, each 1..300 characters. Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
@@ -124,7 +124,7 @@ def validate_analysis(values,spec_refs):
     if len(set(ids))!=len(ids) or set(ids)!=set(spec_refs): raise ValueError('clause_analysis_reference')
 
 
-def tool_contract(name, traceability=False, clause_drafting=False):
+def tool_contract(name, traceability=False, clause_drafting=False, reference_mode="quote"):
     contract=dict(TOOLS[name])
     if clause_drafting and name=='analyze_requirements':
         contract['analyses'] += ' No draft exists yet: work independently from the complete specification. draft_gaps may be empty. For comparisons identify both operands and their alignment; for each operation work backward to observable inputs, governing rules and authorized interfaces, not its computed outputs. Preserve conditional branches and uncertainty. Do not assume upstream computations exist.'
@@ -142,4 +142,16 @@ def tool_contract(name, traceability=False, clause_drafting=False):
             "and should not become a requirement. Quote an exact passage from its original specification clause and explain why; do not exclude a valid input "
             "merely because its source is unavailable or outside deep testing. Remove any unsupported assertion from the requirement, or explicitly retain it as unknown "
             "using resolutions instead. All unlinked items require an explicit exclusion. On refinement, omitted prior exclusions remain. No acceptance authority.")
+    if reference_mode=='field_pointer_v1' and 'resolutions' in contract:
+        contract['resolutions']=("List of exactly {analysis_id, targets}. Each targets is a nonempty list of at most 8 distinct "
+            "{requirement_id, field, index}. field is information, relationships, source_conditions, acceptance, description, alternative or freshness. "
+            "index is zero-based for list fields, null for scalar fields. Select the actual complete conditions that together address the analysis item; "
+            "multiple targets may span several requirements of that same specification clause. Do not copy or concatenate their text: the host extracts "
+            "the exact original text. An identifier or related label alone does not establish coverage. On drafting/review address all supplied items; "
+            "on refinement submit changed/new links only. Omitted links are retained and their exact prior text is rechecked, so explicitly update links "
+            "after changing or moving a referenced condition. These are model candidate links, not semantic acceptance.")
+        contract['exclusions']=("List of exactly {analysis_id, reason}. Only exclude a mistaken or unsupported analysis candidate, with a specific explanation "
+            "against its original specification clause. The host attaches that full clause verbatim. Do not exclude a valid input because its source is "
+            "unavailable or outside deep testing; retain it as unknown with a resolution instead. Omitted prior exclusions survive refinement. "
+            "Every candidate must be linked or explicitly excluded; this never signs acceptance.")
     return contract

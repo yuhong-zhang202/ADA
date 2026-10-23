@@ -97,13 +97,16 @@ def test_real_analysis_and_complete_draft_trace_projection_is_bounded_and_read_o
 
 
 @pytest.mark.parametrize('tool',['draft_requirements','review_requirements','refine_requirements'])
-def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_path,monkeypatch,tool):
+@pytest.mark.parametrize('mode',['quote','field_pointer_v1'])
+def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_path,monkeypatch,tool,mode):
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.state.stage import StageLedger
     from ada.cli_gate_a import PLAN
     from tests.unit.test_gate_a import config
     monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
     original={'requirements':requirements(),'resolutions':[{'analysis_id':'A1','requirement_id':'R1','quote':'required business facts'}], 'exclusions':[]}
+    if mode=='field_pointer_v1':
+        original['resolutions']=[{'analysis_id':'A1','targets':[{'requirement_id':'R1','field':'information','index':0}]}]
     class ShapeRespectingTransport:
         calls=0
         def __init__(self):self.formats=[]
@@ -114,6 +117,12 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
                 assert fields['specification_refs']['items']=={'const':'arbitrary-clause'}
                 assert fields['coverage']=={'const':'deep'}
                 assert p['response_format']['json_schema']['schema']['properties']['parameters']['properties']['requirements']['maxItems']==3
+            if mode=='field_pointer_v1':
+                schema=p['response_format']['json_schema']['schema']
+                props=schema['properties']['parameters'].get('properties')
+                if props is None:props=next(x['then']['properties']['parameters']['properties'] for x in schema['allOf'] if x['if']['properties']['tool']['const']==tool)
+                assert props['resolutions']['items']['required']==['analysis_id','targets']
+                assert props['exclusions']['items']['required']==['analysis_id','reason']
             # Simulate a schema-following decoder; removed contract keys vanish.
             permitted=content['tools'][tool]
             action={'tool':tool,'parameters':{k:v for k,v in original.items() if k in permitted}}
@@ -124,7 +133,7 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
     adapter=StageAccountedModel(ReadinessModel(config(),t),ledger,'run',lambda:None)
     envelope={'role':'ada','specification':{},'documents':{},'observations':[], 'state':{
         'phase':{'draft_requirements':'requirements','review_requirements':'requirement_review','refine_requirements':'investigation'}[tool],
-        'clause_drafting':tool=='draft_requirements',
+        'clause_drafting':tool=='draft_requirements','analysis_reference_mode':mode,
         'current_clause_requirement_limit':3,'current_clause':{'id':'arbitrary-clause'},'validation_scope':{'deep_clause_ids':['arbitrary-clause']},
         'requirement_traceability_required':True,'known_evidence':[{'id':'E1','tool':'inspect_source'}]}}
     raw,usage=adapter.propose(envelope,'first','R1')

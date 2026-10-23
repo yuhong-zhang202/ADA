@@ -46,3 +46,66 @@ def resolve_analysis(items, requirements, specification, resolutions, exclusions
     return {'analysis_version':digest(items),'requirements_version':digest(requirements),
             'resolutions':list(links.values()),'exclusions':list(removed.values()),
             'structural_links_checked':True,'semantic_acceptance':False}
+
+
+def _pointer_text(target, requirement):
+    field=target.get('field'); index=target.get('index')
+    if field not in FIELDS:raise ValueError('analysis_reference_field')
+    value=requirement[field]
+    if isinstance(value,list):
+        if type(index) is not int or not 0<=index<len(value):raise ValueError('analysis_reference_index')
+        return value[index]
+    if index is not None:raise ValueError('analysis_reference_scalar_index')
+    return value
+
+
+def resolve_pointer_analysis(items,requirements,specification,resolutions,exclusions,previous=None):
+    """Model selects positions; the host snapshots their exact text, not their meaning.
+
+    Explicit updates may choose new targets. Omitted targets retain their original
+    snapshots and must still match after any requirement edit or checkpoint resume.
+    """
+    mode='field_pointer_v1'
+    if previous and previous.get('reference_mode')!=mode:raise ValueError('analysis_reference_mode_changed')
+    known={x['id']:x for x in items}; reqs={r['id']:r for r in requirements}
+    clauses={c['id']:c['text'] for c in specification['clauses']}
+    links={x['analysis_id']:x for x in (previous or {}).get('resolutions',[])}
+    removed={x['analysis_id']:x for x in (previous or {}).get('exclusions',[])}
+    supplied=set()
+    for values,fields,kind in ((resolutions,{'analysis_id','targets'},'link'),(exclusions,{'analysis_id','reason'},'exclude')):
+        if not isinstance(values,list) or len(values)>len(items):raise ValueError('analysis_resolution_contract')
+        for value in values:
+            if not isinstance(value,dict) or set(value)!=fields:raise ValueError('analysis_resolution_contract')
+            key=value['analysis_id']
+            if not isinstance(key,str) or key not in known or key in supplied:raise ValueError('analysis_resolution_reference')
+            supplied.add(key)
+            if kind=='exclude':
+                reason=value['reason']
+                if not isinstance(reason,str) or not reason.strip() or len(reason)>800:raise ValueError('analysis_resolution_contract')
+                removed[key]={'analysis_id':key,'reason':reason,'specification_quote':clauses[known[key]['clause_id']]}
+                links.pop(key,None);continue
+            targets=value['targets']
+            if not isinstance(targets,list) or not 1<=len(targets)<=8:raise ValueError('analysis_reference_targets')
+            snapshots=[];seen=set()
+            for target in targets:
+                if not isinstance(target,dict) or set(target)!={'requirement_id','field','index'}:raise ValueError('analysis_reference_contract')
+                rid=target['requirement_id']
+                if not isinstance(rid,str):raise ValueError('analysis_resolution_requirement')
+                req=reqs.get(rid)
+                if not req or known[key]['clause_id'] not in req['specification_refs']:raise ValueError('analysis_resolution_requirement')
+                quote=_pointer_text(target,req)
+                identity=(rid,target['field'],target['index'])
+                if identity in seen:raise ValueError('analysis_reference_duplicate')
+                seen.add(identity);snapshots.append(dict(target,quote=quote))
+            links[key]={'analysis_id':key,'targets':snapshots};removed.pop(key,None)
+    if set(links)|set(removed)!=set(known) or set(links)&set(removed):raise ValueError('analysis_resolution_incomplete')
+    for key,link in links.items():
+        for target in link['targets']:
+            req=reqs.get(target['requirement_id'])
+            if not req or known[key]['clause_id'] not in req['specification_refs']:raise ValueError('analysis_resolution_requirement')
+            if _pointer_text(target,req)!=target['quote']:raise ValueError('analysis_reference_stale:'+key)
+    for key,exclusion in removed.items():
+        if exclusion['specification_quote']!=clauses[known[key]['clause_id']]:raise ValueError('analysis_exclusion_specification_quote')
+    return {'analysis_version':digest(items),'requirements_version':digest(requirements),
+            'reference_mode':mode,'resolutions':list(links.values()),'exclusions':list(removed.values()),
+            'structural_links_checked':True,'semantic_acceptance':False}

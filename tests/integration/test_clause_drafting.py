@@ -37,6 +37,8 @@ class ClauseModel:
                 coverage='deep' if c in APPROVED_VALIDATION_SCOPE['deep_clause_ids'] else 'not_evaluated',
                 information=['Observable input for '+c])
             links=[{'analysis_id':x['id'],'requirement_id':r['id'],'quote':r['information'][0]} for x in s['analysis_items']]
+            if s.get('analysis_reference_mode')=='field_pointer_v1':
+                links=[{'analysis_id':x['id'],'targets':[{'requirement_id':r['id'],'field':'information','index':0}]} for x in s['analysis_items']]
             tool='draft_requirements';p={'requirements':[r],'resolutions':links,'exclusions':[]}
             if s['drafted_clause_ids'] and self.attack:
                 if self.attack=='skip':tool,p='discover_sources',{}
@@ -64,13 +66,14 @@ class ClauseModel:
 
 
 @pytest.mark.parametrize('resume',[False,True])
-def test_analysis_before_append_only_clause_drafting_and_actual_file_acceptance(tmp_path,resume):
-    source,runner,tools,store,_=setup(tmp_path);model=ClauseModel(source)
+@pytest.mark.parametrize('mode',['quote','field_pointer_v1'])
+def test_analysis_before_append_only_clause_drafting_and_actual_file_acceptance(tmp_path,resume,mode):
+    source,runner,tools,store,_=setup(tmp_path);model=ClauseModel(source);manifest=dict(MANIFEST,analysis_reference_mode=mode)
     if resume:
-        run(source,model,tools,store,MANIFEST,offline_owner=True,pause_after=4)
+        run(source,model,tools,store,manifest,offline_owner=True,pause_after=4)
         saved=store.load();assert len(saved['drafted_clause_ids'])==3 and not saved['discovered']
         original=copy.deepcopy(saved['requirements']);run_id=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',run_id)
-    result=run(source,model,tools,store,MANIFEST,offline_owner=True)
+    result=run(source,model,tools,store,manifest,offline_owner=True)
     assert model.drafted==[c['id'] for c in source.specification['clauses']]
     assert len(store.load()['requirements'])==8 and len(result['analysis_resolution']['resolutions'])==8
     if resume:assert store.load()['requirements'][:3]==original
@@ -177,3 +180,27 @@ def test_run18_valid_decomposition_fits_new_bounded_capacity_without_rewriting_i
     merged,completed,done=append_clause_batch(spec,APPROVED_VALIDATION_SCOPE,['S1','S2','S3','S4'],previous,batch)
     assert merged[:len(previous)]==previous and merged[len(previous):]==batch
     assert len(merged)+3<=MAX_REQUIREMENTS and completed[-1]=='S5' and not done
+
+
+def test_rejected_draft_survives_checkpoint_and_is_removed_after_correction(tmp_path):
+    class OnceInvalid(ClauseModel):
+        def propose(self,envelope,*args):
+            raw,usage=super().propose(envelope,*args);a=json.loads(raw);s=envelope['state']
+            if a['tool']=='draft_requirements' and s['current_clause']['id']=='S1':
+                if not s.get('rejected_proposal'):
+                    a['parameters']['resolutions'][0]['targets'][0]['index']=99
+                else:
+                    rejected=s['rejected_proposal']
+                    assert rejected['tool']=='draft_requirements'
+                    assert rejected['parameters']['resolutions'][0]['targets'][0]['index']==99
+                    assert s['last_error']['reason']=='analysis_reference_index'
+                    assert s['requirements']==[]  # failed definition was never accepted
+            return json.dumps(a),usage
+    source,runner,tools,store,_=setup(tmp_path);manifest=dict(MANIFEST,analysis_reference_mode='field_pointer_v1')
+    run(source,OnceInvalid(source),tools,store,manifest,offline_owner=True,pause_after=2)
+    saved=store.load();assert saved['rejected_proposal'] and not saved['requirements']
+    rid=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',rid)
+    run(source,OnceInvalid(source),tools,store,manifest,offline_owner=True,pause_after=3)
+    assert len(store.load()['requirements'])==1 and 'rejected_proposal' not in store.load()
+    assert saved['rejected_proposal']['parameters']['resolutions'][0]['targets'][0]['index']==99
+    store.close()
