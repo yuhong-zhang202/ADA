@@ -1,0 +1,12 @@
+{
+  "review_mode": "local codex review focused follow-up; read-only",
+  "reviewed_commit": "0a0e571",
+  "base_commit": "645a33b",
+  "completed": true,
+  "exit_code": 0,
+  "raw_completed_report": "已完成 645a33b..0a0e571 的限定只读复审，未发现新增可操作问题：原 P2 的显式检索行样本不再被上下文或两级投影压缩截断，超预算仍在发送前拒绝，投影修改不回写存储证据（src/ada/agent/readiness.py:67–73；src/ada/adapters/readiness_model.py:94、117–153、203–206）。已阅读新增测试及此前脱敏审查记录；103 passed 是作者报告，本次未运行测试、ADA、业务 API 或联网，也不代表 Gate A 验收。",
+  "raw_report_sha256": "e3c89f4a2f557c96599ac6d6935bbe1b61473d2c54cda99bdb7d030d3d5a9284",
+  "finding_disposition": "P2 fixed; no new actionable findings in affected code",
+  "business_model_api_calls": 0,
+  "limitation": "Not Gate A acceptance; tests were author-run."
+}
