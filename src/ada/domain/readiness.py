@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v3'
+VERSION='readiness-action-v4'
 TOOLS={
  'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
  'discover_sources': {},
@@ -16,6 +16,8 @@ TOOLS={
  'accept_requirements': {},
  'finish': {'reason':'evidence-based explanation of stopping; does not sign PASS/FIXED'},
 }
+
+TOOLS['review_requirements']={'requirements':'Before discovering sources, compare every clause of the complete specification against all draft definitions. Return the complete revised list using the draft item schema. Preserve existing ids, coverage and specification_refs; additions allowed within scope. Decompose compound capabilities into their necessary data, relationships, rules and authorized interfaces. Separate input-readiness checks from target-agent behavior. Remove unsupported assumptions or mark unknown. This is a model draft review, not independent semantic acceptance.'}
 
 TOOLS['refine_requirements']={'requirements':'Explicit upsert: each submitted item uses the full draft_requirements item schema. Submit all existing deep requirements after checking observed operands, identities/units, relations and authority/time conditions; include other revised or new requirements only when needed. Omitted requirements are retained unchanged by the host, never deleted. Existing ids, coverage and specification_refs cannot change. This is not a replacement of the full list. Do not merely copy feature descriptions.'}
 TOOLS['refine_requirements']['requirements']+=' To change an existing summarized not_evaluated item, first read_requirement and cite that current-version evidence; otherwise omit it.'

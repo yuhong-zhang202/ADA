@@ -466,3 +466,78 @@ def test_read_requirement_survives_window_and_allows_cited_revision(tmp_path):
     assert store.load()['requirements'][1]['information'][-1]=='explicit newly required operand'
     assert any(e['kind']=='requirements_revised' for e in store.events())
     store.close()
+
+
+def test_full_draft_review_precedes_source_discovery_and_keeps_versions(tmp_path):
+    from ada.adapters.readiness_schema import action_format
+    source,runner,tools,store,scripted=setup(tmp_path)
+    original=requirements();reviewed=[dict(r) for r in original]
+    reviewed[1]=dict(reviewed[1],information=['Inputs for all compound operations, time/version and authority'])
+    class Reviewing:
+        def propose(self,envelope,request_id,requirement_id):
+            n=int(request_id.split(':')[-1]);state=envelope['state']
+            if n==1:
+                assert state['phase']=='requirement_review' and state['discovery'] is None
+                assert state['requirements']==original and not state['requirements_are_summaries']
+                assert action_format(envelope)['json_schema']['schema']['properties']['tool']['enum']==['review_requirements']
+                action={'tool':'review_requirements','parameters':{'requirements':reviewed},
+                        'reason':'Compare every specification clause to full draft definitions','evidence_ids':['E1']}
+                return json.dumps(action),{'offline':True}
+            raw,usage=scripted.propose(envelope,request_id if n==0 else request_id.rsplit(':',1)[0]+':'+str(n-1),requirement_id)
+            action=json.loads(raw)
+            if action['tool']=='refine_requirements':action['parameters']['requirements']=[original[0]]
+            return json.dumps(action),usage
+    result=run(source,Reviewing(),tools,store,{'requirement_draft_review':True},offline_owner=True)
+    state=store.load()
+    assert result['after']['passed'] and runner.calls==1
+    assert state['requirement_draft_reviewed'] and state['requirements_refined']
+    assert state['requirements'][1]['information']==reviewed[1]['information']
+    versions=[e['payload']['information'] for e in store.events() if e['kind']=='requirement' and e['payload']['id']=='R2']
+    assert original[1]['information'] in versions and reviewed[1]['information'] in versions
+    assert result['requirements'][0]['outcome']=='INCOMPLETE' # Model self-review is not acceptance.
+    store.close()
+
+
+@pytest.mark.parametrize('attack',['skip','drop','scope'])
+def test_complete_draft_review_cannot_skip_or_drop_requirements(tmp_path,attack):
+    source,runner,tools,store,scripted=setup(tmp_path)
+    class BadReview:
+        def propose(self,envelope,request_id,requirement_id):
+            if envelope['state']['phase']!='requirement_review':
+                return scripted.propose(envelope,request_id,requirement_id)
+            rs=requirements()
+            if attack=='drop':rs=rs[:1]
+            elif attack=='scope':rs[1]['coverage']='deep'
+            return json.dumps({'tool':'discover_sources' if attack=='skip' else 'review_requirements',
+                'parameters':{} if attack=='skip' else {'requirements':rs},
+                'reason':'Attempt invalid transition','evidence_ids':['E1']}),{'offline':True}
+    result=run(source,BadReview(),tools,store,{'requirement_draft_review':True},offline_owner=True)
+    assert not store.load()['discovered'] and runner.calls==0 and not result['after']
+    assert len(store.load()['requirements'])==2 and not store.load().get('requirement_draft_reviewed')
+    store.close()
+
+
+def test_run13_context_regression_fits_new_reservation_without_losing_retrieval():
+    import copy
+    from dataclasses import replace
+    from ada.adapters.readiness_model import ReadinessModel
+    from ada.adapters.catalog import canonical
+    from ada.agent.readiness import context
+    from ada.cli_gate_a import PLAN,PLAN_V9
+    from tests.unit.test_gate_a import config
+    from ada.adapters.cloud import ModelCallError
+    fixture=json.loads((Path(__file__).resolve().parents[2]/'tests/fixtures/gate_a_run13_context.json').read_text())
+    before=canonical(fixture)
+    old=ReadinessModel(replace(config(),max_input_bytes=PLAN_V9['max_input_bytes'],max_input_tokens=PLAN_V9['max_input_tokens']),None)
+    with pytest.raises(ModelCallError,match='input_projection_too_large'):old.project(fixture)
+    adapter=ReadinessModel(replace(config(),max_input_bytes=PLAN['max_input_bytes'],max_input_tokens=PLAN['max_input_tokens']),None)
+    payload=adapter.project(fixture)
+    assert len(canonical(payload))+512<=PLAN['max_input_tokens']
+    projected=json.loads(payload['messages'][1]['content'])['context']
+    assert projected['state']['requirements']==fixture['state']['requirements']
+    assert projected['state']['discovery']==fixture['state']['discovery']
+    for entry in fixture['observations']:
+        if entry['tool']=='retrieve_evidence':
+            assert next(e['observation'] for e in projected['observations'] if e['id']==entry['id'])==entry['observation']
+    assert canonical(fixture)==before
+    print('run13 bounded payload:',len(canonical(payload))+512)

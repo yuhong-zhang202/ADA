@@ -45,9 +45,10 @@ def action_format(envelope):
         types.update({k:strings for k in ('keys','target_keys','questions','data_sources','unresolved')})
         phase=envelope['state'].get('phase')
         if phase=='requirements': names=['draft_requirements']
+        elif phase=='requirement_review': names=['review_requirements']
         elif phase=='discovery': names=['discover_sources']
         else:
-            names=[n for n in TOOLS if n not in {'draft_requirements','discover_sources'}]
+            names=[n for n in TOOLS if n not in {'draft_requirements','review_requirements','discover_sources'}]
             if not envelope['state'].get('plan_id'):
                 names=[n for n in names if n not in {'prepare_view','accept_requirements'}]
             if envelope['state'].get('requirements_review_required',True):

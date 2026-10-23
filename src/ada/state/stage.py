@@ -70,20 +70,20 @@ class StageLedger:
             (new_plan.get('version')==self.plan.get('version') and new_plan!=self.plan) or
             {k for k in set(self.plan)|set(new_plan) if self.plan.get(k)!=new_plan.get(k)}-allowed or
             new_plan.get('unknown_billing_policy')!='retain_reservation_and_continue' or
-            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=13 or
+            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=14 or
             type(new_plan.get('timeout_seconds')) is not int or not 1<=new_plan['timeout_seconds']<=180):
             raise ValueError('invalid_plan_amendment')
         if type(new_plan.get('format_repairs')) is not int or not 0<=new_plan['format_repairs']<=1:
             raise ValueError('invalid_plan_amendment')
         # The authorized finite continuation may extend the finite stage call window.
         # Currency, per-call output, price, retry and model limits cannot grow.
-        for key,ceiling in [('max_input_bytes',32768),('max_input_tokens',34000)]:
+        for key,ceiling in [('max_input_bytes',60000),('max_input_tokens',65536)]:
             if type(new_plan.get(key)) is not int or not 1<=new_plan[key]<=ceiling:
                 raise ValueError('invalid_plan_amendment')
         for scope,limits in self.plan['limits'].items():
             calls=new_plan['limits'].get(scope,{}).get('calls')
             if scope=='stage':
-                if type(calls) is not int or not limits['calls']<=calls<=137:
+                if type(calls) is not int or not limits['calls']<=calls<=156:
                     raise ValueError('invalid_plan_amendment')
             elif calls!=limits['calls']: raise ValueError('invalid_plan_amendment')
             expected=dict(limits,calls=calls,input_tokens=calls*new_plan['max_input_tokens'],

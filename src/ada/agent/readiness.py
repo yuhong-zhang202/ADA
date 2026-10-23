@@ -5,7 +5,7 @@ from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
 from ada.adapters.cloud import ModelCallError
 from ada.domain.contracts import Action
-from ada.domain.readiness import DataRequirement,merge_revision,validate_scope,validate_revision_access
+from ada.domain.readiness import DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 
@@ -73,11 +73,11 @@ def context(source,state):
         observations.append(dict(e,id=aliases[e['id']],observation=obs))
     return {'role':'ada','specification':source.specification,
             'state':{'phase':state['phase'],'requirements':[
-                {k:v for k,v in r.items() if k!='version'} if r['coverage']=='deep'
+                {k:v for k,v in r.items() if k!='version'} if r['coverage']=='deep' or state['phase']=='requirement_review'
                 else dict({k:r[k] for k in fields},capability=r['capability'].encode()[:128].decode(errors='ignore'))
                 for r in state['requirements']],
                      'validation_scope':state['manifest'].get('validation_scope'),
-                     'requirements_are_summaries':True,
+                     'requirements_are_summaries':state['phase']!='requirement_review',
                      'deep_definitions_complete':True,
                      'requirement_revision_mode':'upsert_preserve_omitted',
                      'requirements_review_required':not state.get('requirements_refined',False),
@@ -180,7 +180,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         d['tool_calls']+=1
         try:
             source.check_unchanged()
-            if tool in {'draft_requirements','refine_requirements'}:
+            if tool in {'draft_requirements','review_requirements','refine_requirements'}:
                 values=p['requirements']
                 if not isinstance(values,list) or not 1<=len(values)<=20: raise ValueError('requirement_count')
                 refs={c['id'] for c in source.specification['clauses']}
@@ -189,14 +189,17 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 if tool=='refine_requirements':
                     validate_revision_access(d['requirements'],reqs,d['evidence'],action.evidence_ids)
                     reqs=merge_revision(d['requirements'],reqs)
+                if tool=='review_requirements': validate_revision(d['requirements'],reqs)
                 ids={r['id'] for r in reqs}
                 if len(ids)!=len(reqs) or any(not set(r['dependencies'])<=ids or r['id'] in r['dependencies'] for r in reqs): raise ValueError('requirement_dependencies')
                 if set(x for r in reqs for x in r['specification_refs'])!=refs: raise ValueError('specification_coverage_missing')
                 if not any(r['coverage']=='deep' for r in reqs): raise ValueError('deep_scope_missing')
-                if tool=='refine_requirements':
+                if tool in {'review_requirements','refine_requirements'}:
                     store.append(identity,'requirements_revised',{'previous_versions':{r['id']:r['version'] for r in d['requirements']},'new_versions':{r['id']:r['version'] for r in reqs}})
-                    d['requirements_refined']=True
-                d['requirements']=reqs; d['phase']='discovery' if tool=='draft_requirements' else 'investigation'
+                    if tool=='refine_requirements': d['requirements_refined']=True
+                    else: d['requirement_draft_reviewed']=True
+                d['requirements']=reqs
+                d['phase']=('requirement_review' if d['manifest'].get('requirement_draft_review') else 'discovery') if tool=='draft_requirements' else 'discovery' if tool=='review_requirements' else 'investigation'
                 for r in reqs: store.append(DataRequirement(r['id'],r['version'],r),'requirement',r)
                 observation={'requirements_version':digest(reqs),'count':len(reqs),'coverage':'clause references checked; semantic coverage needs independent evaluation'}
             elif tool=='discover_sources':
