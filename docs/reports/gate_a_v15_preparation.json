@@ -41,6 +41,7 @@
     "max_stage_occupied_cny": "9.825540",
     "applied": false
   },
-  "dedicated_review": "pending",
-  "semantic_quality": "UNVERIFIED; run18 partial draft stopped before discovery, run16 NOT_MET retained"
+  "dedicated_review": "b843dc4 completed, no actionable findings",
+  "semantic_quality": "UNVERIFIED; run18 partial draft stopped before discovery, run16 NOT_MET retained",
+  "runtime_commit": "b843dc4"
 }
