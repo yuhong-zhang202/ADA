@@ -26,6 +26,71 @@
     "max_stage_occupied_cny": "9.865602",
     "applied": false
   },
-  "dedicated_review": "pending",
-  "semantic_quality": "UNVERIFIED; run16 NOT_MET retained"
+  "dedicated_review": "e9d45f6 completed, no actionable findings",
+  "semantic_quality": "UNVERIFIED; run16 NOT_MET retained",
+  "runtime_commit": "e9d45f6955f8724fdfb160c37d7e2817e0dc80d4",
+  "capacity_diagnostic": {
+    "classification": "Read-only run16 content replay with v13 context; no model request or new semantic evidence",
+    "measurements": [
+      {
+        "phase": "draft",
+        "clause": "S1",
+        "bytes_plus_reserve": 15226
+      },
+      {
+        "phase": "draft",
+        "clause": "S2",
+        "bytes_plus_reserve": 16208
+      },
+      {
+        "phase": "draft",
+        "clause": "S3",
+        "bytes_plus_reserve": 17325
+      },
+      {
+        "phase": "draft",
+        "clause": "S4",
+        "bytes_plus_reserve": 17154
+      },
+      {
+        "phase": "draft",
+        "clause": "S5",
+        "bytes_plus_reserve": 17530
+      },
+      {
+        "phase": "draft",
+        "clause": "S6",
+        "bytes_plus_reserve": 17552
+      },
+      {
+        "phase": "draft",
+        "clause": "S7",
+        "bytes_plus_reserve": 17643
+      },
+      {
+        "phase": "draft",
+        "clause": "S8",
+        "bytes_plus_reserve": 17757
+      },
+      {
+        "phase": "investigation",
+        "bytes_plus_reserve": 54544
+      }
+    ],
+    "source_unchanged": true
+  },
+  "pricing": {
+    "checked_date": "2026-10-23",
+    "url": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "section": "Qwen Plus Beijing qwen3.7-plus-2026-05-26 <=256K",
+    "input_cny_per_million": 2,
+    "output_including_thinking_cny_per_million": 8,
+    "discounts_assumed": false
+  },
+  "docker": {
+    "server": "29.5.2 linux arm64",
+    "image": "alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8",
+    "read_only_check": true,
+    "credential_filtered_environment": true
+  }
 }

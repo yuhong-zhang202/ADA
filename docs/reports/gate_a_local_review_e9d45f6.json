@@ -1,0 +1,10 @@
+{
+  "reviewed_commit": "e9d45f6955f8724fdfb160c37d7e2817e0dc80d4",
+  "base": "c9076351dc0328b082b2bbb817b8326f5570a813",
+  "method": "User-authorized dedicated local Codex code review",
+  "exit_code": 0,
+  "code_findings": [],
+  "completed_report": "已完成 e9d45f6 相对 c907635 的静态审查，未发现可确认的新增正确性、安全或回归缺陷。正常路径需要18次ADA提议和1次负责人请求，符合21次提议、22次共享新增请求限制；格式修正仍计入共享额度，迁移代码保留原账本历史和未知费用预留。按要求未运行测试或模型；脚本模型测试不证明真实语义覆盖，也不能保证真实输出增长后的上下文始终足够。",
+  "validation": "159 targeted offline regressions pass; actual real-model quality not yet tested",
+  "semantic_and_stage_acceptance": false
+}
