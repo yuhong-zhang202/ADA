@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-23",
+  "tests": {
+    "passed": 204,
+    "seconds": 8.83,
+    "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_requirement_pointers.py tests/integration/test_clause_drafting.py tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py",
+    "classification": "offline software regressions; not semantic acceptance"
+  },
+  "capacity_diagnostic": {
+    "classification": "Read-only synthetic projection using original run20 content and rejected pointer-v1 draft under new pointer-v2 schema, plus 40-definition expansion; not an executable replay, no model request or semantic validation; future growth remains adapter bounded",
+    "measurements": [
+      {
+        "phase": "run20 rejected draft projection",
+        "bytes_plus_reserve": 29871
+      },
+      {
+        "phase": "synthetic40 definitions plus all authorized source inspections",
+        "bytes_plus_reserve": 50028
+      }
+    ],
+    "deep_definitions": 6,
+    "total_definitions": 40,
+    "source_unchanged": true
+  },
+  "stage_before_new_window": {
+    "runs": 20,
+    "requests": 213,
+    "settled_estimate_cny": "6.088666",
+    "unknown_reserved_cny": "0.114768",
+    "occupied_cny": "6.203434",
+    "pending": 0,
+    "ledger_plan": "gate-a-stage-plan-v16"
+  },
+  "proposed_window": {
+    "authority": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6366695438",
+    "authority_sha256": "61d40c591d60672ea1f7b1ce961dda3289227af9a8211b1a65c0deb1b670daad",
+    "max_total_runs": 21,
+    "max_total_requests": 233,
+    "new_requests": 20,
+    "max_input_tokens": 61440,
+    "max_reservation_per_call_cny": "0.188496",
+    "max_new_cost_cny": "3.769920",
+    "max_stage_occupied_cny": "9.973354",
+    "applied": false
+  },
+  "dedicated_review": "pending",
+  "semantic_quality": "UNVERIFIED; run20 terminal failure and run16 NOT_MET retained"
+}

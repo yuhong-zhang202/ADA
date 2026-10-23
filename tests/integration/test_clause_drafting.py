@@ -37,7 +37,7 @@ class ClauseModel:
                 coverage='deep' if c in APPROVED_VALIDATION_SCOPE['deep_clause_ids'] else 'not_evaluated',
                 information=['Observable input for '+c])
             links=[{'analysis_id':x['id'],'requirement_id':r['id'],'quote':r['information'][0]} for x in s['analysis_items']]
-            if s.get('analysis_reference_mode')=='field_pointer_v1':
+            if s.get('analysis_reference_mode') in {'field_pointer_v1','field_pointer_v2'}:
                 links=[{'analysis_id':x['id'],'targets':[{'requirement_id':r['id'],'field':'information','index':0}]} for x in s['analysis_items']]
             tool='draft_requirements';p={'requirements':[r],'resolutions':links,'exclusions':[]}
             if s['drafted_clause_ids'] and self.attack:
@@ -66,7 +66,7 @@ class ClauseModel:
 
 
 @pytest.mark.parametrize('resume',[False,True])
-@pytest.mark.parametrize('mode',['quote','field_pointer_v1'])
+@pytest.mark.parametrize('mode',['quote','field_pointer_v1','field_pointer_v2'])
 def test_analysis_before_append_only_clause_drafting_and_actual_file_acceptance(tmp_path,resume,mode):
     source,runner,tools,store,_=setup(tmp_path);model=ClauseModel(source);manifest=dict(MANIFEST,analysis_reference_mode=mode)
     if resume:
@@ -203,4 +203,24 @@ def test_rejected_draft_survives_checkpoint_and_is_removed_after_correction(tmp_
     run(source,OnceInvalid(source),tools,store,manifest,offline_owner=True,pause_after=3)
     assert len(store.load()['requirements'])==1 and 'rejected_proposal' not in store.load()
     assert saved['rejected_proposal']['parameters']['resolutions'][0]['targets'][0]['index']==99
+    store.close()
+
+
+def test_investigation_projection_keeps_full_checkpoint_and_reveals_read_clauses(tmp_path):
+    from ada.agent.readiness import context
+    source,runner,tools,store,_=setup(tmp_path)
+    run(source,ClauseModel(source),tools,store,dict(MANIFEST,analysis_reference_mode='field_pointer_v2'),offline_owner=True)
+    state=store.load();state['phase']='investigation';original=canonical(state)
+    projected=context(source,state)['state']
+    assert len(state['analysis_items'])==8 and len(state['analysis_resolution']['resolutions'])==8
+    assert {x['clause_id'] for x in projected['analysis_items']}=={'S1','S2'}
+    assert projected['analysis_projection']['omitted_items']==6
+    assert projected['analysis_resolution']['projection_only'] and len(projected['analysis_resolution']['resolutions'])==2
+    assert canonical(state)==original
+    r=next(x for x in state['requirements'] if x['specification_refs']==['S3'])
+    state['evidence'].append({'id':'read-full','tool':'read_requirement','parameters':{'requirement_id':r['id']},'observation':{'requirement':r}})
+    projected=context(source,state)['state']
+    assert {x['clause_id'] for x in projected['analysis_items']}=={'S1','S2','S3'}
+    assert len(projected['analysis_resolution']['resolutions'])==3
+    assert len(state['analysis_resolution']['resolutions'])==8
     store.close()

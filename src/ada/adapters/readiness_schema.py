@@ -57,7 +57,7 @@ def action_format(envelope):
                             'exclusions':('analysis_id','specification_quote','reason')}.items():
             types[name]={'type':'array','items':{'type':'object','properties':{k:{'type':'string','minLength':1,'maxLength':800} for k in fields},
                 'required':list(fields),'additionalProperties':False}}
-        if state.get('analysis_reference_mode')=='field_pointer_v1':
+        if state.get('analysis_reference_mode') in {'field_pointer_v1','field_pointer_v2'}:
             from ada.domain.requirement_trace import FIELDS
             target={'type':'object','properties':{'requirement_id':{'type':'string','minLength':1,'maxLength':40},
                 'field':{'type':'string','enum':list(FIELDS)},'index':{'type':['integer','null'],'minimum':0,'maximum':19}},

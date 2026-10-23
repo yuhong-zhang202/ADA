@@ -97,7 +97,7 @@ def test_real_analysis_and_complete_draft_trace_projection_is_bounded_and_read_o
 
 
 @pytest.mark.parametrize('tool',['draft_requirements','review_requirements','refine_requirements'])
-@pytest.mark.parametrize('mode',['quote','field_pointer_v1'])
+@pytest.mark.parametrize('mode',['quote','field_pointer_v1','field_pointer_v2'])
 def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_path,monkeypatch,tool,mode):
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.state.stage import StageLedger
@@ -105,7 +105,7 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
     from tests.unit.test_gate_a import config
     monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
     original={'requirements':requirements(),'resolutions':[{'analysis_id':'A1','requirement_id':'R1','quote':'required business facts'}], 'exclusions':[]}
-    if mode=='field_pointer_v1':
+    if mode in {'field_pointer_v1','field_pointer_v2'}:
         original['resolutions']=[{'analysis_id':'A1','targets':[{'requirement_id':'R1','field':'information','index':0}]}]
     class ShapeRespectingTransport:
         calls=0
@@ -117,7 +117,7 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
                 assert fields['specification_refs']['items']=={'const':'arbitrary-clause'}
                 assert fields['coverage']=={'const':'deep'}
                 assert p['response_format']['json_schema']['schema']['properties']['parameters']['properties']['requirements']['maxItems']==3
-            if mode=='field_pointer_v1':
+            if mode in {'field_pointer_v1','field_pointer_v2'}:
                 schema=p['response_format']['json_schema']['schema']
                 props=schema['properties']['parameters'].get('properties')
                 if props is None:props=next(x['then']['properties']['parameters']['properties'] for x in schema['allOf'] if x['if']['properties']['tool']['const']==tool)

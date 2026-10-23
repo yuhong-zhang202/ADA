@@ -90,3 +90,36 @@ def test_one_candidate_may_span_multiple_requirements_but_none_can_disappear():
     assert {t['requirement_id'] for t in trace['resolutions'][0]['targets']}=={'R1','R1-extra'}
     with pytest.raises(ValueError,match='analysis_resolution_requirement'):
         resolve_pointer_analysis(items,reqs[:-1],spec,[],[],trace)
+
+
+def test_whole_field_snapshots_are_explicit_nonempty_and_not_aliased():
+    items,reqs,spec,links=pointer_example()
+    for link in links:link['targets'][0]['index']=None
+    with pytest.raises(ValueError,match='analysis_reference_index'):
+        resolve_pointer_analysis(items,reqs,spec,links,[])
+    trace=resolve_pointer_analysis(items,reqs,spec,links,[],reference_mode='field_pointer_v2')
+    assert trace['resolutions'][0]['targets'][0]['quote']==reqs[0]['information']
+    reqs[0]['information'].append('A new condition')
+    assert trace['resolutions'][0]['targets'][0]['quote']!=reqs[0]['information']
+    with pytest.raises(ValueError,match='analysis_reference_stale'):
+        resolve_pointer_analysis(items,reqs,spec,[],[],trace,reference_mode='field_pointer_v2')
+    updated=resolve_pointer_analysis(items,reqs,spec,links[:2],[],trace,reference_mode='field_pointer_v2')
+    assert not updated['semantic_acceptance'] and len(updated['resolutions'][0]['targets'][0]['quote'])==2
+    reqs[0]['relationships']=[];links[0]['targets'][0]['field']='relationships'
+    with pytest.raises(ValueError,match='analysis_reference_empty_field'):
+        resolve_pointer_analysis(items,reqs,spec,links,[],reference_mode='field_pointer_v2')
+
+
+def test_run20_null_list_reference_is_supported_only_in_new_explicit_mode():
+    receipt=json.loads((Path(__file__).parents[2]/'docs/reports/gate_a_run20.json').read_text())
+    action=receipt['actions'][-1];reqs=action['parameters']['requirements']
+    item=next(x for x in receipt['analysis_items'] if x['id']=='A9')
+    link=next(x for x in action['parameters']['resolutions'] if x['analysis_id']=='A9')
+    from testbed.manufacturing.prepare import SPEC
+    with pytest.raises(ValueError,match='analysis_reference_index'):
+        resolve_pointer_analysis([item],reqs,SPEC,[link],[])
+    original=copy.deepcopy(reqs)
+    trace=resolve_pointer_analysis([item],reqs,SPEC,[link],[],reference_mode='field_pointer_v2')
+    target=trace['resolutions'][0]['targets'][0]
+    assert target['quote']==next(r for r in reqs if r['id']==target['requirement_id'])[target['field']]
+    assert reqs==original and trace['semantic_acceptance'] is False

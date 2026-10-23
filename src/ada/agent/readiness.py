@@ -77,7 +77,28 @@ def context(source,state):
     completed=state.get('drafted_clause_ids',[])
     current=source.specification['clauses'][len(completed)] if batching and len(completed)<len(source.specification['clauses']) else None
     items=state.get('analysis_items',[])
-    if batching: items=[x for x in items if x['clause_id']==current['id']]
+    resolution=state.get('analysis_resolution')
+    projection={'scope':'all','omitted_items':0,'full_checkpoint_retained':True}
+    if batching:
+        items=[x for x in items if x['clause_id']==current['id']];resolution=None
+        projection['scope']='current_clause'
+    elif state['phase'] not in {'requirement_analysis','requirement_review'}:
+        # Complete definitions/trace remain in the checkpoint. Investigation only
+        # needs deep clauses plus non-deep definitions explicitly read at this version.
+        read={(e['observation']['requirement']['id'],e['observation']['requirement']['version'])
+              for e in state['evidence'] if e['tool']=='read_requirement'}
+        clauses={c for r in state['requirements'] if r['coverage']=='deep' or (r['id'],r['version']) in read
+                 for c in r['specification_refs']}
+        items=[x for x in items if x['clause_id'] in clauses]
+        keys={x['id'] for x in items}
+        if resolution:
+            resolution=dict(resolution,projection_only=True,
+                resolutions=[x for x in resolution['resolutions'] if x['analysis_id'] in keys],
+                exclusions=[x for x in resolution['exclusions'] if x['analysis_id'] in keys])
+        projection.update(scope='deep_or_explicitly_read_clauses',
+            omitted_items=len(state.get('analysis_items',[]))-len(items),
+            access='read_requirement exposes the full definition and its clause analysis; omitted trace remains checked by the host')
+    projection.update(included_items=len(items),omitted_items=len(state.get('analysis_items',[]))-len(items))
     return {'role':'ada','specification':source.specification,
             'state':{'phase':state['phase'],'requirements':[
                 {k:v for k,v in r.items() if k!='version'} if r['coverage']=='deep' or state['phase'] in {'requirement_analysis','requirement_review'}
@@ -92,7 +113,7 @@ def context(source,state):
                      'remaining_requirement_slots':MAX_REQUIREMENTS-len(state['requirements']),
                      'current_clause_requirement_limit':clause_capacity(source.specification,completed,state['requirements']) if batching else None,
                      'analysis_items':items,
-                     'analysis_resolution':None if batching else state.get('analysis_resolution'),
+                     'analysis_resolution':resolution,'analysis_projection':projection,
                      'requirements_are_summaries':state['phase'] not in {'requirement_analysis','requirement_review'},
                      'deep_definitions_complete':True,
                      'requirement_revision_mode':'upsert_preserve_omitted',
@@ -109,9 +130,9 @@ def context(source,state):
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None):
     if manifest.get('clause_drafting') and not (manifest.get('requirement_analysis') and manifest.get('requirement_traceability')):
         raise ValueError('clause_drafting_requires_analysis_and_traceability')
-    if manifest.get('analysis_reference_mode','quote') not in {'quote','field_pointer_v1'}:
+    if manifest.get('analysis_reference_mode','quote') not in {'quote','field_pointer_v1','field_pointer_v2'}:
         raise ValueError('unsupported_analysis_reference_mode')
-    if manifest.get('analysis_reference_mode')=='field_pointer_v1' and not manifest.get('requirement_traceability'):
+    if manifest.get('analysis_reference_mode') in {'field_pointer_v1','field_pointer_v2'} and not manifest.get('requirement_traceability'):
         raise ValueError('analysis_pointers_require_traceability')
     identity=RunIdentity()
     state=store.load()
@@ -252,9 +273,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                         if any(x.get('analysis_id') not in current_ids for x in p['resolutions']+p['exclusions']):
                             raise ValueError('clause_batch_trace_outside_clause')
                         items=[x for x in items if x['clause_id'] in completed]
-                    resolver=resolve_pointer_analysis if d['manifest'].get('analysis_reference_mode')=='field_pointer_v1' else resolve_analysis
+                    resolver=resolve_pointer_analysis if d['manifest'].get('analysis_reference_mode') in {'field_pointer_v1','field_pointer_v2'} else resolve_analysis
                     resolution=resolver(items,reqs,source.specification,
-                        p['resolutions'],p['exclusions'],d.get('analysis_resolution') if batching or tool=='refine_requirements' else None)
+                        p['resolutions'],p['exclusions'],d.get('analysis_resolution') if batching or tool=='refine_requirements' else None,
+                        **({'reference_mode':d['manifest']['analysis_reference_mode']} if resolver is resolve_pointer_analysis else {}))
                     d['analysis_resolution']=resolution
                     store.append(identity,'analysis_resolution',resolution)
                 if tool in {'review_requirements','refine_requirements'}:

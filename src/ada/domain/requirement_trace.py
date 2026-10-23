@@ -48,10 +48,14 @@ def resolve_analysis(items, requirements, specification, resolutions, exclusions
             'structural_links_checked':True,'semantic_acceptance':False}
 
 
-def _pointer_text(target, requirement):
+def _pointer_text(target, requirement, *, whole_fields=False):
     field=target.get('field'); index=target.get('index')
     if field not in FIELDS:raise ValueError('analysis_reference_field')
     value=requirement[field]
+    if whole_fields and index is None:
+        if isinstance(value,list) and not value:raise ValueError('analysis_reference_empty_field')
+        import copy
+        return copy.deepcopy(value)
     if isinstance(value,list):
         if type(index) is not int or not 0<=index<len(value):raise ValueError('analysis_reference_index')
         return value[index]
@@ -59,13 +63,15 @@ def _pointer_text(target, requirement):
     return value
 
 
-def resolve_pointer_analysis(items,requirements,specification,resolutions,exclusions,previous=None):
+def resolve_pointer_analysis(items,requirements,specification,resolutions,exclusions,previous=None,*,reference_mode="field_pointer_v1"):
     """Model selects positions; the host snapshots their exact text, not their meaning.
 
     Explicit updates may choose new targets. Omitted targets retain their original
     snapshots and must still match after any requirement edit or checkpoint resume.
     """
-    mode='field_pointer_v1'
+    mode=reference_mode
+    if mode not in {'field_pointer_v1','field_pointer_v2'}:raise ValueError('analysis_reference_mode_unknown')
+    whole_fields=mode=='field_pointer_v2'
     if previous and previous.get('reference_mode')!=mode:raise ValueError('analysis_reference_mode_changed')
     known={x['id']:x for x in items}; reqs={r['id']:r for r in requirements}
     clauses={c['id']:c['text'] for c in specification['clauses']}
@@ -77,7 +83,8 @@ def resolve_pointer_analysis(items,requirements,specification,resolutions,exclus
         for value in values:
             if not isinstance(value,dict) or set(value)!=fields:raise ValueError('analysis_resolution_contract')
             key=value['analysis_id']
-            if not isinstance(key,str) or key not in known or key in supplied:raise ValueError('analysis_resolution_reference')
+            if not isinstance(key,str) or key not in known:raise ValueError('analysis_resolution_reference')
+            if key in supplied:raise ValueError('analysis_resolution_duplicate_or_conflicting:'+key)
             supplied.add(key)
             if kind=='exclude':
                 reason=value['reason']
@@ -93,7 +100,7 @@ def resolve_pointer_analysis(items,requirements,specification,resolutions,exclus
                 if not isinstance(rid,str):raise ValueError('analysis_resolution_requirement')
                 req=reqs.get(rid)
                 if not req or known[key]['clause_id'] not in req['specification_refs']:raise ValueError('analysis_resolution_requirement')
-                quote=_pointer_text(target,req)
+                quote=_pointer_text(target,req,whole_fields=whole_fields)
                 identity=(rid,target['field'],target['index'])
                 if identity in seen:raise ValueError('analysis_reference_duplicate')
                 seen.add(identity);snapshots.append(dict(target,quote=quote))
@@ -103,7 +110,7 @@ def resolve_pointer_analysis(items,requirements,specification,resolutions,exclus
         for target in link['targets']:
             req=reqs.get(target['requirement_id'])
             if not req or known[key]['clause_id'] not in req['specification_refs']:raise ValueError('analysis_resolution_requirement')
-            if _pointer_text(target,req)!=target['quote']:raise ValueError('analysis_reference_stale:'+key)
+            if _pointer_text(target,req,whole_fields=whole_fields)!=target['quote']:raise ValueError('analysis_reference_stale:'+key)
     for key,exclusion in removed.items():
         if exclusion['specification_quote']!=clauses[known[key]['clause_id']]:raise ValueError('analysis_exclusion_specification_quote')
     return {'analysis_version':digest(items),'requirements_version':digest(requirements),
