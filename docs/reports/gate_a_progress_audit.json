@@ -27,10 +27,11 @@
       "id": "GA-AC-03",
       "status": "not_met",
       "points": 0,
-      "basis": "run25 retains all 34 parent definitions without change; independent review of final definitions found five P1 and four P2 gaps. No complete same-version acceptance.",
+      "basis": "run26 independent review found eight P1 and five P2 semantic gaps. run27 Max first response was rejected by historical text contract before any accepted review; v2 offline structural replay does not establish semantic completeness.",
       "evidence": [
-        "docs/reports/gate_a_run25.json",
-        "docs/reports/gate_a_local_review_run25.json"
+        "docs/reports/gate_a_local_review_run26.json",
+        "docs/reports/gate_a_run27.json",
+        "docs/reports/gate_a_run27_v2_replay.json"
       ]
     },
     {
@@ -85,10 +86,9 @@
       "id": "GA-AC-09",
       "status": "evidenced",
       "points": 10,
-      "basis": "Shared original ledger retains all 276 requests and two UNKNOWN full reservations; no pending request. Original CNY10 cap and safety/recovery tests preserved. Estimates are not provider billing.",
+      "basis": "Original shared ledger retains 286 requests, two UNKNOWN full reservations and no PENDING. Owner-approved cumulative cap CNY20 and v23 finite windows enforced; switching models does not reset history. Estimates are not provider bills.",
       "evidence": [
-        "docs/reports/gate_a_run25.json",
-        "docs/reports/gate_a_v21_preparation.json"
+        "docs/reports/gate_a_run27.json"
       ]
     },
     {
@@ -113,22 +113,23 @@
     "status": "superseded because component scores could not be recomputed"
   },
   "budget": {
-    "runs": 25,
-    "requests": 276,
-    "settled": 274,
-    "settled_estimate_cny": "8.440478",
+    "runs": 27,
+    "requests": 286,
+    "settled": 284,
+    "settled_estimate_cny": "9.289446",
     "unknown": 2,
     "unknown_full_reserve_cny": "0.303264",
-    "occupied_cny": "8.743742",
-    "remaining_cny": "1.256258",
+    "occupied_cny": "9.592710",
+    "remaining_cny": "10.407290",
+    "cap_cny": "20.00",
     "pending": 0
   },
   "gate_a_complete": false,
   "latest_run": {
-    "run_id": "703f7083bf7843528e96b78c239fef38",
-    "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
-    "independent_review": "NOT_MET: 5 P1 and 4 P2; definitions identical to parent",
+    "run_id": "990b6937260342df854100341da65fe6",
+    "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+    "independent_review": "UNVERIFIED for Max; latest complete Plus review NOT_MET",
     "progress_change": 0,
-    "reason": "Candidate continuation reached five clause reviews but no complete same-version closure or new acceptance."
+    "reason": "Offline payload repair provides no new semantic or same-version artifact acceptance."
   }
 }
