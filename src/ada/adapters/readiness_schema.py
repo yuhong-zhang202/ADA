@@ -55,6 +55,13 @@ def action_format(envelope):
         analysis_fields={'clause_id':string,**{k:{'type':'array','maxItems':20,'items':{'type':'string','minLength':1,'maxLength':300}} for k in ('decisions_or_actions','necessary_inputs','draft_gaps','unsupported_assumptions')}}
         for k in ('decisions_or_actions','necessary_inputs'):analysis_fields[k]['minItems']=1
         types['analyses']={'type':'array','items':{'type':'object','properties':analysis_fields,'required':list(analysis_fields),'additionalProperties':False}}
+        clause_ids=[c['id'] for c in envelope.get('specification',{}).get('clauses',[])]
+        if clause_ids:
+            # Coverage derives from the public specification, never the subset
+            # selected for deep data testing or an evaluator's expected inputs.
+            analysis_fields['clause_id']={'type':'string','enum':clause_ids}
+            types['analyses'].update(minItems=len(clause_ids),maxItems=len(clause_ids),
+                description='Exactly one analysis for EVERY specification clause, including clauses outside deep validation. No duplicates.')
         for name,fields in {'resolutions':('analysis_id','requirement_id','quote'),
                             'exclusions':('analysis_id','specification_quote','reason')}.items():
             types[name]={'type':'array','items':{'type':'object','properties':{k:{'type':'string','minLength':1,'maxLength':800} for k in fields},

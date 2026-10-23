@@ -103,6 +103,33 @@ def test_batch_mode_cannot_disable_analysis_or_trace(tmp_path):
     store.close()
 
 
+def test_partial_analysis_feedback_survives_resume_and_corrects_all_clauses(tmp_path):
+    class PartialFirst(ClauseModel):
+        def propose(self,envelope,*args):
+            raw,usage=super().propose(envelope,*args)
+            if self.calls==1:
+                action=json.loads(raw);action['parameters']['analyses']=action['parameters']['analyses'][:2]
+                raw=json.dumps(action)
+            return raw,usage
+    source,runner,tools,store,_=setup(tmp_path)
+    run(source,PartialFirst(source),tools,store,MANIFEST,offline_owner=True,pause_after=1)
+    saved=store.load()
+    assert not saved.get('analysis_items') and not saved['discovered'] and runner.calls==0
+    assert "missing=['S3', 'S4', 'S5', 'S6', 'S7', 'S8']" in saved['last_error']['reason']
+    run_id=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',run_id)
+    class CorrectAfterRestart(ClauseModel):
+        def propose(self,envelope,*args):
+            assert "missing=['S3', 'S4', 'S5', 'S6', 'S7', 'S8']" in envelope['state']['last_error']['reason']
+            assert 'EVERY specification clause' in self.adapter.project(envelope)['messages'][0]['content']
+            assert len(envelope['specification']['clauses'])==8
+            return super().propose(envelope,*args)
+    run(source,CorrectAfterRestart(source),tools,store,MANIFEST,offline_owner=True,pause_after=2)
+    saved=store.load()
+    assert saved['phase']=='requirements' and len(saved['analysis_items'])==8
+    assert saved['last_error'] is None and not saved['discovered'] and runner.calls==0
+    store.close()
+
+
 def test_real_run17_invalid_drafts_remain_rejected_with_actionable_feedback():
     from pathlib import Path
     from ada.domain.readiness import DataRequirement,tool_contract

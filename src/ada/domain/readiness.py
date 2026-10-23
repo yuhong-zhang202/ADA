@@ -110,7 +110,7 @@ def validate_revision_access(previous,updates,evidence,cited):
 
 def validate_analysis(values,spec_refs):
     fields={'clause_id','decisions_or_actions','necessary_inputs','draft_gaps','unsupported_assumptions'}
-    if not isinstance(values,list) or len(values)!=len(spec_refs): raise ValueError('clause_analysis_incomplete')
+    if not isinstance(values,list): raise ValueError('clause_analysis_incomplete: expected one analysis for every specification clause')
     ids=[]
     for item in values:
         if not isinstance(item,dict) or set(item)!=fields: raise ValueError('clause_analysis_contract')
@@ -121,7 +121,10 @@ def validate_analysis(values,spec_refs):
             if not isinstance(v,list) or len(v)>20 or any(not isinstance(x,str) or not 1<=len(x)<=300 for x in v):
                 raise ValueError('clause_analysis_text')
         if not item['decisions_or_actions'] or not item['necessary_inputs']: raise ValueError('clause_analysis_operands_required')
-    if len(set(ids))!=len(ids) or set(ids)!=set(spec_refs): raise ValueError('clause_analysis_reference')
+    if len(ids)!=len(spec_refs) or len(set(ids))!=len(ids) or set(ids)!=set(spec_refs):
+        missing=sorted(set(spec_refs)-set(ids))
+        raise ValueError(f'clause_analysis_incomplete: missing={missing}; '
+                         f'duplicate_count={len(ids)-len(set(ids))}; unexpected_count={len(set(ids)-set(spec_refs))}')
 
 
 def tool_contract(name, traceability=False, clause_drafting=False, reference_mode="quote", condition_review=False):

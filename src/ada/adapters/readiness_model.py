@@ -93,7 +93,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 raise ModelCallError('unexpected_document_projection')
             system=SYSTEM
             if envelope['state'].get('phase')=='requirement_analysis':
-                system += ' Your immediate task is clause-by-clause input analysis. Work from specification verbs to facts required before each operation. Identify comparison operands and their alignment, conditional dependencies, and unsupported upstream computations, systems or timing assumptions. This is not independent acceptance.'
+                system += ' Your immediate task is input analysis of EVERY specification clause in this single call, including all clauses outside validation_scope.deep_clause_ids. That scope limits later data testing, never analysis or requirement derivation. Return exactly one analysis per clause, with no duplicates. Work from specification verbs to facts required before each operation. Identify comparison operands and their alignment, conditional dependencies, and unsupported upstream computations, systems or timing assumptions. This is not independent acceptance.'
                 if envelope['state'].get('clause_drafting'):
                     system += ' No draft exists yet; do not anchor on a prior definition. Analyze the complete specification before any source discovery.'
             if envelope['state'].get('clause_drafting') and envelope['state'].get('phase')=='requirements':
