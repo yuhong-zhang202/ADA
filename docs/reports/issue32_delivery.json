@@ -1,0 +1,90 @@
+{
+  "issue": 32,
+  "base_pr": 31,
+  "base_commit": "c6f4b5717e5a4f3eac2ee333f3ee84e702c35d45",
+  "base_pr_state": "OPEN_DRAFT_UNMERGED",
+  "branch": "issue32-requirement-retrieval-20261023",
+  "gate_a_progress_percent": 75,
+  "gate_a_accepted": false,
+  "runtime_model_api_calls": 0,
+  "embedding_api_calls": 0,
+  "reranker_api_calls": 0,
+  "paid_evaluation_calls": 0,
+  "ledger": {
+    "runs": 28,
+    "requests_by_status": [
+      [
+        "SETTLED",
+        308,
+        14373486,
+        72236632
+      ],
+      [
+        "UNKNOWN",
+        2,
+        null,
+        303264
+      ]
+    ],
+    "sha256": "0f0c81d951987eaf1c97627bd2a8da97ed6e45fd4a5389a228f51d5d380a8805"
+  },
+  "ledger_byte_identical": true,
+  "tests": [
+    {
+      "scope": "initial targeted",
+      "passed": 201,
+      "seconds": 10.15
+    },
+    {
+      "scope": "initial full",
+      "passed": 1092,
+      "failed": 1,
+      "reason": "ADR count test collected before the new ADR-036 expectation was updated",
+      "seconds": 68.3
+    },
+    {
+      "scope": "targeted follow-up",
+      "passed": 58,
+      "seconds": 0.6
+    },
+    {
+      "scope": "final full",
+      "command": "PYTHONPATH=src:. python -m pytest -q",
+      "passed": 1093,
+      "failed": 0,
+      "seconds": 67.24,
+      "log_sha256": "6ac1ec00560acdfe3b9fe2f73a9aec28b76fc6da0d1a6e6e8b59e84a4ef318e0"
+    }
+  ],
+  "actual_local_retrieval": "issue32_local_retrieval.json",
+  "knowledge_runtime_test": "tests/integration/test_knowledge_route.py",
+  "semantic_improvement": "NOT_TESTED",
+  "review": {
+    "status": "PENDING"
+  },
+  "acceptance": {
+    "RA-AC-01": "IMPLEMENTED: pinned unmerged parent; independent branch; original target unchanged",
+    "RA-AC-02": "IMPLEMENTED_TESTED: explicit methods/normal synthetic rules; no eval indexing",
+    "RA-AC-03": "IMPLEMENTED_TESTED: actual local reads, access, version, context, pagination, injection, forged citations",
+    "RA-AC-04": "IMPLEMENTED_TESTED: generic record/reference/applicability checks, nonmanufacturing fixture; semantics unassessed",
+    "RA-AC-05": "IMPLEMENTED_TESTED: graph plus real adapter/fake transport; guarded egress; unchanged unresolved/sandbox/approval",
+    "RA-AC-06": "PREPARED_NOT_AUTHORIZED: same-model plan and frozen heldout; zero calls, old ledger unchanged; proposed full reservations exceed balance",
+    "RA-AC-07": "PARTIAL: code, tests, docs ready; independent PR and dedicated review pending"
+  },
+  "files_sha256": {
+    "knowledge/analysis-method-v1.json": "1603bdff38f2a94f127b3fd8fc93f8027b30e4fff82f9e430538eb9b43376e25",
+    "scripts/build_requirement_knowledge.py": "aa92241a998ba3cac9c5d8ae73f8e8d2b4bd7c160245644d98ab5914a50d5941",
+    "src/ada/adapters/knowledge.py": "e20193271aeb44e5248681b5e06c9b6e35c9f7f089668ae64141bd5eec5ad819",
+    "src/ada/adapters/readiness_model.py": "e4564eec79c3ed396b5e40f3b09cb6e69aaa8d094a5b800d0c9863cd73bd08de",
+    "src/ada/adapters/readiness_schema.py": "2d032664879c90e1054ef6e63c34c92914126250fbbd83eba7914d1f1e22ced9",
+    "src/ada/agent/readiness.py": "188beaa3f302d6300ca1453c0a0ec7f59fc1f0090888320823ed0f47e4b9f6ab",
+    "src/ada/cli_gate_a.py": "0e97c2242aa728438e934e02a2eafab9191bbc68ccedd617f4b82810332c0f4a",
+    "src/ada/domain/readiness.py": "a6225524519094fc0c439ac30c0e6b4b060ba93bd508d0ef654800a553cea23b",
+    "src/ada/policies/readiness.py": "4111b16f0adb65e44c22efa5bc563f769180159791ffda9d02b659b65816d210",
+    "src/ada/tools/readiness.py": "d7c5b8081a26e60bc451eee9130de9f8b58740c5cc72b19a679ec2697f4a3146",
+    "tests/integration/test_knowledge_route.py": "62ab9447deb370186f2de5624fb841045739d081ae5e035a2fac626e596cbf4c",
+    "tests/unit/test_host_disposition_review_v2.py": "3cb3628e5e4345e28e0971ffbb67015b21ebd70a3cc51deaca42472d47212968",
+    "tests/unit/test_knowledge.py": "68005f573051bf7849541cc729fd955be67c293e3cf393f209902060dfed440b",
+    "tests/unit/test_llm_qualification.py": "2b233feeb19696475e096730e163b868c1af5e787b7e826bdbd30a44cf04ee04"
+  }
+}

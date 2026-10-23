@@ -375,6 +375,10 @@ def main(argv=None):
     p.add_argument('--budget-window',choices=['plus_validation','continuation','final_repair'],default='plus_validation')
     p.add_argument('--selection-record',type=Path,help='Host-only operator diagnostic; never sent to the business model')
     p.add_argument('--selection-evidence',type=Path,help='Actual review/regression evidence whose bytes match the selection record')
+    p.add_argument('--knowledge-corpus',type=Path,help='Explicit curated knowledge-corpus-v1 JSON, never a directory scan')
+    p.add_argument('--knowledge-grants',type=Path,help='Separate host grants; local read is not cloud permission')
+    p.add_argument('--knowledge-enterprise',help='Exact enterprise scope of the curated documents')
+    p.add_argument('--knowledge-max-calls',type=int,default=8,help='Shared search/read/check bound, within existing total calls (1..16)')
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--resume')
     mode.add_argument('--continue-candidates',metavar='PARENT_RUN_ID',
@@ -385,6 +389,14 @@ def main(argv=None):
     check_approved_environment(source)
     cfg=cloud_config(MAX if args.model=='max' else MODEL); auth=authenticated_authorization()
     manifest=code_manifest(root,source); manifest['authorization']=auth
+    knowledge=None
+    if any((args.knowledge_corpus,args.knowledge_grants,args.knowledge_enterprise)):
+        if not all((args.knowledge_corpus,args.knowledge_grants,args.knowledge_enterprise)) or not 1<=args.knowledge_max_calls<=16:
+            raise ValueError('knowledge_configuration_incomplete')
+        from ada.adapters.knowledge import KnowledgeCatalog
+        knowledge=KnowledgeCatalog(args.knowledge_corpus,args.knowledge_grants,role='ada',
+            enterprise=args.knowledge_enterprise,as_of=source.manifest['as_of'][:10])
+        manifest['knowledge']={'session':knowledge.identity,'max_calls':args.knowledge_max_calls}
     from dataclasses import asdict
     manifest['model_config']=asdict(cfg)
     manifest['budget_window']=args.budget_window
@@ -415,7 +427,7 @@ def main(argv=None):
             ledger.register_run(store.run_id,manifest)
             model=StageAccountedModel(ReadinessModel(cfg,HTTPSJSONTransport()),ledger,store.run_id,
                                       lambda:authenticated_authorization(auth))
-            tools=ReadinessTools(source,sandbox,model)
+            tools=ReadinessTools(source,sandbox,model,knowledge=knowledge)
             from ada.state.readiness_review import registered_acceptance_review
             result=run(source,model,tools,store,manifest,candidate_seed=seed,
                        acceptance_review=registered_acceptance_review)

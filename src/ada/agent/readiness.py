@@ -12,6 +12,7 @@ from ada.domain.requirement_drafting import append_clause_batch,clause_capacity
 from ada.domain.requirement_review import review_clause,merge_clause_review,validate_condition_reviews
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
+from ada.adapters.knowledge import KNOWLEDGE_TOOLS,check_requirements
 
 
 class GraphState(TypedDict):
@@ -45,6 +46,8 @@ def resolve_references(action,state):
     if action.tool=='retrieve_evidence' and isinstance(action.parameters.get('evidence_id'),str):
         ref=action.parameters['evidence_id']
         action.parameters['evidence_id']=reverse.get(ref,ref)
+    if action.tool=='check_requirement_structure' and isinstance(action.parameters.get('references'),list):
+        action.parameters['references']=[reverse.get(ref,ref) if isinstance(ref,str) else ref for ref in action.parameters['references']]
     if isinstance(action.parameters.get('condition_reviews'),list):
         for note in action.parameters['condition_reviews']:
             if isinstance(note,dict) and isinstance(note.get('evidence_ids'),list):
@@ -142,6 +145,8 @@ def context(source,state):
                 else dict({k:r[k] for k in fields},capability=r['capability'].encode()[:128].decode(errors='ignore'))
                 for r in state['requirements']],
                      'validation_scope':state['manifest'].get('validation_scope'),
+                     'knowledge':state['manifest'].get('knowledge'),
+                     'knowledge_calls_remaining':state['manifest'].get('knowledge',{}).get('max_calls',0)-state.get('knowledge_calls',0),
                      'requirement_traceability_required':bool(state['manifest'].get('requirement_traceability')),
                      'analysis_reference_mode':state['manifest'].get('analysis_reference_mode','quote'),
                      'rejected_proposal':rejected,
@@ -207,6 +212,20 @@ def validate_candidate_seed(seed,manifest,source):
 
 
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None,candidate_seed=None,acceptance_review=None):
+    knowledge=getattr(tools,'knowledge',None)
+    knowledge_config=manifest.get('knowledge')
+    if knowledge_config is not None:
+        if (not isinstance(knowledge_config,dict) or set(knowledge_config)!={'session','max_calls'}
+                or type(knowledge_config['max_calls']) is not int or not 1<=knowledge_config['max_calls']<=16
+                or knowledge is None or knowledge_config['session']!=knowledge.identity):
+            raise ValueError('knowledge_configuration_mismatch')
+        knowledge.check_current()
+        # A single adapter instance protects projection, reserved sends and retries.
+        adapter=getattr(model,'model',model)
+        from ada.adapters.readiness_model import ReadinessModel
+        if isinstance(adapter,ReadinessModel): adapter.bind_knowledge(knowledge)
+    elif knowledge is not None:
+        raise ValueError('knowledge_manifest_required')
     if manifest.get('clause_requirement_review') and not manifest.get('clause_drafting'):
         raise ValueError('clause_review_requires_clause_drafting')
     if manifest.get('clause_drafting') and not (manifest.get('requirement_analysis') and manifest.get('requirement_traceability')):
@@ -319,6 +338,11 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         if d['model_calls']>=d['manifest'].get('plan',{}).get('max_proposals_per_run',22):
             d['stop_reason']='INCOMPLETE_CALL_LIMIT'; return {'data':d,'stop':True}
         try:
+            if knowledge is not None:
+                knowledge.check_current()
+                for entry in d['evidence']:
+                    if entry['tool'] in KNOWLEDGE_TOOLS or entry['observation'].get('knowledge_session'):
+                        knowledge.validate_observation(entry['observation'])
             req=d['requirements'][0]['id'] if d['requirements'] else 'requirements'
             raw,usage=model.propose(context(source,d),f'{store.run_id}:ada:{d["model_calls"]}',req)
             store.append(identity,'model_usage',usage)
@@ -434,7 +458,17 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         d['tool_calls']+=1
         try:
             source.check_unchanged()
-            if tool in {'draft_requirements','review_requirements','refine_requirements'}:
+            if knowledge is not None: knowledge.check_current()
+            if tool in KNOWLEDGE_TOOLS:
+                d['knowledge_calls']=d.get('knowledge_calls',0)+1
+                if tool=='search_knowledge':
+                    observation=knowledge.search(p['query'],p['offset'],audience='cloud')
+                elif tool=='read_knowledge':
+                    observation=knowledge.read(p['document_id'],p['section_id'],p['document_sha256'],p['offset'],audience='cloud')
+                else:
+                    observation=check_requirements(p['requirements'],[c['id'] for c in source.specification['clauses']],
+                        p['references'],d['evidence'],knowledge)
+            elif tool in {'draft_requirements','review_requirements','refine_requirements'}:
                 values=p['requirements']
                 if not isinstance(values,list) or not 1<=len(values)<=MAX_REQUIREMENTS: raise ValueError('requirement_count')
                 refs={c['id'] for c in source.specification['clauses']}
@@ -564,7 +598,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 d['last_error']=None;d.pop('rejected_proposal',None)
             result=store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':True,'tool':tool})
             entry={'tool':tool,'observation':observation}
-            if tool in {'inspect_source','profile_source','test_relationship','read_requirement'}: entry['parameters']=p
+            if tool in {'inspect_source','profile_source','test_relationship','read_requirement','search_knowledge','read_knowledge'}: entry['parameters']=p
             evidence_id=store.append(identity,'evidence',dict(entry,execution_id=result,source_version=source.version))
             d['evidence'].append(dict(entry,id=evidence_id))
             if revalidating:

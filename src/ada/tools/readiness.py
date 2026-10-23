@@ -25,8 +25,9 @@ printf 'NONROOT_NO_KEYS_NO_SOCKET_READONLY_NETWORK_NONE\n' > /output/boundary.tx
 
 
 class ReadinessTools:
-    def __init__(self,source,runner,owner_model=None):
+    def __init__(self,source,runner,owner_model=None,*,knowledge=None):
         self.source,self.runner,self.owner_model=source,runner,owner_model
+        self.knowledge=knowledge
 
     def plan(self,parameters,requirements,evidence):
         source=self.source; source.check_unchanged()

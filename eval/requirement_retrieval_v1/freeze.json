@@ -1,0 +1,12 @@
+{
+  "version": "requirement-retrieval-freeze-v1",
+  "date": "2026-10-23",
+  "runtime_api_calls": 0,
+  "files": {
+    "knowledge/analysis-method-v1.json": "1603bdff38f2a94f127b3fd8fc93f8027b30e4fff82f9e430538eb9b43376e25",
+    "eval/requirement_retrieval_v1/heldout_input.json": "75aa45e12e8979de124dc46096629bb24fd73d89cec1aa8a112d070f2f2023c5",
+    "eval/requirement_retrieval_v1/heldout_rubric.json": "6b8dcd25f9edf4a242ca89e91afb886894704220a43cedba74db0282699c67b5",
+    "eval/requirement_retrieval_v1/development_input.json": "13028acb3c034f5f118cf31462f8bdca3a776a2bae6c1b2e4aa20a898446c986"
+  },
+  "boundary": "Do not index eval/ or send rubric to runtime. Corpus method content frozen before heldout creation. No claim of evaluator blindness."
+}
