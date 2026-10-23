@@ -65,6 +65,26 @@ def test_revoked_inline_reference_is_known_not_sent(setup):
     with pytest.raises(_RequestNotSent):model.propose_projected({})
 
 
+def test_graph_gate_denial_cannot_trigger_an_implicit_second_call(setup,monkeypatch):
+    env,workspace,stage=setup
+    calls=[]
+    class BadGate(OfflineTransport):
+        def __init__(self):super().__init__('control',fixture_requirements(8,180))
+        def post(self,cfg,payload):
+            self.envelope=json.loads(payload['messages'][1]['content'])['context']
+            response=super().post(cfg,payload)
+            action=json.loads(response['choices'][0]['message']['content'])
+            action['reason']=' '
+            response['choices'][0]['message']['content']=json.dumps(action)
+            calls.append(1)
+            return response
+    monkeypatch.setattr(live,'HTTPSJSONTransport',BadGate)
+    result=live.execute(env,workspace,stage,'control')
+    assert len(calls)==1 and result['run_usage'][0]==1
+    assert not result['complete_requirement_prefix']
+    assert result['stop_reason']=='INCOMPLETE_MODEL_pilot_no_retry_after_gate_or_tool_failure'
+
+
 def test_live_payload_rejects_discovery_and_changed_source(setup):
     env,workspace,stage=setup
     source=RequirementSlice(CatalogSource(env))

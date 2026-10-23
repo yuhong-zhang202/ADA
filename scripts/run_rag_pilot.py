@@ -70,6 +70,10 @@ class PilotModel(ReadinessModel):
             raise ModelCallError('pilot_source_or_grant_changed') from None
 
     def project(self,envelope):
+        # The shared graph normally permits one gate correction. This finite
+        # experiment disallows it before projection/reservation/transport.
+        if envelope['state'].get('last_error'):
+            raise ModelCallError('pilot_no_retry_after_gate_or_tool_failure')
         if envelope['role']!='ada' or envelope['state']['phase'] not in {
                 'requirement_analysis','requirements','requirement_review'}:
             raise ModelCallError('pilot_scope_exhausted')
