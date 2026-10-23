@@ -1,6 +1,6 @@
 {
   "date": "2026-10-23",
-  "status": "prepared, budget dedicated review pending, ledger not migrated",
+  "status": "prepared; dedicated review completed; ledger not migrated at this preparation snapshot",
   "authority_url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6367877438",
   "authority_sha256": "d8306697fee8d5771641a620b6fc20b2841cb186d8347aff0eb36594df626360",
   "tests": {
@@ -42,5 +42,6 @@
     "output_including_thinking_cny_per_million": "8",
     "discounts_assumed": false
   },
-  "semantic_quality": "UNVERIFIED; run21 NOT_MET remains authoritative; no new paid request"
+  "semantic_quality": "UNVERIFIED; run21 NOT_MET remains authoritative; no new paid request",
+  "dedicated_review": "1f42932 relative to 3e52c81 completed, no actionable findings"
 }
