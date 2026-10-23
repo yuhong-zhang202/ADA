@@ -5,9 +5,9 @@ from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
 from ada.adapters.cloud import ModelCallError
 from ada.domain.contracts import Action
-from ada.domain.readiness import DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision,validate_analysis
+from ada.domain.readiness import MAX_REQUIREMENTS,DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision,validate_analysis
 from ada.domain.requirement_trace import analysis_items,resolve_analysis
-from ada.domain.requirement_drafting import append_clause_batch
+from ada.domain.requirement_drafting import append_clause_batch,clause_capacity
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 
@@ -87,7 +87,8 @@ def context(source,state):
                      'requirement_traceability_required':bool(state['manifest'].get('requirement_traceability')),
                      'clause_drafting':bool(state['manifest'].get('clause_drafting')),
                      'current_clause':current,'drafted_clause_ids':completed,
-                     'remaining_requirement_slots':20-len(state['requirements']),
+                     'remaining_requirement_slots':MAX_REQUIREMENTS-len(state['requirements']),
+                     'current_clause_requirement_limit':clause_capacity(source.specification,completed,state['requirements']) if batching else None,
                      'analysis_items':items,
                      'analysis_resolution':None if batching else state.get('analysis_resolution'),
                      'requirements_are_summaries':state['phase'] not in {'requirement_analysis','requirement_review'},
@@ -221,7 +222,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             source.check_unchanged()
             if tool in {'draft_requirements','review_requirements','refine_requirements'}:
                 values=p['requirements']
-                if not isinstance(values,list) or not 1<=len(values)<=20: raise ValueError('requirement_count')
+                if not isinstance(values,list) or not 1<=len(values)<=MAX_REQUIREMENTS: raise ValueError('requirement_count')
                 refs={c['id'] for c in source.specification['clauses']}
                 reqs=[DataRequirement.parse(x,refs).record() for x in values]
                 batching=tool=='draft_requirements' and d['manifest'].get('clause_drafting')

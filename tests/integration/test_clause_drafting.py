@@ -7,6 +7,7 @@ from ada.agent.readiness import run
 from ada.adapters.catalog import canonical
 from ada.adapters.readiness_model import ReadinessModel
 from ada.cli_gate_a import PLAN,APPROVED_VALIDATION_SCOPE
+from ada.domain.readiness import MAX_REQUIREMENTS
 from ada.state.readiness_store import ReadinessStore
 from tests.integration.test_gate_a_route import setup,requirements
 from tests.unit.test_gate_a import config
@@ -44,7 +45,7 @@ class ClauseModel:
                 elif self.attack=='missing_link':p['resolutions']=[]
                 elif self.attack=='future_dependency':r['dependencies']=['NotDraftedYet']
                 elif self.attack=='rewrite_prior_link':p['resolutions'].append({'analysis_id':'A1','requirement_id':s['requirements'][0]['id'],'quote':'Observable input for S1'})
-                elif self.attack=='exhaust_slots':p['requirements']=[dict(r,id=f'New{i}') for i in range(20)]
+                elif self.attack=='exhaust_slots':p['requirements']=[dict(r,id=f'New{i}') for i in range(MAX_REQUIREMENTS)]
         elif phase=='discovery':
             assert len(s['drafted_clause_ids'])==len(self.source.specification['clauses'])
             tool,p='discover_sources',{}
@@ -130,3 +131,49 @@ def test_clause_shape_is_derived_from_current_input_and_normal_scope_is_retained
     schema=requirement_schema(envelope)
     assert schema['properties']['coverage']=={'enum':['deep','not_evaluated']}
     assert 'allOf' in schema  # refinement can still cover multiple authorized clauses
+
+
+def test_more_than_twenty_definitions_reach_route_without_dropping_clauses(tmp_path):
+    class ExpandedClauseModel(ClauseModel):
+        def propose(self,envelope,*args):
+            raw,usage=super().propose(envelope,*args);action=json.loads(raw)
+            if action['tool']=='draft_requirements':
+                first=action['parameters']['requirements'][0]
+                action['parameters']['requirements'] += [dict(first,id=first['id']+suffix) for suffix in ('-b','-c')]
+            return json.dumps(action),usage
+    source,runner,tools,store,_=setup(tmp_path);model=ExpandedClauseModel(source)
+    result=run(source,model,tools,store,MANIFEST,offline_owner=True)
+    assert len(store.load()['requirements'])==24 and runner.calls==1
+    assert store.load()['drafted_clause_ids']==[c['id'] for c in source.specification['clauses']]
+    assert result['after']['passed'] and not result['whole_target_ready']
+    store.close()
+
+
+def test_batch_limit_matches_host_reservation_of_later_clauses():
+    from ada.domain.requirement_drafting import clause_capacity,append_clause_batch
+    from ada.adapters.readiness_schema import action_format
+    spec={'clauses':[{'id':f'X{i}'} for i in range(6)]}
+    completed=['X0','X1','X2'];previous=[dict(requirements()[0],id=f'P{i}') for i in range(MAX_REQUIREMENTS-3)]
+    limit=clause_capacity(spec,completed,previous);assert limit==1
+    state={'phase':'requirements','clause_drafting':True,'current_clause':spec['clauses'][3],
+           'current_clause_requirement_limit':limit,'validation_scope':{'deep_clause_ids':['X0']}}
+    schema=action_format({'role':'ada','state':state})['json_schema']['schema']
+    assert schema['properties']['parameters']['properties']['requirements']['maxItems']==limit
+    batch=[dict(requirements()[0],id='New1',specification_refs=['X3'],coverage='not_evaluated',dependencies=[])]
+    assert len(append_clause_batch(spec,state['validation_scope'],completed,previous,batch)[0])==MAX_REQUIREMENTS-2
+    with pytest.raises(ValueError,match='clause_batch_slots_exhausted:max_new=1'):
+        append_clause_batch(spec,state['validation_scope'],completed,previous,batch+[dict(batch[0],id='New2')])
+
+
+def test_run18_valid_decomposition_fits_new_bounded_capacity_without_rewriting_it():
+    from pathlib import Path
+    from ada.domain.readiness import DataRequirement
+    from ada.domain.requirement_drafting import append_clause_batch
+    receipt=json.loads((Path(__file__).resolve().parents[2]/'docs/reports/gate_a_run18.json').read_text())
+    spec={'clauses':[{'id':f'S{i}'} for i in range(1,9)]}
+    batch=[DataRequirement.parse(r,{c['id'] for c in spec['clauses']}).record()
+           for r in receipt['actions'][-1]['parameters']['requirements']]
+    previous=receipt['requirements'];assert len(previous)+len(batch)+3>20
+    merged,completed,done=append_clause_batch(spec,APPROVED_VALIDATION_SCOPE,['S1','S2','S3','S4'],previous,batch)
+    assert merged[:len(previous)]==previous and merged[len(previous):]==batch
+    assert len(merged)+3<=MAX_REQUIREMENTS and completed[-1]=='S5' and not done

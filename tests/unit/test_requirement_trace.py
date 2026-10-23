@@ -113,6 +113,7 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
                 fields=p['response_format']['json_schema']['schema']['properties']['parameters']['properties']['requirements']['items']['properties']
                 assert fields['specification_refs']['items']=={'const':'arbitrary-clause'}
                 assert fields['coverage']=={'const':'deep'}
+                assert p['response_format']['json_schema']['schema']['properties']['parameters']['properties']['requirements']['maxItems']==3
             # Simulate a schema-following decoder; removed contract keys vanish.
             permitted=content['tools'][tool]
             action={'tool':tool,'parameters':{k:v for k,v in original.items() if k in permitted}}
@@ -124,7 +125,7 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
     envelope={'role':'ada','specification':{},'documents':{},'observations':[], 'state':{
         'phase':{'draft_requirements':'requirements','review_requirements':'requirement_review','refine_requirements':'investigation'}[tool],
         'clause_drafting':tool=='draft_requirements',
-        'current_clause':{'id':'arbitrary-clause'},'validation_scope':{'deep_clause_ids':['arbitrary-clause']},
+        'current_clause_requirement_limit':3,'current_clause':{'id':'arbitrary-clause'},'validation_scope':{'deep_clause_ids':['arbitrary-clause']},
         'requirement_traceability_required':True,'known_evidence':[{'id':'E1','tool':'inspect_source'}]}}
     raw,usage=adapter.propose(envelope,'first','R1')
     assert json.loads(raw)['parameters']==original and t.calls==2

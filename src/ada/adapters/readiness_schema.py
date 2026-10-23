@@ -2,7 +2,7 @@
 
 Host policy and actual-data acceptance remain authoritative even with strict decoding.
 """
-from ada.domain.readiness import TOOLS,tool_contract
+from ada.domain.readiness import TOOLS,tool_contract,MAX_REQUIREMENTS
 
 
 def requirement_schema(envelope):
@@ -44,7 +44,11 @@ def action_format(envelope):
             'enum':[d['id'] for d in documents.get('facts',[])]}}
         refs=[]
     else:
-        types={'requirements':{'type':'array','minItems':1,'maxItems':20,'items':requirement_schema(envelope)},
+        limit=MAX_REQUIREMENTS
+        state=envelope['state']
+        if state.get('clause_drafting') and state.get('phase')=='requirements':
+            limit=state.get('current_clause_requirement_limit',MAX_REQUIREMENTS)
+        types={'requirements':{'type':'array','minItems':1,'maxItems':limit,'items':requirement_schema(envelope)},
                'where':{'type':'object'},'bindings':{'type':'object','additionalProperties':strings}}
         analysis_fields={'clause_id':string,**{k:{'type':'array','maxItems':20,'items':{'type':'string','minLength':1,'maxLength':300}} for k in ('decisions_or_actions','necessary_inputs','draft_gaps','unsupported_assumptions')}}
         for k in ('decisions_or_actions','necessary_inputs'):analysis_fields[k]['minItems']=1
