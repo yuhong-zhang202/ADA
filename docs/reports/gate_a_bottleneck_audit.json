@@ -5,13 +5,14 @@
   "progress": {
     "previous_milestone_estimate_percent": 82,
     "independently_recomputable": false,
-    "reason": "Historical 20/30/40/10 weights exist, but current component scores for 82 are not recorded. Not GA-AC pass rate."
+    "reason": "Historical 20/30/40/10 weights exist, but current component scores for 82 are not recorded. Not GA-AC pass rate.",
+    "status": "Superseded by gate_a_progress_audit.json: explicit evidence rubric yields 75%, not stage acceptance."
   },
   "findings": [
     {
       "id": "B1",
-      "finding": "Complete requirement semantics remain NOT_MET; run21 independent review found seven P2 defects.",
-      "evidence": "docs/reports/gate_a_local_review_run21.json"
+      "finding": "Complete requirement semantics remain NOT_MET; independent run24 review found nine P2 defects despite eight candidate self-reviews.",
+      "evidence": "docs/reports/gate_a_local_review_run24.json"
     },
     {
       "id": "B2",
@@ -32,10 +33,11 @@
     "other_items": "Historical evidence exists; current same-version completion audit still required."
   },
   "next_actions": [
-    "Collect the already running run24 terminal without restart or mid-run code edits. Independently assess actual final requirements and refinement changes.",
-    "Prioritize an external final-assessment path linking each requirement condition and version to independently reviewed coverage and actual data checks/artifact versions. An AI review label alone never grants PASS/FIXED. Unsupported or untested conditions remain explicit.",
-    "Replay actual contract failures offline before any further paid window. Do not add more candidate self-review layers without demonstrated quality benefit.",
-    "Only if necessary, design separately validated parent-candidate import; preserve lineage and original shared budget; never inherit approval, acceptance or UNKNOWN response. This is a proposal, not implemented."
+    "Repair and regression-test the real failed correction context offline, preserving all original meaning and limits.",
+    "Complete a read-only external audit package with requirement/check/source/artifact/version and event-order links. Treat absent semantics and acceptance as missing, not PASS.",
+    "Before any further paid run, demonstrate a bounded strategy that can use remaining CNY1.584930 to reach a useful quality decision; avoid repeating 17 preparation calls without a new hypothesis.",
+    "Candidate reuse across code versions is not implemented. Any future continuation needs separately reviewed lineage, complete source/version checks, no inherited approval/acceptance, and the same original ledger.",
+    "Close the generic derivation-quality and full-condition assessment gaps without injecting evaluator findings, hardcoding case routes, changing product scope or weakening acceptance."
   ],
   "unchanged_boundaries": [
     "CNY10 original stage ledger with all UNKNOWN reservations",
@@ -44,7 +46,8 @@
     "Non-deep abilities remain not_evaluated and whole_target_ready remains false",
     "No merge, Issue closure or Gate B/C"
   ],
-  "live_snapshot": {
+  "implementation_status": "External audit implemented and offline-tested; context correction repair in progress. Semantic defects unresolved; no new paid window or API call.",
+  "historical_live_snapshot": {
     "run_id": "ed3b120fae64436c9b6ad75fe3672653",
     "phase": "requirement_review",
     "model_proposals": 10,
@@ -57,5 +60,19 @@
     "unknown_reserved_cny": "0.303264",
     "pending_requests": 1
   },
-  "implementation_status": "Diagnosis and priority correction recorded; proposed closure mechanism not yet implemented."
+  "current_terminal_snapshot": {
+    "run_id": "ed3b120fae64436c9b6ad75fe3672653",
+    "terminal": true,
+    "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+    "ada_proposals": 25,
+    "requirements": 34,
+    "analysis_items": 46,
+    "candidate_reviewed_clauses": 8,
+    "approval": false,
+    "artifact": false,
+    "acceptance": false,
+    "occupied_cny": "8.415070",
+    "remaining_cny": "1.584930",
+    "pending_requests": 0
+  }
 }

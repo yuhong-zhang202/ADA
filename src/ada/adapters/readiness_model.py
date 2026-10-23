@@ -130,6 +130,18 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))}]
         message_budget=min(self.config.max_input_bytes,self.config.max_input_tokens-len(canonical(output_format))-1024)
         encoded=canonical(messages)
+        if role=='ada' and len(encoded)>message_budget:
+            # Try reversible deduplication before reducing sampled rows. The
+            # checkpoint, current definitions and executable action schema stay
+            # unchanged; only repeated context values become explicit references.
+            from ada.adapters.readiness_projection import compact_repeated_context
+            original_context=envelope
+            for include_quotes in (False,True):
+                envelope=compact_repeated_context(original_context,include_trace_quotes=include_quotes)
+                content['context']=envelope
+                messages[1]['content']=json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+                encoded=canonical(messages)
+                if len(encoded)<=message_budget: break
         if len(encoded)>message_budget:
             # Full evidence stays in the checkpoint. Bound repeated row samples,
             # never silently remove requirements, catalog, business rules or contracts.

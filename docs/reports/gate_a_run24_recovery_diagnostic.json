@@ -1,0 +1,156 @@
+{
+  "before": {
+    "run_id": "ed3b120fae64436c9b6ad75fe3672653",
+    "method": "Zero-API replay from immutable terminal checkpoint; no transport, credentials or budget changes",
+    "original_stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+    "invalid_targets": [
+      {
+        "analysis_id": "A2",
+        "analysis_clause": "S1",
+        "target_requirement": "R7",
+        "target_clauses": [
+          "S2"
+        ]
+      },
+      {
+        "analysis_id": "A10",
+        "analysis_clause": "S2",
+        "target_requirement": "R1",
+        "target_clauses": [
+          "S1"
+        ]
+      }
+    ],
+    "current_structural_error": "analysis_resolution_requirement:A2",
+    "state_bytes": {
+      "phase": 15,
+      "requirements": 11625,
+      "validation_scope": 68,
+      "requirement_traceability_required": 4,
+      "analysis_reference_mode": 18,
+      "rejected_proposal": 13414,
+      "condition_review_required": 4,
+      "review_clause": 4,
+      "reviewed_clause_ids": 41,
+      "clause_drafting": 4,
+      "current_clause": 4,
+      "drafted_clause_ids": 41,
+      "remaining_requirement_slots": 1,
+      "current_clause_requirement_limit": 4,
+      "analysis_items": 1276,
+      "analysis_resolution": 3951,
+      "analysis_projection": 237,
+      "requirements_are_summaries": 4,
+      "full_definition_ids": 46,
+      "deep_definitions_complete": 4,
+      "requirement_revision_mode": 25,
+      "requirements_review_required": 4,
+      "known_evidence": 1936,
+      "observation_source_version": 66,
+      "plan_id": 4,
+      "last_error": 110,
+      "calls_remaining": 1,
+      "scope": 21,
+      "discovery": 7831
+    },
+    "before_envelope_sha256": "b41717449dbe3ef477e15ee5eddc789e17253a58a76da8407de2dcecc477f595",
+    "original_limits": {
+      "max_input_bytes": 60000,
+      "max_input_tokens": 61440,
+      "output_tokens": 8192
+    },
+    "output_schema_bytes": 5436,
+    "api_calls": 0,
+    "projection": "REJECTED",
+    "projection_error": "input_projection_too_large",
+    "input_unchanged": true,
+    "limits": "Projection success is not a successful model correction, full semantic acceptance, or a complete real workflow."
+  },
+  "after": {
+    "run_id": "ed3b120fae64436c9b6ad75fe3672653",
+    "method": "Zero-API replay from immutable terminal checkpoint; no transport, credentials or budget changes",
+    "original_stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+    "invalid_targets": [
+      {
+        "analysis_id": "A2",
+        "analysis_clause": "S1",
+        "target_requirement": "R7",
+        "target_clauses": [
+          "S2"
+        ]
+      },
+      {
+        "analysis_id": "A10",
+        "analysis_clause": "S2",
+        "target_requirement": "R1",
+        "target_clauses": [
+          "S1"
+        ]
+      }
+    ],
+    "current_structural_error": "analysis_resolution_requirement:A2,A10",
+    "state_bytes": {
+      "phase": 15,
+      "requirements": 11625,
+      "validation_scope": 68,
+      "requirement_traceability_required": 4,
+      "analysis_reference_mode": 18,
+      "rejected_proposal": 13414,
+      "condition_review_required": 4,
+      "review_clause": 4,
+      "reviewed_clause_ids": 41,
+      "clause_drafting": 4,
+      "current_clause": 4,
+      "drafted_clause_ids": 41,
+      "remaining_requirement_slots": 1,
+      "current_clause_requirement_limit": 4,
+      "analysis_items": 1276,
+      "analysis_resolution": 3951,
+      "analysis_projection": 237,
+      "requirements_are_summaries": 4,
+      "full_definition_ids": 46,
+      "deep_definitions_complete": 4,
+      "requirement_revision_mode": 25,
+      "requirements_review_required": 4,
+      "known_evidence": 1936,
+      "observation_source_version": 66,
+      "plan_id": 4,
+      "last_error": 110,
+      "calls_remaining": 1,
+      "scope": 21,
+      "discovery": 7831
+    },
+    "before_envelope_sha256": "b41717449dbe3ef477e15ee5eddc789e17253a58a76da8407de2dcecc477f595",
+    "original_limits": {
+      "max_input_bytes": 60000,
+      "max_input_tokens": 61440,
+      "output_tokens": 8192
+    },
+    "output_schema_bytes": 5436,
+    "api_calls": 0,
+    "projection": "FITS",
+    "projected_message_bytes": 54803,
+    "projected_payload_bytes": 60451,
+    "reserved_input_bound": 60963,
+    "input_unchanged": true,
+    "limits": "Projection success is not a successful model correction, full semantic acceptance, or a complete real workflow.",
+    "lossless_stage_reconstruction_matches": true,
+    "current_definitions_unchanged": true,
+    "discovery_rules_unchanged": true,
+    "observation_statistics_unchanged": true,
+    "existing_sample_projection_changes": [
+      "/observations/0/observation/projection_omitted_rows differs",
+      "/observations/0/observation/rows differs",
+      "/observations/1/observation/projection_omitted_rows differs",
+      "/observations/1/observation/rows differs"
+    ]
+  },
+  "diagnostic_assertion_history": "An initial assertion incorrectly expected the entire final projection to equal the pre-projection context. It failed because existing row-sampling logic still omitted two old sample rows. The new reference-encoding stage was separately proven lossless, all requirement/rule/trace contents and observation statistics match, and only those explicitly marked sample omissions remain.",
+  "additional_probe": {
+    "run16_current_code_reaudit": "REFUSED",
+    "reason": "validator_or_contract_code_changed",
+    "old_acceptance_unchanged": true
+  },
+  "api_calls": 0,
+  "interpretation": "Fixes the reproduced correction-context overflow within unchanged limits. No business model was called, no corrected proposal was accepted, and run24 remains its original failed terminal. Semantic review remains NOT_MET."
+}

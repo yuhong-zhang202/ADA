@@ -92,6 +92,61 @@ def test_one_candidate_may_span_multiple_requirements_but_none_can_disappear():
         resolve_pointer_analysis(items,reqs[:-1],spec,[],[],trace)
 
 
+@pytest.mark.parametrize('retained', [False, True])
+def test_wrong_clause_feedback_identifies_the_exact_analysis_without_suggesting_an_answer(retained):
+    items, reqs, spec, links = pointer_example()
+    previous = resolve_pointer_analysis(items, reqs, spec, links, []) if retained else None
+    if retained:
+        reqs[0]['specification_refs'] = ['S-other']
+        links = []
+    else:
+        links[1]['targets'][0]['requirement_id'] = 'R2'
+    expected = 'A1,A2,A3' if retained else 'A2'
+    with pytest.raises(ValueError) as error:
+        resolve_pointer_analysis(items, reqs, spec, links, [], previous)
+    assert str(error.value) == 'analysis_resolution_requirement:' + expected
+
+
+@pytest.mark.parametrize('retained', [False, True])
+def test_multiple_bad_requirement_links_are_reported_together_without_mutation(retained):
+    items, reqs, spec, links = pointer_example()
+    previous = resolve_pointer_analysis(items, reqs, spec, links, []) if retained else None
+    if retained:
+        # A1/A3 retain references to the removed requirement; A2 supplies a
+        # cross-clause target. Both sources of invalid links must be reported.
+        reqs = reqs[1:]
+        links = [links[1]]
+        links[0]['targets'][0]['requirement_id'] = 'R2'
+        expected = 'A1,A2,A3'
+    else:
+        links[0]['targets'][0]['requirement_id'] = 'missing'
+        links[0]['targets'].append(dict(links[0]['targets'][0]))
+        links[1]['targets'][0]['requirement_id'] = 'R2'
+        links.reverse()
+        expected = 'A1,A2'
+    original = copy.deepcopy((items, reqs, spec, links, previous))
+    with pytest.raises(ValueError) as error:
+        resolve_pointer_analysis(items, reqs, spec, links, [], previous)
+    assert str(error.value) == 'analysis_resolution_requirement:' + expected
+    assert (items, reqs, spec, links, previous) == original
+
+
+def test_aggregated_requirement_reference_feedback_is_bounded_and_stable():
+    items, reqs, spec, _ = pointer_example()
+    items = [dict(items[0], id=f'A{i}') for i in range(1, 61)]
+    links = [{'analysis_id': item['id'], 'targets': [
+        {'requirement_id': 'missing', 'field': 'information', 'index': 0}]} for item in items]
+    messages = []
+    for proposal in (links, list(reversed(links))):
+        with pytest.raises(ValueError) as error:
+            resolve_pointer_analysis(items, reqs, spec, proposal, [])
+        messages.append(str(error.value))
+    assert messages[0] == messages[1] and len(messages[0]) <= 120
+    listed, omitted = messages[0].split(':', 1)[1].split(';omitted=')
+    assert listed.split(',') == [item['id'] for item in items[:len(listed.split(','))]]
+    assert len(listed.split(',')) + int(omitted) == len(items)
+
+
 def test_whole_field_snapshots_are_explicit_nonempty_and_not_aliased():
     items,reqs,spec,links=pointer_example()
     for link in links:link['targets'][0]['index']=None

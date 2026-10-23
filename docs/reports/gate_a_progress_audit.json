@@ -1,0 +1,127 @@
+{
+  "date": "2026-10-23",
+  "kind": "author delivery-evidence progress estimate, not acceptance",
+  "percentage": 75,
+  "method": "Ten GA-AC delivery criteria weighted equally at 10 points: evidenced=10, partial=5, not_met=0. Key gates are mandatory regardless of total score.",
+  "criteria": [
+    {
+      "id": "GA-AC-01",
+      "status": "evidenced",
+      "points": 10,
+      "basis": "Frozen product scope and existing Harness base retained; main 0ce33b22bfb4355b7165cf5761702ede9b3b3ff7 verified again.",
+      "evidence": [
+        "AGENTS.md",
+        "docs/reports/gate_a_issue30.md"
+      ]
+    },
+    {
+      "id": "GA-AC-02",
+      "status": "evidenced",
+      "points": 10,
+      "basis": "run15/run16 actual CLI and LLM/gate/tool/owner/Docker/external-check chain; later failures explicitly preserved.",
+      "evidence": [
+        "docs/reports/gate_a_run16.json"
+      ]
+    },
+    {
+      "id": "GA-AC-03",
+      "status": "not_met",
+      "points": 0,
+      "basis": "run24 has 34 definitions and full clause references; independent semantic review still found nine P2 defects.",
+      "evidence": [
+        "docs/reports/gate_a_run24.json",
+        "docs/reports/gate_a_local_review_run24.json"
+      ]
+    },
+    {
+      "id": "GA-AC-04",
+      "status": "evidenced",
+      "points": 10,
+      "basis": "Three downloaded candidate files audited; limited real material and synthetic manufacturing records/ground truth explicitly separated. Real manufacturing coverage remains PARTIAL as allowed by the criterion.",
+      "evidence": [
+        "docs/reports/gate_a_issue30.md"
+      ]
+    },
+    {
+      "id": "GA-AC-05",
+      "status": "evidenced",
+      "points": 10,
+      "basis": "Actual dynamic investigation and constrained owner in run16; run24 source inspections also recorded, without assuming draft quality improved.",
+      "evidence": [
+        "docs/reports/gate_a_run16.json",
+        "docs/reports/gate_a_run24.json"
+      ]
+    },
+    {
+      "id": "GA-AC-06",
+      "status": "evidenced",
+      "points": 10,
+      "basis": "Historical main example in run16 produced an actual approved sandbox identity view with authoritative full identity keys and original business values preserved. Does not certify new run24 definitions.",
+      "evidence": [
+        "docs/reports/gate_a_run16.json"
+      ]
+    },
+    {
+      "id": "GA-AC-07",
+      "status": "partial",
+      "points": 5,
+      "basis": "Historical before/after 23 actual-data checks and negative tests exist; complete condition-to-check semantic coverage is absent. New audit retains UNVERIFIED.",
+      "evidence": [
+        "docs/reports/gate_a_run16.json",
+        "docs/reports/gate_a_run24_evidence_reviewed.json"
+      ]
+    },
+    {
+      "id": "GA-AC-08",
+      "status": "partial",
+      "points": 5,
+      "basis": "Historical actual end-to-end execution exists; latest complete requirement version has not completed a semantically adequate closed loop.",
+      "evidence": [
+        "docs/reports/gate_a_run16.json",
+        "docs/reports/gate_a_local_review_run24.json"
+      ]
+    },
+    {
+      "id": "GA-AC-09",
+      "status": "evidenced",
+      "points": 10,
+      "basis": "Shared ledger retains all 269 requests and two UNKNOWN full reservations; no pending request. Original cap CNY10 and safety/recovery tests preserved. Estimates are not provider billing.",
+      "evidence": [
+        "docs/reports/gate_a_run24.json",
+        "docs/reports/gate_a_v20_preparation.json"
+      ]
+    },
+    {
+      "id": "GA-AC-10",
+      "status": "partial",
+      "points": 5,
+      "basis": "Draft PR, commands, historical reviews and evidence exist; semantic defects and final delivery/review closure remain incomplete.",
+      "evidence": [
+        "docs/reports/gate_a_local_review_run24.json",
+        "docs/reports/gate_a_issue30.md"
+      ]
+    }
+  ],
+  "limitations": [
+    "Author evidence assessment, not owner or independent stage acceptance.",
+    "Historical engineering evidence supports only its original version; it is not imported as acceptance for run24.",
+    "Partial real manufacturing coverage is explicitly allowed by GA-AC-04 and is not relabeled as complete real data.",
+    "A percentage does not predict remaining time, model calls or success probability."
+  ],
+  "previous_estimate": {
+    "percentage": 82,
+    "status": "superseded because component scores could not be recomputed"
+  },
+  "budget": {
+    "runs": 24,
+    "requests": 269,
+    "settled": 267,
+    "settled_estimate_cny": "8.111806",
+    "unknown": 2,
+    "unknown_full_reserve_cny": "0.303264",
+    "occupied_cny": "8.415070",
+    "remaining_cny": "1.584930",
+    "pending": 0
+  },
+  "gate_a_complete": false
+}

@@ -201,3 +201,18 @@ v18预算变更1f42932专门Review完成，无新增可操作问题；准备应�
 修复：移除官方明确不支持的uniqueItems供应商Schema关键词，保留宿主重复引用拒绝；原生Schema在预留/发送前检查兼容子集，HTTP错误只保留数字状态码、不读错误正文或头。诊断中复现嵌入消息JSON未排序导致检查点重载后请求摘要变化，回归先失败后统一序列化排序修复；原版本和UNKNOWN不重放。原run22上下文重建摘要不等于原载荷，已如实记录，不能凭重建结果认定旧HTTP根因。
 
 315项相关回归通过（12.00秒），覆盖原C3传输、Schema发送前零请求拒绝、恢复账本无重复发送、候选复核及两笔UNKNOWN保留/下一有限窗口。新HTTP事件测试首次误用测试工厂的第五返回值，修正测试夹具后通过，未放宽断言。专门代码Review待完成；run21独立语义NOT_MET仍是最新独立结论，7项P2未验证修复。没有降低语义验收或把审查答案送给业务模型。
+
+
+## 终态证据审计（只读、零模型调用）
+
+在项目虚拟环境中运行：
+
+```sh
+PYTHONPATH=src:. python -m eval.gate_a_evidence \
+  --run-directory .local/gate-a/runs/RUN_ID \
+  --environment .local/gate-a/environment-v4 \
+  --sandbox-root .local/gate-a/runs/sandbox \
+  --output NEW_REPORT.json
+```
+
+只接受已终止、无未知副作用、版本及事件链一致的运行；输出文件必须不存在。锁、SQLite只读事务、源和产物快照限制并发变化。验证器/合同源码改变时拒绝把新版检查套回旧运行。匹配历史前后检查只证明这些具体检查仍可复现，不证明自然语言需求完整；字段条目和模型选择的检查ID仅作为待审计材料。缺少历史验收不会由新检查补签，默认完整需求语义仍UNVERIFIED、正式结果INCOMPLETE。该模块不调用模型、不修改账本、不能替代Gate A阶段验收。
