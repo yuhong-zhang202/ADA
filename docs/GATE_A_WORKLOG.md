@@ -131,3 +131,10 @@ GitHub旧专门Review仍无完成结果。本地Codex专门Review启动被自动
 
 
 2026-10-23 v11：run14有效批准后提议额度停止，无沙盒，费用占用¥4.225066。Harness自动执行已批准方案并强制验收报告；新增源发现前逐条输入依赖分析，不提供评估答案或授予自我验收权。127项回归通过，详见报告和run14原失败。新增最多1run/24请求、累计15run/179请求，最坏总费用¥8.945578，待专门审查；不重置历史。
+
+
+## 2026-10-23 run15：原轨迹闭合，完整需求仍未完成
+
+run=a4c521bea28946afaa9e372765127c7c，manifest代码d45d37b，运行时eb5a585已审查。22 ADA提议＋1 owner请求全部结算；一次align缺scoped checks由模型有限纠正；Harness经原Gate自动prepare/accept，24工具动作。真实Docker产物42记录，外部固定23检查全部通过，之前5身份关联项失败；source_unchanged/records_conserved=true。程序终止DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING，整条需求INCOMPLETE，未评估项保留。完整需求仍有遗漏/无依据假设，已启动获批的独立证据审查。
+
+原总账15run/178请求，177 SETTLED估算¥4.787268＋UNKNOWN全额¥0.114768=¥4.902036；无PENDING，无新增预算窗口。目标进度82%仅里程碑估计。参见reports/gate_a_run15.json；run1～14历史失败不改。
