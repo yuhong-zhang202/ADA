@@ -1,0 +1,31 @@
+{
+  "version": "rag-pilot-plan-v1",
+  "status": "OFFLINE_PREPARED_LIVE_UNAUTHORIZED",
+  "base": "68c9444883d73420ec9c812d3187bd920a3c9126",
+  "case": "original_complete_S1",
+  "model": "qwen3.8-max-0902",
+  "stage_cap_cny": 22,
+  "budget_increase_authorized": true,
+  "new_run_window_authorized": false,
+  "cloud_knowledge_grants_authorized": false,
+  "runs": 2,
+  "request_limits": {
+    "control": 3,
+    "enhanced": 6
+  },
+  "knowledge_calls_max": 3,
+  "input_tokens_max": 43008,
+  "output_tokens_max": 8192,
+  "output_tokens_reserved": 8202,
+  "thinking_budget": 2048,
+  "temperature": 0.6,
+  "seed": 1729,
+  "timeout_seconds": 180,
+  "retry_limit": 0,
+  "worst_new_cost_micros": 7302312,
+  "existing_occupied_micros": 14676750,
+  "unknown_preserved_micros": 303264,
+  "remaining_after_worst_micros": 20938,
+  "runtime_api_calls_this_task": 0,
+  "protocol": "docs/RAG_PILOT_PLAN.md"
+}
