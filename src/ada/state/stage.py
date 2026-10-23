@@ -207,7 +207,7 @@ class StageLedger:
                 raise ValueError('plus_qualification_evidence_required')
         return config, window
 
-    def validate_model(self, run_id, config):
+    def validate_model(self, run_id, config, request_id=None):
         """Verify the exact frozen configuration before transport or cached replay."""
         from ada.state.gate_a_budget import VERSION, normalize
         if self.plan.get('version') != VERSION:
@@ -215,7 +215,24 @@ class StageLedger:
         row = self.db.execute('SELECT manifest FROM runs WHERE id=?', (run_id,)).fetchone()
         if not row:
             raise ValueError('run_unregistered')
-        expected, _ = self._run_model(json.loads(row[0]))
+        manifest = json.loads(row[0])
+        if manifest.get('plan', {}).get('version') != VERSION:
+            # An amendment revokes new sends under the old plan, not an exact
+            # read of an already paid response. reserve() still compares every
+            # request identity field, projection and full reservation before
+            # returning the cached response; this is not a transport permit.
+            previous = self.request(request_id) if request_id is not None else None
+            if not previous or previous['run_id'] != run_id:
+                raise ValueError('v23_new_request_requires_current_run')
+            if previous['status'] == 'RECONCILED':
+                raise ValueError('request_reconciled_without_response')
+            if previous['status'] != 'SETTLED':
+                raise ValueError('request_billing_unknown')
+            expected = manifest.get('model_config')
+            if not isinstance(expected, dict):
+                raise ValueError('historical_model_config_missing')
+        else:
+            expected, _ = self._run_model(manifest)
         if normalize(config) != normalize(expected):
             raise ValueError('request_model_config_changed')
 

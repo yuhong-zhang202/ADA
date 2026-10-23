@@ -123,3 +123,35 @@ def test_report_bytes_and_registered_event_order_checked_again_on_resume(tmp_pat
     assert result['stop_reason']=='SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED'
     assert not result['deep_scope_ready'] and runner.calls==1
     store.close()
+
+
+import pytest
+
+@pytest.mark.parametrize('attack',['checkpoint','event','event_order'])
+def test_resume_rechecks_actual_before_data_and_post_freeze_event(tmp_path,attack):
+    import json
+    from ada.state.readiness_review import registered_acceptance_review
+    source,runner,tools,store,model=setup(tmp_path)
+    manifest={'independent_acceptance_required':True,'execute_approved_plan':True}
+    run(source,model,tools,store,manifest,offline_owner=True)
+    register_offline_review(source,store)
+    assert run(source,model,tools,store,manifest,offline_owner=True,
+               acceptance_review=registered_acceptance_review)['deep_scope_ready']
+    state=store.load()
+    event=[e for e in store.events() if e['kind']=='before_acceptance'][-1]
+    if attack=='checkpoint':
+        state['before']['checks'][0]['passed']=not state['before']['checks'][0]['passed']
+        store.save(state)
+    elif attack=='event':
+        event['payload']['checks'][0]['passed']=not event['payload']['checks'][0]['passed']
+        store.connection.execute('UPDATE events SET payload=? WHERE id=?',(json.dumps(event['payload']),event['id']))
+        store.connection.commit()
+    else:
+        store.connection.execute('UPDATE events SET rowid=(SELECT max(rowid)+1 FROM events) WHERE id=?',(event['id'],))
+        store.connection.commit()
+    calls=model.calls
+    result=run(source,model,tools,store,manifest,offline_owner=True,
+               acceptance_review=registered_acceptance_review)
+    assert result['stop_reason']=='SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED'
+    assert not result['deep_scope_ready'] and runner.calls==1 and model.calls==calls
+    store.close()

@@ -217,8 +217,23 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             # The model has no tool that writes this host-side event. Check its
             # exact content on every use, including restart and artifact replay.
             events=store.events()
-            if not any(e['kind']=='acceptance_plan_frozen' and digest(e['payload'])==digest(frozen) for e in events):
+            freezes=[i for i,e in enumerate(events) if e['kind']=='acceptance_plan_frozen'
+                     and digest(e['payload'])==digest(frozen)]
+            if not freezes:
                 raise ValueError('acceptance_plan_registration_missing')
+            # PASS versus FIXED depends on this baseline. Recompute it from the
+            # immutable sources and check the actual post-freeze event, not only
+            # matching version labels in a mutable checkpoint.
+            before=tools.accept(acceptance_plan=frozen,requirements=d['requirements'],execution_plan=d['plan'])
+            baselines=[(i,e) for i,e in enumerate(events) if e['kind']=='before_acceptance']
+            if (not baselines or digest(d.get('before'))!=digest(before) or
+                    digest(baselines[-1][1]['payload'])!=digest(before) or
+                    baselines[-1][0]<=min(freezes)):
+                raise ValueError('acceptance_baseline_changed')
+            preparations=[i for i,e in enumerate(events) if e['kind']=='action'
+                          and e['payload'].get('tool')=='prepare_view']
+            if preparations and baselines[-1][0]>=min(preparations):
+                raise ValueError('acceptance_baseline_order')
             return tools.accept(view_path,acceptance_plan=frozen,
                 requirements=d['requirements'],execution_plan=d['plan'])
         return tools.accept(view_path)

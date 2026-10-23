@@ -228,3 +228,76 @@ def test_historical_reconciliation_cannot_enlarge_plus_window(tmp_path):
     with pytest.raises(ValueError, match='budget_window_exhausted'):
         request(ledger, 'plus', 'eleventh')
     ledger.close()
+
+
+def historical_replay_case(tmp_path, monkeypatch):
+    from ada.adapters.catalog import digest
+    from ada.adapters.readiness_model import ReadinessModel
+    monkeypatch.setenv('DASHSCOPE_BASE_URL', 'https://ws-izkra8ywxhtnx7ig.cn-beijing.maas.aliyuncs.com/compatible-mode/v1')
+    cfg = replace(cloud_config(), version=PLAN_V21['version'])
+    context = {'role': 'ada', 'specification': {'title': 'Historical task'},
+               'documents': {}, 'observations': [], 'state': {}}
+    ledger = history(tmp_path)
+    # Give one historical fixture the exact original immutable model/payload.
+    original_manifest = {'plan': PLAN_V21, 'model_config': asdict(cfg)}
+    ledger.db.execute('UPDATE runs SET manifest=? WHERE id=?',
+                      (json.dumps(original_manifest), 'old-run-2'))
+    payload = ReadinessModel(cfg, None).project(context)
+    ledger.db.execute('UPDATE requests SET projection=? WHERE id=?', (digest(payload), 'old-2'))
+    ledger.amend_plan(PLAN, AUTHORIZATION)
+    return ledger, cfg, context
+
+
+def test_historical_settled_replay_after_upgrade_requires_exact_original_identity(tmp_path, monkeypatch):
+    from ada.adapters.readiness_model import ReadinessModel, StageAccountedModel
+    ledger, cfg, context = historical_replay_case(tmp_path, monkeypatch)
+    class NeverSend:
+        def post(self, *_): pytest.fail('Historical replay reached transport')
+    def no_authority_call(): pytest.fail('Historical replay attempted new request authorization')
+    monkeypatch.delenv('DASHSCOPE_API_KEY', raising=False)
+    model = StageAccountedModel(ReadinessModel(cfg, NeverSend()), ledger, 'old-run-2', no_authority_call)
+    before = ledger.usage()
+    response, usage = model.propose(context, 'old-2', 'R')
+    assert response == '{}' and usage['replayed'] is True
+    assert ledger.usage() == before
+    assert ledger.db.execute('SELECT count(*) FROM request_pricing').fetchone()[0] == 0
+    changed = copy.deepcopy(context); changed['specification']['title'] = 'Changed historical task'
+    with pytest.raises(ValueError, match='request_identity_changed'):
+        model.propose(changed, 'old-2', 'R')
+    with pytest.raises(ValueError, match='request_identity_changed'):
+        model.propose(context, 'old-2', 'different-requirement')
+    with pytest.raises(ValueError, match='v23_new_request_requires_current_run'):
+        model.propose(context, 'new-historical-request', 'R')
+    with pytest.raises(ValueError, match='v23_new_request_requires_current_run'):
+        model.propose(context, 'old-3', 'R')  # Different registered run.
+    for changed_cfg in [replace(cfg, model_id=MAX), replace(cfg, temperature=.5),
+                        replace(cfg, input_price_micros_per_million=1),
+                        replace(cfg, max_input_tokens=61441)]:
+        changed_model = StageAccountedModel(ReadinessModel(changed_cfg, NeverSend()), ledger, 'old-run-2', no_authority_call)
+        with pytest.raises(ValueError, match='request_model_config_changed'):
+            changed_model.propose(context, 'old-2', 'R')
+    ledger.db.execute("UPDATE requests SET role='planning_owner' WHERE id='old-2'")
+    with pytest.raises(ValueError, match='request_identity_changed'):
+        model.propose(context, 'old-2', 'R')
+    ledger.db.execute("UPDATE requests SET role='ada',reserve_cost=reserve_cost+1 WHERE id='old-2'")
+    with pytest.raises(ValueError, match='request_identity_changed'):
+        model.propose(context, 'old-2', 'R')
+    ledger.close()
+
+
+@pytest.mark.parametrize('status,error', [('UNKNOWN','request_billing_unknown'),
+                                         ('PENDING','request_billing_unknown'),
+                                         ('RECONCILED','request_reconciled_without_response')])
+def test_historical_nonsettled_rows_never_become_replay(tmp_path, monkeypatch, status, error):
+    ledger, cfg, _ = historical_replay_case(tmp_path, monkeypatch)
+    ledger.db.execute('UPDATE requests SET status=? WHERE id=?', (status, 'old-2'))
+    with pytest.raises(ValueError, match=error):
+        ledger.validate_model('old-run-2', asdict(cfg), 'old-2')
+    ledger.close()
+
+
+def test_historical_replay_without_original_config_fails_closed(tmp_path, monkeypatch):
+    ledger, cfg, _ = historical_replay_case(tmp_path, monkeypatch)
+    with pytest.raises(ValueError, match='historical_model_config_missing'):
+        ledger.validate_model('old-run-3', asdict(cfg), 'old-3')
+    ledger.close()

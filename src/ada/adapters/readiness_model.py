@@ -251,7 +251,7 @@ class StageAccountedModel:
     def _propose_guarded(self,envelope,request_id,requirement_id):
         from dataclasses import asdict
         cfg=self.model.config
-        self.ledger.validate_model(self.run_id, asdict(cfg))
+        self.ledger.validate_model(self.run_id, asdict(cfg), request_id)
         payload=self.model.project(envelope)
         # Byte envelope conservatively reserves one token per byte + message framing.
         if len(canonical(payload))+512>cfg.max_input_tokens:
