@@ -1,0 +1,29 @@
+{
+  "run_id": "c88a66535b484931b53c916eca86b205",
+  "stage_occupied_cny": "6.860740",
+  "stage_remaining_cny": "3.139260",
+  "pending_requests": 0,
+  "source_files_unchanged": {
+    "catalog.json": true,
+    "conditions.json": true,
+    "rules.json": true,
+    "sources/dispatch.json": true,
+    "sources/identities.json": true,
+    "sources/inventory.json": true,
+    "sources/orders.json": true,
+    "sources/production.json": true,
+    "sources/quality.json": true,
+    "specification.json": true
+  },
+  "deep_refinement_unchanged_ids": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8"
+  ],
+  "interpretation": "Read-only postrun diagnostics, not semantic acceptance or a new run."
+}
