@@ -102,7 +102,7 @@ def test_real_analysis_and_complete_draft_trace_projection_is_bounded_and_read_o
 def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_path,monkeypatch,tool,mode,condition_review):
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.state.stage import StageLedger
-    from ada.cli_gate_a import PLAN
+    from ada.cli_gate_a import PLAN_V22 as PLAN
     from tests.unit.test_gate_a import config
     monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
     original={'requirements':requirements(),'resolutions':[{'analysis_id':'A1','requirement_id':'R1','quote':'required business facts'}], 'exclusions':[]}

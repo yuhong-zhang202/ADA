@@ -22,16 +22,24 @@ def identity_index(rows, authority, as_of=None):
     return index
 
 
-def read_view(path):
+def _view_bytes(path):
     path=Path(path)
     if path.is_symlink() or not path.is_file() or path.stat().st_size>65536:
         raise ValueError('unsafe_view')
+    return path.read_bytes()
+
+
+def _parse_view(payload):
     rows=[]
-    for line in path.read_text().splitlines():
+    for line in payload.decode().splitlines():
         source,row_id,payload,identity,status=line.split('\t')
         row=json.loads(base64.b64decode(payload,validate=True))
         rows.append({'source':source,'id':row_id,'record':row,'canonical':json.loads(base64.b64decode(identity,validate=True)),'status':status})
     return rows
+
+
+def read_view(path):
+    return _parse_view(_view_bytes(path))
 
 
 def predicate(expr,row):
@@ -58,7 +66,8 @@ def accept(source,view_path=None):
     authority_ids={c['authority_source'] for c in checks if c['kind']=='identity'}
     indexes={name:identity_index(tables[name],source.read(name)['owner'],
                                 source.manifest['as_of']) for name in authority_ids}
-    view=read_view(view_path) if view_path else []
+    artifact_bytes=_view_bytes(view_path) if view_path else None
+    view=_parse_view(artifact_bytes) if artifact_bytes is not None else []
     view_index=collections.defaultdict(list)
     for row in view: view_index[(row['source'],row['id'])].append(row)
     data_sources={c['source'] for c in checks if c['kind']=='identity'}
@@ -128,7 +137,49 @@ def accept(source,view_path=None):
         else: raise ValueError('unknown_acceptance_kind')
         observations.append({'check_id':c['id'],'passed':bool(ok),'observations':detail})
     source.check_unchanged()
+    if artifact_bytes is not None and _view_bytes(view_path)!=artifact_bytes:
+        raise ValueError('artifact_changed_during_acceptance')
     return {'source_version':source.version,'conditions_version':digest(source.conditions),
-            'artifact_sha256':__import__('hashlib').sha256(Path(view_path).read_bytes()).hexdigest() if view_path else None,
+            'artifact_sha256':__import__('hashlib').sha256(artifact_bytes).hexdigest() if artifact_bytes is not None else None,
             'source_unchanged':True,'records_conserved':conservation,'checks':observations,
             'passed':all(r['passed'] for r in observations),'validator':'external-readiness-v2'}
+
+
+def accept_plan(source, view_path, *, acceptance_plan, requirements, execution_plan):
+    """Evaluate host-frozen coverage against real bytes outside the sandbox.
+
+The workflow verifies the host's independent-review registry before invoking
+this function. Review attests coverage; only these actual checks decide data
+outcomes. A source-only precheck never signs a formal artifact outcome.
+"""
+    from ada.domain.acceptance_plan import verify_acceptance_plan
+    verify_acceptance_plan(source, requirements, execution_plan, acceptance_plan)
+    result=accept(source,view_path)
+    checked={item['check_id']:item['passed'] for item in result['checks']}
+    conditions=[]
+    for item in acceptance_plan['candidate']['conditions']:
+        ids=item['check_ids']
+        covered=bool(ids)
+        passed=(all(checked.get(key) is True for key in ids) and
+                result['source_unchanged'] and result['records_conserved']) if covered else None
+        conditions.append({'condition_id':item['condition_id'],
+            'requirement_id':item['requirement_id'],'requirement_version':item['requirement_version'],
+            'check_ids':ids,'semantic_coverage':'REVIEWED' if covered else 'UNSUPPORTED',
+            'passed':passed,'formal_outcome':
+                ('PASS' if passed else 'NOT_SATISFIED') if covered and view_path else None})
+    outcomes=[]
+    for requirement in requirements:
+        if requirement['coverage']!='deep':
+            continue
+        entries=[item for item in conditions if item['requirement_id']==requirement['id']]
+        covered=bool(entries) and all(item['semantic_coverage']=='REVIEWED' for item in entries)
+        passed=covered and all(item['passed'] is True for item in entries)
+        outcomes.append({'requirement_id':requirement['id'],'requirement_version':requirement['version'],
+            'semantic_coverage':'REVIEWED' if covered else 'UNSUPPORTED',
+            'formal_outcome':('PASS' if passed else 'NOT_SATISFIED') if covered and view_path else 'INCOMPLETE',
+            'check_ids':sorted({key for item in entries for key in item['check_ids']})})
+    verify_acceptance_plan(source, requirements, execution_plan, acceptance_plan)
+    return dict(result,acceptance_plan_id=acceptance_plan['id'],
+        requirements_sha256=digest(requirements),condition_results=conditions,requirement_results=outcomes,
+        formal_outcome=('PASS' if result['passed'] and all(item['formal_outcome']=='PASS' for item in outcomes) else 'INCOMPLETE'),
+        semantic_coverage='REVIEWED' if all(item['semantic_coverage']=='REVIEWED' for item in outcomes) else 'UNSUPPORTED')

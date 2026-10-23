@@ -449,7 +449,7 @@ def test_owner_amendment_retains_unknown_and_all_counters(tmp_path):
 
 def test_amendment_cannot_raise_budget_change_model_or_touch_active_request(tmp_path):
     from copy import deepcopy
-    from ada.cli_gate_a import PLAN as revised
+    from ada.cli_gate_a import PLAN_V22 as revised
     x=ledger(tmp_path); evidence={'url':'https://example.org/approval','body_sha256':'a'*64}
     for field,value in [('model','other-model'),('max_completion_tokens',999999)]:
         changed=dict(revised,**{field:value})
@@ -462,7 +462,7 @@ def test_amendment_cannot_raise_budget_change_model_or_touch_active_request(tmp_
 
 
 def test_usage_overrun_still_blocks_under_continuation_policy(tmp_path):
-    from ada.cli_gate_a import PLAN as revised
+    from ada.cli_gate_a import PLAN_V22 as revised
     x=StageLedger(tmp_path,revised);x.register_run('run',{})
     x.reserve('overrun','run','R','ada','h',Reservation(10,10,100))
     assert not x.settle('overrun',{'input_tokens':11,'output_tokens':10},102,'{}')
@@ -629,7 +629,7 @@ def test_requirement_refinement_preserves_deep_scope(attack):
 
 
 def test_one_format_repair_persists_across_restart_and_counts_budget(tmp_path,monkeypatch):
-    from ada.cli_gate_a import PLAN as current
+    from ada.cli_gate_a import PLAN_V22 as current
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.adapters.cloud import ModelCallError
     monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
@@ -656,7 +656,7 @@ def test_one_format_repair_persists_across_restart_and_counts_budget(tmp_path,mo
 
 
 def test_format_repair_cannot_change_action(tmp_path,monkeypatch):
-    from ada.cli_gate_a import PLAN as current
+    from ada.cli_gate_a import PLAN_V22 as current
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.adapters.cloud import ModelCallError
     monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
@@ -679,7 +679,7 @@ def test_format_repair_cannot_change_action(tmp_path,monkeypatch):
 @pytest.mark.parametrize('raw',['{"tool":"refine_requirements","parameters":',
     '{"parameters":{}}','{"tool":"refine_requirements"}','[]'])
 def test_format_repair_rejects_unverifiable_original_without_second_call(tmp_path,monkeypatch,raw):
-    from ada.cli_gate_a import PLAN as current
+    from ada.cli_gate_a import PLAN_V22 as current
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.adapters.cloud import ModelCallError
     monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
@@ -738,7 +738,7 @@ def test_continuation_uses_remaining_cost_and_preserves_entire_history(tmp_path,
 
 @pytest.mark.parametrize('replacement',[True,1.0])
 def test_format_repair_cannot_change_json_parameter_types(tmp_path,monkeypatch,replacement):
-    from ada.cli_gate_a import PLAN as current
+    from ada.cli_gate_a import PLAN_V22 as current
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.adapters.cloud import ModelCallError
     monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')

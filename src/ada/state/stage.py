@@ -49,6 +49,9 @@ class StageLedger:
           CREATE TABLE IF NOT EXISTS recovery_events (
             request_id TEXT PRIMARY KEY, previous_status TEXT NOT NULL,
             proof TEXT NOT NULL, recorded_at TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS request_pricing (
+            request_id TEXT PRIMARY KEY, model_config TEXT NOT NULL,
+            budget_window TEXT NOT NULL);
         """)
         encoded = json.dumps(plan, sort_keys=True)
         with self.transaction():
@@ -56,11 +59,15 @@ class StageLedger:
             if row and row[0] != encoded:
                 raise ValueError("stage_plan_immutable")
             if not row:
+                if plan.get('version') == 'gate-a-stage-plan-v23':
+                    raise ValueError('v23_requires_original_stage_history')
                 self.db.execute("INSERT INTO plan VALUES(1,?)", (encoded,))
         self.plan = plan
 
     def amend_plan(self, new_plan, evidence):
         """Operator-only revision, under sender lock; never delete request/run history."""
+        if new_plan.get('version') == 'gate-a-stage-plan-v23':
+            return self._amend_v23(new_plan, evidence)
         allowed={'version','max_runs','timeout_seconds','price_checked_date',
                  'unknown_billing_policy','boundary','max_input_bytes','max_input_tokens',
                  'limits','max_reservation_per_call_micros','all_72_reservations_micros',
@@ -129,6 +136,89 @@ class StageLedger:
             self.db.execute('UPDATE plan SET body=? WHERE singleton=1',(encoded,))
         self.plan=json.loads(encoded)
 
+    def _amend_v23(self, new_plan, evidence):
+        from ada.state.gate_a_budget import AUTHORIZATION, BASELINE, upgrade_plan
+        if (self.plan.get('version') not in {'gate-a-stage-plan-v21', 'gate-a-stage-plan-v22'}
+                or evidence != AUTHORIZATION or new_plan != upgrade_plan(self.plan)):
+            raise ValueError('invalid_plan_amendment')
+        previous = json.dumps(self.plan, sort_keys=True)
+        encoded = json.dumps(new_plan, sort_keys=True)
+        with self.sender_guard(), self.transaction():
+            self._check_plan()
+            if self.db.execute("SELECT 1 FROM requests WHERE status='PENDING'").fetchone():
+                raise ValueError('stage_pending_request')
+            usage = self.usage()
+            runs = self.db.execute('SELECT count(*) FROM runs').fetchone()[0]
+            if (runs != BASELINE['runs'] or usage[0] != BASELINE['calls']
+                    or usage[3] != BASELINE['occupied_cost_micros']):
+                raise ValueError('v23_historical_baseline_changed')
+            self.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
+                            (previous, encoded, json.dumps(evidence, sort_keys=True),
+                             datetime.now(timezone.utc).isoformat()))
+            self.db.execute('UPDATE plan SET body=? WHERE singleton=1', (encoded,))
+        self.plan = json.loads(encoded)
+
+    def _run_model(self, manifest):
+        from ada.state.gate_a_budget import VERSION, PLUS, MAX, WINDOWS, normalize, validate_config
+        if (manifest.get('plan', {}).get('version') != VERSION
+                or normalize(manifest['plan']) != normalize(self.plan)):
+            raise ValueError('v23_new_request_requires_current_run')
+        config = manifest.get('model_config')
+        validate_config(config)
+        window = manifest.get('budget_window')
+        if window not in WINDOWS:
+            raise ValueError('budget_window_required')
+        if window == 'plus_validation' and config['model_id'] != PLUS:
+            raise ValueError('plus_validation_model_required')
+        record = manifest.get('model_selection')
+        if window == 'plus_validation':
+            if record is not None:
+                raise ValueError('unexpected_model_selection_record')
+        else:
+            fields = {'source_run_id', 'decision', 'evidence_sha256', 'rationale',
+                      'program_preconditions_verified', 'bounded_revision_completed',
+                      'offline_regression_passed'}
+            if (not isinstance(record, dict) or set(record) != fields
+                    or not isinstance(record.get('source_run_id'), str)
+                    or not re.fullmatch('[a-f0-9]{64}', record.get('evidence_sha256', ''))
+                    or not isinstance(record.get('rationale'), str) or not 1 <= len(record['rationale']) <= 2000
+                    or record.get('program_preconditions_verified') is not True
+                    or type(record.get('bounded_revision_completed')) is not bool
+                    or type(record.get('offline_regression_passed')) is not bool):
+                raise ValueError('model_selection_evidence_required')
+            source = self.db.execute('SELECT manifest FROM runs WHERE id=?', (record['source_run_id'],)).fetchone()
+            if not source or not self.db.execute("SELECT 1 FROM requests WHERE run_id=? AND status='SETTLED' AND response IS NOT NULL", (record['source_run_id'],)).fetchone():
+                raise ValueError('model_selection_source_run_missing')
+            source = json.loads(source[0])
+            if source.get('plan', {}).get('version') != VERSION:
+                raise ValueError('model_selection_requires_current_validation')
+            if window == 'final_repair':
+                if (record['decision'] != 'final_repair' or not record['offline_regression_passed']
+                        or source.get('budget_window') != 'continuation'
+                        or source.get('model_config', {}).get('model_id') != config['model_id']):
+                    raise ValueError('final_repair_evidence_required')
+            elif config['model_id'] == MAX:
+                if (record['decision'] not in {'semantic_requirements_failed', 'tool_contract_failed'}
+                        or not record['bounded_revision_completed']
+                        or source.get('model_config', {}).get('model_id') != PLUS
+                        or source.get('budget_window') != 'plus_validation'):
+                    raise ValueError('max_switch_evidence_required')
+            elif record['decision'] != 'plus_qualified' or source.get('budget_window') != 'plus_validation':
+                raise ValueError('plus_qualification_evidence_required')
+        return config, window
+
+    def validate_model(self, run_id, config):
+        """Verify the exact frozen configuration before transport or cached replay."""
+        from ada.state.gate_a_budget import VERSION, normalize
+        if self.plan.get('version') != VERSION:
+            return
+        row = self.db.execute('SELECT manifest FROM runs WHERE id=?', (run_id,)).fetchone()
+        if not row:
+            raise ValueError('run_unregistered')
+        expected, _ = self._run_model(json.loads(row[0]))
+        if normalize(config) != normalize(expected):
+            raise ValueError('request_model_config_changed')
+
     def _check_plan(self):
         if self.db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0]!=json.dumps(self.plan,sort_keys=True):
             raise ValueError('stage_plan_changed')
@@ -170,6 +260,14 @@ class StageLedger:
                 return
             if self.db.execute("SELECT count(*) FROM runs").fetchone()[0] >= self.plan["max_runs"]:
                 raise ValueError("stage_run_limit")
+            if self.plan.get('version') == 'gate-a-stage-plan-v23':
+                _, window = self._run_model(manifest)
+                previous = [json.loads(r[0]).get('budget_window') for r in self.db.execute('SELECT manifest FROM runs')]
+                if window in previous:
+                    raise ValueError('budget_window_run_already_registered')
+                required = {'continuation': 'plus_validation', 'final_repair': 'continuation'}.get(window)
+                if required and required not in previous:
+                    raise ValueError('budget_window_order')
             self.db.execute("INSERT INTO runs VALUES(?,?)", (run_id, encoded))
 
     def usage(self, scope="stage", run_id=None, requirement_id=None):
@@ -212,8 +310,22 @@ class StageLedger:
                 if old["status"] != "SETTLED":
                     raise ValueError("request_billing_unknown")
                 return old
-            if not self.db.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone():
+            run = self.db.execute("SELECT manifest FROM runs WHERE id=?", (run_id,)).fetchone()
+            if not run:
                 raise ValueError("run_unregistered")
+            pricing = None
+            if self.plan.get('version') == 'gate-a-stage-plan-v23':
+                from ada.state.gate_a_budget import WINDOWS, reserved_cost
+                config, window = self._run_model(json.loads(run[0]))
+                if amount != Reservation(61440, 8202, reserved_cost(config)):
+                    raise ValueError('request_tariff_reservation_mismatch')
+                rows = self.db.execute('SELECT r.status,r.reserve_cost,r.actual_cost FROM requests r '
+                                       'JOIN request_pricing p ON p.request_id=r.id').fetchall()
+                incremental_cost = sum(actual if status in {'SETTLED', 'RECONCILED'}
+                                       else max(reserved, actual or 0) for status, reserved, actual in rows)
+                if incremental_cost + amount.cost_micros > WINDOWS[window]:
+                    raise ValueError('budget_window_exhausted')
+                pricing = (request_id, json.dumps(config, sort_keys=True), window)
             unresolved=self.db.execute("SELECT status,error FROM requests WHERE status NOT IN ('SETTLED','RECONCILED')").fetchall()
             bounded_errors={'timeout_unknown','network_unknown','usage_unknown','http_failure',
                             'rate_limited','malformed_response','response_too_large','invalid_response_shape'}
@@ -229,6 +341,8 @@ class StageLedger:
             self.db.execute("INSERT INTO requests VALUES(?,?,?,?,?,'PENDING',?,?,?,NULL,NULL,NULL,NULL,NULL)",
                             (request_id, run_id, requirement_id, role, projection,
                              amount.input_tokens, amount.output_tokens, amount.cost_micros))
+            if pricing:
+                self.db.execute('INSERT INTO request_pricing VALUES(?,?,?)', pricing)
             if self._sender_guard_active:
                 self.db.execute("INSERT INTO sender_guards VALUES(?,'flock-v1')",(request_id,))
         return None
@@ -241,6 +355,13 @@ class StageLedger:
             i, o = usage["input_tokens"], usage["output_tokens"]
             if any(type(x) is not int or x < 0 for x in (i, o, cost)):
                 raise ValueError("invalid_usage")
+            pricing = self.db.execute('SELECT model_config FROM request_pricing WHERE request_id=?', (request_id,)).fetchone()
+            if pricing:
+                config = json.loads(pricing[0])
+                expected = (i*config['input_price_micros_per_million'] +
+                            o*config['output_price_micros_per_million'] + 999999)//1000000
+                if cost != expected:
+                    raise ValueError('settlement_tariff_mismatch')
             if (i > row["reserve_input"] or o > row["reserve_output"] or cost > row["reserve_cost"]):
                 self.db.execute("UPDATE requests SET status='UNKNOWN',error='usage_overrun',"
                                 "actual_input=?,actual_output=?,actual_cost=? WHERE id=?",
@@ -266,7 +387,7 @@ class StageLedger:
                 "reference","verified_by","verified_at","disposition"}
         if (not isinstance(evidence,dict) or set(evidence)!=fields or
             any(not isinstance(v,str) or not 1<=len(v)<=500 for v in evidence.values()) or
-            evidence["provider"]!="aliyun_bailian" or evidence["model_id"]!=self.plan["model"] or
+            evidence["provider"]!="aliyun_bailian" or
             evidence["disposition"] not in {"billed","not_billed"} or
             not re.fullmatch(r"[a-f0-9]{64}",evidence["record_sha256"])):
             raise ValueError("reconciliation_evidence_required")
@@ -283,6 +404,10 @@ class StageLedger:
         encoded=json.dumps({"evidence":evidence,"usage":usage,"charged_cost_micros":cost},sort_keys=True)
         with self.sender_guard(), self.transaction():
             row=self.request(request_id)
+            pricing = self.db.execute('SELECT model_config FROM request_pricing WHERE request_id=?', (request_id,)).fetchone()
+            model_id = json.loads(pricing[0])['model_id'] if pricing else self.plan['model']
+            if evidence['model_id'] != model_id:
+                raise ValueError('reconciliation_evidence_required')
             prior=self.db.execute("SELECT evidence FROM reconciliations WHERE request_id=?",(request_id,)).fetchone()
             if prior:
                 if prior[0]!=encoded: raise ValueError("reconciliation_immutable")

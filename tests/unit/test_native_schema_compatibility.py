@@ -7,7 +7,7 @@ import pytest
 from ada.adapters.cloud import HTTPSJSONTransport,ModelCallError
 from ada.adapters.readiness_schema import action_format,validate_native_schema
 from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
-from ada.cli_gate_a import PLAN
+from ada.cli_gate_a import PLAN_V22 as PLAN
 from ada.state.stage import StageLedger
 from tests.unit.test_gate_a import config
 

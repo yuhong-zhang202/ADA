@@ -2,6 +2,7 @@
 import hashlib
 import importlib.util
 import json
+import subprocess
 from datetime import datetime
 from pathlib import Path
 
@@ -14,8 +15,17 @@ def test_clean_receipt_unique_complete_frozen_and_replayable():
     freeze = wrapper["manifest"]
     assert value["completed_main_runs"] == 60 and value["additional_interrupted_attempts"] == 0
     assert freeze["mode"] == "main" and freeze["commit"] == "c28c7f9daa7ccc7d37b32d383c0f098664c94258"
-    assert all(hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == digest
-               for name, digest in freeze["files_sha256"].items() if not name.startswith(".local/"))
+    for name, expected in freeze["files_sha256"].items():
+        if name.startswith(".local/"):
+            continue
+        # This receipt certifies the recorded historical commit, not today's
+        # extensible CLI. Still require all evaluation answers used below to
+        # remain byte-identical; never rewrite the historical manifest.
+        frozen = subprocess.run(["git", "show", freeze["commit"] + ":" + name],
+                                cwd=ROOT, check=True, capture_output=True).stdout
+        assert hashlib.sha256(frozen).hexdigest() == expected, name
+        if name.startswith("eval/"):
+            assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == expected, name
     cases = {c["id"]: c for c in json.loads((ROOT / "eval/development/b_cases.json").read_text())["cases"]}
     spec = importlib.util.spec_from_file_location("clean_receipt_score", ROOT / "eval/evaluators/b_score.py")
     scorer = importlib.util.module_from_spec(spec)

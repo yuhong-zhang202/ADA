@@ -1,8 +1,10 @@
-"""Read-only Gate A evidence audit, not semantic acceptance or stage approval.
+"""Read-only Gate A data acceptance audit, not a new semantic review or stage approval.
 
 The caller supplies the approved environment, not a review verdict. This module
-has no model, spending, state-update, or semantic-PASS interface. Hashes detect
-version changes; they do not prove meaning or protect a compromised host.
+has no model, spending, state-update, or arbitrary review-verdict interface.
+New runs may supply their pre-sandbox host-registered semantic review; formal
+results then come from rechecking actual data against that frozen coverage.
+Hashes detect version changes; they do not prove meaning or protect a compromised host.
 """
 import argparse
 import fcntl
@@ -15,7 +17,8 @@ import tempfile
 
 from ada.adapters.catalog import CatalogSource, canonical, digest
 from ada.domain.readiness import DataRequirement
-from ada.tools.validation.readiness import accept
+from ada.tools.validation.readiness import accept, accept_plan
+from ada.state.readiness_review import verify_review_registration
 
 
 class EvidenceAuditError(ValueError):
@@ -26,6 +29,7 @@ CONDITION_FIELDS = ('description', 'information', 'relationships', 'freshness',
                     'source_conditions', 'acceptance', 'alternative')
 CODE_FILES = ('ada/tools/validation/readiness.py', 'ada/adapters/catalog.py',
               'ada/domain/readiness.py')
+REVIEW_CODE_FILES = ('ada/domain/acceptance_plan.py', 'ada/state/readiness_review.py')
 
 
 def _require(condition, reason):
@@ -70,7 +74,8 @@ def _code_hashes(manifest):
     import ada
     source_root = Path(ada.__file__).resolve().parent.parent
     hashes = {}
-    for name in CODE_FILES:
+    files = CODE_FILES + REVIEW_CODE_FILES if manifest.get('independent_acceptance_required') else CODE_FILES
+    for name in files:
         value = _sha((source_root / name).read_bytes())
         _require(manifest.get('code', {}).get('src/' + name) == value,
                  'validator_or_contract_code_changed')
@@ -82,6 +87,37 @@ def _code_hashes(manifest):
 def _latest(events, kind):
     rows = [e for e in events if e['kind'] == kind]
     return rows[-1] if rows else None
+
+
+def _alignment_before(events):
+    plan = _latest(events, 'plan')
+    rows = [event for event in events if event['kind'] == 'before_acceptance'
+            and plan and event['sequence'] < plan['sequence']]
+    return rows[-1] if rows else None
+
+
+def _reviewed_plan(state, events, source):
+    frozen = state.get('acceptance_plan')
+    if frozen is None:
+        return None
+    _require(state['manifest'].get('independent_acceptance_required') is True,
+             'acceptance_review_not_enabled')
+    try:
+        verify_review_registration(source, state, events)
+    except (ValueError, KeyError, TypeError) as error:
+        raise EvidenceAuditError('acceptance_review_invalid:' + str(error)) from None
+    receipt = frozen['review']
+    started = next(event for event in events if event['kind'] == 'independent_review_started'
+                   and event['payload']['task_id'] == receipt['task_id'])
+    frozen_event = _latest(events, 'acceptance_plan_frozen')
+    before = _latest(events, 'before_acceptance')
+    _require(_latest(events, 'approval')['sequence'] < started['sequence']
+             and frozen_event['sequence'] < before['sequence'], 'acceptance_review_order')
+    preparations = [event for event in events if event['kind'] == 'action'
+                    and event['payload'].get('tool') == 'prepare_view']
+    _require(all(before['sequence'] < event['sequence'] for event in preparations),
+             'acceptance_review_after_sandbox')
+    return frozen
 
 
 def _historical(events, kind, expected):
@@ -141,6 +177,8 @@ def _alignment_evidence(state, events, source, plan, approval):
     _require(isinstance(observation, dict) and set(observation) == fields,
              'align_plan_observation_contract')
     documents = observation['document_ids']
+    original_before = _alignment_before(events)
+    _require(original_before is not None, 'align_plan_before_missing')
     _require(observation['actor'] == actor['id']
              and observation['scope'] == 'approve_sandbox_identity_view'
              and observation['scope'] in actor['scope']
@@ -150,14 +188,14 @@ def _alignment_evidence(state, events, source, plan, approval):
              and isinstance(observation['explanation'], str)
              and observation['natural_language_is_not_authority'] is True
              and observation['plan_id'] == plan['id']
-             and _same(observation['before'], state.get('before'))
+             and _same(observation['before'], original_before['payload'])
              and evidence['payload'].get('source_version') == source.version,
              'align_plan_observation_mismatch')
     _require((approval is not None and observation['decision'] == 'approve'
               and observation['approved'] is True)
              or (approval is None and observation['decision'] in {'deny', 'unknown'}
                  and observation['approved'] is False), 'align_plan_approval_mismatch')
-    before_event = _latest(events, 'before_acceptance')
+    before_event = original_before
     plan_event = _latest(events, 'plan')
     approval_event = _latest(events, 'approval')
     _require(approval_event is not None, 'align_plan_approval_event_missing')
@@ -249,7 +287,7 @@ def _validate_state(state, events, source, approved):
                  and plan.get('conditions_version') == actual['conditions_sha256'],
                  'plan_version_mismatch')
         plan_event = _latest(events, 'plan')
-        before_event = _latest(events, 'before_acceptance')
+        before_event = _alignment_before(events)
         _require(before_event is not None
                  and manifest_sequence < before_event['sequence'] < plan_event['sequence']
                  and all(e['sequence'] < before_event['sequence'] for e in requirement_events.values()),
@@ -285,11 +323,13 @@ def _validate_state(state, events, source, approved):
                  'approval_plan_order_mismatch')
     if plan:
         _alignment_evidence(state, events, source, plan, approval)
+    _reviewed_plan(state, events, source)
     return actual, hashes
 
 
 def _audit_snapshot(state, events, source, sandbox_root, approved, run_id):
     actual, hashes = _validate_state(state, events, source, approved)
+    frozen = state.get('acceptance_plan')
     missing = []
     requirements = state['requirements']
     if not requirements:
@@ -333,16 +373,21 @@ def _audit_snapshot(state, events, source, sandbox_root, approved, run_id):
             target.write_bytes(payload)
         (snapshot_root / 'manifest.json').write_bytes(canonical(source.manifest))
         snapshot = CatalogSource(snapshot_root)
-        before = accept(snapshot)
+        kwargs = {'acceptance_plan': frozen, 'requirements': requirements,
+                  'execution_plan': state['plan']} if frozen else {}
+        before = accept_plan(snapshot, None, **kwargs) if frozen else accept(snapshot)
         after = None
         if artifact_bytes is not None:
             view = Path(temporary) / 'view.tsv'
             view.write_bytes(artifact_bytes)
-            after = accept(snapshot, view)
+            after = accept_plan(snapshot, view, **kwargs) if frozen else accept(snapshot, view)
     history_before, history_after = state.get('before'), state.get('acceptance')
     if history_before is not None:
         links['before_event'] = _historical(events, 'before_acceptance', history_before)
         _require(_same(before, history_before), 'historical_before_mismatch')
+        if frozen:
+            _require(_same(accept(source), _alignment_before(events)['payload']),
+                     'historical_alignment_before_mismatch')
     else:
         missing.append('historical_before_absent')
     if history_after is not None:
@@ -373,8 +418,25 @@ def _audit_snapshot(state, events, source, sandbox_root, approved, run_id):
                     'semantic_coverage': 'UNVERIFIED', 'formal_outcome': None,
                     'candidate_bindings': bindings.get(requirement['id'], []),
                     'binding_scope': 'model-selected requirement-level checks; condition coverage is not established'})
-    missing.append('independent_semantic_coverage_review_required')
-    return {'audit_version': 'gate-a-evidence-audit-v1', 'run_id': run_id,
+    if frozen:
+        results = {item['condition_id']: item for item in (after or {}).get('condition_results', [])}
+        conditions = []
+        before_results = {item['condition_id']: item for item in before['condition_results']}
+        for item in frozen['candidate']['conditions']:
+            checked = results.get(item['condition_id'], {})
+            outcome = checked.get('formal_outcome')
+            if outcome == 'PASS' and before_results[item['condition_id']]['passed'] is not True:
+                outcome = 'FIXED'
+            conditions.append(dict(item, semantic_coverage=checked.get('semantic_coverage', 'UNVERIFIED'),
+                                   formal_outcome=outcome))
+        if any(not item['check_ids'] for item in conditions):
+            missing.append('unsupported_requirement_conditions')
+    else:
+        missing.append('independent_semantic_coverage_review_required')
+    formal = 'INCOMPLETE'
+    if frozen and not missing and after and after['formal_outcome'] == 'PASS':
+        formal = 'FIXED' if any(item['formal_outcome'] == 'FIXED' for item in conditions) else 'PASS'
+    return {'audit_version': 'gate-a-evidence-audit-v2' if frozen else 'gate-a-evidence-audit-v1', 'run_id': run_id,
         'run_manifest_sha256': digest(state['manifest']), 'code_commit': state['manifest'].get('commit'),
         **actual, 'validator_hashes': hashes, 'source_files_sha256': source.manifest['files'],
         'specification': source.specification, 'rules': source.rules,
@@ -391,9 +453,11 @@ def _audit_snapshot(state, events, source, sandbox_root, approved, run_id):
         'historical_comparison': {'before': 'MATCH' if history_before is not None else 'UNVERIFIED',
                                   'after': 'MATCH' if history_after is not None else 'UNVERIFIED'},
         'actual_recheck': {'before': before, 'after': after},
-        'formal_outcome': 'INCOMPLETE', 'semantic_coverage': 'UNVERIFIED', 'whole_target_ready': False,
+        'acceptance_plan': frozen,
+        'formal_outcome': formal, 'semantic_coverage': (after or {}).get('semantic_coverage', 'UNVERIFIED'),
+        'deep_scope_ready': formal in {'PASS', 'FIXED'}, 'whole_target_ready': False,
         'limits': ['No model calls, budget changes or original-state writes.',
-                   'Candidate bindings and matching hashes do not establish semantic coverage.',
+                   'Independent review supports coverage; candidate bindings and matching hashes alone do not establish it.',
                    'Events are host records, not cryptographically authenticated provenance.',
                    'This audit does not attest provider execution, autonomy, budget accounting or overall Gate A acceptance.',
                    'Fresh checks are an audit; absent historical acceptance is never backfilled.']}

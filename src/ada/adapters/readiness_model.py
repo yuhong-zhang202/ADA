@@ -249,7 +249,9 @@ class StageAccountedModel:
                     'failed_input_tokens':original['actual_input'],'failed_output_tokens':original['actual_output']})
 
     def _propose_guarded(self,envelope,request_id,requirement_id):
+        from dataclasses import asdict
         cfg=self.model.config
+        self.ledger.validate_model(self.run_id, asdict(cfg))
         payload=self.model.project(envelope)
         # Byte envelope conservatively reserves one token per byte + message framing.
         if len(canonical(payload))+512>cfg.max_input_tokens:

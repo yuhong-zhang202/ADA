@@ -15,6 +15,7 @@ from ada.agent.readiness import run,validate_candidate_seed
 from ada.state.readiness_store import ReadinessStore
 from ada.state.readiness_seed import load_candidate_seed
 from ada.state.stage import StageLedger
+from ada.state.gate_a_budget import MAX, TARIFFS, upgrade_plan
 from ada.tools.readiness import ReadinessTools
 from ada.tools.sandbox.runner import SandboxRunner
 
@@ -46,8 +47,8 @@ BASE_PLAN={
  'boundary':'Estimates without discounts; no unknown billing retries; no production qualification.'}
 
 
-CONTINUATION_COMMENT=6371356885
-CONTINUATION_HASH='104215ead3c8ecb52a90f4a52af4e0b10450483428d7d58925e3da8ed1a21583'
+CONTINUATION_COMMENT=6372143497
+CONTINUATION_HASH='03ae2bb27f99b37f6caace4287f1a6b333d430c41b929d3de5903ae43a29a172'
 CONTINUATION_RECORDS={6370751212:'148b764f9f9bc875c0e32048164d9498689a63f04a6bda1c8656e708e9a54875',6368824557:'eb2359f624231fbd93b01513a4130530ef1cdc5519e4f57eb781888e453b8f77',6368524048:'d48baccac004869b6ec6784341b18222b14ab8a846f800277bbea7a8111e69bb',6367877438:'d8306697fee8d5771641a620b6fc20b2841cb186d8347aff0eb36594df626360',6366695438:'61d40c591d60672ea1f7b1ce961dda3289227af9a8211b1a65c0deb1b670daad',6366259310:'bac14c1034a26f75d892c0ff09e0b3b9f5ff796dcc385bc675dac11ad34d12ae',6365822501:'0220183521b5e53fc5254b1917615d7b5072567915be59ee334c1e733794aedf',6365535731:'c991eeb9600f3f64dcad3cf98899dc4f963bd4d9bcbc0c4450296e82629dba06',6365255849:'5ac0bc1dc6ab51e84427582fbc2202478366ab4b265895784a92bb427fcc00cf',6364430595:'74d2516d31ce1f05a7e91657140e2bb9d681f41260267cf0520a21c7659453cc',6363652691:'7e948a18a109c415219bc061e7e7c4808fc673a3e9f64bade53dbb1c6b509a66',6363231616:'910949acd1a6c77fc6dfc32de364b3a767c02beae7989dd19307117dd8fe2b4e',6362690134:'6e66ce7013ba640148136d9aaaf9ae8d1ef4d76c08e22ec5f78c231312ed08c3',6349505432:'b04c6855f446069e59947a1cfe21690536efaefe2dfdf11914062b3afaec2a8a',6350128638:'560f576e28fb9210ebe8c62b32a1bcee055ebfa44b109320a8da76c6359244e9',6350255273:'3b1bb4d4d2c47a7faf1c762a0682d239414f70fd227bf49536aff313524e4800',6350915251:'1764c7214017326a8937f3eab0470041276c12d4cbe94d7697b6c9ff5ab05e07',6351600724:'e856cca748727c8048f26a1fa9d7772a9470f13ce8153f80477286358107365e',6352053934:'49d27c8089ccb30b2ca1cbde78d7022cc01d0e3c9a489fa43c714e7bd1069a20',6352398983:'c694f85f132a66b13a9483593aeb60aadd956f0fff490e04a3bd77962e89ca15',CONTINUATION_COMMENT:CONTINUATION_HASH}
 PLAN_V2=dict(BASE_PLAN, version='gate-a-stage-plan-v2', max_runs=6,
           timeout_seconds=180, price_checked_date='2026-10-22',
@@ -140,6 +141,9 @@ PLAN_V21=json.loads(json.dumps(PLAN))
 PLAN.update(version='gate-a-stage-plan-v22',max_runs=26)
 PLAN['limits']['stage'].update(calls=293,input_tokens=293*61440,output_tokens=293*8202)
 PLAN['all_call_reservations_micros']=293*188496
+PLAN_V22=json.loads(json.dumps(PLAN))
+PLAN=upgrade_plan(PLAN_V22)
+CONTINUATION_RECORDS[6371356885]='104215ead3c8ecb52a90f4a52af4e0b10450483428d7d58925e3da8ed1a21583'
 
 
 
@@ -210,7 +214,7 @@ def existing_plan(directory):
     db=sqlite3.connect(f'file:{path}?mode=ro',uri=True)
     try: current=json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
     finally: db.close()
-    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN_V4,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8,PLAN_V9,PLAN_V10,PLAN_V11,PLAN_V12,PLAN_V13,PLAN_V14,PLAN_V15,PLAN_V16,PLAN_V17,PLAN_V18,PLAN_V19,PLAN_V20,PLAN_V21,PLAN): raise ValueError('unsupported_plan_revision')
+    if current not in (BASE_PLAN,PLAN_V2,PLAN_V3,PLAN_V4,PLAN_V5,PLAN_V6,PLAN_V7,PLAN_V8,PLAN_V9,PLAN_V10,PLAN_V11,PLAN_V12,PLAN_V13,PLAN_V14,PLAN_V15,PLAN_V16,PLAN_V17,PLAN_V18,PLAN_V19,PLAN_V20,PLAN_V21,PLAN_V22,PLAN): raise ValueError('unsupported_plan_revision')
     return current
 
 
@@ -245,15 +249,17 @@ def authenticated_authorization(expected=None):
     return receipt
 
 
-def cloud_config():
+def cloud_config(model_id=MODEL):
     from urllib.parse import urlparse
     base=os.environ.get('DASHSCOPE_BASE_URL','').rstrip('/')
     p=urlparse(base)
     if (p.scheme!='https' or p.hostname!='ws-izkra8ywxhtnx7ig.cn-beijing.maas.aliyuncs.com' or
         p.path!='/compatible-mode/v1' or p.username or p.password or p.port or p.query or p.fragment):
         raise ValueError('approved_beijing_endpoint_missing_or_changed')
-    return CloudConfig(PLAN['version'],'openai_compatible',MODEL,base+'/chat/completions',
-        'env:DASHSCOPE_API_KEY','readiness_projection_v1',PLAN['timeout_seconds'],PLAN['max_input_bytes'],PLAN['max_input_tokens'],8192,0.6,0,2000000,8000000,
+    if model_id not in TARIFFS: raise ValueError('model_not_authorized')
+    tariff=TARIFFS[model_id]
+    return CloudConfig(PLAN['version'],'openai_compatible',model_id,base+'/chat/completions',
+        'env:DASHSCOPE_API_KEY','readiness_projection_v1',PLAN['timeout_seconds'],PLAN['max_input_bytes'],PLAN['max_input_tokens'],8192,0.6,0,tariff['input_price_micros_per_million'],tariff['output_price_micros_per_million'],
         (('enable_thinking',True),('preserve_thinking',False),('thinking_budget',2048),('seed',1729)))
 
 
@@ -275,6 +281,7 @@ def code_manifest(root,source):
             'source_manifest':source.manifest,'plan':PLAN,'plan_sha256':digest(PLAN),
             'validation_scope':APPROVED_VALIDATION_SCOPE,'requirement_draft_review':False,'clause_drafting':True,
             'candidate_continuation_required':True,
+            'candidate_revalidate_before_review':True,'independent_acceptance_required':True,
             'requirement_analysis':True,'requirement_traceability':True,'clause_requirement_review':True,'condition_review_mode':'counterexample_host_disposition_v1','analysis_reference_mode':'field_pointer_v2','execute_approved_plan':True,
             'conditions_sha256':digest(source.conditions),'specification_sha256':digest(source.specification)}
 
@@ -354,6 +361,9 @@ def candidate_continuation(args,source,ledger,manifest):
 
 
 def main(argv=None):
+    if argv and argv[0]=='review':
+        from ada.cli_gate_a_review import main as review_main
+        return review_main(argv[1:])
     if argv and argv[0]=='amend-plan':
         return amend_main(argv[1:])
     if argv and argv[0]=='reconcile':
@@ -361,6 +371,10 @@ def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--environment',type=Path,required=True)
     p.add_argument('--runs',type=Path,default=Path('.local/gate-a/runs'))
+    p.add_argument('--model',choices=['plus','max'],default='plus')
+    p.add_argument('--budget-window',choices=['plus_validation','continuation','final_repair'],default='plus_validation')
+    p.add_argument('--selection-record',type=Path,help='Host-only operator diagnostic; never sent to the business model')
+    p.add_argument('--selection-evidence',type=Path,help='Actual review/regression evidence whose bytes match the selection record')
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--resume')
     mode.add_argument('--continue-candidates',metavar='PARENT_RUN_ID',
@@ -369,13 +383,25 @@ def main(argv=None):
     args=p.parse_args(argv)
     root=project_root(); source=CatalogSource(args.environment)
     check_approved_environment(source)
-    cfg=cloud_config(); auth=authenticated_authorization()
+    cfg=cloud_config(MAX if args.model=='max' else MODEL); auth=authenticated_authorization()
     manifest=code_manifest(root,source); manifest['authorization']=auth
     from dataclasses import asdict
     manifest['model_config']=asdict(cfg)
+    manifest['budget_window']=args.budget_window
+    if args.selection_record or args.selection_evidence:
+        if not args.selection_record or not args.selection_evidence:
+            raise ValueError('model_selection_evidence_required')
+        for path in (args.selection_record,args.selection_evidence):
+            if path.is_symlink() or not path.is_file() or path.stat().st_size>1048576:
+                raise ValueError('unsafe_model_selection_record')
+        selection=json.loads(args.selection_record.read_bytes())
+        if not isinstance(selection,dict) or selection.get('evidence_sha256')!=hashlib.sha256(args.selection_evidence.read_bytes()).hexdigest():
+            raise ValueError('model_selection_evidence_hash_mismatch')
+        manifest['model_selection']=selection
     # Immutable plan shared by all worktrees; preflight itself spends zero.
     ledger=StageLedger(shared_stage(root),PLAN)
     try:
+        ledger._run_model(manifest)  # Fail zero-call preflight on unapproved selection.
         seed=candidate_continuation(args,source,ledger,manifest)
         if not args.execute:
             print(json.dumps({'preflight':'PASS','model_api_calls':0,'stage_usage':ledger.usage(),
@@ -390,7 +416,9 @@ def main(argv=None):
             model=StageAccountedModel(ReadinessModel(cfg,HTTPSJSONTransport()),ledger,store.run_id,
                                       lambda:authenticated_authorization(auth))
             tools=ReadinessTools(source,sandbox,model)
-            result=run(source,model,tools,store,manifest,candidate_seed=seed)
+            from ada.state.readiness_review import registered_acceptance_review
+            result=run(source,model,tools,store,manifest,candidate_seed=seed,
+                       acceptance_review=registered_acceptance_review)
             result['cost_estimate_and_reserved_usage']=ledger.usage()
             save_report(store.directory,result)
             print(json.dumps(result,ensure_ascii=False,indent=2))

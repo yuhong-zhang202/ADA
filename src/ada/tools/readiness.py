@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from ada.adapters.catalog import canonical,digest
 from ada.domain.contracts import Action
-from ada.tools.validation.readiness import identity_index,KEYS,accept
+from ada.tools.validation.readiness import identity_index,KEYS,accept,accept_plan
 
 
 def encoded(value):
@@ -129,5 +129,10 @@ class ReadinessTools:
                 'boundary':(result.output_dir/'boundary.txt').read_text().strip(),
                 'source_version':source.version}
 
-    def accept(self,view_path=None):
+    def accept(self,view_path=None,*,acceptance_plan=None,requirements=None,execution_plan=None):
+        if acceptance_plan is not None:
+            if requirements is None or execution_plan is None:
+                raise ValueError('acceptance_plan_context_required')
+            return accept_plan(self.source,view_path,acceptance_plan=acceptance_plan,
+                               requirements=requirements,execution_plan=execution_plan)
         return accept(self.source,view_path)

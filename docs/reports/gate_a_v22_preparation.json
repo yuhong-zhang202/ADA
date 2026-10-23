@@ -1,6 +1,6 @@
 {
   "date": "2026-10-23",
-  "status": "IMPLEMENTED_TESTED_DEDICATED_REVIEW_PENDING_NOT_APPLIED",
+  "status": "REVIEWED_NOT_APPLIED_PAID_RUN_DEFERRED_FOR_ACCEPTANCE_COMPLETENESS",
   "goal_progress_percent": 75,
   "base_commit": "cdced47",
   "business_model_api_calls": 0,
@@ -68,5 +68,7 @@
     "Same-version complete actual-data acceptance",
     "Full condition-to-check semantic coverage",
     "Gate A completion"
-  ]
+  ],
+  "dedicated_review": "gate_a_local_review_d0a4169.json",
+  "decision": "Do not spend the remaining budget merely to pass the repaired model-label contract: full per-condition independent acceptance is still missing. Complete that offline prerequisite first."
 }

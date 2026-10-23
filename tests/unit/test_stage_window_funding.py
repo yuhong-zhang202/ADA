@@ -214,7 +214,7 @@ def v21_history(tmp_path):
 
 
 def test_v22_preserves_v21_history_and_adds_only_one_seventeen_request_window(tmp_path):
-    from ada.cli_gate_a import PLAN_V21,PLAN as v22
+    from ada.cli_gate_a import PLAN_V21,PLAN_V22 as v22
     ledger=v21_history(tmp_path)
     stale=StageLedger(tmp_path,PLAN_V21)
     rows=ledger.db.execute('SELECT * FROM requests ORDER BY id').fetchall();before=ledger.usage()
@@ -255,7 +255,7 @@ def test_v22_preserves_v21_history_and_adds_only_one_seventeen_request_window(tm
 
 
 def test_v22_unused_call_slots_cannot_spend_unreserved_remaining_currency(tmp_path,monkeypatch):
-    from ada.cli_gate_a import PLAN as v22
+    from ada.cli_gate_a import PLAN_V22 as v22
     from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
     from ada.adapters.cloud import ModelCallError
     from tests.unit.test_gate_a import config
@@ -280,7 +280,7 @@ def test_v22_unused_call_slots_cannot_spend_unreserved_remaining_currency(tmp_pa
 
 @pytest.mark.parametrize('field',['runs','calls'])
 def test_v22_hard_upper_bounds_refuse_an_additional_window(tmp_path,field):
-    from ada.cli_gate_a import PLAN as v22
+    from ada.cli_gate_a import PLAN_V22 as v22
     ledger=v21_history(tmp_path);before=ledger.usage();altered=copy.deepcopy(v22)
     if field=='runs':altered['max_runs']=27
     else:

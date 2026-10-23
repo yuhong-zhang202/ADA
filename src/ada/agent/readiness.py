@@ -188,9 +188,11 @@ def validate_candidate_seed(seed,manifest,source):
     if not isinstance(seed['queries'],list) or any(q.get('tool') not in {
             'discover_sources','inspect_source','profile_source','test_relationship'} for q in seed['queries']):
         raise ValueError('candidate_seed_query_contract')
+    if manifest.get('candidate_revalidate_before_review') and not seed['queries']:
+        raise ValueError('candidate_revalidation_queries_required')
 
 
-def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None,candidate_seed=None):
+def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None,candidate_seed=None,acceptance_review=None):
     if manifest.get('clause_requirement_review') and not manifest.get('clause_drafting'):
         raise ValueError('clause_review_requires_clause_drafting')
     if manifest.get('clause_drafting') and not (manifest.get('requirement_analysis') and manifest.get('requirement_traceability')):
@@ -204,6 +206,23 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
     if manifest.get('condition_review_mode') in COUNTEREXAMPLE_REVIEW_MODES and not manifest.get('clause_requirement_review'):
         raise ValueError('counterexample_requires_clause_review')
     identity=RunIdentity()
+
+    def accept_current(d,view_path=None):
+        if d['manifest'].get('independent_acceptance_required'):
+            if not d.get('acceptance_plan'):
+                raise ValueError('independent_acceptance_plan_required')
+            frozen=d['acceptance_plan']
+            from ada.state.readiness_review import verify_review_registration
+            verify_review_registration(source,d,store.events())
+            # The model has no tool that writes this host-side event. Check its
+            # exact content on every use, including restart and artifact replay.
+            events=store.events()
+            if not any(e['kind']=='acceptance_plan_frozen' and digest(e['payload'])==digest(frozen) for e in events):
+                raise ValueError('acceptance_plan_registration_missing')
+            return tools.accept(view_path,acceptance_plan=frozen,
+                requirements=d['requirements'],execution_plan=d['plan'])
+        return tools.accept(view_path)
+
     state=store.load()
     if state:
         if state['manifest']!=manifest or state['source_version']!=source.version:
@@ -220,13 +239,13 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             return report(state,store.run_id)
         pending_report=(state['manifest'].get('execute_approved_plan') and state.get('phase')=='reporting'
             and state.get('acceptance') and state.get('stop_reason') in {
-                'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING','ACCEPTANCE_NOT_SATISFIED'})
+                'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING','ACCEPTANCE_NOT_SATISFIED','REQUIREMENT_ACCEPTANCE_COMPLETE'})
         if state.get('done') or pending_report:
             # A historic PASS is not evidence that today's artifact still exists.
             if state.get('acceptance'):
                 previous=state['acceptance']
                 try:
-                    current=tools.accept(state.get('artifact',{}).get('view_path'))
+                    current=accept_current(state,state.get('artifact',{}).get('view_path'))
                     valid=current==previous
                 except (ValueError,OSError,KeyError,TypeError):
                     current=None; valid=False
@@ -255,7 +274,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 analysis_items=copy.deepcopy(seed['analysis_items']),analysis_resolution=copy.deepcopy(seed['analysis_resolution']),
                 requirement_analysis_done=True,drafted_clause_ids=[c['id'] for c in source.specification['clauses']],
                 reviewed_clause_ids=[],requirements_refined=False,requirement_draft_reviewed=False,
-                phase='requirement_review',candidate_query_cursor=0)
+                phase='discovery' if manifest.get('candidate_revalidate_before_review') else 'requirement_review',candidate_query_cursor=0)
             observation={'lineage':seed['lineage'],'requirements_version':digest(seed['requirements']),
                 'analysis_version':digest(seed['analysis_items']),'model_candidate_import':True,'formal_acceptance':False}
             event_id=store.append(identity,'candidate_import',observation)
@@ -293,6 +312,32 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
     def needs_validation(d):
         return bool(d.get('artifact')) and not d.get('acceptance') and not d.get('pending_effect')
 
+    def needs_independent_review(d):
+        return (d['manifest'].get('independent_acceptance_required') and
+                d.get('plan') and d.get('approval') and not d.get('acceptance_plan')
+                and not d.get('artifact') and not d.get('pending_effect'))
+
+    def independent_review(s):
+        d=s['data']
+        frozen=acceptance_review(source,d,store) if acceptance_review else None
+        if frozen is None:
+            d['stop_reason']='WAITING_INDEPENDENT_ACCEPTANCE_REVIEW'
+            store.append(identity,'acceptance_review_requested',{
+                'requirements_sha256':digest(d['requirements']),
+                'execution_plan_id':d['plan']['id'],'source_version':source.version})
+            store.save(d)
+            return {'data':d,'stop':True}
+        # Verify content and actual before-state before recording the plan or
+        # allowing preparation. Callback is host-injected, not a model action.
+        before=tools.accept(acceptance_plan=frozen,requirements=d['requirements'],execution_plan=d['plan'])
+        d['acceptance_plan']=frozen
+        store.append(identity,'acceptance_plan_frozen',frozen)
+        d['before']=before
+        store.append(identity,'before_acceptance',before)
+        d.pop('stop_reason',None)
+        store.save(d)
+        return {'data':d,'stop':False}
+
     def needs_preparation(d):
         return (d['manifest'].get('execute_approved_plan') and d.get('plan') and d.get('approval')
                 and not d.get('artifact') and not d.get('pending_effect'))
@@ -326,7 +371,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         return {'data':d,'stop':False}
 
     def next_work(d):
-        return ('validate' if needs_validation(d) else 'prepare' if needs_preparation(d)
+        return ('review' if needs_independent_review(d) else 'validate' if needs_validation(d) else 'prepare' if needs_preparation(d)
                 else 'revalidate' if needs_revalidation(d) else 'propose')
 
     def validate_artifact(s):
@@ -415,7 +460,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     d['phase']=('requirement_review' if d['manifest'].get('clause_requirement_review') else 'discovery') if complete else 'requirements'
                 if reviewing:
                     d['reviewed_clause_ids']=reviewed
-                    d['phase']='discovery' if len(reviewed)==len(source.specification['clauses']) else 'requirement_review'
+                    d['phase']=('investigation' if d['discovered'] else 'discovery') if len(reviewed)==len(source.specification['clauses']) else 'requirement_review'
                 if condition_review:
                     d.setdefault('condition_reviews',[]).append(condition_review)
                     store.append(identity,'condition_review',condition_review)
@@ -453,6 +498,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 d['phase']='ready_for_sandbox' if approval else 'resolution'
                 observation=dict(observation,plan_id=plan['id'],approved=bool(approval),before=d['before'])
             elif tool=='prepare_view':
+                if d['manifest'].get('independent_acceptance_required'):
+                    accept_current(d)  # Reject stale review before any side effect.
                 previous=d.pop('acceptance',None)
                 if previous is not None:
                     store.append(identity,'acceptance_invalidated',{
@@ -461,15 +508,17 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 observation=tools.prepare(d['plan'],d['approval'],store.directory)
                 d['artifact']=observation; d['pending_effect']=False; d['phase']='validating'
             elif tool=='accept_requirements':
-                observation=tools.accept(d.get('artifact',{}).get('view_path'))
+                observation=accept_current(d,d.get('artifact',{}).get('view_path'))
                 d['acceptance']=observation; d['phase']='reporting'
                 store.append(identity,'acceptance',observation)
                 if d['manifest'].get('execute_approved_plan') and d.get('action_origin')=='harness':
-                    d['stop_reason']='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if observation['passed'] else 'ACCEPTANCE_NOT_SATISFIED'
+                    d['stop_reason']=('REQUIREMENT_ACCEPTANCE_COMPLETE' if observation.get('formal_outcome')=='PASS'
+                        else 'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if observation['passed'] else 'ACCEPTANCE_NOT_SATISFIED')
                     stop=True
             elif tool=='finish':
                 observation={'model_explanation':p['reason'],'formal_result':'external acceptance only'}
-                d['stop_reason']='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if d.get('acceptance',{}).get('passed') else 'INCOMPLETE_OR_UNRESOLVED'
+                d['stop_reason']=('REQUIREMENT_ACCEPTANCE_COMPLETE' if d.get('acceptance',{}).get('formal_outcome')=='PASS'
+                    else 'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if d.get('acceptance',{}).get('passed') else 'INCOMPLETE_OR_UNRESOLVED')
                 stop=True
             else: raise ValueError('tool_not_implemented')
             revalidating=d.get('action_origin')=='parent_query_revalidation'
@@ -490,6 +539,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     child_action_id=d['action_id'],child_gate_id=d['gate_id'],child_execution_id=result,
                     child_evidence_id=evidence_id,formal_acceptance=False))
                 d['candidate_query_cursor']+=1
+                if (d['manifest'].get('candidate_revalidate_before_review') and
+                        d['candidate_query_cursor']==len(d['candidate_seed']['queries']) and
+                        not d.get('requirement_draft_reviewed')):
+                    d['phase']='requirement_review'
         except Exception as exc:
             reason=exc.category if isinstance(exc,ModelCallError) else str(exc) if isinstance(exc,(ValueError,PermissionError)) else type(exc).__name__
             # Tools use categorical errors only; never persist transport exception text.
@@ -508,14 +561,15 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
 
     def reporting(s):
         d=s['data']
-        if d.get('stop_reason')!='PAUSED_CHECKPOINT': d['done']=True
+        if d.get('stop_reason') not in {'PAUSED_CHECKPOINT','WAITING_INDEPENDENT_ACCEPTANCE_REVIEW'}: d['done']=True
         store.save(d); result=report(d,store.run_id)
         store.append(identity,'report',result)
         return {'data':d,'stop':True}
 
     graph=StateGraph(GraphState)
-    for name,node in [('propose',propose),('prepare',prepare_approved),('validate',validate_artifact),('revalidate',revalidate_query),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
+    for name,node in [('review',independent_review),('propose',propose),('prepare',prepare_approved),('validate',validate_artifact),('revalidate',revalidate_query),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
     graph.add_conditional_edges(START,lambda s:next_work(s['data']))
+    graph.add_conditional_edges('review',lambda s:'report' if s['stop'] else next_work(s['data']))
     graph.add_edge('prepare','gate')
     graph.add_edge('validate','gate')
     graph.add_edge('revalidate','gate')

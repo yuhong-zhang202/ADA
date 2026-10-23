@@ -1,8 +1,30 @@
+> 2026-10-23 最新授权：按[收尾方案](GATE_A_CLOSEOUT_PLAN.md)继续，阶段累计预算提高至 **¥20**，保留历史用量与未知预留；Plus 不满足有限验证要求时切换固定 Max。新增窗口累计最多28run/340请求。v23实现与验证正在进行，尚未应用原总账或发起新调用；下文v22及¥10条款为历史记录，不应作为新运行命令直接执行。
+
 # Gate A 运行与证据边界
 
 授权和验收条件：[Issue #30](https://github.com/yuhong-zhang202/ADA/issues/30)。本轮不是目标 Agent 开发，模型没有 PASS/FIXED 或生产写入权。
 
 正式流程先由模型分析完整说明书，再按输入条款顺序追加完整需求及分析承接；程序保留此前定义，限制总量40项，并公开每批可用名额；为后续条款保留名额且检查阶段。全条款完成后才发现数据源，后续调查仍由模型依据观察决定。正式manifest采用field_pointer_v2：模型以requirement_id/field/index选择1～8个同条款字段，程序提取对应完整原文并保存引用快照；index=null引用完整非空字段（列表或标量）；整数index从0开始选取单个列表条目。修改引用内容或位置时需显式更新，否则拒绝。排除项由模型说明理由、程序附原条款全文；仍需独立审查是否成立。失败提议在下一上下文标为未接受，成功后清除。结构承接检查不代表独立语义验收。
+
+## v23 独立评审与正式入口
+
+当前收尾方案见 [GATE_A_CLOSEOUT_PLAN.md](GATE_A_CLOSEOUT_PLAN.md)。v23 代码检查与专门审查完成后，先 `gate-a amend-plan --apply` 原位升级原总账，再用原环境和候选父运行执行 `--model plus --budget-window plus_validation`。所有旧运行、用量和 UNKNOWN 预留保留。Max 仅能用 `--model max --budget-window continuation`，并提供 `--selection-record` 与 `--selection-evidence`；程序校验本轮 Plus 的实际已结算请求、切换理由、证据哈希和精确模型价格。选择记录只在宿主使用，不送入业务模型。
+
+新候选运行先通过原 Gate 重查父模型选择的只读查询，全部观察核对一致后才做一轮完整条款复核。不是固定案例调查路线；不复制旧批准或验收。没有可重查查询的父候选在发送前拒绝。
+
+方案对齐后，正式运行在沙盒前返回 `WAITING_INDEPENDENT_ACCEPTANCE_REVIEW`。这是可恢复检查点，不是数据缺失或 Gate A 通过。操作员使用以下零模型调用入口交接：
+
+```sh
+python -m ada.cli gate-a review export --environment .local/gate-a/environment-v4 --run-id RUN_ID --output NEW_PACKET.json
+python -m ada.cli gate-a review candidate --environment .local/gate-a/environment-v4 --run-id RUN_ID --mappings MAPPINGS.json --output NEW_CANDIDATE.json
+python -m ada.cli gate-a review begin --environment .local/gate-a/environment-v4 --run-id RUN_ID --candidate NEW_CANDIDATE.json --task-id REVIEW_TASK
+# 实际完成独立评审并检查原报告之后，才可登记；摘要由宿主从原报告计算。
+python -m ada.cli gate-a review complete --environment .local/gate-a/environment-v4 --run-id RUN_ID --task-id REVIEW_TASK --report REPORT.json --report-sha256 VERIFIED_SHA256
+```
+
+评审必须检查完整说明书的需求质量及深验条件到程序检查的充分性。每项映射包含 `condition_id/check_ids/basis_refs/reason`；无法支持时保留空检查集合，不能以泛用检查编号冒充覆盖。报告包含已登记的 `task_id/candidate_sha256`、`reviewer_kind=independent_semantic_review`、`decision=PASS|NOT_MET` 及 `findings`。PASS 必须无未解决发现。登记是操作员对真实独立任务完成的确认；文件哈希不证明语义，也不防御能改宿主代码的攻击者。仅有模型 JSON 或一份未登记报告不授予验收权。
+
+随后以同一模型、窗口及版本 `--resume RUN_ID --execute`，宿主冻结已评审计划，计算修复前检查，再执行批准的 Docker 变换和容器外验收。`REQUIREMENT_ACCEPTANCE_COMPLETE` 只在实际产物全部深验条件通过后产生；`whole_target_ready` 仍为 false，未评估能力不会被算成就绪。
 
 ## 获取与准备
 

@@ -12,7 +12,7 @@ from ada.adapters.catalog import CatalogSource, digest
 from ada.agent.readiness import run
 from ada.state.readiness_store import ReadinessStore
 from ada.tools.readiness import ReadinessTools
-from eval.gate_a_evidence import audit_run, EvidenceAuditError, CODE_FILES
+from eval.gate_a_evidence import audit_run, EvidenceAuditError, CODE_FILES, REVIEW_CODE_FILES
 from testbed.manufacturing.prepare import prepare
 from tests.integration.test_gate_a_route import Scripted
 from tests.unit.test_gate_a import view
@@ -20,7 +20,7 @@ from tests.unit.test_gate_a import view
 
 @pytest.fixture
 def make_run(tmp_path):
-    def build(*, extra_condition=False, stop_early=False, duplicate_sources=False):
+    def build(*, extra_condition=False, stop_early=False, duplicate_sources=False, independent_review=False):
         prepare(tmp_path / 'environment')
         source = CatalogSource(tmp_path / 'environment')
         sandbox = tmp_path / 'sandbox'
@@ -61,12 +61,35 @@ def make_run(tmp_path):
                     'conditions_sha256': digest(source.conditions),
                     'validation_scope': {'deep_clause_ids': ['S1', 'S2'], 'authority': 'explicit test fixture'},
                     'execute_approved_plan': True}
+        if independent_review:
+            manifest['independent_acceptance_required'] = True
+            manifest['code'].update({'src/' + name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+                                     for name in REVIEW_CODE_FILES})
         approved = {'source_version': source.version, 'validation_scope': manifest['validation_scope'],
                     **{name + '_sha256': digest(getattr(source, name)) for name in ('specification', 'rules', 'conditions')}}
         store = ReadinessStore(tmp_path / 'runs')
         directory = store.directory
         try:
             run(source, Model(), ReadinessTools(source, Runner()), store, manifest, offline_owner=True)
+            if independent_review:
+                # Explicit test-only semantic authority; this fixture exercises
+                # registration/order/bytes and does not qualify model quality.
+                from ada.domain.acceptance_plan import acceptance_conditions, build_acceptance_candidate
+                from ada.state.readiness_review import begin_review, complete_review, registered_acceptance_review
+                state = store.load()
+                mappings = [{'condition_id': item['condition_id'],
+                             'check_ids': [check['id'] for check in source.conditions['checks']],
+                             'basis_refs': ['S1', 'RULE-ID'], 'reason': 'Explicit test-only coverage fixture.'}
+                            for item in acceptance_conditions(state['requirements'])]
+                candidate = build_acceptance_candidate(source, state['requirements'], state['plan'], mappings)
+                begin_review(source, store, candidate, 'offline-test-review')
+                receipt = json.dumps({'task_id': 'offline-test-review',
+                    'candidate_sha256': digest(candidate), 'reviewer_kind': 'independent_semantic_review',
+                    'decision': 'PASS', 'findings': []}).encode()
+                complete_review(source, store, 'offline-test-review', receipt,
+                                expected_report_sha256=hashlib.sha256(receipt).hexdigest())
+                run(source, Model(), ReadinessTools(source, Runner()), store, manifest,
+                    offline_owner=True, acceptance_review=registered_acceptance_review)
         finally:
             store.close()
         return SimpleNamespace(source=source, sandbox=sandbox, directory=directory, approved=approved,
@@ -110,6 +133,37 @@ def test_added_unchecked_condition_never_becomes_formal_pass(make_run):
     added = [c for c in result['conditions'] if 'additional free-text' in c['exact_text']]
     assert len(added) == 1 and added[0]['semantic_coverage'] == 'UNVERIFIED'
     assert added[0]['formal_outcome'] is None and result['formal_outcome'] == 'INCOMPLETE'
+
+
+def test_registered_coverage_and_actual_bytes_yield_deep_scope_fixed(make_run):
+    case = make_run(independent_review=True)
+    result = audit(case)
+    assert result['formal_outcome'] == 'FIXED' and result['deep_scope_ready']
+    assert result['semantic_coverage'] == 'REVIEWED' and not result['whole_target_ready']
+    assert result['historical_comparison'] == {'before': 'MATCH', 'after': 'MATCH'}
+    assert result['conditions'] and all(item['formal_outcome'] in {'PASS', 'FIXED'}
+                                        for item in result['conditions'])
+
+
+@pytest.mark.parametrize('attack', ['missing_registry', 'changed_report', 'late_review', 'changed_candidate'])
+def test_review_selfclaim_or_unbound_history_cannot_pass(make_run, attack):
+    case = make_run(independent_review=True)
+    with sqlite3.connect(case.database) as connection:
+        if attack == 'missing_registry':
+            connection.execute("DELETE FROM events WHERE kind='independent_review_registered'")
+        elif attack == 'late_review':
+            sequence = connection.execute('SELECT MAX(rowid) FROM events').fetchone()[0] + 1
+            connection.execute("UPDATE events SET rowid=? WHERE kind='independent_review_started'", (sequence,))
+        else:
+            kind = 'independent_review_registered' if attack == 'changed_report' else 'independent_review_started'
+            payload = json.loads(connection.execute('SELECT payload FROM events WHERE kind=?', (kind,)).fetchone()[0])
+            if attack == 'changed_report':
+                payload['report_text'] += ' '
+            else:
+                payload['candidate']['conditions'][0]['reason'] = 'changed after review'
+            connection.execute('UPDATE events SET payload=? WHERE kind=?', (json.dumps(payload), kind))
+    with pytest.raises(EvidenceAuditError, match='acceptance_review_'):
+        audit(case)
 
 
 def test_runtime_normalized_duplicate_source_parameters_remain_auditable(make_run):

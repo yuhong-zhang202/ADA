@@ -31,7 +31,8 @@ class ReviewedModel(ClauseModel):
             self.bounds.append(len(canonical(payload)) + 512)
             clause = state['review_clause']['id']
             self.reviewed.append(clause)
-            assert state['discovery'] is None and not state['deep_definitions_complete']
+            assert (state['discovery'] is not None)==getattr(self,'expect_discovery_in_review',False)
+            assert not state['deep_definitions_complete']
             updates = copy.deepcopy([r for r in state['requirements'] if r['specification_refs'] == [clause]])
             assert {r['id'] for r in updates} == set(state['full_definition_ids'])
             assert all(x['clause_id'] == clause for x in state['analysis_items'])

@@ -160,7 +160,7 @@ def test_document_links_fences_and_case_index():
     text=(ROOT/"docs/LLM_QUALIFICATION.md").read_text()
     assert all(c["id"] in text for c in CASES)
     headings=re.findall(r"^### ADR-(\d+)", (ROOT/"docs/DECISIONS.md").read_text(), re.M)
-    assert headings==[f"{i:03}" for i in range(1,35)]
+    assert headings==[f"{i:03}" for i in range(1,36)]
 
 
 @pytest.mark.parametrize("action",["future_collection","authorized_alternative_source_request","revisit_target_requirement"])

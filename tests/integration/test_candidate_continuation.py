@@ -220,3 +220,43 @@ def test_candidate_only_window_rejects_restart_from_scratch_before_registration(
     args=SimpleNamespace(continue_candidates=None,resume=None,runs=tmp_path)
     with pytest.raises(ValueError,match='candidate_continuation_required_for_window'):
         candidate_continuation(args,None,None,{'candidate_continuation_required':True})
+
+
+@pytest.mark.parametrize('resume_at',[None,3,7,10])
+def test_candidate_revalidates_observed_business_facts_before_single_review_pass(tmp_path,resume_at):
+    source,tools,store,manifest,seed=candidate_fixture(tmp_path)
+    manifest['candidate_revalidate_before_review']=True
+    class InformedReview(ReviewedModel):
+        expect_discovery_in_review=True
+        def propose(self,envelope,*args):
+            state=envelope['state']
+            if state['phase']=='requirement_review':
+                assert state['discovery']['rules']==source.rules
+                assert {e['source'] for e in state['known_evidence'] if e['tool']=='inspect_source'}==set(source.ids)
+                assert envelope['observations']
+            return super().propose(envelope,*args)
+    model=InformedReview(source)
+    if resume_at is not None:
+        run(source,model,tools,store,manifest,candidate_seed=seed,offline_owner=True,pause_after=resume_at)
+        run_id=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',run_id)
+    result=run(source,model,tools,store,manifest,candidate_seed=seed,offline_owner=True)
+    assert result['after']['passed'] and model.calls==10
+    assert len(model.reviewed)==8 and result['revalidated_parent_queries']==7
+    events=store.events()
+    first_review=next(i for i,e in enumerate(events) if e['kind']=='condition_review')
+    assert sum(e['kind']=='source_revalidation' for e in events[:first_review])==7
+    assert not any(e['kind']=='action' and e['payload']['tool']=='discover_sources' and
+                   e['payload']['origin']=='model' for e in events)
+    store.close()
+
+
+def test_pre_review_revalidation_rejects_parent_without_queries_before_execution(tmp_path):
+    source,tools,store,manifest,seed=candidate_fixture(tmp_path)
+    manifest['candidate_revalidate_before_review']=True
+    seed['queries']=[]
+    seed['lineage']['candidate_snapshot_sha256']=digest({k:seed[k] for k in ('requirements','analysis_items','analysis_resolution','queries')})
+    model=ReviewedModel(source)
+    with pytest.raises(ValueError,match='candidate_revalidation_queries_required'):
+        run(source,model,tools,store,manifest,candidate_seed=seed,offline_owner=True)
+    assert store.load() is None and model.calls==0 and tools.runner.calls==0
+    store.close()
