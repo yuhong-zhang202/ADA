@@ -345,3 +345,5 @@ run27修复：新增版本化800字符检查说明合同，v1原250限制保留�
 run28独立需求诊断完成NOT_MET（4 P1/5 P2），完整原报告及摘要哈希见gate_a_local_review_run28.json。必须先解决需求质量，不能仅补plan参数、清空unresolved或把全部缺口改标DataBlocker。现有23项检查不自动证明自由文本条件完整。诊断答案未反馈业务模型，费用不变。
 
 5fe30b1合同说明专门Review无P0/P1/P2；87项相关测试通过（4.67s）。恢复建议GATE_A_RECOVERY_PROPOSAL.md为Proposed：请求确认需求级受阻/局部修复行为及至多1run/16请求的新有限窗口，沿用原¥20剩余¥5.323250。未应用新预算计划、未调用API。
+
+恢复建议只读复核：补充Deferred另需明确已授权暂缓依据；独立审查不授予暂缓权限，不将关键深验移出Gate A。Proposed状态不变。
