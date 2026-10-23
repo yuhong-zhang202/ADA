@@ -47,6 +47,10 @@ OWNER_SYSTEM = ('You simulate the planning manager, outside ADA reasoning and ac
  'Natural language is an observation, host validation decides whether a scoped approval exists.')
 
 
+class _RequestNotSent(ModelCallError):
+    """Host-only proof: raised exclusively before entering the transport."""
+
+
 class ReadinessModel(OpenAICompatibleProposalModel):
     def bind_knowledge(self,knowledge):
         previous=getattr(self,'knowledge',None)
@@ -78,7 +82,10 @@ class ReadinessModel(OpenAICompatibleProposalModel):
     def propose_projected(self, payload):
         """Account known usage even when a bounded response was truncated."""
         from ada.domain.contracts import Action
-        self._check_knowledge()  # Recheck after projection/reservation, immediately before send.
+        try:
+            self._check_knowledge()  # After reservation, but before entering transport.
+        except ModelCallError as exc:
+            raise _RequestNotSent(exc.category) from None
         response = self.transport.post(self.config, payload)
         if not isinstance(response, dict) or response.get('model') != self.config.model_id:
             raise ModelCallError('model_identity_mismatch')
@@ -332,6 +339,13 @@ class StageAccountedModel:
             if usage.get('error'):
                 raise ModelCallError(usage['error'])
             return proposal,usage
+        except _RequestNotSent as exc:
+            # This exact typed result comes only from the host pre-send guard.
+            # Keep the counted request, reservation and audited terminal reason;
+            # settle known zero usage without changing any historical UNKNOWN.
+            self.ledger.settle(request_id,{'input_tokens':0,'output_tokens':0,
+                'error':'not_sent:'+exc.category},0,'')
+            raise
         except Exception as exc:
             self.ledger.unknown(request_id,getattr(exc,'category',type(exc).__name__))
             raise

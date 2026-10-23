@@ -114,3 +114,44 @@ def test_resume_invalidates_derived_candidates_after_revocation(tmp_path,monkeyp
         assert len(transport.payloads)==calls and runner.calls==0
     finally:
         ledger.close(); store.close()
+
+
+def test_candidate_export_cannot_remove_knowledge_provenance(tmp_path):
+    from ada.adapters.catalog import CatalogSource, digest
+    from ada.state.control import Reservation
+    from ada.state.readiness_seed import CandidateSeedError, load_candidate_seed
+    from ada.state.readiness_store import ReadinessStore
+    from ada.tools.readiness import ReadinessTools
+    from testbed.manufacturing.prepare import prepare
+    from tests.unit.test_readiness_seed import PLAN as SEED_PLAN, APPROVED_VALIDATION_SCOPE, SettledFixtureModel
+    tmp_path=tmp_path.resolve()
+    prepare(tmp_path/'source'); source=CatalogSource(tmp_path/'source'); knowledge=catalog(tmp_path)
+    ledger=StageLedger(tmp_path/'ledger',SEED_PLAN); store=ReadinessStore(tmp_path/'runs')
+    manifest={'source_manifest':source.manifest,'specification_sha256':digest(source.specification),
+        'conditions_sha256':digest(source.conditions),'validation_scope':APPROVED_VALIDATION_SCOPE,
+        'clause_drafting':True,'requirement_analysis':True,'requirement_traceability':True,
+        'clause_requirement_review':False,'analysis_reference_mode':'field_pointer_v2','plan':SEED_PLAN,
+        'knowledge':{'session':knowledge.identity,'max_calls':8}}
+    ledger.register_run(store.run_id,manifest)
+    class KnowledgeParent(SettledFixtureModel):
+        def propose(self,envelope,request_id,requirement_id):
+            if not envelope['state']['known_evidence']:
+                raw=json.dumps({'tool':'search_knowledge','parameters':{'query':'policy','offset':0},
+                    'reason':'Read authorized policy','evidence_ids':[]})
+                self.ledger.reserve(request_id,request_id.split(':')[0],requirement_id,'ada',digest(envelope),Reservation(1,1,1))
+                self.ledger.settle(request_id,{'input_tokens':1,'output_tokens':1},1,raw)
+                return raw,{'input_tokens':1,'output_tokens':1,'fixture':True}
+            return super().propose(envelope,request_id,requirement_id)
+    try:
+        run(source,KnowledgeParent(source,ledger,refine=False,queries=False),
+            ReadinessTools(source,None,knowledge=knowledge),store,manifest,offline_owner=True)
+        assert store.load()['evidence'][0]['tool']=='search_knowledge'
+        parent=store.directory; store.close(); store=None
+        grants=json.loads(knowledge.grants_path.read_text())
+        grants['documents']['policy']['cloud_roles']=[]
+        knowledge.grants_path.write_text(json.dumps(grants))
+        with pytest.raises(CandidateSeedError,match='candidate_seed_knowledge_lineage_unsupported'):
+            load_candidate_seed(parent,source,ledger,validation_scope=APPROVED_VALIDATION_SCOPE)
+    finally:
+        ledger.close()
+        if store is not None: store.close()

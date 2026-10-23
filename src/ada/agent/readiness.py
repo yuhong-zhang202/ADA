@@ -467,7 +467,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     observation=knowledge.read(p['document_id'],p['section_id'],p['document_sha256'],p['offset'],audience='cloud')
                 else:
                     observation=check_requirements(p['requirements'],[c['id'] for c in source.specification['clauses']],
-                        p['references'],d['evidence'],knowledge)
+                        p['references'],d['evidence'],knowledge,current_requirements=d['requirements'],
+                        mode='append' if d['phase']=='requirements' and d['manifest'].get('clause_drafting') else 'upsert')
             elif tool in {'draft_requirements','review_requirements','refine_requirements'}:
                 values=p['requirements']
                 if not isinstance(values,list) or not 1<=len(values)<=MAX_REQUIREMENTS: raise ValueError('requirement_count')

@@ -237,10 +237,12 @@ class KnowledgeCatalog:
                 raise PermissionError('knowledge_evidence_invalid')
 
 
-def check_requirements(requirements, clause_ids, references, evidence, knowledge):
+def check_requirements(requirements, clause_ids, references, evidence, knowledge, *, current_requirements=(), mode='upsert'):
     """Checks records and proven citations only; no generated business truth."""
     from ada.domain.readiness import DataRequirement, MAX_REQUIREMENTS
     knowledge.check_current()
+    if mode not in {'append','upsert'}:
+        raise ValueError('requirement_check_mode')
     if not isinstance(requirements, list) or not 1 <= len(requirements) <= MAX_REQUIREMENTS:
         raise ValueError('requirement_count')
     if not isinstance(references, list) or len(references) > 20 or any(not isinstance(x, str) for x in references):
@@ -254,10 +256,16 @@ def check_requirements(requirements, clause_ids, references, evidence, knowledge
     ids = {r['id'] for r in parsed}
     if len(ids) != len(parsed):
         errors.append({'code': 'duplicate_requirement_id'})
+    current = {r['id']: r for r in current_requirements}
+    if mode == 'append' and ids & current.keys():
+        errors.append({'code': 'requirement_id_already_exists'})
+    combined = {**current, **{r['id']: r for r in parsed}}
+    if len(combined) > MAX_REQUIREMENTS:
+        errors.append({'code': 'combined_requirement_count_exceeded'})
     for r in parsed:
-        if not set(r['dependencies']) <= ids or r['id'] in r['dependencies']:
+        if not set(r['dependencies']) <= combined.keys() or r['id'] in r['dependencies']:
             errors.append({'requirement_id': r['id'], 'code': 'dangling_or_self_dependency'})
-    missing = sorted(set(clause_ids) - {c for r in parsed for c in r['specification_refs']})
+    missing = sorted(set(clause_ids) - {c for r in combined.values() for c in r['specification_refs']})
     proofs = {e['id']: e for e in evidence if e['tool'] == 'read_knowledge'}
     reference_results = []
     for ref in references:
@@ -269,6 +277,7 @@ def check_requirements(requirements, clause_ids, references, evidence, knowledge
         reference_results.append({'evidence_id': ref, 'applicability': obs['applicability_result'],
             'complete_section': not obs['truncated'], 'semantic_relevance': 'not_assessed'})
     return {'knowledge_session': knowledge.identity, 'candidate_sha256': digest(requirements),
+        'current_requirements_sha256': digest(list(current_requirements)), 'mode': mode,
         'structure_valid': not errors, 'errors': errors, 'uncovered_clause_ids': missing,
         'references': reference_results, 'semantic_acceptance': False,
         'semantic_status': 'not_assessed_requires_model_and_independent_acceptance',

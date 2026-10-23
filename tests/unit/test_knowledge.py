@@ -174,3 +174,73 @@ def test_builder_indexes_only_normal_rules_with_cloud_denied(tmp_path):
     assert set(k.documents) == {'analysis-method','enterprise-rules'}
     corpus = (tmp_path/'knowledge/corpus.json').read_text()
     assert 'evaluation/' not in corpus and 'run28' not in corpus
+
+
+def test_batch_dependencies_use_accepted_checkpoint_without_resubmitting_other_clauses(tmp_path):
+    from ada.domain.readiness import DataRequirement
+    from ada.domain.requirement_drafting import append_clause_batch
+    k=catalog(tmp_path)
+    first=requirements()[0]; first.update(id='R1',specification_refs=['S1'])
+    second=copy.deepcopy(first); second.update(id='R2',specification_refs=['S2'],dependencies=['R1'])
+    existing=[DataRequirement.parse(first,{'S1','S2'}).record()]
+    candidate=DataRequirement.parse(second,{'S1','S2'}).record()
+    spec={'clauses':[{'id':'S1','text':'First operation'},{'id':'S2','text':'Dependent operation'}]}
+    merged,_,complete=append_clause_batch(spec,{'deep_clause_ids':['S1','S2']},['S1'],existing,[candidate])
+    assert complete and len(merged)==2
+    result=check_requirements([second],['S1','S2'],[],[],k,current_requirements=existing,mode='append')
+    assert result['structure_valid'] and result['uncovered_clause_ids']==[]
+    assert not result['semantic_acceptance']
+    assert not check_requirements([first],['S1','S2'],[],[],k,current_requirements=existing,mode='append')['structure_valid']
+    second['dependencies']=['missing']
+    assert not check_requirements([second],['S1','S2'],[],[],k,current_requirements=existing,mode='append')['structure_valid']
+
+
+def test_revoke_after_reservation_is_audited_zero_usage_not_unknown(tmp_path,monkeypatch):
+    from ada.adapters.readiness_model import StageAccountedModel
+    from tests.unit.test_gate_a import ledger
+    k=catalog(tmp_path); stage=ledger(tmp_path/'stage')
+    class NeverSend:
+        def post(self,*args): pytest.fail('revocation must precede transport entry')
+    adapter=ReadinessModel(config(),NeverSend()); adapter.bind_knowledge(k)
+    def revoke():
+        g=json.loads(k.grants_path.read_text());g['documents']['policy']['cloud_roles']=[]
+        k.grants_path.write_text(json.dumps(g))
+    model=StageAccountedModel(adapter,stage,'run',revoke)
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-OFFLINE-ONLY')
+    try:
+        with pytest.raises(ModelCallError,match='knowledge_projection_revoked_or_changed'):
+            model.propose(envelope(k),'run:revoked','R')
+        record=stage.request('run:revoked')
+        assert record['status']=='SETTLED' and record['error']=='not_sent:knowledge_projection_revoked_or_changed'
+        assert record['actual_input']==record['actual_output']==record['actual_cost']==0
+        assert stage.usage()==(1,0,0,0) and record['reserve_cost']>0
+        from ada.state.control import Reservation
+        stage.reserve('unrelated','run','R','ada','different',Reservation(1,1,1))
+        assert stage.request('unrelated')['status']=='PENDING'
+        # Never release UNKNOWN based on elapsed time or a category string.
+        stage.unknown('unrelated','timeout_unknown')
+        with pytest.raises(ValueError,match='request_not_pending'):
+            stage.settle('unrelated',{'input_tokens':0,'output_tokens':0,'error':'not_sent:claimed'},0,'')
+        assert stage.request('unrelated')['status']=='UNKNOWN'
+    finally:
+        stage.close()
+
+
+def test_transport_error_with_same_category_is_still_unknown(tmp_path,monkeypatch):
+    from ada.adapters.readiness_model import StageAccountedModel
+    from tests.unit.test_gate_a import ledger
+    k=catalog(tmp_path);stage=ledger(tmp_path/'stage')
+    class EnteredTransport:
+        calls=0
+        def post(self,*args):
+            self.calls+=1
+            raise ModelCallError('knowledge_projection_revoked_or_changed')
+    transport=EnteredTransport();adapter=ReadinessModel(config(),transport);adapter.bind_knowledge(k)
+    model=StageAccountedModel(adapter,stage,'run',lambda:None)
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-OFFLINE-ONLY')
+    try:
+        with pytest.raises(ModelCallError):model.propose(envelope(k),'run:sent','R')
+        row=stage.request('run:sent')
+        assert transport.calls==1 and row['status']=='UNKNOWN'
+        assert stage.usage()[3]==row['reserve_cost']
+    finally:stage.close()

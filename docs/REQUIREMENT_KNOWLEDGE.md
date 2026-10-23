@@ -46,3 +46,5 @@ PYTHONPATH=src:. python scripts/build_requirement_knowledge.py --environment /pa
 真实模型对照仍需另行有限授权，见 [对照预注册](REQUIREMENT_KNOWLEDGE_EXPERIMENT.md)。Gate A 整体进度保持75%，本任务不能签发 Gate A PASS。
 
 实际检索及测试收据：[本地检索](reports/issue32_local_retrieval.json)、[交付记录](reports/issue32_delivery.json)。最终完整回归1093项通过；先前ADR计数断言失败及修复复测保留在交付记录。
+
+专门Review首轮发现并修复三项边界，见 [审查记录](reports/issue32_code_review.json)：知识派生候选不得经旧 candidate-seed-v1 导出，旧格式没有可复核的知识权限链，明确拒绝而非偷偷移除来源；普通旧候选不受影响。发送前确定拒绝以宿主专用异常证明 transport 尚未进入，账本保留已计数请求和原预留凭据，实际用量/费用记零且标 not_sent；已发送或不确定请求仍保留UNKNOWN，不能凭相同错误字符串释放。分批检查纳入当前已接受需求的依赖/覆盖，起草追加模式仍拒绝重复ID，检查报告固定当前需求摘要。

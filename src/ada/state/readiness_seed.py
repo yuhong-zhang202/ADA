@@ -86,6 +86,10 @@ def _validate_parent(state, events, directory, source, ledger, validation_scope)
     _require(not any(e['kind'] == 'candidate_import' for e in events)
              and not any(k in state for k in ('candidate_import', 'candidate_seed', 'lineage')), 'nested_import')
     manifest = state['manifest']
+    # v1 imports replay only source queries, not a live knowledge ACL/session.
+    # Do not strip provenance from requirements derived from revocable material.
+    # Supporting that continuation needs a new, separately validated seed format.
+    _require('knowledge' not in manifest, 'knowledge_lineage_unsupported')
     _require(not any(k in manifest for k in ('candidate_import', 'candidate_seed', 'candidate_lineage', 'lineage')), 'nested_import')
     for flag in ('clause_drafting', 'requirement_analysis', 'requirement_traceability'):
         _require(manifest.get(flag) is True, 'unsupported_route')

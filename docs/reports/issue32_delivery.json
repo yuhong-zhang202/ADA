@@ -54,13 +54,32 @@
       "failed": 0,
       "seconds": 67.24,
       "log_sha256": "6ac1ec00560acdfe3b9fe2f73a9aec28b76fc6da0d1a6e6e8b59e84a4ef318e0"
+    },
+    {
+      "scope": "candidate export negative regression before fix",
+      "passed": 0,
+      "failed": 1,
+      "reason": "revoked knowledge parent still exported; test teardown also double-closed store, corrected"
+    },
+    {
+      "scope": "review-fix first targeted",
+      "passed": 197,
+      "failed": 1,
+      "reason": "new drafting-comparison fixture omitted required validation_scope; fixture corrected, implementation unchanged",
+      "seconds": 19.41
+    },
+    {
+      "scope": "review-fix targeted final",
+      "command": "PYTHONPATH=src:. python -m pytest tests/unit/test_knowledge.py tests/integration/test_knowledge_route.py tests/unit/test_readiness_seed.py tests/integration/test_candidate_continuation.py tests/integration/test_candidate_audit.py tests/unit/test_gate_a.py tests/unit/test_gate_a_v23_budget.py -q",
+      "result": "198 passed in 18.75s"
     }
   ],
   "actual_local_retrieval": "issue32_local_retrieval.json",
   "knowledge_runtime_test": "tests/integration/test_knowledge_route.py",
   "semantic_improvement": "NOT_TESTED",
   "review": {
-    "status": "PENDING"
+    "status": "FIRST_REVIEW_COMPLETED_FIXES_IMPLEMENTED_FOLLOWUP_PENDING",
+    "report": "issue32_code_review.json"
   },
   "acceptance": {
     "RA-AC-01": "IMPLEMENTED: pinned unmerged parent; independent branch; original target unchanged",
@@ -74,17 +93,18 @@
   "files_sha256": {
     "knowledge/analysis-method-v1.json": "1603bdff38f2a94f127b3fd8fc93f8027b30e4fff82f9e430538eb9b43376e25",
     "scripts/build_requirement_knowledge.py": "aa92241a998ba3cac9c5d8ae73f8e8d2b4bd7c160245644d98ab5914a50d5941",
-    "src/ada/adapters/knowledge.py": "e20193271aeb44e5248681b5e06c9b6e35c9f7f089668ae64141bd5eec5ad819",
-    "src/ada/adapters/readiness_model.py": "e4564eec79c3ed396b5e40f3b09cb6e69aaa8d094a5b800d0c9863cd73bd08de",
+    "src/ada/adapters/knowledge.py": "cf283c26c80f90ea04c02e522f9d68120bf8b3cfc5064e27daa5142f30937eac",
+    "src/ada/adapters/readiness_model.py": "4ceaf683747443a5d37cd09801115420c19fa72f1136197da7b2f7096f76e5c8",
     "src/ada/adapters/readiness_schema.py": "2d032664879c90e1054ef6e63c34c92914126250fbbd83eba7914d1f1e22ced9",
-    "src/ada/agent/readiness.py": "188beaa3f302d6300ca1453c0a0ec7f59fc1f0090888320823ed0f47e4b9f6ab",
+    "src/ada/agent/readiness.py": "5231871d88da81a6b70fdec41bbc5018a08f0dbb4284eb097f2e1a00de69cf10",
     "src/ada/cli_gate_a.py": "0e97c2242aa728438e934e02a2eafab9191bbc68ccedd617f4b82810332c0f4a",
-    "src/ada/domain/readiness.py": "a6225524519094fc0c439ac30c0e6b4b060ba93bd508d0ef654800a553cea23b",
+    "src/ada/domain/readiness.py": "a5ae531e521248edcc11c3727efd01899a7cedf0d11fab214e12fbf0bf3a5dbe",
     "src/ada/policies/readiness.py": "4111b16f0adb65e44c22efa5bc563f769180159791ffda9d02b659b65816d210",
+    "src/ada/state/readiness_seed.py": "9103910b699f3fcf85d0f791a22bda9f16393405507a3a966b2f7e4e3a23ac9f",
     "src/ada/tools/readiness.py": "d7c5b8081a26e60bc451eee9130de9f8b58740c5cc72b19a679ec2697f4a3146",
-    "tests/integration/test_knowledge_route.py": "62ab9447deb370186f2de5624fb841045739d081ae5e035a2fac626e596cbf4c",
+    "tests/integration/test_knowledge_route.py": "8b37cdf0e10b3b1d31f3a2ac7f9c6f6e7b33f1a4f4f8a2c73bc7f69d1402a862",
     "tests/unit/test_host_disposition_review_v2.py": "3cb3628e5e4345e28e0971ffbb67015b21ebd70a3cc51deaca42472d47212968",
-    "tests/unit/test_knowledge.py": "68005f573051bf7849541cc729fd955be67c293e3cf393f209902060dfed440b",
+    "tests/unit/test_knowledge.py": "f1018ce8a65287913216a278b77da5c231c3361d44d85534ef372e80a799a17b",
     "tests/unit/test_llm_qualification.py": "2b233feeb19696475e096730e163b868c1af5e787b7e826bdbd30a44cf04ee04"
   }
 }
