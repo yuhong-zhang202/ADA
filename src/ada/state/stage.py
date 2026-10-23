@@ -64,18 +64,21 @@ class StageLedger:
         allowed={'version','max_runs','timeout_seconds','price_checked_date',
                  'unknown_billing_policy','boundary','max_input_bytes','max_input_tokens',
                  'limits','max_reservation_per_call_micros','all_72_reservations_micros',
-                 'all_call_reservations_micros','format_repairs','max_proposals_per_run'}
+                 'all_call_reservations_micros','format_repairs','max_proposals_per_run','reservation_policy'}
         if (not isinstance(evidence,dict) or not evidence.get('url') or
             not re.fullmatch('[a-f0-9]{64}',evidence.get('body_sha256','')) or
             (new_plan.get('version')==self.plan.get('version') and new_plan!=self.plan) or
             {k for k in set(self.plan)|set(new_plan) if self.plan.get(k)!=new_plan.get(k)}-allowed or
             new_plan.get('unknown_billing_policy')!='retain_reservation_and_continue' or
-            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=21 or
+            type(new_plan.get('max_runs')) is not int or not 1<=new_plan['max_runs']<=22 or
             type(new_plan.get('timeout_seconds')) is not int or not 1<=new_plan['timeout_seconds']<=180):
             raise ValueError('invalid_plan_amendment')
-        if type(new_plan.get('max_proposals_per_run')) is not int or not 1<=new_plan['max_proposals_per_run']<=23:
+        if type(new_plan.get('max_proposals_per_run')) is not int or not 1<=new_plan['max_proposals_per_run']<=29:
             raise ValueError('invalid_plan_amendment')
         if type(new_plan.get('format_repairs')) is not int or not 0<=new_plan['format_repairs']<=1:
+            raise ValueError('invalid_plan_amendment')
+        funding=new_plan.get('reservation_policy','whole_remaining_window')
+        if funding not in {'whole_remaining_window','per_request_stage_cap'}:
             raise ValueError('invalid_plan_amendment')
         # The authorized finite continuation may extend the finite stage call window.
         # Currency, per-call output, price, retry and model limits cannot grow.
@@ -85,7 +88,10 @@ class StageLedger:
         for scope,limits in self.plan['limits'].items():
             calls=new_plan['limits'].get(scope,{}).get('calls')
             if scope=='stage':
-                if type(calls) is not int or not limits['calls']<=calls<=233:
+                if type(calls) is not int or not limits['calls']<=calls<=264:
+                    raise ValueError('invalid_plan_amendment')
+            elif funding=='per_request_stage_cap':
+                if type(calls) is not int or not limits['calls']<=calls<=32:
                     raise ValueError('invalid_plan_amendment')
             elif calls!=limits['calls']: raise ValueError('invalid_plan_amendment')
             expected=dict(limits,calls=calls,input_tokens=calls*new_plan['max_input_tokens'],
@@ -106,7 +112,17 @@ class StageLedger:
                 raise ValueError('stage_pending_request')
             used=self.usage()
             remaining=new_plan['limits']['stage']['calls']-used[0]
-            if remaining<0 or used[3]+remaining*per_call>new_plan['limits']['stage']['cost_micros']:
+            if funding=='per_request_stage_cap':
+                # A finite one-run continuation, never a reset or a promise that
+                # all remaining slots are funded. reserve() keeps the same atomic
+                # full per-request amount and currency/token/count checks.
+                runs=self.db.execute('SELECT count(*) FROM runs').fetchone()[0]
+                if not 0<remaining<=32 or new_plan['max_runs']-runs!=1:
+                    raise ValueError('amendment_finite_window_required')
+                required=per_call
+            else:
+                required=remaining*per_call
+            if remaining<0 or used[3]+required>new_plan['limits']['stage']['cost_micros']:
                 raise ValueError('amendment_remaining_budget_insufficient')
             self.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
                             (previous,encoded,json.dumps(evidence,sort_keys=True),datetime.now(timezone.utc).isoformat()))

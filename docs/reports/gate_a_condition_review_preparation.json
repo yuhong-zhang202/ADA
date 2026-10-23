@@ -1,5 +1,5 @@
 {
-  "status": "implemented; dedicated review pending; formal CLI not yet enabled",
+  "status": "3e52c81 dedicated review completed, no actionable findings; activation included in v18 code awaiting budget review and migration",
   "contract": "readiness-action-v12",
   "workflow_mode": "clause_requirement_review",
   "tests": {
