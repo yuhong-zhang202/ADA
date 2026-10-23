@@ -126,11 +126,25 @@
       }
     ]
   },
-  "dedicated_review": "PENDING",
+  "dedicated_review": "COMPLETED; two P2 fixed; bounded review of 80fde13 has no actionable P0/P1/P2",
   "review_fixes_verification": {
     "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_rejected_candidate_paging.py tests/unit/test_readiness_projection.py tests/integration/test_candidate_continuation.py tests/integration/test_independent_review_checkpoint.py tests/integration/test_condition_review_route.py tests/unit/test_native_schema_compatibility.py",
     "passed": 124,
     "seconds": 10.3,
     "git_diff_check": "PASS"
+  },
+  "max_zero_api_preflight": {
+    "copied_original_v23_ledger": "PASS",
+    "original_ledger_changed": false,
+    "candidate_count": 34,
+    "revalidated_queries_before_first_review": 7,
+    "first_review_clause": "S1",
+    "business_rules_visible": true,
+    "projected_payload_bytes": 46568,
+    "conservative_input_bound": 47080,
+    "input_limit": 61440,
+    "model_api_calls": 0,
+    "scope": "Offline actual-data preflight, not autonomous model acceptance",
+    "model": "qwen3.8-max-0902"
   }
 }
