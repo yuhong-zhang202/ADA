@@ -106,8 +106,13 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
     original={'requirements':requirements(),'resolutions':[{'analysis_id':'A1','requirement_id':'R1','quote':'required business facts'}], 'exclusions':[]}
     class ShapeRespectingTransport:
         calls=0
+        def __init__(self):self.formats=[]
         def post(self,c,p):
-            self.calls+=1;content=json.loads(p['messages'][1]['content'])
+            self.calls+=1;self.formats.append(p['response_format']);content=json.loads(p['messages'][1]['content'])
+            if tool=='draft_requirements':
+                fields=p['response_format']['json_schema']['schema']['properties']['parameters']['properties']['requirements']['items']['properties']
+                assert fields['specification_refs']['items']=={'const':'arbitrary-clause'}
+                assert fields['coverage']=={'const':'deep'}
             # Simulate a schema-following decoder; removed contract keys vanish.
             permitted=content['tools'][tool]
             action={'tool':tool,'parameters':{k:v for k,v in original.items() if k in permitted}}
@@ -119,9 +124,11 @@ def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_p
     envelope={'role':'ada','specification':{},'documents':{},'observations':[], 'state':{
         'phase':{'draft_requirements':'requirements','review_requirements':'requirement_review','refine_requirements':'investigation'}[tool],
         'clause_drafting':tool=='draft_requirements',
+        'current_clause':{'id':'arbitrary-clause'},'validation_scope':{'deep_clause_ids':['arbitrary-clause']},
         'requirement_traceability_required':True,'known_evidence':[{'id':'E1','tool':'inspect_source'}]}}
     raw,usage=adapter.propose(envelope,'first','R1')
     assert json.loads(raw)['parameters']==original and t.calls==2
+    assert t.formats[0]==t.formats[1]
     assert usage['format_repair']['repair_request_id']=='first:format:1'
     before=ledger.usage();ledger.close();ledger=StageLedger(tmp_path,PLAN)
     resumed=StageAccountedModel(ReadinessModel(config(),t),ledger,'run',lambda:None)

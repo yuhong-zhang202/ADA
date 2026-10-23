@@ -18,7 +18,11 @@ def requirement_schema(envelope):
     # definitions. Repeating each one in the provider schema consumes context
     # without replacing that authoritative check.
     scope=envelope['state'].get('validation_scope')
-    if scope:
+    current=envelope['state'].get('current_clause')
+    if envelope['state'].get('clause_drafting') and envelope['state'].get('phase')=='requirements' and current and scope:
+        fields['specification_refs']={'type':'array','minItems':1,'maxItems':1,'items':{'const':current['id']}}
+        fields['coverage']={'const':'deep' if current['id'] in scope['deep_clause_ids'] else 'not_evaluated'}
+    elif scope:
         schema.setdefault('allOf',[]).append({'if':{'properties':{'coverage':{'const':'deep'}}},
             'then':{'properties':{'specification_refs':{'items':{'enum':scope['deep_clause_ids']}}}}})
     return schema

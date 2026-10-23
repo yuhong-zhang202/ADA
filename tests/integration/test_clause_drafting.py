@@ -97,3 +97,36 @@ def test_batch_mode_cannot_disable_analysis_or_trace(tmp_path):
             run(source,model,tools,store,dict(MANIFEST,**{key:False}),offline_owner=True)
     assert model.calls==0 and runner.calls==0
     store.close()
+
+
+def test_real_run17_invalid_drafts_remain_rejected_with_actionable_feedback():
+    from pathlib import Path
+    from ada.domain.readiness import DataRequirement,tool_contract
+    from ada.domain.requirement_drafting import append_clause_batch
+    receipt=json.loads((Path(__file__).resolve().parents[2]/'docs/reports/gate_a_run17.json').read_text())
+    spec={'clauses':[{'id':f'S{i}'} for i in range(1,9)]}
+    attempts=[x['parameters']['requirements'] for x in receipt['actions'] if x['tool']=='draft_requirements']
+    parsed=[DataRequirement.parse(r,{c['id'] for c in spec['clauses']}).record() for r in attempts[0]]
+    with pytest.raises(ValueError,match='clause_batch_scope'):
+        append_clause_batch(spec,APPROVED_VALIDATION_SCOPE,[],[],parsed)
+    for r in attempts[1]:
+        with pytest.raises(ValueError,match='requirement_text:alternative:expected_1_to_800_characters'):
+            DataRequirement.parse(r,{c['id'] for c in spec['clauses']})
+    contract=tool_contract('draft_requirements',True,True)['requirements']
+    assert 'never use an empty string' in contract and 'in current_clause; deep' in contract
+    assert 'in the specification; deep' not in contract
+
+
+@pytest.mark.parametrize('deep',[True,False])
+def test_clause_shape_is_derived_from_current_input_and_normal_scope_is_retained(deep):
+    from ada.adapters.readiness_schema import requirement_schema
+    envelope={'state':{'phase':'requirements','clause_drafting':True,'current_clause':{'id':'arbitrary-clause'},
+                       'validation_scope':{'deep_clause_ids':['arbitrary-clause'] if deep else ['other']}}}
+    schema=requirement_schema(envelope);fields=schema['properties']
+    assert fields['specification_refs']=={'type':'array','minItems':1,'maxItems':1,'items':{'const':'arbitrary-clause'}}
+    assert fields['coverage']=={'const':'deep' if deep else 'not_evaluated'}
+    assert fields['alternative']['minLength']==1
+    envelope['state']['phase']='investigation'
+    schema=requirement_schema(envelope)
+    assert schema['properties']['coverage']=={'enum':['deep','not_evaluated']}
+    assert 'allOf' in schema  # refinement can still cover multiple authorized clauses

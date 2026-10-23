@@ -2,9 +2,9 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v7'
+VERSION='readiness-action-v8'
 TOOLS={
- 'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
+ 'draft_requirements': {'requirements':'list of 1..20 requirements. Each exactly: id (identifier), capability (text), description (text), entities (list of text), information (list of text), relationships (list of text), freshness (text; unknown if unconfirmed), source_conditions (list of text), dependencies (list of requirement ids), acceptance (list of proposed checks in words), criticality (critical|normal), alternative (text), specification_refs (list of clause ids), coverage (deep|not_evaluated). All scalar text fields, including alternative, must contain 1..800 characters; if no alternative is established, explicitly state unknown and why, never use an empty string. Text lists have at most 20 items, each 1..300 characters. Derive complete data needs for every decision, constraint and operation in the specification; deep only for the requested validation scope. All requirements, including not_evaluated, need nonempty entities, information, source_conditions and acceptance. not_evaluated postpones testing, not requirement definition. Do not invent business thresholds.'},
  'discover_sources': {},
  'inspect_source': {'source':'authorized catalog id','where':'object of up to 3 field:value equality filters; {} for all. Returns counts and first 6 samples, not whole source.'},
  'profile_source': {'source':'authorized catalog id','keys':'nonempty list of known fields; counts distinct complete key tuples'},
@@ -40,12 +40,12 @@ class DataRequirement:
             raise ValueError('requirement_contract:'+detail)
         if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,39}',body['id']):
             raise ValueError('requirement_id')
-        for name in fields-{'criticality','coverage','id'}:
+        for name in sorted(fields-{'criticality','coverage','id'}):
             value=body[name]
             if name in {'capability','description','freshness','alternative'}:
-                if not isinstance(value,str) or not 1<=len(value)<=800: raise ValueError('requirement_text')
+                if not isinstance(value,str) or not 1<=len(value)<=800: raise ValueError('requirement_text:'+name+':expected_1_to_800_characters')
             elif not isinstance(value,list) or len(value)>20 or any(not isinstance(x,str) or not x or len(x)>300 for x in value):
-                raise ValueError('requirement_list')
+                raise ValueError('requirement_list:'+name+':expected_at_most_20_nonempty_items_up_to_300_characters')
         if any(not body[k] for k in ('entities','information','source_conditions','acceptance')):
             raise ValueError('requirement_definition_incomplete')
         if (body['coverage'] not in {'deep','not_evaluated'} or body['criticality'] not in {'critical','normal'} or
@@ -128,6 +128,7 @@ def tool_contract(name, traceability=False, clause_drafting=False):
     if clause_drafting and name=='analyze_requirements':
         contract['analyses'] += ' No draft exists yet: work independently from the complete specification. draft_gaps may be empty. For comparisons identify both operands and their alignment; for each operation work backward to observable inputs, governing rules and authorized interfaces, not its computed outputs. Preserve conditional branches and uncertainty. Do not assume upstream computations exist.'
     if clause_drafting and name=='draft_requirements':
+        contract['requirements']=contract['requirements'].replace('in the specification; deep', 'in current_clause; deep')
         contract['requirements'] += ' This call drafts ONLY current_clause. Append new unique requirement IDs, never repeat or rewrite prior definitions. Each specification_refs must equal [current_clause.id], with deep only when that clause is in validation_scope. Split compound operations into concrete input conditions as needed; reserve one slot per remaining clause within the total 20. Dependencies may refer only to existing IDs or IDs in this batch. Carry every current-clause analysis item into explicit input/interface/rule conditions or a justified exclusion; do not merely restate capability labels.'
     if traceability and (name in {'review_requirements','refine_requirements'} or clause_drafting and name=='draft_requirements'):
         contract['resolutions']=("List of exactly {analysis_id, requirement_id, quote}. Address every supplied analysis item. "
