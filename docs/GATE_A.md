@@ -8,24 +8,26 @@
 
 ```sh
 PYTHONPATH=. python testbed/manufacturing/acquire.py .local/gate-a/source
-PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment --source .local/gate-a/source
+PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment-v4 --source .local/gate-a/source
 ```
 
-只取 3 份已固定官方哈希的必要文件。原始文件只读、Git 忽略。`sources/` 为受控可发现数据；`evaluation/` 是离线来源链与真值，ADA 和模拟负责人不能读取。缺失的制造资料明确模拟。`--variant missing|ambiguous` 只用于负例，不改主例或真值标准。
+已存在的固定environment-v4无需重建或覆盖。只取 3 份已固定官方哈希的必要文件。原始文件只读、Git 忽略。`sources/` 为受控可发现数据；`evaluation/` 是离线来源链与真值，ADA 和模拟负责人不能读取。缺失的制造资料明确模拟。`--variant missing|ambiguous` 只用于负例，不改主例或真值标准。
 
 ## 调用前冻结与正式运行
 
-代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v9` 固定最多 13 runs/137 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
+代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v12` 固定最多 16 runs/202 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
 
-在同一 shell 加载凭据并启动；不打印文件或完整环境：
+专门Review及检查通过后，先用下文`gate-a amend-plan --apply`把有限v12写入原账本（零模型请求），不另建账本。然后在同一 shell 加载凭据并启动；不打印文件或完整环境：
 
 ```sh
 set +x
 source "$HOME/.config/ada/dashscope.env" >/dev/null 2>&1
+set +x
+if [ -n "${DASHSCOPE_API_KEY:-}" ]; then printf 'PRESENT\n'; else printf 'MISSING\n'; exit 1; fi
 export DASHSCOPE_BASE_URL="https://ws-izkra8ywxhtnx7ig.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
-PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment
+PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-v4
 # 上一命令只作零调用前置检查；检查通过后正式运行：
-PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment --execute
+PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-v4 --execute
 ```
 
 凭据只存在宿主进程；Docker CLI 通过白名单新环境启动，无 API Key。使用 ADA 专用 socket、固定 Alpine digest，无网络、非 root、只读输入、8 MiB 输出卷、资源与时间上限。模型提议基于权威源的 identity view，host Gate 批准后运行固定通用变换，不执行模型任意宿主代码。
@@ -35,8 +37,8 @@ PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment 
 ## 软件测试、真实容器和模型评估分开
 
 ```sh
-PYTHONPATH=src:. python -m pytest -q tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py
-PYTHONPATH=src:. python scripts/gate_a_docker_probe.py --environment .local/gate-a/environment --output .local/gate-a/docker-probe
+PYTHONPATH=src:. python -m pytest -q tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py
+PYTHONPATH=src:. python scripts/gate_a_docker_probe.py --environment .local/gate-a/environment-v4 --output .local/gate-a/docker-probe
 ```
 
 测试中的 scripted model / deterministic owner 明确是替身，不能证明自主调查质量。Docker probe 实际变换和外部验收，但调用方仍为确定性程序，不能冒充真实 LLM E2E。正式结果只从 `acceptance` 的实际数据检查生成；语言模型的解释或负责人自然语言不能签发通过。当前未评估能力保持 coverage 状态，不计作数据缺失。
