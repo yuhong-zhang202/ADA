@@ -49,7 +49,7 @@
     "read_only_check": true,
     "credential_filtered_environment": true
   },
-  "dedicated_review": "9d397fb completed with P2; fixed, focused review pending",
+  "dedicated_review": "9d397fb P2 fixed in 7e8f4f8; focused review completed",
   "review_fix": {
     "finding": "P2 trace flag lost during format repair",
     "before_fix": "both review/refine regressions failed format_repair_changed_action",
@@ -57,6 +57,6 @@
       "passed": 147,
       "seconds": 6.77
     },
-    "focused_review": "pending"
+    "focused_review": "7e8f4f8 completed, no actionable findings, prior P2 closed"
   }
 }

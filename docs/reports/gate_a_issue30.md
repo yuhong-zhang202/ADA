@@ -1,4 +1,6 @@
 
+2026-10-23最新：7e8f4f8限定专门复审已完成，无新增可操作问题，格式恢复P2闭环；147项回归通过。将按v12在原账本迁移和前检，准备run16，尚无新真实成功证据，进度82%。
+
 2026-10-23补充：9d397fb专门Review发现P2格式纠正丢弃requirement_traceability_required，导致新参数被旧Schema禁止。两项review/refine回归先复现format_repair_changed_action；修复保留该开关，147项定向回归通过（6.77秒），恢复重放不增加请求。最终限定复审待完成，v12尚未迁移、无新增API。
 # Gate A / Issue #30：当前状态（2026-10-23）
 

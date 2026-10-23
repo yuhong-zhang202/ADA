@@ -150,3 +150,5 @@ run15独立证据审查（75b745a）已完成：真实链证据MET、完整需�
 [v12有限窗口](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6364430595)最多新增1run/24请求、累计16run/202请求。固定模型/价格/token/输出/重试/owner/工具/沙盒/每run¥3.33不变，历史¥4.902036加新增24次最坏¥4.720512=¥9.622548<¥10。PLAN_V11与旧记录保留；先完成专门Review再应用原账本和前检，不因写入计划而调用API。
 
 2026-10-23补充：9d397fb专门Review发现P2格式纠正丢弃requirement_traceability_required，导致新参数被旧Schema禁止。两项review/refine回归先复现format_repair_changed_action；修复保留该开关，147项定向回归通过（6.77秒），恢复重放不增加请求。最终限定复审待完成，v12尚未迁移、无新增API。
+
+2026-10-23最新：7e8f4f8限定专门复审已完成，无新增可操作问题，格式恢复P2闭环；147项回归通过。将按v12在原账本迁移和前检，准备run16，尚无新真实成功证据，进度82%。
