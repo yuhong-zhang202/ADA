@@ -623,3 +623,32 @@ def test_clause_analysis_cannot_skip_or_incompletely_cover_specification(tmp_pat
     assert not store.load()['discovered'] and not store.load().get('requirement_analysis_done')
     assert runner.calls==0 and result['after'] is None
     store.close()
+
+
+@pytest.mark.parametrize('tamper_after_crash',[False,True])
+def test_recover_after_acceptance_save_before_report_uses_no_model(tmp_path,tamper_after_crash):
+    source,runner,tools,store,model=setup(tmp_path)
+    manifest={'execute_approved_plan':True}
+    original_save=store.save
+    def crash_after_save(state):
+        original_save(state)
+        if state.get('phase')=='reporting' and state.get('acceptance') and not state.get('done'):
+            raise RuntimeError('simulated crash after acceptance checkpoint persisted')
+    store.save=crash_after_save
+    with pytest.raises(RuntimeError,match='simulated crash'):
+        run(source,model,tools,store,manifest,offline_owner=True)
+    state=store.load();assert not state['done'] and state['acceptance']['passed']
+    if tamper_after_crash:
+        Path(state['artifact']['view_path']).write_text('invalid changed artifact')
+    run_id=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',run_id)
+    class NoModel:
+        def propose(self,*args):raise AssertionError('Persisted program acceptance must report without a model call')
+    result=run(source,NoModel(),tools,store,manifest,offline_owner=True)
+    assert store.load()['done'] and runner.calls==1
+    if tamper_after_crash:
+        assert result['stop_reason']=='SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED'
+        assert result['requirements'][0]['data_check_outcome'] is None
+    else:
+        assert result['stop_reason']=='DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING'
+        assert result['after']['passed']
+    store.close()

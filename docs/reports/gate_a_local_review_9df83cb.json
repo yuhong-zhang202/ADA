@@ -1,0 +1,8 @@
+{
+  "reviewed_commit": "9df83cb",
+  "base": "03296dc",
+  "method": "User-authorized local Codex dedicated read-only review",
+  "exit_code": 0,
+  "completed_report": "代码审查发现上述恢复缺陷；预算代码仍保留共享人民币10元限制，本次仅静态审查，未执行测试或模型调用。\n\n独立语义审查：对照公开规格 S1–S8（testbed/manufacturing/prepare.py:20–29），run14 定义仍有缺口——R1–R3未明确订单需求数量、指定发货日期及生产供给数量，无法完整判断数量缺口和日期可行性（报告31–38、76–80、119–123行）；R3把目标智能体的计算结果当作验收对象（99–102行）；R7假定上游已有影响评估模型和结果，而未定义比较其他订单所需的承诺、占用等输入（245–272行）；R8缺少获准请求接口、接收人及企业提醒／升级规则，只要求状态和轮次记录（280–309行）；R9未明确部门可行日期、销售与客户分别确认及其方案版本关联，R10未定义实际发货或明确受阻的终止证据，R11未定义多订单工作台的关联与访问条件（317–413行）；实时库存及既有MES/QMS等系统也被当成条件而非待确认假设（43–45、87–90行）。\n\n这些是历史run14需求定义的语义不足，不是要求改写原始失败报告，也不构成正式数据PASS；应保留历史，在后续获准版本中补足并独立核查。\n\nReview comment:\n\n- [P2] 恢复已完成验收的检查点时直接进入程序报告 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue30-gate-a/src/ada/agent/readiness.py:263-265\n  若进程在 `execute()` 保存验收结果后、`reporting()` 设置 `done=True` 前中断，检查点已有 `acceptance`，但这里的 `stop=True` 没有持久化；恢复时 `next_work()` 会转入 `propose`，再次消耗模型预算，或用 `INCOMPLETE_CALL_LIMIT` 覆盖已确定的停止原因。这使新增的程序收尾路径在恢复后重新依赖模型。应识别已完成自动验收、尚待报告的持久状态并直接收尾，补充这个断点的恢复回归；[AGENTS.md 第45行](AGENTS.md#L45)也要求恢复验证覆盖实际行为。",
+  "disposition": "Accept P2: recover persisted automatic acceptance directly to program report with actual-artifact revalidation. Historical run14 semantic deficiencies remain NOT_MET."
+}

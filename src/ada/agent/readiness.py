@@ -100,7 +100,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         if state.get('pending_effect'):
             state['stop_reason']='SYSTEM_BLOCKED_UNKNOWN_EFFECT'; store.save(state)
             return report(state,store.run_id)
-        if state.get('done'):
+        pending_report=(state['manifest'].get('execute_approved_plan') and state.get('phase')=='reporting'
+            and state.get('acceptance') and state.get('stop_reason') in {
+                'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING','ACCEPTANCE_NOT_SATISFIED'})
+        if state.get('done') or pending_report:
             # A historic PASS is not evidence that today's artifact still exists.
             if state.get('acceptance'):
                 previous=state['acceptance']
@@ -115,7 +118,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     state['stop_reason']='SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED'
                     store.append(identity,'acceptance_invalidated',{'previous':previous,'current':current})
                     store.save(state)
-            return report(state,store.run_id)
+            result=report(state,store.run_id)
+            if pending_report and not state.get('done'):
+                state['done']=True;store.save(state);store.append(identity,'report',result)
+            return result
     else:
         state={'manifest':manifest,'source_version':source.version,'phase':'requirements','requirements':[],
                'evidence':[],'model_calls':0,'tool_calls':0,'discovered':False,'gate_denials':0,
