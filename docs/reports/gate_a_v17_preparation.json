@@ -43,6 +43,8 @@
     "max_stage_occupied_cny": "9.973354",
     "applied": false
   },
-  "dedicated_review": "pending",
-  "semantic_quality": "UNVERIFIED; run20 terminal failure and run16 NOT_MET retained"
+  "dedicated_review": "d07fe20 completed, no actionable findings",
+  "semantic_quality": "UNVERIFIED; run20 terminal failure and run16 NOT_MET retained",
+  "runtime_commit": "d07fe20",
+  "main": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7"
 }

@@ -1,0 +1,9 @@
+{
+  "reviewed_commit": "d07fe20",
+  "base": "4feff8c",
+  "method": "User-authorized focused dedicated local Codex review",
+  "exit_code": 0,
+  "code_findings": [],
+  "completed_report": "已完成 d07fe20 相对 4feff8c 的定向静态审查，未发现可操作的新增正确性、安全或回归问题。字段快照、模式隔离、完整引用校验、上下文投影及发送前预算限制与相关测试代码一致，run20 和 v17 脱敏证据保留了失败、UNKNOWN 预留及语义未验收状态。按要求未运行测试或联网；204 项通过仅为报告记录，本结论不代表真实运行或语义验收通过。",
+  "semantic_and_stage_acceptance": false
+}
