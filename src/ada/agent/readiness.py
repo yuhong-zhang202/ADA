@@ -225,6 +225,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 d['phase']='ready_for_sandbox' if approval else 'resolution'
                 observation=dict(observation,plan_id=plan['id'],approved=bool(approval),before=d['before'])
             elif tool=='prepare_view':
+                previous=d.pop('acceptance',None)
+                if previous is not None:
+                    store.append(identity,'acceptance_invalidated',{
+                        'previous':previous,'reason':'new_artifact_requires_acceptance'})
                 d['pending_effect']=True; store.save(d)
                 observation=tools.prepare(d['plan'],d['approval'],store.directory)
                 d['artifact']=observation; d['pending_effect']=False; d['phase']='validating'

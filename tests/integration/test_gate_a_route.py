@@ -147,6 +147,32 @@ def test_mandatory_validation_uses_no_model_and_does_not_retry_errors(tmp_path,v
     store.close()
 
 
+@pytest.mark.parametrize('pause',[False,True])
+def test_source_acceptance_cannot_suppress_new_artifact_validation(tmp_path,pause):
+    source,runner,tools,store,scripted=setup(tmp_path)
+    class SourceFirst(Scripted):
+        def propose(self,envelope,request_id,requirement_id):
+            n=int(request_id.split(':')[-1])
+            refs=[e['id'] for e in envelope['state']['known_evidence']][-1:]
+            if n in (10,12):
+                tool,p=('accept_requirements',{}) if n==10 else ('finish',{'reason':'Prepared view exists'})
+                return json.dumps({'tool':tool,'parameters':p,'reason':'Check current inputs','evidence_ids':refs}),{'offline':True}
+            return super().propose(envelope,request_id if n!=11 else request_id.rsplit(':',1)[0]+':10',requirement_id)
+    model=SourceFirst(source)
+    if pause:
+        paused=run(source,model,tools,store,{},offline_owner=True,pause_after=12)
+        assert paused['artifact'] and paused['after'] is None
+        run_id=store.run_id;store.close();store=ReadinessStore(tmp_path/'runs',run_id)
+    result=run(source,model,tools,store,{},offline_owner=True)
+    assert result['after']['passed'] and result['after']['artifact_sha256']
+    assert runner.calls==1
+    acceptances=[e['payload'] for e in store.events() if e['kind']=='acceptance']
+    assert len(acceptances)==2 and acceptances[0]['artifact_sha256'] is None
+    assert not acceptances[0]['passed'] and acceptances[1]['passed']
+    assert any(e['kind']=='acceptance_invalidated' for e in store.events())
+    store.close()
+
+
 def test_pending_effect_never_repeats(tmp_path):
     source,runner,tools,store,model=setup(tmp_path)
     run(source,model,tools,store,{},offline_owner=True,pause_after=10)
