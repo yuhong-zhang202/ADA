@@ -69,6 +69,13 @@ def context(source,state):
             latest[key]=e
     recent=[e for e in state['evidence'] if e['tool']!='discover_sources'][-2:]
     selected={e['id']:e for e in [*latest.values(),*recent]}
+    # Candidate pages are an explicit bounded read window, not accumulated
+    # accepted facts. Full events and accepted-version access proofs remain in
+    # the checkpoint; an earlier page can be read again with the same tool.
+    pages=[e for e in state['evidence'] if e['tool']=='read_requirement'
+           and e['observation'].get('rejected_candidate')]
+    older_pages={e['id'] for e in pages[:-1]}
+    selected={key:value for key,value in selected.items() if key not in older_pages}
     observations=[]
     for e in state['evidence']:
         if e['id'] not in selected: continue
@@ -128,6 +135,7 @@ def context(source,state):
         for note in rejected_notes if isinstance(rejected_notes,list) else []:
             if isinstance(note,dict) and isinstance(note.get('evidence_ids'),list):
                 note['evidence_ids']=[aliases.get(x,x) if isinstance(x,str) else x for x in note['evidence_ids']]
+    from ada.adapters.readiness_projection import rejected_candidate_access
     return {'role':'ada','specification':source.specification,
             'state':{'phase':state['phase'],'requirements':[
                 {k:v for k,v in r.items() if k!='version'} if full_definition(r)
@@ -137,6 +145,10 @@ def context(source,state):
                      'requirement_traceability_required':bool(state['manifest'].get('requirement_traceability')),
                      'analysis_reference_mode':state['manifest'].get('analysis_reference_mode','quote'),
                      'rejected_proposal':rejected,
+                     'rejected_proposal_access':rejected_candidate_access(state.get('rejected_proposal'),state['requirements']),
+                     'rejected_page_projection':({'retained_pages':1,'older_pages':len(older_pages),
+                         'access':'Earlier rejected pages remain in the checkpoint; call read_requirement again to read them.'}
+                         if older_pages else None),
                      'condition_review_required':bool(state['manifest'].get('clause_requirement_review')),
                      'condition_review_mode':state['manifest'].get('condition_review_mode','legacy'),
                      'review_clause':review_current,'reviewed_clause_ids':reviewed,
@@ -151,8 +163,10 @@ def context(source,state):
                      'deep_definitions_complete':not reviewing,
                      'requirement_revision_mode':'upsert_preserve_omitted',
                      'requirements_review_required':not state.get('requirements_refined',False),
-                     'known_evidence':[{'id':aliases[e['id']],'tool':e['tool'],'source':e['observation'].get('source'),
-                        'parameters':e.get('parameters')} for e in state['evidence']],
+                     'known_evidence':[{'id':aliases[e['id']],'tool':e['tool'],
+                        **({'source':e['observation']['source']} if e['observation'].get('source') is not None else {}),
+                        **({'parameters':e['parameters']} if e.get('parameters') is not None else {})}
+                        for e in state['evidence']],
                      'observation_source_version':source.version,
                      'plan_id':state.get('plan',{}).get('id'),'last_error':state.get('last_error'),
                      'calls_remaining':state['manifest'].get('plan',{}).get('max_proposals_per_run',22)-state['model_calls'],'scope':'data readiness only',
@@ -496,6 +510,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 matches=[r for r in d['requirements'] if r['id']==p['requirement_id']]
                 if len(matches)!=1: raise ValueError('requirement_missing')
                 observation={'requirement':matches[0],'read_only':True}
+                from ada.adapters.readiness_projection import rejected_candidate_page
+                page=rejected_candidate_page(d.get('rejected_proposal'),d['requirements'],p['requirement_id'])
+                if page is not None:
+                    observation['rejected_candidate']=page
             elif tool=='retrieve_evidence':
                 found=[e for e in d['evidence'] if e['id']==p['evidence_id']]
                 if len(found)!=1: raise ValueError('evidence_missing')
@@ -542,7 +560,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 if (tool!=query['tool'] or digest(p)!=digest(query['parameters']) or
                         digest(observation)!=query['observation_sha256']):
                     raise ValueError('candidate_source_observation_changed')
-            d['last_error']=None;d.pop('rejected_proposal',None)
+            if not (tool=='read_requirement' and observation.get('rejected_candidate')):
+                d['last_error']=None;d.pop('rejected_proposal',None)
             result=store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':True,'tool':tool})
             entry={'tool':tool,'observation':observation}
             if tool in {'inspect_source','profile_source','test_relationship','read_requirement'}: entry['parameters']=p

@@ -199,6 +199,15 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 messages[1]['content']=json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))
                 encoded=canonical(messages)
                 if len(encoded)<=message_budget: break
+        if role=='ada' and len(encoded)>message_budget:
+            # Keep the rejected action intact in the checkpoint. Only after all
+            # lossless reductions fail, expose an explicit hash-bound index;
+            # the existing read_requirement tool returns its exact pages.
+            from ada.adapters.readiness_projection import summarize_rejected_candidate
+            envelope=summarize_rejected_candidate(envelope)
+            content['context']=envelope
+            messages[1]['content']=json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+            encoded=canonical(messages)
         if len(encoded)>message_budget:
             raise ModelCallError('input_projection_too_large')
         secret=os.environ.get(self.config.credential_ref[4:])

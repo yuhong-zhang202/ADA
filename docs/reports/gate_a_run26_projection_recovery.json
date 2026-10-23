@@ -1,0 +1,118 @@
+{
+  "run_id": "e39864b5737d4b87b19dbcd3e38b79a4",
+  "checkpoint_sha256": "82100a7043ca883ad17d9eb463c7557b3ecfab0d1f6de582144c82e5bd4cd0d4",
+  "checkpoint_unchanged": true,
+  "model_api_calls": 0,
+  "ledger_mutations": 0,
+  "candidate_sha256": "bf4f7bc3fd09868dc2b6e5d11c8056881edf36b0e15e7782fbc65fca489835ad",
+  "candidate_complete_roundtrip": true,
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "read_window_pages": 1,
+  "results": [
+    {
+      "read": null,
+      "payload_bytes_plus_512": 55988,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R1",
+      "payload_bytes_plus_512": 59795,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R2",
+      "payload_bytes_plus_512": 58614,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R3",
+      "payload_bytes_plus_512": 58661,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R4",
+      "payload_bytes_plus_512": 58715,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R5",
+      "payload_bytes_plus_512": 58811,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R6",
+      "payload_bytes_plus_512": 58586,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R7",
+      "payload_bytes_plus_512": 58816,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R8",
+      "payload_bytes_plus_512": 58926,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R9",
+      "payload_bytes_plus_512": 58833,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R6",
+      "payload_bytes_plus_512": 58970,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R8",
+      "payload_bytes_plus_512": 59215,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    },
+    {
+      "read": "R1",
+      "payload_bytes_plus_512": 60891,
+      "within_original_61440": true,
+      "schema_unchanged": true,
+      "current_requirements_rules_preserved": true
+    }
+  ],
+  "limitation": "Read-only in-memory replay; no retry of the historic terminal run and no model quality claim.",
+  "software_verification": {
+    "related_tests_passed": 121,
+    "groups": [
+      84,
+      37
+    ],
+    "git_diff_check": "PASS",
+    "initial_failures": [
+      "New test initially assumed read non-deep definitions appear in full_definition_ids; corrected to verify existing actual version-access Gate using full preserved evidence.",
+      "One command referenced a nonexistent test filename and ran no tests; corrected command completed validation."
+    ]
+  },
+  "dedicated_review": "PENDING"
+}
