@@ -16,9 +16,10 @@ from ada.domain.contracts import Action
 
 
 class ModelCallError(Exception):
-    def __init__(self, category: str):
+    def __init__(self, category: str, *, http_status=None):
         super().__init__(category)
         self.category = category
+        self.http_status = http_status if type(http_status) is int and 100 <= http_status <= 599 else None
 
 
 @dataclass(frozen=True)
@@ -105,7 +106,7 @@ class HTTPSJSONTransport:
                 raw = response.read(131073)
         except HTTPError as error:
             raise ModelCallError({401: "authentication_denied", 403: "access_denied",
-                429: "rate_limited"}.get(error.code, "http_failure")) from None
+                429: "rate_limited"}.get(error.code, "http_failure"), http_status=error.code) from None
         except (TimeoutError, socket.timeout):
             raise ModelCallError("timeout_unknown") from None
         except URLError as error:

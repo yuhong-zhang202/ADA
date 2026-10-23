@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from ada.cli_gate_a import PLAN, PLAN_V17, existing_plan
+from ada.cli_gate_a import PLAN_V18 as PLAN, PLAN_V17, existing_plan
 from ada.state.control import Reservation
 from ada.state.stage import StageLedger
 
@@ -97,8 +97,8 @@ def test_new_funding_policy_does_not_allow_other_limits_to_expand(tmp_path,chang
     elif change=='retries':altered['transport_retries']=1
     elif change=='model':altered['model']='unapproved'
     elif change=='policy':altered['reservation_policy']='skip-reservation'
-    elif change=='count':altered['limits']['stage']['calls']=265
-    elif change=='runs':altered['max_runs']=23
+    elif change=='count':altered['limits']['stage']['calls']=275
+    elif change=='runs':altered['max_runs']=24
     elif change=='per_run_cost':altered['limits']['run']['cost_micros']=10000000
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
         ledger.amend_plan(altered,EVIDENCE)
@@ -114,4 +114,29 @@ def test_window_refused_when_even_one_full_request_cannot_be_reserved(tmp_path):
         ledger.amend_plan(PLAN,EVIDENCE)
     assert ledger.usage()==before and ledger.plan==PLAN_V17
     assert ledger.db.execute('SELECT count(*) FROM plan_amendments').fetchone()[0]==0
+    ledger.close()
+
+
+def test_v19_adds_only_one_window_without_releasing_either_unknown(tmp_path):
+    from ada.cli_gate_a import PLAN as v19
+    ledger=history(tmp_path);ledger.amend_plan(PLAN,EVIDENCE);ledger.register_run('run22',{})
+    for n in range(10):
+        ledger.reserve(f'run22-{n}','run22','R','ada',str(n),Reservation(61440,8202,188496))
+        if n==9:ledger.unknown(f'run22-{n}','http_failure')
+        else:assert ledger.settle(f'run22-{n}',{'input_tokens':1,'output_tokens':1},10,'{}')
+    before=ledger.usage();rows=ledger.db.execute('SELECT * FROM requests ORDER BY id').fetchall()
+    assert before[0]==242 and existing_plan(tmp_path)==PLAN
+    ledger.amend_plan(v19,EVIDENCE)
+    assert ledger.usage()==before and ledger.db.execute('SELECT * FROM requests ORDER BY id').fetchall()==rows
+    assert v19['limits']['stage']['calls']-before[0]==32
+    assert ledger.request('history-0')['reserve_cost']==114768
+    assert ledger.request('run22-9')['reserve_cost']==188496
+    ledger.register_run('run23',{})
+    with pytest.raises(ValueError,match='stage_run_limit'):ledger.register_run('extra',{})
+    for n in range(32):
+        ledger.reserve(f'run23-{n}','run23','R','ada',str(n),Reservation(61440,8202,188496))
+        assert ledger.settle(f'run23-{n}',{'input_tokens':1,'output_tokens':1},10,'{}')
+    with pytest.raises(ValueError,match='stage_budget_exhausted'):
+        ledger.reserve('beyond-window','run23','R','ada','extra',Reservation(1,1,10))
+    assert ledger.request('run22-9')['status']=='UNKNOWN'
     ledger.close()

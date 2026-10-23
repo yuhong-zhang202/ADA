@@ -1,0 +1,19 @@
+{
+  "run_id": "3301180a21464a029e8046ff6256359d",
+  "failed_request_id": "3301180a21464a029e8046ff6256359d:ada:9",
+  "original_projection_sha256": "9f4de1c813380a8b73eeaf1571248429d312c6e8ec2eb712fb72bcc381a31bd0",
+  "reconstructed_original_projection_sha256": "bd7ee588f54180e422bd5b4fe140855da2330367f7e98cd16c13954c676a2774",
+  "exact_original_payload_hash_match": false,
+  "fixed_projection_sha256": "136adbf42e9b90d10aa55f4092096b0c0decc96d97a86ec2d1d38e13f8333a19",
+  "unsupported_keyword": "uniqueItems",
+  "location": "response_format.json_schema.schema.properties.parameters.properties.condition_reviews.items.properties.evidence_ids.uniqueItems",
+  "provider_documentation": "https://help.aliyun.com/en/model-studio/qwen-structured-output",
+  "documented_behavior": "unsupported keyword returns HTTP 400",
+  "observed_behavior": "http_failure; original transport discarded status/body, so actual status/cause remain unconfirmed",
+  "status": "UNKNOWN",
+  "retained_reservation_micros": 188496,
+  "source_unchanged": true,
+  "network_requests": 0,
+  "interpretation": "Read-only checkpoint reprojection; original serialized payload hash did not match. Unsupported keyword is confirmed in the original runtime schema, but original HTTP status/cause remain unconfirmed. No retry or billing reconciliation.",
+  "additional_reproduced_defect": "Embedded context JSON was not canonical across sorted checkpoint reload; a separate regression failed before canonical serialization fix."
+}

@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-23",
+  "status": "prepared; dedicated code review pending; v19 ledger not applied",
+  "authority": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6368524048",
+  "authority_sha256": "d48baccac004869b6ec6784341b18222b14ab8a846f800277bbea7a8111e69bb",
+  "tests": {
+    "passed": 315,
+    "seconds": 12.0,
+    "classification": "offline regressions, not semantic acceptance"
+  },
+  "fixed_defects": [
+    "unsupported native uniqueItems keyword; host duplicate validation unchanged",
+    "noncanonical embedded JSON changed projection digest after checkpoint reload; new-version projection made canonical",
+    "transport discarded all HTTP status; now only validated numeric status may be persisted"
+  ],
+  "history": {
+    "runs": 22,
+    "requests": 242,
+    "settled_estimate_cny": "7.074676",
+    "unknown_reserved_cny": "0.303264",
+    "occupied_cny": "7.377940",
+    "pending": 0
+  },
+  "window": {
+    "max_runs": 23,
+    "max_total_requests": 274,
+    "new_max_requests": 32,
+    "new_max_runs": 1,
+    "reservation_policy": "per_request_stage_cap",
+    "budget_cny": "10.000000",
+    "remaining_cny": "2.622060",
+    "full_reserve_per_request_cny": "0.188496",
+    "all_slots_funded": false
+  },
+  "source_documentation": "https://help.aliyun.com/en/model-studio/qwen-structured-output",
+  "semantic_quality": "UNVERIFIED; run21 NOT_MET retained; run22 never completed candidate self-review"
+}

@@ -74,7 +74,7 @@ def action_format(envelope):
             'challenge':{'type':'string','minLength':1,'maxLength':800},
             'disposition':{'enum':['retained','revised','added']},
             'rationale':{'type':'string','minLength':1,'maxLength':800},
-            'evidence_ids':{'type':'array','maxItems':20,'uniqueItems':True,'items':string}}
+            'evidence_ids':{'type':'array','maxItems':20,'items':string}}
         types['condition_reviews']={'type':'array','minItems':1,'maxItems':MAX_REQUIREMENTS,
             'items':{'type':'object','properties':note_fields,'required':list(note_fields),'additionalProperties':False}}
         types.update({k:strings for k in ('keys','target_keys','questions','data_sources','unresolved')})
@@ -115,3 +115,26 @@ def action_format(envelope):
     schema['required']=['reason','evidence_ids','tool','parameters']
     if not refs: schema['properties']['evidence_ids']['maxItems']=0
     return {'type':'json_schema','json_schema':{'name':'ada_action','strict':True,'schema':schema}}
+
+
+# Conservative native-schema subset documented by the configured Qwen service.
+# https://help.aliyun.com/en/model-studio/qwen-structured-output
+# Host validation remains responsible for invariants such as reference uniqueness.
+def validate_native_schema(schema):
+    supported={'type','enum','const','$defs','$ref','anyOf','oneOf','allOf','not',
+        'if','then','else','title','description','default','examples','$schema','$id','$comment',
+        'deprecated','readOnly','writeOnly','minLength','maxLength','pattern','format',
+        'contentMediaType','contentEncoding','minimum','maximum','exclusiveMinimum','exclusiveMaximum',
+        'items','prefixItems','minItems','maxItems','unevaluatedItems','properties','required',
+        'additionalProperties','minProperties','maxProperties','dependentRequired','dependentSchemas','unevaluatedProperties'}
+    if isinstance(schema,bool): return
+    if not isinstance(schema,dict) or set(schema)-supported:
+        from ada.adapters.cloud import ModelCallError
+        raise ModelCallError('unsupported_native_schema')
+    for key,value in schema.items():
+        if key in {'properties','$defs','dependentSchemas'}:
+            for child in value.values(): validate_native_schema(child)
+        elif key in {'anyOf','oneOf','allOf','prefixItems'}:
+            for child in value: validate_native_schema(child)
+        elif key in {'not','if','then','else','items','additionalProperties','unevaluatedItems','unevaluatedProperties'}:
+            validate_native_schema(value)

@@ -115,8 +115,9 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 observation.pop('parameters')
                 envelope['state']['observation_parameters']='known_evidence, matched by id'
         content={'contract':VERSION,'context':envelope}
-        from ada.adapters.readiness_schema import action_format
+        from ada.adapters.readiness_schema import action_format,validate_native_schema
         output_format=action_format(envelope)
+        validate_native_schema(output_format['json_schema']['schema'])
         if role=='ada':
             names=output_format['json_schema']['schema']['properties']['tool']['enum']
             content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False)) for name in names}
@@ -126,7 +127,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 content['requirement_item_contract']=TOOLS['draft_requirements']['requirements']
         else:
             content['response_schema']=output_format['json_schema']['schema']
-        messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(content,ensure_ascii=False,separators=(',',':'))}]
+        messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))}]
         message_budget=min(self.config.max_input_bytes,self.config.max_input_tokens-len(canonical(output_format))-1024)
         encoded=canonical(messages)
         if len(encoded)>message_budget:
@@ -149,7 +150,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 elif isinstance(value,list):
                     for nested in value: compact_acceptance(nested)
             compact_acceptance([e for e in envelope['observations'] if e.get('tool')!='retrieve_evidence'])
-            messages[1]['content']=json.dumps(content,ensure_ascii=False,separators=(',',':'))
+            messages[1]['content']=json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))
             encoded=canonical(messages)
         if len(encoded)>message_budget:
             # Prefer preserving complete requirement definitions to old row samples.
@@ -161,7 +162,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 if not isinstance(rows,list) or not rows: continue
                 observation['projection_omitted_rows']=observation.get('projection_omitted_rows',0)+len(rows)
                 observation['rows']=[];observation['sample_truncated']=True
-                messages[1]['content']=json.dumps(content,ensure_ascii=False,separators=(',',':'))
+                messages[1]['content']=json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))
                 encoded=canonical(messages)
                 if len(encoded)<=message_budget: break
         if len(encoded)>message_budget:

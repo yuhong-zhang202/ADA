@@ -226,7 +226,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             return {'data':d,'stop':False}
         except Exception as exc:
             d['stop_reason']='INCOMPLETE_MODEL_'+model_failure_category(exc)
-            store.append(identity,'model_error',{'category':d['stop_reason']})
+            status=getattr(exc,'http_status',None)
+            details={'category':d['stop_reason']}
+            if type(status) is int and 100<=status<=599: details['http_status']=status
+            store.append(identity,'model_error',details)
             return {'data':d,'stop':True}
 
     def needs_validation(d):
