@@ -1,0 +1,62 @@
+{
+  "date": "2026-10-23",
+  "runtime_commit": "9d397fb",
+  "tests": {
+    "command": "PYTHONPATH=src:. python -m pytest -q tests/unit/test_requirement_trace.py tests/unit/test_gate_a.py tests/integration/test_gate_a_route.py",
+    "passed": 145,
+    "seconds": 8.01,
+    "initial_failure": "1 failed/142 passed: test incorrectly assumed latest last_error was the earlier execution error; fixed to inspect persistent failed execution and unchanged requirement."
+  },
+  "capacity_diagnostic": {
+    "classification": "synthetic in-memory expansion of run15 candidate analysis; no model/semantic acceptance",
+    "analysis_items": 57,
+    "max_information_items": 18,
+    "payload_bytes_plus_reserve": 61286,
+    "input_limit": 65536,
+    "source_and_original_trace_unchanged": true
+  },
+  "pricing": {
+    "checked_date": "2026-10-23",
+    "url": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "section": "Qwen Plus, North China 2 Beijing, qwen3.7-plus-2026-05-26, input <=256K",
+    "input_cny_per_million": 2,
+    "output_including_thinking_cny_per_million": 8,
+    "discounts_assumed": false
+  },
+  "stage_before_new_window": {
+    "runs": 15,
+    "requests": 178,
+    "settled_estimate_cny": "4.787268",
+    "unknown_reserved_cny": "0.114768",
+    "occupied_cny": "4.902036",
+    "pending": 0,
+    "ledger_plan": "gate-a-stage-plan-v11"
+  },
+  "proposed_window": {
+    "authority": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6364430595",
+    "authority_sha256": "74d2516d31ce1f05a7e91657140e2bb9d681f41260267cf0520a21c7659453cc",
+    "max_total_runs": 16,
+    "max_total_requests": 202,
+    "new_requests": 24,
+    "max_new_cost_cny": "4.720512",
+    "max_stage_occupied_cny": "9.622548",
+    "applied": false
+  },
+  "main": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7",
+  "docker": {
+    "server": "29.5.2 linux aarch64",
+    "image": "alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8",
+    "read_only_check": true,
+    "credential_filtered_environment": true
+  },
+  "dedicated_review": "9d397fb completed with P2; fixed, focused review pending",
+  "review_fix": {
+    "finding": "P2 trace flag lost during format repair",
+    "before_fix": "both review/refine regressions failed format_repair_changed_action",
+    "after_fix": {
+      "passed": 147,
+      "seconds": 6.77
+    },
+    "focused_review": "pending"
+  }
+}

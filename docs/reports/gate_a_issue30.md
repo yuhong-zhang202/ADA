@@ -1,3 +1,5 @@
+
+2026-10-23补充：9d397fb专门Review发现P2格式纠正丢弃requirement_traceability_required，导致新参数被旧Schema禁止。两项review/refine回归先复现format_repair_changed_action；修复保留该开关，147项定向回归通过（6.77秒），恢复重放不增加请求。最终限定复审待完成，v12尚未迁移、无新增API。
 # Gate A / Issue #30：当前状态（2026-10-23）
 
 **目标进度82%（里程碑估计，非验收通过率），Gate A未完成。** [run15真实收据](gate_a_run15.json)首次在原正式运行内完成说明书→需求→发现/调查→受约束负责人批准→真实Docker→容器外验收→程序报告。运行代码d45d37b（运行时eb5a585，已完成专门复审）。22次ADA提议、1次负责人请求，24次工具动作；首次align缺少检查被拒绝，模型纠正后经原Gate/Executor执行，未旁路。

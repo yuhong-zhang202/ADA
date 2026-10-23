@@ -193,7 +193,7 @@ class StageAccountedModel:
                     if used>=self.ledger.plan['format_repairs']: raise ModelCallError('format_repair_limit') from None
                 import copy
                 repair=copy.deepcopy(envelope)
-                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope'}}
+                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope','requirement_traceability_required'}}
                 repair['observations']=[]  # shape repair cannot choose a different action
                 repair['state']['format_feedback']={
                     'invalid_previous_response':original['response'],

@@ -94,3 +94,36 @@ def test_real_analysis_and_complete_draft_trace_projection_is_bounded_and_read_o
     assert projected['context']['state']['analysis_items']==items
     assert set(projected['tools']['review_requirements'])=={'requirements','resolutions','exclusions'}
     assert len(canonical(payload))+512<=PLAN['max_input_tokens']
+
+
+@pytest.mark.parametrize('tool',['review_requirements','refine_requirements'])
+def test_format_repair_retains_trace_contract_and_parameters_after_restart(tmp_path,monkeypatch,tool):
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.state.stage import StageLedger
+    from ada.cli_gate_a import PLAN
+    from tests.unit.test_gate_a import config
+    monkeypatch.setenv('DASHSCOPE_API_KEY','FAKE-TEST-ONLY')
+    original={'requirements':requirements(),'resolutions':[{'analysis_id':'A1','requirement_id':'R1','quote':'required business facts'}], 'exclusions':[]}
+    class ShapeRespectingTransport:
+        calls=0
+        def post(self,c,p):
+            self.calls+=1;content=json.loads(p['messages'][1]['content'])
+            # Simulate a schema-following decoder; removed contract keys vanish.
+            permitted=content['tools'][tool]
+            action={'tool':tool,'parameters':{k:v for k,v in original.items() if k in permitted}}
+            if self.calls==2:action.update(reason='Repair outer shape only',evidence_ids=['E1'])
+            return {'model':c.model_id,'choices':[{'finish_reason':'stop','message':{'content':json.dumps(action)}}],
+                'usage':{'prompt_tokens':100,'completion_tokens':50}}
+    t=ShapeRespectingTransport();ledger=StageLedger(tmp_path,PLAN);ledger.register_run('run',{})
+    adapter=StageAccountedModel(ReadinessModel(config(),t),ledger,'run',lambda:None)
+    envelope={'role':'ada','specification':{},'documents':{},'observations':[], 'state':{
+        'phase':'requirement_review' if tool=='review_requirements' else 'investigation',
+        'requirement_traceability_required':True,'known_evidence':[{'id':'E1','tool':'inspect_source'}]}}
+    raw,usage=adapter.propose(envelope,'first','R1')
+    assert json.loads(raw)['parameters']==original and t.calls==2
+    assert usage['format_repair']['repair_request_id']=='first:format:1'
+    before=ledger.usage();ledger.close();ledger=StageLedger(tmp_path,PLAN)
+    resumed=StageAccountedModel(ReadinessModel(config(),t),ledger,'run',lambda:None)
+    assert resumed.propose(envelope,'first','R1')[0]==raw
+    assert t.calls==2 and ledger.usage()==before
+    ledger.close()
