@@ -1,0 +1,79 @@
+{
+  "date": "2026-10-23",
+  "run_id": "fdd1212ade2541fdaacec4a59701a7be",
+  "commit": "3f99c902e9249999f485b139f3a1605801d2e728",
+  "model": "qwen3.8-max-0902",
+  "budget_plan": "gate-a-stage-plan-v23",
+  "budget_window": "final_repair",
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "parent_candidate_run": "ed3b120fae64436c9b6ad75fe3672653",
+  "requirements_sha256": "3ef2e8efd1de665bbf0afe94a531d1e5741d3daad0de105db18e4c91dbdd9141",
+  "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+  "progress_percent": 75,
+  "observed": {
+    "reviewed_clauses": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S6",
+      "S7",
+      "S8"
+    ],
+    "requirements": 34,
+    "deep_requirements": 9,
+    "analysis_items": 46,
+    "model_proposals": 23,
+    "tool_attempts": 30,
+    "successful_tool_executions": 28,
+    "revalidated_queries": 7,
+    "accepted_requirement_revision_events": 9,
+    "owner_calls": 0,
+    "sandbox_attempts": 0,
+    "formal_acceptance": false
+  },
+  "failures": [
+    {
+      "action_id": "a405eaadce1444518ed5868124dd0ac5",
+      "category": "TOOL_CONTRACT_OR_SYSTEM",
+      "gate_id": "1eee223dd4f84c8ca80e63cfc2a54e42",
+      "reason": "incomplete_requirement_bindings",
+      "success": false,
+      "tool": "align_plan"
+    },
+    {
+      "action_id": "6c19b618cdbf47969bba5c3df9955cfe",
+      "category": "TOOL_CONTRACT_OR_SYSTEM",
+      "gate_id": "366d4d0693a1407fb02de0a915bfd972",
+      "reason": "plan_sources_outside_conditions",
+      "success": false,
+      "tool": "align_plan"
+    }
+  ],
+  "usage": {
+    "settled_requests": 24,
+    "input_tokens": 232063,
+    "output_tokens": 63869,
+    "settled_estimate_cny": "5.084040",
+    "format_correction_requests": 1,
+    "new_unknown": 0,
+    "stage_runs": 28,
+    "stage_requests": 310,
+    "stage_settled_estimate_cny": "14.373486",
+    "stage_unknown_full_reserve_cny": "0.303264",
+    "stage_occupied_cny": "14.676750",
+    "stage_remaining_cny": "5.323250",
+    "stage_cap_cny": "20.00",
+    "pending": 0
+  },
+  "independent_semantic_review": "NOT_MET: 4 P1 and 5 P2",
+  "data_audit": "INCOMPLETE; source unchanged; no artifact or historical acceptance to certify",
+  "limitations": [
+    "Eight clause reviews and valid analysis references do not prove semantic adequacy.",
+    "A format correction request and both plan rejections remain preserved.",
+    "The final v23 run window is consumed; paid work stopped pending evidence-based next-step decision.",
+    "No old run approval or acceptance is inherited; no GT or diagnostic answers were sent to the business model."
+  ],
+  "independent_review_evidence": "gate_a_local_review_run28.json"
+}

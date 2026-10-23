@@ -258,3 +258,10 @@ PYTHONPATH=src:. python -m eval.gate_a_evidence \
 ### 2026-10-23 run27 文字载荷契约修复
 
 目标进度75%。Max首条响应7项检查超过旧版250字符上限（最大334），整条拒绝；纠错投影超限后停止，未进行语义验收。新 `counterexample_host_disposition_v2` 将三项检查文本上限统一为800字符，要求一至两句短句；原v1保持250，其他字段、证据、语义与数据验收规则不变。合同升级readiness-action-v13，正式CLI选择v2。184项定向测试通过。原响应未修改的完整离线runtime回放通过S1并可继续S2，输入投影47260/43706均小于61440；原总账/运行/父候选哈希未改。见[run27原失败](reports/gate_a_run27.json)及[回放收据](reports/gate_a_run27_v2_replay.json)。这是程序载荷修复，不证明模型语义合格。专门Review通过后才使用v23已有final_repair窗口；预算及轮次不增加。
+
+
+### 2026-10-23 run28：实际Max运行与未完成项
+
+目标75%。run28完成8条款复核、34项需求及自主调查细化，但align_plan两次合同错误停止，未批准/未进沙盒。最终需求独立诊断NOT_MET（4 P1/5 P2）；容器外只读审计INCOMPLETE，源未改、没有产物。累计占用¥14.676750/¥20（含UNKNOWN全额¥0.303264），无PENDING，剩余¥5.323250；v23轮次已用尽，停止付费工作。见[运行](reports/gate_a_run28.json)、[独立诊断](reports/gate_a_local_review_run28.json)、[外部审计](reports/gate_a_run28_evidence.json)及[根因与后续边界](reports/gate_a_run28_diagnosis.json)。
+
+公开align_plan描述现明确data_sources必须等于已发现identity检查的source集合，mapping_source是其唯一authority_source；不是将所有发现的表都纳入视图。未改变实际校验、权限、预算、数据或验收标准。非空unresolved仍会在请求负责人前被拒，不能清空未知来通过。修复这一更深的工作流缺口须先区分未查清、真实受阻和不受影响的修复范围，不能仅删掉校验。

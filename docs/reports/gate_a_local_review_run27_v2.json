@@ -11,5 +11,7 @@
   "reviewer_ran_tests": false,
   "semantic_acceptance": false,
   "test_result": "184 affected tests passed; offline full runtime replay accepted original run27 response unmodified under v2 and next projection remains within original input cap.",
-  "scope": "Versioned text payload contract only; existing semantic/data acceptance and budget unchanged."
+  "scope": "Versioned text payload contract only; existing semantic/data acceptance and budget unchanged.",
+  "test_command": "PYTHONPATH=src:. python -m pytest tests/unit/test_host_disposition_review_v2.py tests/unit/test_host_disposition_review.py tests/unit/test_counterexample_review.py tests/unit/test_native_schema_compatibility.py tests/integration/test_condition_review_route.py -q",
+  "test_seconds": 2.15
 }

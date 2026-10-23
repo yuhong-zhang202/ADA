@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-23",
+  "run_id": "fdd1212ade2541fdaacec4a59701a7be",
+  "status": "DIAGNOSED_NOT_FIXED_END_TO_END",
+  "progress_percent": 75,
+  "confirmed": [
+    {
+      "layer": "model proposal",
+      "observation": "First align_plan had an empty R6 binding, contradicting the visible nonempty-binding contract."
+    },
+    {
+      "layer": "tool contract",
+      "observation": "Second proposal included mapping authority in data_sources. Runtime demands exact identity-check source set, but the visible description did not state that rule. Public generic contract now describes the existing constraint; validation is not relaxed."
+    },
+    {
+      "layer": "workflow and unresolved needs",
+      "observation": "Readonly replay of the exact proposals reproduces both errors. Removing only identities in memory then fails unresolved_semantics_return_to_investigation. Current plan() rejects all unresolved before owner invocation."
+    },
+    {
+      "layer": "requirement semantics",
+      "observation": "Independent final accepted requirement diagnostic NOT_MET: 4 P1/5 P2. Source contract correction cannot repair these semantic gaps."
+    }
+  ],
+  "not_safe_solutions": [
+    "Do not remove unresolved facts to obtain approval.",
+    "Do not bind a merely related check and claim complete coverage.",
+    "Do not translate every model-asserted unknown into a confirmed DataBlocker.",
+    "Do not increase retry counts as a substitute for root-cause repair.",
+    "Do not send diagnostic findings or expected requirement definitions to the business model."
+  ],
+  "next_work": {
+    "offline_first": [
+      "Define and test the existing baseline distinction between unresolved actionable issues, independently supported Blocked/Deferred requirements and unaffected authorized repair scope.",
+      "Improve generic requirement derivation to account for supplied rules, operation operands and conditional dependencies, without case-specific field lists or reviewer answers.",
+      "Keep partial verification explicit; unsupported natural-language conditions cannot receive PASS.",
+      "Replay exact failures and negative cases, then obtain dedicated review before any fresh paid validation."
+    ],
+    "paid": "STOPPED: v23 max 28 runs consumed. A new bounded execution allocation must be explicitly reconciled with the approved plan and remaining shared budget before sending anything.",
+    "remaining_budget_cny": "5.323250",
+    "no_budget_reset": true
+  },
+  "baseline_references": [
+    "PRODUCT_SCOPE.md:137",
+    "PRODUCT_SCOPE.md:168",
+    "PRODUCT_SCOPE.md:269",
+    "docs/GATE_A_CLOSEOUT_PLAN.md"
+  ],
+  "limitations": [
+    "Offline contract text clarification is not a successful model rerun.",
+    "No formal semantic acceptance or actual artifact exists for run28.",
+    "No claim that Max in all configurations is incapable; this tested configuration and workflow did not satisfy Gate A."
+  ]
+}
