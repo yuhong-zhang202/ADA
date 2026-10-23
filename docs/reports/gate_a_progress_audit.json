@@ -113,15 +113,22 @@
     "status": "superseded because component scores could not be recomputed"
   },
   "budget": {
-    "runs": 24,
-    "requests": 269,
-    "settled": 267,
-    "settled_estimate_cny": "8.111806",
+    "runs": 25,
+    "requests": 276,
+    "settled": 274,
+    "settled_estimate_cny": "8.440478",
     "unknown": 2,
     "unknown_full_reserve_cny": "0.303264",
-    "occupied_cny": "8.415070",
-    "remaining_cny": "1.584930",
+    "occupied_cny": "8.743742",
+    "remaining_cny": "1.256258",
     "pending": 0
   },
-  "gate_a_complete": false
+  "gate_a_complete": false,
+  "latest_run": {
+    "run_id": "703f7083bf7843528e96b78c239fef38",
+    "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+    "independent_review": "PENDING",
+    "progress_change": 0,
+    "reason": "Candidate continuation reached five clause reviews but no complete same-version closure or new acceptance."
+  }
 }

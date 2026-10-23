@@ -1,5 +1,5 @@
 {
-  "status": "PREPARED_REVIEWED_NOT_APPLIED",
+  "status": "APPLIED_AND_RUN25_COMPLETED_WITH_FAILURE",
   "date": "2026-10-23",
   "comment_url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6370751212",
   "comment_body_sha256": "148b764f9f9bc875c0e32048164d9498689a63f04a6bda1c8656e708e9a54875",
@@ -47,5 +47,23 @@
     "runtime": "29.5.2/aarch64",
     "dedicated_socket": true,
     "model_api_calls": 0
+  },
+  "application": {
+    "plan": "gate-a-stage-plan-v21",
+    "history_unchanged_at_application": true,
+    "stage_usage_before": [
+      269,
+      1383979,
+      705889,
+      8415070
+    ],
+    "model_api_calls_at_application": 0
+  },
+  "execution": {
+    "run_id": "703f7083bf7843528e96b78c239fef38",
+    "manifest_commit": "3040cd103068eb27bb4ba3ecc9a01ff0e07e0eeb",
+    "requests": 7,
+    "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+    "receipt": "gate_a_run25.json"
   }
 }
