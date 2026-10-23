@@ -97,8 +97,8 @@ def test_new_funding_policy_does_not_allow_other_limits_to_expand(tmp_path,chang
     elif change=='retries':altered['transport_retries']=1
     elif change=='model':altered['model']='unapproved'
     elif change=='policy':altered['reservation_policy']='skip-reservation'
-    elif change=='count':altered['limits']['stage']['calls']=277
-    elif change=='runs':altered['max_runs']=25
+    elif change=='count':altered['limits']['stage']['calls']=287
+    elif change=='runs':altered['max_runs']=26
     elif change=='per_run_cost':altered['limits']['run']['cost_micros']=10000000
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
         ledger.amend_plan(altered,EVIDENCE)
@@ -143,7 +143,7 @@ def test_v19_adds_only_one_window_without_releasing_either_unknown(tmp_path):
 
 
 def test_v20_preserves_two_settled_failed_analysis_requests_and_unknown_history(tmp_path):
-    from ada.cli_gate_a import PLAN_V19,PLAN as v20
+    from ada.cli_gate_a import PLAN_V19,PLAN_V20 as v20
     ledger=history(tmp_path);ledger.amend_plan(PLAN,EVIDENCE);ledger.register_run('run22',{})
     for n in range(10):
         ledger.reserve(f'r22-{n}','run22','R','ada',str(n),Reservation(61440,8202,188496))
@@ -161,4 +161,34 @@ def test_v20_preserves_two_settled_failed_analysis_requests_and_unknown_history(
     assert ledger.request('history-0')['reserve_cost']==114768 and ledger.request('r22-9')['reserve_cost']==188496
     ledger.register_run('run24',{})
     with pytest.raises(ValueError,match='stage_run_limit'):ledger.register_run('extra',{})
+    ledger.close()
+
+
+def test_v21_adds_one_candidate_run_and_seventeen_shared_requests_without_reset(tmp_path):
+    from ada.cli_gate_a import PLAN_V19,PLAN_V20,PLAN as v21
+    ledger=history(tmp_path)
+    for plan,run,count in ((PLAN,'run22',10),(PLAN_V19,'run23',2),(PLAN_V20,'run24',25)):
+        ledger.amend_plan(plan,EVIDENCE);ledger.register_run(run,{})
+        for n in range(count):
+            request=f'{run}-{n}'
+            ledger.reserve(request,run,'R','ada',request,Reservation(61440,8202,188496))
+            if run=='run22' and n==9:ledger.unknown(request,'http_failure')
+            else:ledger.settle(request,{'input_tokens':1,'output_tokens':1},10,'{}')
+    rows=ledger.db.execute('SELECT * FROM requests ORDER BY id').fetchall();before=ledger.usage()
+    assert before[0]==269 and ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==24
+    ledger.amend_plan(v21,EVIDENCE)
+    assert ledger.usage()==before and existing_plan(tmp_path)==v21
+    assert ledger.db.execute('SELECT * FROM requests ORDER BY id').fetchall()==rows
+    assert v21['max_proposals_per_run']==14 and v21['limits']['stage']['calls']-before[0]==17
+    assert v21['limits']['stage']['cost_micros']==10000000
+    assert ledger.request('history-0')['reserve_cost']==114768 and ledger.request('run22-9')['reserve_cost']==188496
+    ledger.register_run('child25',{'candidate_lineage':{'parent_run_id':'run24'}})
+    with pytest.raises(ValueError,match='stage_run_limit'):ledger.register_run('extra',{})
+    for n in range(17):
+        role='planning_owner' if 14<=n<16 else 'ada'  # Shape repair uses the originating role.
+        ledger.reserve(f'child-{n}','child25','R',role,str(n),Reservation(61440,8202,188496))
+        ledger.settle(f'child-{n}',{'input_tokens':1,'output_tokens':1},10,'{}')
+    with pytest.raises(ValueError,match='stage_budget_exhausted'):
+        ledger.reserve('extra-request','child25','R','ada','extra',Reservation(1,1,10))
+    assert ledger.request('history-0')['status']==ledger.request('run22-9')['status']=='UNKNOWN'
     ledger.close()

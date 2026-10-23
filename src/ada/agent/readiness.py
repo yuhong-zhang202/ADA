@@ -172,6 +172,10 @@ def validate_candidate_seed(seed,manifest,source):
         raise ValueError('candidate_seed_changed')
     if not manifest.get('clause_requirement_review'):
         raise ValueError('candidate_seed_requires_clause_review')
+    trace=seed['analysis_resolution']
+    if (not isinstance(trace,dict) or
+            trace.get('reference_mode','quote')!=manifest.get('analysis_reference_mode','quote')):
+        raise ValueError('candidate_seed_reference_mode_changed')
     refs={c['id'] for c in source.specification['clauses']}
     requirements=seed['requirements']
     if not isinstance(requirements,list) or not 1<=len(requirements)<=MAX_REQUIREMENTS:

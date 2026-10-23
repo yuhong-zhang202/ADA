@@ -611,7 +611,7 @@ def test_v5_only_uses_original_call_and_currency_limits(tmp_path):
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
         x.amend_plan(dict(last,max_runs=13),ev)
     with pytest.raises(ValueError,match='invalid_plan_amendment'):
-        x.amend_plan(dict(last,version='new-version',max_runs=25),ev)
+        x.amend_plan(dict(last,version='new-version',max_runs=26),ev)
     x.close()
 
 

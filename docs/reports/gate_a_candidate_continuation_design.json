@@ -1,5 +1,5 @@
 {
-  "status": "IMPLEMENTED_OFFLINE_VERIFIED_DEDICATED_REVIEW_PENDING",
+  "status": "IMPLEMENTED_OFFLINE_VERIFIED_REVIEW_P2_FIXED_REREVIEW_PENDING",
   "purpose": "Reuse prior accepted model candidates without restarting analysis and eight drafts; never reuse approval or acceptance. Reduces repeated generation, not evidence of better semantics.",
   "design_review": "Independent read-only development design against current code; no .local, credentials, model calls or edits by designer.",
   "interfaces": {
@@ -52,12 +52,12 @@
     "Finite window or remaining budget insufficient",
     "Resume with changed seed/manifest"
   ],
-  "budget": "Original CNY10 ledger and full UNKNOWN reservations unchanged. No v21 plan or paid continuation is created by this design.",
+  "budget": "Original CNY10 ledger and full UNKNOWN reservations unchanged. v21 prepares exactly one further child run and at most17 shared requests; not yet applied.",
   "open_quality_work": "The existing eight candidate self-reviews did not eliminate semantic defects. A new general derivation/critique hypothesis still needs evaluation without exposing independent review answers; candidate import alone cannot close GA-AC-03.",
   "limitations": [
     "First version supports complete clause-drafted legacy parents only; nested imports, nonlegacy parent review mode and format-repaired parents fail closed.",
     "Hash/event/ledger consistency is not a signature and does not resist simultaneous host tampering.",
-    "A child remains a new finite-budget run; current v20 has no remaining run slot. No paid run is authorized by this implementation receipt alone."
+    "Formal CLI v21 requires a verified candidate; starting from scratch is rejected before run registration. New finite window is prepared, not yet applied."
   ],
   "counterexample_mode": {
     "name": "counterexample_v1",

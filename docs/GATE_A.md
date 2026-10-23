@@ -17,9 +17,9 @@ PYTHONPATH=. python testbed/manufacturing/prepare.py .local/gate-a/environment-v
 
 ## 调用前冻结与正式运行
 
-代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v20` 固定最多 24 runs/276 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
+代码必须干净且已提交；首次运行前复核官方价格、授权、Docker、数据许可、源哈希、出站白名单和预算。`PLAN v21` 固定最多 25 runs/286 calls/¥10（全部含历史），所有角色与重跑共用；有确定预留上界的未知计费保留全额占用后可继续。单请求等待180秒，自动重试0。总账路径由 `git --git-common-dir` 定位，不提供 CLI 重置／替代路径。每个 run 固定完整源/说明书/条件/模型/代码 Manifest。
 
-专门Review及检查通过后，先用下文`gate-a amend-plan --apply`把有限v20写入原账本（零模型请求），不另建账本。然后在同一 shell 加载凭据并启动；不打印文件或完整环境：
+专门Review及检查通过后，先用下文`gate-a amend-plan --apply`把有限v21写入原账本（零模型请求），不另建账本。然后在同一 shell 加载凭据并启动；不打印文件或完整环境：
 
 ```sh
 set +x
@@ -27,9 +27,9 @@ source "$HOME/.config/ada/dashscope.env" >/dev/null 2>&1
 set +x
 if [ -n "${DASHSCOPE_API_KEY:-}" ]; then printf 'PRESENT\n'; else printf 'MISSING\n'; exit 1; fi
 export DASHSCOPE_BASE_URL="https://ws-izkra8ywxhtnx7ig.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
-PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-v4
+PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-v4 --continue-candidates ed3b120fae64436c9b6ad75fe3672653
 # 上一命令只作零调用前置检查；检查通过后正式运行：
-PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-v4 --execute
+PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-v4 --continue-candidates ed3b120fae64436c9b6ad75fe3672653 --execute
 ```
 
 凭据只存在宿主进程；Docker CLI 通过白名单新环境启动，无 API Key。使用 ADA 专用 socket、固定 Alpine digest，无网络、非 root、只读输入、8 MiB 输出卷、资源与时间上限。模型提议基于权威源的 identity view，host Gate 批准后运行固定通用变换，不执行模型任意宿主代码。
@@ -45,11 +45,11 @@ PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-
 子运行从全部8条款重新复核开始，`counterexample_v1` 在现有复核次数内分别检查必要性、充分性、业务结果与数据就绪是否混淆；每项最多250字符，仍是模型自评。随后程序通过现有Gate重执行父模型实际选择的只读查询，严格比较观察摘要并生成本轮新证据。新调查仍由模型决定，调查后修订、新计划与负责人批准、Docker产物和容器外验收均须重新完成。导入记录仅说明候选来源，不进入计划的数据事实依据；外部审计独立核查子产物，明确不把父来源链接当已独立证明。
 
 ```sh
-# 仅零API前检；当前v20的24轮已用尽，不能凭此命令追加付费轮次。
+# 仅零API前检；须先完成审查及原账本v21登记，不能凭此命令追加付费轮次。
 PYTHONPATH=src python -m ada.cli gate-a --environment .local/gate-a/environment-v4 --continue-candidates ed3b120fae64436c9b6ad75fe3672653
 ```
 
-正式执行仍需完成代码专门审查、固定有限新窗口、写入原总账及运行前检查；批准范围内自主推进，¥10累计帽不变。成功续做后用新子运行ID `--resume`，要求同版本代码/Manifest，并再次核验父候选摘要；不会把旧计费或旧接受状态重新起算。
+[v21固定窗口](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6370751212)最多新增1run/17请求，ADA14、负责人2、格式修正1共享这17次；不从头重做起草。每次仍须完整预留¥0.188496，不能据17次上限承诺剩余金额足够全部调用。正式执行须完成代码专门复审、写入原总账及运行前检查；批准范围内自主推进，¥10累计帽不变。成功续做后用新子运行ID `--resume`，要求同版本代码/Manifest，并再次核验父候选摘要；不会把旧计费或旧接受状态重新起算。
 
 ## 软件测试、真实容器和模型评估分开
 

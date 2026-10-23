@@ -9,7 +9,7 @@ import pytest
 
 from ada.adapters.catalog import CatalogSource, canonical, digest
 from ada.agent.readiness import run
-from ada.cli_gate_a import APPROVED_VALIDATION_SCOPE, PLAN
+from ada.cli_gate_a import APPROVED_VALIDATION_SCOPE, PLAN_V20 as PLAN
 from ada.state.control import Reservation
 from ada.state.readiness_seed import CandidateSeedError, load_candidate_seed
 from ada.state.readiness_store import ReadinessStore

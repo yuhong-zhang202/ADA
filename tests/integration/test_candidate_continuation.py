@@ -182,3 +182,37 @@ def test_counterexample_mode_connects_to_seed_route_without_extra_review_calls(t
         assert model.calls==10 and len(result['condition_reviews'])==9 and result['after']['passed']
         assert all(not note['semantic_acceptance'] for note in result['condition_reviews'])
     store.close()
+
+
+@pytest.mark.parametrize('parent_mode',['quote','field_pointer_v1','field_pointer_v2'])
+def test_preflight_and_direct_run_reject_incompatible_parent_trace_before_model(tmp_path,parent_mode):
+    from ada.cli_gate_a import candidate_continuation
+    from tests.unit.test_readiness_seed import fixture,load
+    parent=fixture(tmp_path,mode=parent_mode)
+    directory,source,ledger,state=parent
+    manifest=dict(state['manifest'],analysis_reference_mode='field_pointer_v2',condition_review_mode='counterexample_v1')
+    args=SimpleNamespace(continue_candidates=directory.name,resume=None,runs=directory.parent)
+    before=ledger.usage()
+    if parent_mode=='field_pointer_v2':
+        seed=candidate_continuation(args,source,ledger,manifest)
+        assert seed['analysis_resolution']['reference_mode']==parent_mode
+    else:
+        with pytest.raises(ValueError,match='candidate_seed_reference_mode_changed'):
+            candidate_continuation(args,source,ledger,manifest)
+        seed=load(parent)
+        store=ReadinessStore(directory.parent)
+        class NeverModel:
+            def propose(self,*args): pytest.fail('Incompatible trace reached model')
+        with pytest.raises(ValueError,match='candidate_seed_reference_mode_changed'):
+            run(source,NeverModel(),None,store,manifest,candidate_seed=seed)
+        assert store.load() is None and store.events()==[]
+        store.close()
+    assert ledger.usage()==before
+    ledger.close()
+
+
+def test_candidate_only_window_rejects_restart_from_scratch_before_registration(tmp_path):
+    from ada.cli_gate_a import candidate_continuation
+    args=SimpleNamespace(continue_candidates=None,resume=None,runs=tmp_path)
+    with pytest.raises(ValueError,match='candidate_continuation_required_for_window'):
+        candidate_continuation(args,None,None,{'candidate_continuation_required':True})

@@ -1,6 +1,6 @@
 {
   "date": "2026-10-23",
-  "status": "IMPLEMENTED_TESTED_REVIEW_PENDING",
+  "status": "IMPLEMENTED_TESTED_REVIEW_P2_FIXED_REREVIEW_PENDING",
   "base_commit": "ced944cab2928a90804927a07afa3e5fac62701d",
   "main_verified": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7",
   "goal_progress_percent": 75,
@@ -14,7 +14,7 @@
   "development_review": {
     "finding": "P2: candidate_import in plan data basis made external audit reject every successful continuation.",
     "resolution": "Exclude candidate-only import from plan data evidence, retain lineage and all fresh query evidence; actual-file workflow -> external audit regression passes.",
-    "dedicated_review": "PENDING"
+    "dedicated_review": "COMPLETED: one P2, fixed; bounded re-review pending"
   },
   "actual_parent_diagnostic": "gate_a_candidate_continuation_diagnostic.json",
   "failures_preserved": [
@@ -39,5 +39,28 @@
     "New child run approval/artifact/acceptance",
     "GA-AC-03, GA-AC-07, GA-AC-08, GA-AC-10 closure"
   ],
-  "next": "Bounded dedicated review, then prepare a finite continuation window in the original ledger if remaining budget and preflight permit."
+  "next": "Bounded re-review of trace compatibility and v21 finite window, then preflight/apply original ledger and real candidate continuation if safe.",
+  "formal_zero_api_preflight": {
+    "commit": "6f699b49190d0130e1f315ff188000982b37576e",
+    "result": "PASS",
+    "model_api_calls": 0,
+    "plan": "gate-a-stage-plan-v20",
+    "stage_usage": [
+      269,
+      1383979,
+      705889,
+      8415070
+    ],
+    "paid_run_slot": "EXHAUSTED",
+    "authorization_review": "Initial automatic approval rejection alleged possible paid run; exact CLI early-return lines were supplied, the same command was re-reviewed and permitted. No workaround or paid execution."
+  },
+  "dedicated_review_receipt": "gate_a_local_review_6f699b4.json",
+  "affected_fix_tests": {
+    "passed": 61,
+    "seconds": 15.46
+  },
+  "budget_window_tests": {
+    "passed": 209,
+    "seconds": 19.09
+  }
 }
