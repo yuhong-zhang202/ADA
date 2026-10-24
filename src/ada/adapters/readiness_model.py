@@ -278,7 +278,26 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         payload={'model':self.config.model_id,'messages':messages,'temperature':self.config.temperature,
                  'max_completion_tokens':self.config.max_output_tokens,'stream':False,'response_format':output_format}
         payload.update(dict(self.config.provider_parameters))
+        if (self.config.version == 'gate-a-stage-plan-v28-delivery-comparison'
+                and len(json.dumps(payload,separators=(',',':')).encode()) > self.config.max_input_bytes):
+            raise ModelCallError('input_projection_too_large')
         return payload
+
+
+def format_repair_context(envelope, previous_response):
+    """Exact bounded correction input; never a new business analysis request."""
+    import copy
+    repair=copy.deepcopy(envelope)
+    fields={'phase','known_evidence','plan_id','requirements_review_required','requested_scope',
+        'requirement_traceability_required','clause_drafting','current_clause','validation_scope',
+        'current_clause_requirement_limit','analysis_reference_mode','condition_review_required',
+        'condition_review_mode','review_clause','knowledge','knowledge_calls_remaining','recovery_review',
+        'reference_preparation','reference_searches_remaining'}
+    repair['state']={k:v for k,v in repair['state'].items() if k in fields}
+    repair['observations']=[]
+    repair['state']['format_feedback']={'invalid_previous_response':previous_response,
+        'instruction':'Repair the JSON action shape only. Include exactly tool, parameters, reason, evidence_ids and all tool parameter keys. Preserve the original tool and parameters. Supply reason and valid evidence references from this context, never invent facts or ids.'}
+    return repair
 
 
 class StageAccountedModel:
@@ -290,7 +309,8 @@ class StageAccountedModel:
             try:
                 return self._propose_guarded(envelope,request_id,requirement_id)
             except ModelCallError as exc:
-                if exc.category!='invalid_proposal' or not self.ledger.plan.get('format_repairs',0): raise
+                if (exc.category!='invalid_proposal' or not self.ledger.plan.get('format_repairs',0)
+                        or not getattr(self.model,'allow_format_repair',True)): raise
                 original=self.ledger.request(request_id)
                 if not original or original['status']!='SETTLED' or original['error']!='invalid_proposal': raise
                 # A format-only retry must have verifiable original semantics.
@@ -305,13 +325,7 @@ class StageAccountedModel:
                 if not self.ledger.request(retry_id):
                     used=self.ledger.db.execute("SELECT count(*) FROM requests WHERE run_id=? AND id LIKE '%:format:1'",(self.run_id,)).fetchone()[0]
                     if used>=self.ledger.plan['format_repairs']: raise ModelCallError('format_repair_limit') from None
-                import copy
-                repair=copy.deepcopy(envelope)
-                repair['state']={k:v for k,v in repair['state'].items() if k in {'phase','known_evidence','plan_id','requirements_review_required','requested_scope','requirement_traceability_required','clause_drafting','current_clause','validation_scope','current_clause_requirement_limit','analysis_reference_mode','condition_review_required','condition_review_mode','review_clause','knowledge','knowledge_calls_remaining','recovery_review'}}
-                repair['observations']=[]  # shape repair cannot choose a different action
-                repair['state']['format_feedback']={
-                    'invalid_previous_response':original['response'],
-                    'instruction':'Repair the JSON action shape only. Include exactly tool, parameters, reason, evidence_ids and all tool parameter keys. Preserve the original tool and parameters. Supply reason and valid evidence references from this context, never invent facts or ids.'}
+                repair=format_repair_context(envelope,original['response'])
                 raw,usage=self._propose_guarded(repair,retry_id,requirement_id)
                 repaired=json.loads(raw)
                 if any(canonical(previous[k])!=canonical(repaired.get(k)) for k in ('tool','parameters')):

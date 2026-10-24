@@ -13,6 +13,11 @@ from ada.adapters.knowledge import KnowledgeCatalog
 
 def build(environment, output, enterprise):
     source = CatalogSource(environment)
+    return build_from_source(source, output, enterprise)
+
+
+def build_from_source(source, output, enterprise):
+    """The caller supplies normal versioned business material, never records/answers."""
     source.check_unchanged()
     method_path = Path(__file__).resolve().parents[1] / 'knowledge/analysis-method-v1.json'
     method = json.loads(method_path.read_bytes())

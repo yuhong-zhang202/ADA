@@ -126,12 +126,13 @@ class FixtureTransport:
 
 
 class ProbeModel:
-    def __init__(self, requirements, knowledge):
+    def __init__(self, requirements, knowledge, model_config=None):
         self.transport = FixtureTransport(requirements)
-        self.model = ReadinessModel(configuration(), self.transport)
+        self.model = ReadinessModel(model_config or configuration(), self.transport)
         if knowledge: self.model.bind_knowledge(knowledge)
         self.failed_phase = None
         self.blocked_input = None
+        self.feedback_capacities = []
 
     def propose(self, envelope, *unused):
         self.transport.envelope = copy.deepcopy(envelope)
@@ -146,19 +147,33 @@ class ProbeModel:
             raw, metered = self.model.propose_projected(payload)
             if metered.get('error'):
                 raise ModelCallError(metered['error'])
+            if self.model.config.version == 'gate-a-stage-plan-v28-delivery-comparison':
+                from ada.adapters.readiness_model import format_repair_context
+                repair = self.model.project(format_repair_context(envelope,raw))
+                self.feedback_capacities.append({'phase':envelope['state']['phase'],
+                    'serialized_input_bytes':wire_bytes(repair),
+                    'conservative_input_tokens':len(canonical(repair))+512,
+                    'payload_sha256':digest(repair),'sent':False})
             return raw, metered
         except ModelCallError:
             self.failed_phase = envelope['state']['phase']
             raise
 
 
-def probe(environment, arm, *, count=8, historical=None):
+def probe(environment, arm, *, count=8, historical=None, model_config=None, case_path=None):
     if arm not in {'A','B','C'}: raise ValueError('comparison_arm_invalid')
     source = TwoClauseSlice(CatalogSource(environment))
+    if case_path is not None:
+        from scripts.run_delivery_comparison import CaseSource
+        source = CaseSource(environment,case_path)
     reqs = candidates(count, historical)
     with tempfile.TemporaryDirectory(prefix='ada-plus-preflight-') as directory:
         root = Path(directory)
-        build(environment, root/'knowledge', 'gate-a-synthetic')
+        if case_path is None:
+            build(environment, root/'knowledge', 'gate-a-synthetic')
+        else:
+            from scripts.build_requirement_knowledge import build_from_source
+            build_from_source(source,root/'knowledge','gate-a-synthetic')
         grants = root/'knowledge/grants.json'
         original_grants = grants.read_bytes()
         g = json.loads(original_grants)
@@ -175,7 +190,7 @@ def probe(environment, arm, *, count=8, historical=None):
                 'document_id':method['id'] if method else '', 'document_sha256':digest(method) if method else ''},
             'plan':{'max_proposals_per_run':8 if arm=='C' else 5}}
         if k: manifest['knowledge']={'session':k.identity,'max_calls':3}
-        model = ProbeModel(reqs,k)
+        model = ProbeModel(reqs,k,model_config)
         store = ReadinessStore(root/'runs')
         try:
             # One final entry observes the host's exhausted-budget terminal;
@@ -187,15 +202,19 @@ def probe(environment, arm, *, count=8, historical=None):
                 if state['phase']=='discovery' or result['stop_reason']!='PAUSED_CHECKPOINT': break
             calls = model.transport.calls
             complete = state['phase']=='discovery' and state.get('reviewed_clause_ids')==['S1','S2']
-            margin = complete and all(c['serialized_input_bytes']*10<=65536*9 and
-                c['conservative_input_tokens']*10<=70000*9 for c in calls)
+            cfg = model.model.config
+            margin = complete and all(c['serialized_input_bytes']*10<=cfg.max_input_bytes*9 and
+                c['conservative_input_tokens']*10<=cfg.max_input_tokens*9 for c in calls+model.feedback_capacities)
             source.check_unchanged()
             return {'arm':arm,'fixture_kind':'historical_S1_plus_synthetic_S2' if historical else 'synthetic_S1_S2',
                 'fixture_requirements':len(reqs),'per_clause_synthetic_count':count,'complete':complete,'ten_percent_margin':margin,
                 'admitted':complete and margin,'stop_reason':result['stop_reason'],'last_error':state.get('last_error'),
                 'failed_phase':model.failed_phase,'calls':calls,'source_version':source.original.version,
                 'blocked_input':model.blocked_input,
-                'business_rules_sha256':digest(source.original.rules),'fixture_sha256':digest(reqs),
+                'format_feedback_capacity':model.feedback_capacities,
+                'business_rules_sha256':digest(getattr(source,'rules',source.original.rules)),'fixture_sha256':digest(reqs),
+                'business_specification_sha256':digest(source.specification),
+                'case_id':source.case['case_id'] if case_path is not None else 'D',
                 'api_calls':0,'semantic_quality':'NOT_TESTED','historical_candidate_not_runtime_seed':True,
                 'temporary_grants_only':True}
         finally: store.close()
