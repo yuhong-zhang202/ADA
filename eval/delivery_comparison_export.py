@@ -26,11 +26,57 @@ def check_candidates(requirements, analyses):
 
 def no_execution_metadata(value):
     if isinstance(value,dict):
-        if set(value)&{'arm','group','run_id','cost','seed','trace','events','manifest','budget_window'}:
+        if set(value)&{'arm','group','run_id','cost','seed','trace','events','manifest','budget_window','sequence'}:
             raise ValueError('execution_metadata_in_business_input')
         for v in value.values():no_execution_metadata(v)
     elif isinstance(value,list):
         for v in value:no_execution_metadata(v)
+
+
+def exact_keys(value, keys):
+    if not isinstance(value,dict) or set(value)!=set(keys):
+        raise ValueError('unexpected_business_or_rubric_field')
+
+
+def check_normal(normal):
+    exact_keys(normal,('version','classification','case_id','base_source_version','clauses','rules'))
+    for clause in normal['clauses']:exact_keys(clause,('id','text'))
+    rules=normal['rules']
+    exact_keys(rules,('version','classification','as_of','actor','facts','limits','required_departments'))
+    exact_keys(rules['actor'],('id','role','scope','version'))
+    exact_keys(rules['limits'],('alignment_rounds','freshness_hours'))
+    for fact in rules['facts']:exact_keys(fact,('id','text'))
+    # Only these explicitly named containers can contain dictionaries.
+    text_values=[normal[k] for k in ('version','classification','case_id','base_source_version')]
+    text_values += [v for item in normal['clauses']+rules['facts'] for v in item.values()]
+    text_values += [rules[k] for k in ('version','classification','as_of')]
+    text_values += [rules['actor'][k] for k in ('id','role','version')]
+    for items in (rules['actor']['scope'],rules['required_departments']):
+        if not isinstance(items,list):raise ValueError('business_text_list_required')
+        text_values += items
+    if any(not isinstance(v,str) for v in text_values) or any(type(v) is not int for v in rules['limits'].values()):
+        raise ValueError('unexpected_nested_business_metadata')
+
+
+def check_blind_rubric(value):
+    exact_keys(value,('version','classification','common_criteria','case_extensions','judgment'))
+    if any(not isinstance(value[k],str) for k in ('version','classification')):
+        raise ValueError('rubric_identity_shape')
+    for criterion in value['common_criteria']:
+        exact_keys(criterion,('id','label','required','basis','clauses','equivalence','severity'))
+        if (any(not isinstance(v,str) for k,v in criterion.items() if k!='clauses')
+                or not isinstance(criterion['clauses'],list) or any(not isinstance(v,str) for v in criterion['clauses'])):
+            raise ValueError('rubric_criterion_shape')
+    exact_keys(value['case_extensions'],('D','V1','V2'))
+    for extensions in value['case_extensions'].values():
+        for key,criterion in extensions.items():
+            if key not in {f'K{i:02}' for i in range(1,12)}:raise ValueError('rubric_extension_key')
+            if isinstance(criterion,str):continue
+            exact_keys(criterion,('basis','equivalence','label','required','severity'))
+            if any(not isinstance(v,str) for v in criterion.values()):raise ValueError('rubric_extension_shape')
+    for item in value['judgment'].values():
+        if not isinstance(item,str) and not (isinstance(item,list) and all(isinstance(v,str) for v in item)):
+            raise ValueError('rubric_judgment_shape')
 
 
 def canonical(value):
@@ -63,13 +109,15 @@ def export(workspace, ledger_path, rubric_path, destination, seed):
             if hashlib.sha256(canonical(normal)).hexdigest()!=rubric['case_hashes'][case]:
                 raise ValueError('normal_case_changed')
             no_execution_metadata(normal)
-            check_candidates(result['requirements'],result['analysis_items'])
+            check_normal(normal)
+            if result['complete']:check_candidates(result['requirements'],result['analysis_items'])
             records[unit]=(normal,result)
     # The grader needs criteria, not experiment labels/costs/aggregation metadata.
     blind_rubric={k:rubric[k] for k in ('version','classification','common_criteria','case_extensions')}
     blind_rubric['judgment']={k:rubric['judgment'][k] for k in
         ('errors','quality_pass','status','evidence','incomplete_runs')}
     no_execution_metadata(blind_rubric)
+    check_blind_rubric(blind_rubric)
     # Validate the complete set before creating any external review package.
     destination.mkdir(parents=True,exist_ok=False,mode=0o700)
     order=list(UNITS);random.Random(seed).shuffle(order)
