@@ -1,6 +1,6 @@
 # 关系合同v2：离线实现与验证
 
-2026-10-24。负责人[已批准离线修订](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6388110635)，对应[合同审查与建议](GATE_A_RELATION_CONTRACT_AUDIT.md)。**实现和作者验证完成，专项代码审查待完成。没有百炼调用、原总账修改、新运行额度或语义通过结论。** Gate A仍75%工程估计、未验收。
+2026-10-24。负责人[已批准离线修订](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6388110635)，对应[合同审查与建议](GATE_A_RELATION_CONTRACT_AUDIT.md)。**实现、作者验证和专项代码审查完成。没有百炼调用、原总账修改、新运行额度或语义通过结论。** Gate A仍75%工程估计、未验收。
 
 ## 行为与证据边界
 
@@ -30,4 +30,6 @@ PYTHONPATH=src:. python -m scripts.relation_reasoning_preflight --approved-v29 -
 
 ## 尚未验证
 
-专项代码审查未完成。尚未发送供应商请求来验证新原生Schema和真实模型行为；尚无新案例、正式O/N比较、诊断、独立语义评分或Gate A数据修复闭环。本次授权止于离线实现/测试/审查，既有付费恢复失败终态不变。后续是否提出新实验窗口需在离线审查完成后另行决定，不能把余额当授权。
+[专项代码审查](reports/relation_contract_v2_code_review.md)未发现实质缺陷；静态审查没有复跑测试，CaseSource完整权限链不在其可核实范围，不冒称完整安全或质量认证。尚未发送供应商请求来验证新原生Schema和真实模型行为；尚无新案例、正式O/N比较、诊断、独立语义评分或Gate A数据修复闭环。本次授权止于离线实现/测试/审查，既有付费恢复失败终态不变。后续是否提出新实验窗口需在离线审查完成后另行决定，不能把余额当授权。
+
+原账本[交付核对](reports/relation_contract_v2_ledger_readback.json)：46运行、387请求，385SETTLED及2旧UNKNOWN；占用¥21.899892，plan SHA仍643a31834a0820443690913af9e0904e20b7b7ef5465291d8570262a9d2253d8。此次离线实现没有修改原总账，未释放UNKNOWN。
