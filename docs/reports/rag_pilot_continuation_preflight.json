@@ -1,0 +1,41 @@
+{
+  "code_commit": "fcbe5c1",
+  "date": "2026-10-24",
+  "kind": "zero model API preflight and software verification, not semantic acceptance",
+  "gate_a_progress_percent": 75,
+  "control": {
+    "parent_requirements": 14,
+    "full_payload_bytes": 59606,
+    "bound_with_framing": 60118
+  },
+  "enhanced": {
+    "parent_requirements": 15,
+    "full_payload_bytes": 62739,
+    "bound_with_framing": 63251
+  },
+  "limits": {
+    "new_runs": 2,
+    "new_requests": 5,
+    "control_requests": 1,
+    "enhanced_requests": 4,
+    "input_tokens": 70000,
+    "input_bytes": 65536,
+    "output_tokens": 12288,
+    "reserved_output_tokens": 12298,
+    "timeout_seconds": 360,
+    "retries": 0,
+    "per_request_reserved_cny": "1.282728",
+    "whole_window_reserved_cny": "6.413640",
+    "cumulative_worst_case_cny": "21.818106",
+    "cumulative_cap_cny": "22.00"
+  },
+  "tests": {
+    "related": "104 passed in 5.38s",
+    "full": "1119 passed in 70.24s",
+    "after_review_fix": "105 passed in 5.11s"
+  },
+  "model_api_calls": 0,
+  "parent_checkpoints_unchanged": true,
+  "semantic_evaluator_feedback_in_runtime": false,
+  "fixed_code_commit": "c07ad2d"
+}

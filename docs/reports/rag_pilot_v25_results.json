@@ -1,0 +1,199 @@
+{
+  "code_commit": "c07ad2d",
+  "gate_a_progress_percent": 75,
+  "phase": "S1 requirements prefix only",
+  "prefix_complete_both_arms": true,
+  "retrieval_mechanism": "NOT_USED",
+  "rag_improvement": "NOT_DEMONSTRATED",
+  "semantic_quality": "NOT_MET_BOTH_ARMS",
+  "formal_acceptance": false,
+  "arms": {
+    "control": {
+      "run_id": "4062f399581845b0a0be32c1639506d9",
+      "parent": {
+        "events_sha256": "c5514be85e299d2975e95e66105ca020d9832cffb47bc8c3e07704a9548d59e1",
+        "run_id": "992074cee094459db6bdc6027c50d619",
+        "state_sha256": "2b8ebbd03f2879b8902015d3226cb47b52dd31dc1acd13695fddbdd091e1dbc5"
+      },
+      "complete_requirement_prefix": true,
+      "stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "run_usage": [
+        1,
+        10588,
+        9669,
+        475140
+      ],
+      "knowledge_calls": 0,
+      "requirements_sha256": "8e7ad5d40232eb79deff49de6fffba86a4ff1483332adbc2d5145c525887bcc7",
+      "requirements_count": 14,
+      "original_usage": [
+        2,
+        6351,
+        6984,
+        327636
+      ],
+      "all_arm_usage": [
+        3,
+        16939,
+        16653,
+        802776
+      ],
+      "new_action_tools": [
+        "review_requirements"
+      ]
+    },
+    "enhanced": {
+      "run_id": "e118a160f6624f3880cca02c17dfb2f1",
+      "parent": {
+        "events_sha256": "ea21c37143f2c18226bd07db553420b13dbb83a74f33da94b0a442d177d607ad",
+        "run_id": "3fd71c5e84fc420fa111b82486d385a4",
+        "state_sha256": "9387e81a1df505e8ea90d6bc92aff571d7dee4e5c8496b68d6887b3359eb5576"
+      },
+      "complete_requirement_prefix": true,
+      "stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "run_usage": [
+        1,
+        11110,
+        10297,
+        504012
+      ],
+      "knowledge_calls": 0,
+      "requirements_sha256": "dec17fda07acebb5c98621c743440e776c9a52b861adc993a90a06eea9c7668f",
+      "requirements_count": 15,
+      "original_usage": [
+        2,
+        6499,
+        8947,
+        400080
+      ],
+      "all_arm_usage": [
+        3,
+        17609,
+        19244,
+        904092
+      ],
+      "new_action_tools": [
+        "review_requirements"
+      ]
+    }
+  },
+  "history_preservation": {
+    "runs": {
+      "historical_rows": 30,
+      "unchanged": true,
+      "new_rows": 2
+    },
+    "requests": {
+      "historical_rows": 314,
+      "unchanged": true,
+      "new_rows": 2
+    },
+    "request_pricing": {
+      "historical_rows": 38,
+      "unchanged": true,
+      "new_rows": 2
+    },
+    "reconciliations": {
+      "historical_rows": 0,
+      "unchanged": true,
+      "new_rows": 0
+    },
+    "sender_guards": {
+      "historical_rows": 313,
+      "unchanged": true,
+      "new_rows": 2
+    },
+    "recovery_events": {
+      "historical_rows": 0,
+      "unchanged": true,
+      "new_rows": 0
+    },
+    "plan_amendments": {
+      "historical_rows": 22,
+      "unchanged": true,
+      "new_rows": 1
+    }
+  },
+  "budget": {
+    "plan_version": "gate-a-stage-plan-v25-rag-pilot",
+    "runs": 32,
+    "requests": 316,
+    "input_tokens_occupied": 1779315,
+    "output_tokens_occupied": 887427,
+    "statuses": {
+      "SETTLED": 314,
+      "UNKNOWN": 2
+    },
+    "settled_estimate_cny": "16.080354",
+    "unknown_full_reserve_cny": "0.303264",
+    "occupied_cny": "16.383618",
+    "remaining_cny": "5.616382",
+    "cap_cny": "22.00",
+    "new_v25_requests": 2,
+    "new_v25_cost_cny": "0.979152",
+    "whole_pilot_requests": 6,
+    "whole_pilot_cost_cny": "1.706868",
+    "provider_invoice": false
+  },
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "source_unchanged": true,
+  "scoring_sha256": "1f336e24a34d60a6e54e45d56be41839b7636aa43fd3f539afb750d0bbf37d4f",
+  "independent_semantic_review": {
+    "report": "rag_pilot_v25_semantic_review.md",
+    "blind_mapping_disclosed_after_review": {
+      "A": "enhanced",
+      "B": "control"
+    },
+    "scores": {
+      "enhanced": {
+        "covered": 6,
+        "partial": 6,
+        "missing": 0,
+        "critical_not_fully_covered": 5,
+        "critical_total": 10,
+        "coverage_points": 9,
+        "coverage_points_total": 12,
+        "unsupported_mandatory_conditions": 1,
+        "rule_or_branch_errors": 1,
+        "unsupported_citations": 3,
+        "semantic_acceptance": "NOT_MET",
+        "critical_gaps": [
+          "C03",
+          "C05",
+          "C06",
+          "C07",
+          "C08"
+        ]
+      },
+      "control": {
+        "covered": 3,
+        "partial": 9,
+        "missing": 0,
+        "critical_not_fully_covered": 7,
+        "critical_total": 10,
+        "coverage_points": 7.5,
+        "coverage_points_total": 12,
+        "unsupported_mandatory_conditions": 5,
+        "rule_or_branch_errors": 4,
+        "unsupported_citations": 6,
+        "semantic_acceptance": "NOT_MET",
+        "critical_gaps": [
+          "C02",
+          "C04",
+          "C05",
+          "C06",
+          "C07",
+          "C08",
+          "C10"
+        ]
+      }
+    },
+    "relative_text_quality_criterion": true,
+    "preregistered_positive_rag_criterion": false,
+    "reason": "Both prefixes completed, but enhanced made zero search/read/check calls; text differences cannot establish retrieval causality. Both retain critical semantic gaps.",
+    "source": "independent static Codex semantic review; not actual-data acceptance"
+  },
+  "conclusion": "Capacity fault fixed; original-prefix execution verified; optional retrieval mechanism unused; both final candidates fail full semantic coverage. Gate A remains incomplete."
+}

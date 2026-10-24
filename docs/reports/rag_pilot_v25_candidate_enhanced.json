@@ -1,0 +1,611 @@
+{
+  "run_id": "e118a160f6624f3880cca02c17dfb2f1",
+  "status": "COMPLETE_REQUIREMENT_PREFIX",
+  "formal_acceptance": false,
+  "requirements": [
+    {
+      "acceptance": [
+        "Verify demand record schema includes all five identity fields",
+        "Verify a lookup mechanism exists against master-data-office registry",
+        "Verify uniqueness constraint on complete key is enforceable"
+      ],
+      "alternative": "Unknown whether 'fixed specifications' includes additional attributes beyond the five RULE-ID fields (e.g. quantity, requested date as specification attributes). The specification does not enumerate them explicitly.",
+      "capability": "demand_record_identity",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "Sales demand record must contain complete product identity fields (namespace, code, spec, unit, version) enabling unique product identification per RULE-ID. The full scope of 'fixed specifications' beyond these identity fields is not explicitly defined in the specification.",
+      "entities": [
+        "sales_demand_record",
+        "product_identity"
+      ],
+      "freshness": "Record update time must not exceed 2026-10-20T08:00:00Z per RULE-TIME",
+      "id": "R-S1-01",
+      "information": [
+        "namespace field",
+        "code field",
+        "spec field",
+        "unit field",
+        "version field",
+        "complete key uniqueness constraint: one valid full key must not map to multiple products"
+      ],
+      "relationships": [
+        "demand record references product via master-data-office registry",
+        "product aliases may exist across systems but same complete key must not point to multiple products"
+      ],
+      "source_conditions": [
+        "RULE-ID from environment:rules.json (rules-v1, sha256:fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00)",
+        "S1 clause text: 销售提出固定规格的需求"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "d4e72f1f366425c73ff9032e00e4c39756d134762d6eecc6330a8efa8b8fa8e4"
+    },
+    {
+      "acceptance": [
+        "Verify demand record contains a numeric quantity field",
+        "Verify unit of measure is present and consistent with product identity unit"
+      ],
+      "alternative": "Unknown if quantity is part of 'fixed specifications' or a separate attribute; specification does not explicitly separate them.",
+      "capability": "demand_record_quantity",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-01"
+      ],
+      "description": "Sales demand record must contain a requested quantity with a defined unit of measure, enabling comparison against allocatable finished goods stock.",
+      "entities": [
+        "sales_demand_record",
+        "requested_quantity"
+      ],
+      "freshness": "Record update time must not exceed 2026-10-20T08:00:00Z per RULE-TIME",
+      "id": "R-S1-02",
+      "information": [
+        "numeric quantity value",
+        "unit of measure consistent with product master data unit field"
+      ],
+      "relationships": [
+        "requested quantity is compared against allocatable finished goods quantity to determine sufficiency"
+      ],
+      "source_conditions": [
+        "S1 clause text: 检查可分配成品 implies quantity comparison",
+        "RULE-ID unit field establishes measurement basis"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "eaee1ab327d07321331643cd84b92bc9f4b2a2f6265a6d16a2386946d3a315cb"
+    },
+    {
+      "acceptance": [
+        "Verify demand record schema supports an optional shipping date field",
+        "Verify the evaluation logic branches on presence/absence of this field"
+      ],
+      "alternative": "Unknown whether the specified shipping date is part of 'fixed specifications' or a separate optional attribute.",
+      "capability": "demand_record_shipping_date",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-01",
+        "R-S1-02"
+      ],
+      "description": "Sales demand record may optionally contain a specified shipping date. When present, the planning department evaluates feasibility of that date. When absent, the department proposes the earliest candidate date.",
+      "entities": [
+        "sales_demand_record",
+        "specified_shipping_date"
+      ],
+      "freshness": "Record update time must not exceed 2026-10-20T08:00:00Z per RULE-TIME",
+      "id": "R-S1-03",
+      "information": [
+        "optional date field representing requested shipping date",
+        "presence or absence determines which evaluation path is taken"
+      ],
+      "relationships": [
+        "if present: evaluate feasibility against production, quality, shipping constraints",
+        "if absent: propose earliest candidate shipping date with documented basis"
+      ],
+      "source_conditions": [
+        "S1 clause text: 评估指定发货日期或提出有依据的最早候选发货日期"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "4c91adcaded62ac8e951ac484d895e62da74d5ac72a75dfba5636bf83a54c7e4"
+    },
+    {
+      "acceptance": [
+        "Verify registry access is available",
+        "Verify alias resolution mechanism exists",
+        "Verify name-similarity rejection is implementable (i.e. identity uses exact key match not fuzzy name)"
+      ],
+      "alternative": "Unknown: the specific system or interface providing master-data-office registry access is not documented.",
+      "capability": "product_identity_validation",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-01"
+      ],
+      "description": "Product identity in the demand must be validated against the master-data-office valid code registry. Name similarity is not a basis for identity. One product may have multiple aliases across systems but a single valid complete key must not reference multiple products.",
+      "entities": [
+        "master_data_office_registry",
+        "product_identity",
+        "alias_mapping"
+      ],
+      "freshness": "Registry must be current as of 2026-10-20T08:00:00Z per RULE-TIME",
+      "id": "R-S1-04",
+      "information": [
+        "registry of valid product codes with namespace, code, spec, unit, version",
+        "alias-to-canonical mapping allowing multiple aliases per product",
+        "uniqueness constraint on complete key"
+      ],
+      "relationships": [
+        "demand product identity is looked up in registry",
+        "aliases resolve to canonical product identity",
+        "name similarity explicitly rejected as identification basis"
+      ],
+      "source_conditions": [
+        "RULE-ID from environment:rules.json (rules-v1)",
+        "S1 clause text: 固定规格的需求 implies validated identity"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "d8aaf6b1905febca9ff0efd763aece64bacfb97ec1a924b348e1a6de8c99bc2e"
+    },
+    {
+      "acceptance": [
+        "Verify inventory records exist with batch-level granularity",
+        "Verify status field contains the four required values",
+        "Verify batch preservation constraint is observable"
+      ],
+      "alternative": "Unknown: whether additional status values exist beyond the four named in RULE-STOCK is not specified.",
+      "capability": "inventory_batch_status_data",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-01"
+      ],
+      "description": "Finished goods inventory records must be available at batch level with status distinguishing at minimum: released, reserved, preparing_outbound, awaiting_inspection. All original batches must be preserved per RULE-STOCK.",
+      "entities": [
+        "finished_goods_inventory",
+        "batch_record",
+        "batch_status"
+      ],
+      "freshness": "Record update times must not exceed 2026-10-20T08:00:00Z per RULE-TIME",
+      "id": "R-S1-05",
+      "information": [
+        "batch identifier",
+        "product identity reference",
+        "quantity per batch",
+        "status field with values including released, reserved, preparing_outbound, awaiting_inspection",
+        "all original batches preserved (no deletion or merge)"
+      ],
+      "relationships": [
+        "each batch links to a product identity",
+        "status determines allocatability",
+        "preparing_outbound indicates allocation to other orders",
+        "awaiting_inspection indicates not yet released"
+      ],
+      "source_conditions": [
+        "RULE-STOCK from environment:rules.json (rules-v1)",
+        "S1 clause text: 检查可分配成品"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "d61358923f6d793e5a408a3d3a2e8583e59e8808c8e43e7979c6ca24a6fcfb4d"
+    },
+    {
+      "acceptance": [
+        "Verify computation logic: released minus reserved",
+        "Verify preparing_outbound batches are excluded from allocatable pool",
+        "Verify awaiting_inspection batches are excluded from allocatable pool",
+        "Verify comparison against demand quantity is possible"
+      ],
+      "alternative": "Unknown: whether reserved quantities are a subset of released or a separate allocation mechanism is not explicitly clarified. RULE-STOCK states 'released 且扣除 reserved' suggesting reserved is deducted from released.",
+      "capability": "allocatable_quantity_computation",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-05",
+        "R-S1-02"
+      ],
+      "description": "Allocatable quantity for a product is computed as the sum of released batch quantities minus reserved quantities. Batches with status preparing_outbound are already allocated to other orders and excluded. Batches with status awaiting_inspection are not yet released and excluded.",
+      "entities": [
+        "allocatable_quantity",
+        "released_batches",
+        "reserved_quantity"
+      ],
+      "freshness": "Computation based on records with update time not exceeding 2026-10-20T08:00:00Z",
+      "id": "R-S1-06",
+      "information": [
+        "sum of quantities where status = released",
+        "minus sum of quantities where status = reserved (within released scope)",
+        "preparing_outbound excluded entirely",
+        "awaiting_inspection excluded entirely"
+      ],
+      "relationships": [
+        "allocatable quantity is compared against requested quantity from demand record",
+        "result determines sufficiency or insufficiency triggering fallback evaluation"
+      ],
+      "source_conditions": [
+        "RULE-STOCK from environment:rules.json (rules-v1): 可分配量仅包括 released 且扣除 reserved 的数量",
+        "S1 clause text: 检查可分配成品"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "7f5b9ea218f5d7a5fdfcdcedb9b24473a10cdc0274cd2850b6de94e3204dc711"
+    },
+    {
+      "acceptance": [
+        "Verify production schedule data source is accessible",
+        "Verify it contains product-level planned quantities and completion dates",
+        "Verify data is attributable to the production department"
+      ],
+      "alternative": "Unknown: no documented interface or system for retrieving production schedule data is specified in the business rules. The specific data source, format, and access method are not established.",
+      "capability": "production_schedule_data",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-01"
+      ],
+      "description": "Production schedule or plan data must be available showing planned output quantities and expected completion dates for the identified product, to support evaluation when allocatable stock is insufficient.",
+      "entities": [
+        "production_schedule",
+        "planned_output",
+        "completion_date"
+      ],
+      "freshness": "Record update times must not exceed 2026-10-20T08:00:00Z; planned dates may be future per RULE-TIME",
+      "id": "R-S1-07",
+      "information": [
+        "product identity reference",
+        "planned output quantity",
+        "expected completion date (may be later than 2026-10-20T08:00:00Z per RULE-TIME)",
+        "schedule version or identifier"
+      ],
+      "relationships": [
+        "production output contributes to future allocatable stock",
+        "completion dates inform earliest possible shipping date calculation"
+      ],
+      "source_conditions": [
+        "S1 clause text: 不足时结合生产",
+        "RULE-TIME: 计划日期可以晚于时点",
+        "required_departments includes production"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "ada4ab8345d1bca12725cdfd072feeba315ee008424001bb8bcb2a9905894848"
+    },
+    {
+      "acceptance": [
+        "Verify quality inspection pipeline data source is accessible",
+        "Verify it contains batch-level pending release information with expected dates",
+        "Verify data is attributable to the quality department"
+      ],
+      "alternative": "Unknown: no documented interface or system for retrieving quality inspection pipeline data is specified. The specific data source, format, and access method are not established.",
+      "capability": "quality_inspection_pipeline_data",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-01"
+      ],
+      "description": "Quality inspection pipeline data must be available showing batches awaiting release and their expected release dates, to support evaluation when allocatable stock is insufficient.",
+      "entities": [
+        "quality_inspection_pipeline",
+        "pending_batches",
+        "expected_release_date"
+      ],
+      "freshness": "Record update times must not exceed 2026-10-20T08:00:00Z; expected release dates may be future per RULE-TIME",
+      "id": "R-S1-08",
+      "information": [
+        "batch identifiers awaiting inspection release",
+        "product identity reference per batch",
+        "expected release date (may be later than 2026-10-20T08:00:00Z per RULE-TIME)",
+        "inspection status or stage"
+      ],
+      "relationships": [
+        "pending releases contribute to future allocatable stock once released",
+        "expected release dates inform earliest possible shipping date calculation"
+      ],
+      "source_conditions": [
+        "S1 clause text: 不足时结合质检放行",
+        "RULE-TIME: 计划日期可以晚于时点",
+        "required_departments includes quality"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "fdef895b79bde9464ddb07946f7ba17fdc353c905227ab9433865fc06e4410d9"
+    },
+    {
+      "acceptance": [
+        "Verify shipping arrangement data source is accessible",
+        "Verify it contains capacity and scheduling constraint information",
+        "Verify data is attributable to the shipping department"
+      ],
+      "alternative": "Unknown: no documented interface or system for retrieving shipping arrangement data is specified. The specific data source, format, and access method are not established.",
+      "capability": "shipping_arrangement_data",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-01"
+      ],
+      "description": "Shipping/logistics arrangement data must be available showing available capacity and scheduling constraints, to support evaluation of shipping date feasibility or earliest candidate date.",
+      "entities": [
+        "shipping_arrangement",
+        "capacity",
+        "scheduling_constraints"
+      ],
+      "freshness": "Record update times must not exceed 2026-10-20T08:00:00Z per RULE-TIME",
+      "id": "R-S1-09",
+      "information": [
+        "available shipping capacity (volumes, slots, or similar)",
+        "scheduling constraints (lead times, cutoff times, carrier availability)",
+        "product or destination relevance if applicable"
+      ],
+      "relationships": [
+        "shipping capacity and constraints determine feasible shipping dates",
+        "combined with production and quality data to compute earliest candidate date"
+      ],
+      "source_conditions": [
+        "S1 clause text: 不足时结合发运安排",
+        "required_departments includes shipping"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "2d237bcd3a3a3ac8115fc7788f045593338d14436d51211be95538a9b4fc2b96"
+    },
+    {
+      "acceptance": [
+        "Verify all retrieved records have update timestamps not exceeding 2026-10-20T08:00:00Z",
+        "Verify planned dates are allowed to exceed the reference point",
+        "Verify no new department confirmations are introduced by simulation"
+      ],
+      "alternative": "Unknown: whether all departments (production, quality, shipping) have actually confirmed the current slice is not verifiable from the rules alone; confirmation status must be observed in data.",
+      "capability": "temporal_reference_constraint",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "All business records used in S1 evaluation must have update times not exceeding the fixed reference point 2026-10-20T08:00:00Z. Planned dates (production completion, quality release, shipping) may be later than this point. The current slice is confirmed by departments on that date; the simulation owner cannot add new department confirmations.",
+      "entities": [
+        "time_reference",
+        "record_update_time",
+        "planned_date"
+      ],
+      "freshness": "Fixed at 2026-10-20T08:00:00Z per RULE-TIME; freshness_hours limit is 24",
+      "id": "R-S1-10",
+      "information": [
+        "fixed reference point: 2026-10-20T08:00:00Z",
+        "record update times must be <= reference point",
+        "planned/scheduled dates may exceed reference point",
+        "business data version: v1",
+        "department confirmation status for current slice"
+      ],
+      "relationships": [
+        "all input records (inventory, production, quality, shipping) are filtered by update time constraint",
+        "planned dates are exempt from the update time constraint"
+      ],
+      "source_conditions": [
+        "RULE-TIME from environment:rules.json (rules-v1): 本切片固定时点 2026-10-20T08:00:00Z",
+        "RULE-TIME: 记录更新时间不能晚于时点，计划日期可以晚于时点",
+        "RULE-TIME: 当前切片由各部门于当日确认；模拟负责人不能新增部门确认"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "a55656af061a50603017c15a707225960d5dfa7fc781940fab374cd25abe1a43"
+    },
+    {
+      "acceptance": [
+        "Verify contract constraint data is accessible and specifies whole_order",
+        "Verify no rush, split, or insertion options are presented in evaluation",
+        "Verify proposed dates respect whole_order fulfillment"
+      ],
+      "alternative": "Unknown: whether contract terms could change before actual execution is explicitly stated as unknown per RULE-CONTRACT. No alternative contract mode is documented.",
+      "capability": "contract_constraint",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "The current contract imposes whole_order fulfillment with no rush processing. No split shipments, order insertion, or business commitments are approved in this round. Future actual status being unknown does not equal confirmed completion.",
+      "entities": [
+        "contract",
+        "order_fulfillment_mode"
+      ],
+      "freshness": "Contract terms are current as of 2026-10-20T08:00:00Z per RULE-TIME",
+      "id": "R-S1-11",
+      "information": [
+        "fulfillment mode: whole_order",
+        "rush processing: not permitted",
+        "split shipment: not approved",
+        "order insertion: not approved",
+        "business commitments: not approved in this round"
+      ],
+      "relationships": [
+        "contract constraint applies to all S1 evaluation outcomes",
+        "proposed shipping dates must satisfy whole_order constraint",
+        "no partial fulfillment alternatives are permitted"
+      ],
+      "source_conditions": [
+        "RULE-CONTRACT from environment:rules.json (rules-v1): 当前合同 whole_order，不加急；本轮不批准分批、插单或业务承诺",
+        "RULE-CONTRACT: 未来实际状态未知不等于确认完成"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "2635e6ffb970c0fe016e86a8becc7b0131af745ae5e97f3ed1ebecd871b0da0e"
+    },
+    {
+      "acceptance": [
+        "Verify shipping date proposals do not include transit time addition",
+        "Verify the system or logic distinguishes shipping date from customer receipt date",
+        "Verify no transit time parameter is added to wait calculations"
+      ],
+      "alternative": "Unknown: actual transit time values are not needed for S1 evaluation since they are excluded. No alternative calculation method is documented.",
+      "capability": "transit_time_exclusion",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-03"
+      ],
+      "description": "Shipping date calculation must not include transit time from shipment point to customer. Shipping (发货) is explicitly distinct from customer receipt (客户签收). The transit duration is not added to the pre-shipping wait period.",
+      "entities": [
+        "shipping_date",
+        "transit_time",
+        "customer_receipt_date"
+      ],
+      "freshness": "Rule is fixed per specification text; no temporal variation documented",
+      "id": "R-S1-12",
+      "information": [
+        "shipping date represents the point goods leave the facility",
+        "customer receipt date is shipping date plus transit time",
+        "transit time is explicitly excluded from pre-shipping wait calculation",
+        "the distinction between shipping and receipt is a definitional rule"
+      ],
+      "relationships": [
+        "shipping date <= customer receipt date always holds",
+        "pre-shipping wait = time from reference point to shipping date, not to receipt date",
+        "transit time is a separate post-shipping duration not evaluated in S1"
+      ],
+      "source_conditions": [
+        "S1 clause text: 发货不同于客户签收，不把运输到客户的耗时加成发货前等待"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "90aa1473baa8df896d1fad2a4f9129f17f9cf4e19dc5c6951b55ff6254714ea6"
+    },
+    {
+      "acceptance": [
+        "Verify that a proposed date is accompanied by documented basis",
+        "Verify the basis references specific production, quality, or shipping data",
+        "Verify the proposed date is not earlier than any individual constraint date from the three sources"
+      ],
+      "alternative": "Unknown: no documented formula, priority rule, or definition of '有依据' (sufficient basis) exists. The computation method must be clarified by the planning owner or discovered in data. A reasonable interpretation is that the earliest feasible date is the latest of the three constraint dates, but this is not confirmed.",
+      "capability": "earliest_candidate_date_computation",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-07",
+        "R-S1-08",
+        "R-S1-09",
+        "R-S1-12"
+      ],
+      "description": "When no specified shipping date is given or the specified date is infeasible, the planning department must propose the earliest candidate shipping date with documented basis (有依据). No formula, priority rule, or weighting method for combining production completion, quality release, and shipping capacity into a single date is documented in the specification.",
+      "entities": [
+        "earliest_candidate_date",
+        "production_completion",
+        "quality_release_date",
+        "shipping_capacity_date"
+      ],
+      "freshness": "Computation uses data current as of 2026-10-20T08:00:00Z with planned dates potentially future",
+      "id": "R-S1-13",
+      "information": [
+        "candidate date must be the earliest feasible date considering all three constraints",
+        "basis (依据) must be documented but the meaning of sufficient basis is undefined",
+        "no priority or sequencing rule among production, quality, shipping is specified",
+        "no formula for combining the three inputs into a date is provided"
+      ],
+      "relationships": [
+        "candidate date must not precede any of the three constraint dates (plausible but unconfirmed interpretation)",
+        "the three data sources (R-S1-07, R-S1-08, R-S1-09) feed into this computation"
+      ],
+      "source_conditions": [
+        "S1 clause text: 提出有依据的最早候选发货日期",
+        "S1 clause text: 结合生产、质检放行和发运安排"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "7391b6523d4c20b69df48e3327619ad6890600ff407f4e7aee0027f71fd13e16"
+    },
+    {
+      "acceptance": [
+        "Verify behavior when allocatable quantity is non-zero but insufficient",
+        "Verify whole_order constraint is applied to prevent partial allocation",
+        "Verify fallback evaluation is triggered for the full requested quantity"
+      ],
+      "alternative": "Unknown: whether partial stock is reserved while waiting for remaining quantity, or whether no allocation occurs until full quantity is available, is not documented. RULE-CONTRACT whole_order and no-split suggest full quantity is required but the intermediate state handling is unspecified.",
+      "capability": "partial_availability_policy",
+      "coverage": "deep",
+      "criticality": "normal",
+      "dependencies": [
+        "R-S1-06",
+        "R-S1-11"
+      ],
+      "description": "When allocatable stock is greater than zero but less than the requested quantity, the specification does not explicitly state whether partial allocation is permitted or the entire order must wait for full availability. The whole_order contract constraint suggests full quantity is required but the interaction with partial stock is not explicitly addressed.",
+      "entities": [
+        "allocatable_quantity",
+        "requested_quantity",
+        "partial_allocation_decision"
+      ],
+      "freshness": "Policy is fixed per current contract terms as of 2026-10-20T08:00:00Z",
+      "id": "R-S1-14",
+      "information": [
+        "allocatable > 0 but allocatable < requested quantity triggers this condition",
+        "RULE-CONTRACT whole_order may imply no partial shipment",
+        "no explicit rule addresses the partial availability scenario",
+        "the fallback evaluation (production, quality, shipping) applies when stock is insufficient"
+      ],
+      "relationships": [
+        "partial availability is a subset of the insufficiency condition",
+        "whole_order constraint may prohibit partial allocation",
+        "fallback evaluation determines when full quantity becomes available"
+      ],
+      "source_conditions": [
+        "S1 clause text: 不足时 implies any insufficiency triggers fallback",
+        "RULE-CONTRACT: whole_order, 不批准分批"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "d9e16e46ee524b348ef8d640403b943d860c014dc5d4dac8e1cd8069772d60c6"
+    },
+    {
+      "acceptance": [
+        "Verify at least one accessible data source exists for each required department",
+        "Verify data retrieved is attributable to the correct department",
+        "Verify data format supports the required fields (quantities, dates, product references)"
+      ],
+      "alternative": "Unknown: no interface documentation exists in the supplied business rules. Discovery through source investigation or planning owner clarification is needed. The planning owner may approve sandbox data views per RULE-APPROVAL but cannot create new department confirmations.",
+      "capability": "data_source_interfaces",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R-S1-07",
+        "R-S1-08",
+        "R-S1-09"
+      ],
+      "description": "The specification requires production, quality, and shipping data but does not document the specific systems, interfaces, APIs, or data formats for retrieving this information. The required_departments field names production, quality, and shipping as necessary contributors but access mechanisms are unknown.",
+      "entities": [
+        "production_data_source",
+        "quality_data_source",
+        "shipping_data_source",
+        "access_interface"
+      ],
+      "freshness": "Interface availability and current status unknown; must be discovered or confirmed",
+      "id": "R-S1-15",
+      "information": [
+        "three department data sources are required: production, quality, shipping",
+        "no system names, API endpoints, file formats, or query interfaces are documented",
+        "data must be attributable to the respective department per RULE-TIME confirmation requirement"
+      ],
+      "relationships": [
+        "each data source feeds into the insufficiency evaluation pipeline",
+        "data sources must be confirmed by their respective departments for the current slice"
+      ],
+      "source_conditions": [
+        "S1 clause text: 结合生产、质检放行和发运安排",
+        "required_departments: [production, quality, shipping]",
+        "RULE-TIME: 当前切片由各部门于当日确认"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "2dea368a8346b05b107631724a67069912f9ea31a60eb54e4be604dc49a88683"
+    }
+  ]
+}

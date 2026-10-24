@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-23",
+  "date": "2026-10-24",
   "kind": "author delivery-evidence progress estimate, not acceptance",
   "percentage": 75,
   "method": "Ten GA-AC delivery criteria weighted equally at 10 points: evidenced=10, partial=5, not_met=0. Key gates are mandatory regardless of total score.",
@@ -27,10 +27,11 @@
       "id": "GA-AC-03",
       "status": "not_met",
       "points": 0,
-      "basis": "run28 Max completed 8/8 clause reviews and evidence-based refinement, but independent final-requirement diagnosis found 4 P1 and 5 P2 semantic gaps. Valid structural traces are not semantic acceptance.",
+      "basis": "run28 Max completed 8/8 clause reviews and evidence-based refinement, but independent final-requirement diagnosis found 4 P1 and 5 P2 semantic gaps. Valid structural traces are not semantic acceptance. Later S1 diagnostic completed both requirement prefixes after a capacity fix, but independent final review retained 7/10 control and 5/10 enhanced critical incomplete units; no retrieval calls occurred. Neither establishes full semantic acceptance.",
       "evidence": [
         "docs/reports/gate_a_run28.json",
-        "docs/reports/gate_a_local_review_run28.json"
+        "docs/reports/gate_a_local_review_run28.json",
+        "docs/reports/rag_pilot_v25_semantic_review.md"
       ]
     },
     {
@@ -85,9 +86,10 @@
       "id": "GA-AC-09",
       "status": "evidenced",
       "points": 10,
-      "basis": "Original shared ledger retains 310 requests, two UNKNOWN full reservations and no PENDING. Owner-approved cumulative cap CNY20 and v23 finite windows enforced; model switching did not reset history. Estimates are not provider bills.",
+      "basis": "Original shared ledger retains 316 requests in 32 runs, two historical UNKNOWN reservations and no PENDING. Owner-approved cumulative cap CNY22 and v25 finite continuation enforced; six actual pilot requests did not reset history. Estimates are not provider bills.",
       "evidence": [
-        "docs/reports/gate_a_run28.json"
+        "docs/reports/gate_a_run28.json",
+        "docs/reports/rag_pilot_v25_results.json"
       ]
     },
     {
@@ -112,15 +114,25 @@
     "status": "superseded because component scores could not be recomputed"
   },
   "budget": {
-    "runs": 28,
-    "requests": 310,
-    "settled": 308,
-    "settled_estimate_cny": "14.373486",
-    "unknown": 2,
+    "plan_version": "gate-a-stage-plan-v25-rag-pilot",
+    "runs": 32,
+    "requests": 316,
+    "input_tokens_occupied": 1779315,
+    "output_tokens_occupied": 887427,
+    "statuses": {
+      "SETTLED": 314,
+      "UNKNOWN": 2
+    },
+    "settled_estimate_cny": "16.080354",
     "unknown_full_reserve_cny": "0.303264",
-    "occupied_cny": "14.676750",
-    "remaining_cny": "5.323250",
-    "cap_cny": "20.00",
+    "occupied_cny": "16.383618",
+    "remaining_cny": "5.616382",
+    "cap_cny": "22.00",
+    "new_v25_requests": 2,
+    "new_v25_cost_cny": "0.979152",
+    "whole_pilot_requests": 6,
+    "whole_pilot_cost_cny": "1.706868",
+    "provider_invoice": false,
     "pending": 0
   },
   "gate_a_complete": false,
@@ -130,5 +142,19 @@
     "independent_review": "NOT_MET: 4 P1 and 5 P2",
     "progress_change": 0,
     "reason": "Complete clause reviews and investigation, but two align_plan contract errors stopped before approval, sandbox and formal acceptance."
+  },
+  "latest_diagnostic": {
+    "report": "docs/reports/rag_pilot_v25_results.json",
+    "scope": "S1 requirements prefix, not full Gate A",
+    "both_prefixes_complete": true,
+    "knowledge_calls_both": 0,
+    "semantic_quality": "NOT_MET_BOTH_ARMS",
+    "progress_change": 0,
+    "critical_gaps": {
+      "control": 7,
+      "enhanced": 5,
+      "denominator": 10
+    },
+    "independent_review": "docs/reports/rag_pilot_v25_semantic_review.md"
   }
 }

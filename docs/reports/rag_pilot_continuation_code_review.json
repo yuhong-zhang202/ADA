@@ -1,0 +1,14 @@
+{
+  "reviewed_commit": "fcbe5c1",
+  "fixed_commit": "c07ad2d",
+  "method": "dedicated local Codex review; sanitized actual diff and related source only",
+  "first_report": "**[P2] control 续跑未绑定父运行的知识会话** — [scripts/resume_rag_pilot.py:81–82](/tmp/ada-rag-resume-review-fcbe5c1/scripts/resume_rag_pilot.py:81)\n\n这里只对 enhanced 校验父知识会话。若知识语料发生变化，同时更新当前 `freeze.json` 的 `knowledge_session`，control 会通过 `inputs()` 校验，并将新方法正文注入原草案的复核请求；父检查点和事件摘要仍能通过。这违反本次“语料不变、沿用原知识会话”的限制，也会使续跑记录中的旧冻结信息与实际请求不一致。\n\n应对两组均校验 `knowledge.identity == s['manifest']['pilot_freeze']['knowledge_session']`，在投影和请求预留前拒绝不一致。",
+  "followup_report": "未发现本次修复仍有实质 P0/P1/P2 问题。\n\n`control` 与 `enhanced` 均强制匹配父检查点的 `pilot_freeze.knowledge_session`；`enhanced` 还保留原有 `knowledge.session` 校验，检查发生在模型构造之前。[代码依据](/tmp/ada-rag-resume-review-fcbe5c1/scripts/resume_rag_pilot.py:81)\n\n新增测试修改语料并同步更新当前 freeze，保留原父检查点，明确断言父会话不匹配错误，针对性覆盖此前绕过路径。[测试依据](/tmp/ada-rag-resume-review-fcbe5c1/tests/integration/test_rag_pilot_resume.py:117)\n\n以上为静态复审结论；当前环境只读，未实际运行测试。未联网、读取目录外材料或密钥，也未调用模型 API。",
+  "fix": "Both control and enhanced compare current knowledge identity to pinned parent pilot_freeze session before projection/reservation. Enhanced also retains manifest session validation.",
+  "verification": {
+    "full_before_fix": "1119 passed in 70.24s",
+    "relevant_after_fix": "105 passed in 5.11s",
+    "zero_api_actual_parent_projection": "control 59606 bytes; enhanced 62739 bytes; all requirements retained"
+  },
+  "formal_acceptance": false
+}
