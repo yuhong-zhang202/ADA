@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import sqlite3
 from dataclasses import asdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -26,6 +27,17 @@ def authority():
             or item.get('issue_url')!='https://api.github.com/repos/yuhong-zhang202/ADA/issues/30'
             or hashlib.sha256(item.get('body','').encode()).hexdigest()!=budget.AUTHORIZATION['body_sha256']):
         raise ValueError('continuation_authorization_changed')
+
+
+def read_plan(directory):
+    path=directory/'gate-a-issue30.sqlite'
+    if directory.is_symlink() or path.is_symlink() or not path.is_file():
+        raise ValueError('original_stage_ledger_required')
+    with sqlite3.connect(path.resolve().as_uri()+'?mode=ro',uri=True) as db:
+        current=json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
+    sha=hashlib.sha256(json.dumps(current,sort_keys=True).encode()).hexdigest()
+    if sha not in {budget.PRIOR_PLAN_SHA256,budget.PLAN_SHA256}:raise ValueError('recovery_plan_changed')
+    return current
 
 
 def configuration():
@@ -56,7 +68,7 @@ def projection_probe(source,manifest,seed):
 
 
 def main(argv):
-    from ada.cli_gate_a import (project_root,shared_stage,existing_plan,code_manifest,
+    from ada.cli_gate_a import (project_root,shared_stage,code_manifest,
                                APPROVED_VALIDATION_SCOPE,runner,save_report)
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--environment',type=Path,required=True)
@@ -67,7 +79,7 @@ def main(argv):
     p.add_argument('--execute',action='store_true')
     a=p.parse_args(argv)
     root=project_root();source=CatalogSource(a.environment)
-    current=existing_plan(shared_stage(root));ledger=StageLedger(shared_stage(root),current)
+    current=read_plan(shared_stage(root));ledger=StageLedger(shared_stage(root),current)
     store=None
     try:
         plan=current if current['version']==budget.VERSION else budget.upgrade_plan(current)

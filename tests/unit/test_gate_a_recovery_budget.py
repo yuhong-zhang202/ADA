@@ -99,3 +99,16 @@ def test_format_repair_must_follow_one_settled_same_run_invalid_proposal(tmp_pat
     with pytest.raises(ValueError,match='recovery_format_limit'):
         ledger.reserve('bad2:format:1','recovery-test','R','ada','p',recovery.AMOUNT)
     ledger.close()
+
+
+def test_cli_reads_only_original_exact_v25_or_v26_plan(tmp_path):
+    from ada.cli_gate_a_recovery_run import read_plan
+    ledger=ready(tmp_path)
+    assert read_plan(tmp_path)==ledger.plan
+    ledger.amend_plan(recovery.upgrade_plan(ledger.plan),recovery.AUTHORIZATION)
+    assert read_plan(tmp_path)==ledger.plan
+    changed=dict(ledger.plan,max_runs=34)
+    ledger.db.execute('UPDATE plan SET body=?',(json.dumps(changed,sort_keys=True),))
+    with pytest.raises(ValueError,match='recovery_plan_changed'):read_plan(tmp_path)
+    with pytest.raises(ValueError,match='original_stage_ledger_required'):read_plan(tmp_path/'missing')
+    ledger.close()
