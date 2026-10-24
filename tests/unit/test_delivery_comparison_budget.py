@@ -109,3 +109,14 @@ def test_new_unknown_blocks_without_releasing_original_reserves(tmp_path):
         l.reserve('another','cal','R','ada','p',budget.AMOUNT)
     assert l.usage()[3]==budget.BASELINE[3]+298384
     l.close()
+
+
+def test_incomplete_calibration_never_implies_unreviewed_retry(tmp_path):
+    l=amended(tmp_path);l.register_run('cal',manifest(l.plan,'calibration'))
+    budget.record_terminal(l,'cal',False,'b'*64)
+    for freeze in ('a'*64,'c'*64):
+        candidate=manifest(l.plan,'calibration-retry');candidate['comparison_freeze']=freeze
+        with pytest.raises(ValueError,match='comparison_retry_requires_reviewed_mechanism_fix'):
+            l.register_run('retry',candidate)
+    assert l.usage()==budget.BASELINE
+    l.close()

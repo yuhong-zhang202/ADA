@@ -156,7 +156,24 @@ def execute(environment,workspace,stage,unit,*,resume=False):
     try:
         target=Path(workspace)/'runs'/unit
         if resume:
-            m=json.loads((target/'manifest.json').read_bytes())
+            registered=[json.loads(row[0]) for row in ledger.db.execute('SELECT manifest FROM runs')
+                if json.loads(row[0]).get('budget_window')==unit]
+            if len(registered)!=1:raise ValueError('comparison_resume_registered_manifest_required')
+            m=registered[0]
+            manifest_path=target/'manifest.json'
+            try:
+                saved=json.loads(manifest_path.read_bytes())
+            except (FileNotFoundError,json.JSONDecodeError):
+                # The ledger committed the exact manifest before any paid call.
+                # Preserve a truncated file and recover only from that authority.
+                if manifest_path.exists():
+                    raw=manifest_path.read_bytes()
+                    backup=target/('manifest.truncated.'+hashlib.sha256(raw).hexdigest()+'.json')
+                    if not backup.exists():backup.write_bytes(raw)
+                temporary=target/'manifest.recovering.json'
+                temporary.write_bytes(canonical(m));temporary.replace(manifest_path)
+            else:
+                if saved!=m:raise ValueError('comparison_resume_manifest_mismatch')
             store=ReadinessStore(target/'state',resume=m['comparison_run_id'])
         else:
             target.mkdir(parents=True,exist_ok=False,mode=0o700)

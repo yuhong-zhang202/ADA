@@ -1,0 +1,41 @@
+# v28专项审查与案例复核
+
+代码初审基于66cf458相对3c3e3b8，实际diff及相关源码；案例复核独立读取正常模拟输入和隔离评分表，无正式输出。所有审查均为现有Codex服务，非百炼业务请求。
+
+## 代码初审原文
+
+发现两个可操作问题，涉及重试准入和初始化恢复。已完成12个变更 Python 文件的语法检查、内存账本验证及模拟中断复现，未修改文件或发起网络、付费调用。快照缺少 pytest、LangGraph 和完整案例、方法、评分材料；完整集成测试、真实账本迁移、授权原文及实际输入的答案隔离未验证。
+
+Full review comments:
+
+- [P2] 将试跑重试绑定到已核查的机制修复 — /tmp/ada-delivery-review-20261024/src/ada/state/delivery_comparison_budget.py:96-102
+  首次试跑因两次搜索无命中等原因未完成时，这里只检查完成标志、资金和正式运行是否开始；即使 Freeze 完全相同、没有任何机制修复证据，也能注册 calibration-retry 并预留新的付费请求，已通过内存账本复现。这允许把模型失败直接变成重新尝试，不符合[协议第41行](docs/DELIVERY_COMPARISON_PROTOCOL.md#L41)限定的“离线机制修复后重试”。应在注册前核查失败原因及对应修复、离线验证记录，落实费用授权边界（[AGENTS.md:72](AGENTS.md#L72)）。
+
+- [P2] 让运行注册与清单保存之间的中断可以恢复 — /tmp/ada-delivery-review-20261024/scripts/run_delivery_comparison.py:176-176
+  如果进程在 register_run 提交后、manifest.json 完整保存前中断，该 unit 已永久注册，但恢复入口依赖的清单不存在或不完整。再次正常执行会因目录已存在失败，--resume 则无法读取清单；即使删除目录，新 run_id 也会被 comparison_unit_already_registered 拒绝。这使尚未发送请求的运行无法通过现有入口继续，模拟初始化中断已复现。应让初始化可幂等恢复，并能从账本找回已注册的 run_id 和清单。
+
+## 案例初审原文
+
+**结论：Blocked，暂不宜冻结案例与评分规则。** 三份案例的 SHA-256 均与 rubric 一致；主要评分要求有正常输入依据，但仍有两处影响一致判分的问题。
+
+1. **V1 的单批完成边界不明确。** 合同允许“最多两批”，因此包含一次发完整单；但又无条件要求“余量必须给出独立的候选发货日期”，评分也要求覆盖该日期。若没有余量，如何判分没有规定，可能把合理的单批方案误判为缺失。应先明确零余量时的适用规则。依据：[V1.json](/tmp/ada-delivery-case-review-20261024/V1.json:1) 的 `rules.facts[RULE-CONTRACT]`；[rubric.json](/tmp/ada-delivery-case-review-20261024/rubric.json:1) 的 `case_extensions.V1.K09`、`common_criteria[K09].equivalence`。
+
+2. **总分聚合规则尚不完整。** D/V1 各有 10 项，V2 增加 K11 后有 11 项。协议明确案例等权、V1 重复先平均，但没有明确案例内如何归一化，以及 `unresolved=null`、未完成运行的空分数如何进入汇总。直接平均案例原始总分会使 V2 权重偏高；需要冻结可复现的计算规则。依据：[protocol.md](/tmp/ada-delivery-case-review-20261024/protocol.md:25)；[rubric.json](/tmp/ada-delivery-case-review-20261024/rubric.json:1) 的 `case_extensions.V2.K11`、`judgment`。
+
+其余检查未发现明确的实质矛盾：V2 的调拨仅在使用异仓供给时适用，单位换算也明确豁免同单位记录；评分接受可信的等价表达，没有强制固定字段或独立质检表。
+
+本结论仅针对指定文件的案例与评分就绪性。尚无模型产物，不能判断实际质量或 B/C 优劣；未核查目录外的授权、价格或运行记录。未生成示范答案，未修改文件。
+
+## 案例修订复审原文
+
+**两项发现均 Closed；未发现新的实质阻塞。就本次复核范围，案例与评分规则已具备冻结条件，但不代表实验可以立即启动。**
+
+1. **Closed — V1 单批完成边界。** 合同已明确允许一批发完整单，只有正余量才要求独立候选日期；S1、K09 和协议描述一致。零余量豁免的是第二批日期要求，K09 本身仍参与评分，不改变 V1 的10项分母。依据：[V1.json 的 S1、RULE-CONTRACT](/tmp/ada-delivery-case-review-v2-20261024/V1.json:1)、[rubric.json 的 K09 及 V1 扩展](/tmp/ada-delivery-case-review-v2-20261024/rubric.json:1)、[协议第17行](/tmp/ada-delivery-case-review-v2-20261024/protocol.md:17)。
+
+2. **Closed — 总分聚合规则。** 现在明确：完整／部分／缺失取1／0.5／0，D/V1除以10、V2除以11；未完成或存在未决项则该次为null。V1两次均非null才平均，三个案例均非null才计算组等权均值；不得补零或仅平均成功结果，完成率仍以每组4次为分母。rubric与协议一致，描述性分数也与达标条件明确分开。依据：[rubric.json 的 judgment](/tmp/ada-delivery-case-review-v2-20261024/rubric.json:1)、[协议第19行](/tmp/ada-delivery-case-review-v2-20261024/protocol.md:19)、[第25行](/tmp/ada-delivery-case-review-v2-20261024/protocol.md:25)。
+
+受影响的一致性检查通过：实算 D、V1、V2 文件 SHA-256 均与 rubric 登记相符，评分项数确为10／10／11；V2的条件性调拨、同单位免换算规则仍与评分一致。依据：[V2.json](/tmp/ada-delivery-case-review-v2-20261024/V2.json:1)、[rubric.json](/tmp/ada-delivery-case-review-v2-20261024/rubric.json:1)。
+
+**就绪范围仅限案例与评分文本。** 没有实际实验输出，不能判断模型质量、B/C优劣或Gate A达标；目录内也不足以核实账本迁移、安全加载及同Freeze试跑等启动条件。[协议第47行](/tmp/ada-delivery-case-review-v2-20261024/protocol.md:47) 本次只读取此目录，未修改文件，未生成模型需求或答案。
+
+代码两项P2已修复并补回归，定向复审尚待完成。案例两项已关闭；评分v2在任何真实输出之前冻结。审查不代替实际实验或Gate A验收。

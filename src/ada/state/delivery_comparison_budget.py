@@ -16,6 +16,11 @@ BASELINE = (330, 1911849, 935181, 19693170)
 AMOUNT = Reservation(100000, 12298, 298384)
 FORMAL = ('D-B', 'D-C', 'V1-C', 'V1-B', 'V2-B', 'V2-C', 'V1R-C', 'V1R-B')
 UNITS = {**{u: (5 if u.endswith('-B') else 8) for u in FORMAL}, 'calibration': 10, 'calibration-retry': 8}
+# No retry is admitted speculatively. A concrete failed calibration must first
+# receive an offline diagnosis, tested mechanism fix and dedicated review. That
+# reviewed follow-up changes this fail-closed receipt, hence the frozen code.
+# It must never be populated from a model response or a CLI flag.
+REVIEWED_CALIBRATION_REPAIR = None
 
 
 def expected_config(seed=1729):
@@ -100,6 +105,19 @@ def register(ledger, manifest):
             raise ValueError('comparison_retry_window_unfunded')
         if any(m.get('budget_window') in FORMAL for m in previous):
             raise ValueError('comparison_calibration_closed_after_formal_start')
+        original = next(m for m in previous if m.get('budget_window') == 'calibration')
+        receipt = ledger.db.execute('SELECT run_id,receipt_sha256 FROM comparison_results WHERE unit=?',
+            ('calibration',)).fetchone()
+        repair = REVIEWED_CALIBRATION_REPAIR
+        if (not isinstance(repair, dict)
+                or repair.get('run_id') != receipt[0] or repair.get('receipt_sha256') != receipt[1]
+                or repair.get('prior_freeze') != original['comparison_freeze']
+                or manifest['comparison_freeze'] == original['comparison_freeze']
+                or repair.get('classification') != 'verified_workflow_defect'
+                or any(not isinstance(repair.get(k),str) or len(repair[k]) != 64
+                    or any(c not in '0123456789abcdef' for c in repair[k])
+                    for k in ('diagnosis_sha256','offline_test_sha256','dedicated_review_sha256'))):
+            raise ValueError('comparison_retry_requires_reviewed_mechanism_fix')
     if unit in FORMAL:
         completed={r[0] for r in ledger.db.execute("SELECT run_id FROM comparison_results WHERE unit LIKE 'calibration%' AND complete=1")}
         calibrated=[json.loads(row[0]) for row in ledger.db.execute('SELECT manifest FROM runs WHERE id IN ('+

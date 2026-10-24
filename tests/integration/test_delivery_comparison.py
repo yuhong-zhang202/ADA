@@ -126,3 +126,21 @@ def test_terminal_receipt_can_finalize_after_interruption_without_paid_replay(se
     monkeypatch.setattr(budget,'record_terminal',original)
     replay=live.execute(environment,workspace,stage,'calibration',resume=True)
     assert replay['complete'] and replay['api_calls']==0 and len(captures)==7
+
+
+@pytest.mark.parametrize('truncated',[False,True])
+def test_registered_manifest_recovers_initialization_interruption(setup,monkeypatch,truncated):
+    environment,workspace,stage=setup;captures=fake_provider(monkeypatch)
+    save=live.save_new
+    def interrupted_save(path,value):
+        if path.name=='manifest.json':
+            if truncated:path.write_text('{"plan":')
+            raise KeyboardInterrupt()
+        return save(path,value)
+    monkeypatch.setattr(live,'save_new',interrupted_save)
+    with pytest.raises(KeyboardInterrupt):live.execute(environment,workspace,stage,'calibration')
+    assert len(captures)==0
+    monkeypatch.setattr(live,'save_new',save)
+    result=live.execute(environment,workspace,stage,'calibration',resume=True)
+    assert result['complete'] and result['run_usage'][0]==7
+    if truncated:assert list((workspace/'runs/calibration').glob('manifest.truncated.*.json'))
