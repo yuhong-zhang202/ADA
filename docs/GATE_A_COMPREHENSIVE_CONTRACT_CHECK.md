@@ -1,5 +1,7 @@
 # Gate A 全面接口一致性核查与有限重新校准
 
+**后续实测：校准失败；新增自由文本pattern已离线撤回，详见[真实结果与兼容性修订](GATE_A_COMPREHENSIVE_CALIBRATION_RESULT.md)。下文保留校准前核查范围，不能作为实测通过结论。**
+
 负责人于2026-10-24批准：累计¥40内重新校准；先全面核查模型接口与程序校验一致性，通过后继续原正式对照。授权及有限执行边界：[Issue #30](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6388582986)。Gate A 75%是工程估计，不是验收通过率。
 
 ## 审查范围及原则
