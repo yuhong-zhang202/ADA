@@ -37,7 +37,9 @@ def schema(envelope):
     # values come from normal input/current state, never evaluator answers.
     spec=envelope['specification']
     basis_ids=[c['id'] for c in spec['clauses']]
-    basis_ids += [f['id'] for f in spec.get('confirmed_business_reference',{}).get('facts',[])]
+    rules=spec.get('confirmed_business_reference')
+    if rules is not None:
+        basis_ids += [f['id'] for f in rules.get('facts',[])]
     def bind_basis(value):
         if not isinstance(value,dict):return
         if value.get('properties',{}).keys()=={'clause_id','quote'}:

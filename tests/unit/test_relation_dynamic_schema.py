@@ -54,3 +54,12 @@ def test_case_scopes_do_not_leak_between_requests():
     assert second=={'enum':['OTHER']}
     first=p['plan']['properties']['operations']['items']['properties']['basis']['properties']['clause_id']
     assert first=={'enum':['TASK-A','TASK-B','POLICY-X']}
+
+
+@pytest.mark.parametrize('present',[False,True])
+def test_absent_or_null_normal_rules_match_host_optional_contract(present):
+    e=envelope('relation_plan')
+    if present:e['specification']['confirmed_business_reference']=None
+    else:e['specification'].pop('confirmed_business_reference')
+    p=params(e)['plan']['properties']['operations']['items']['properties']['basis']['properties']['clause_id']
+    assert p=={'enum':['TASK-A','TASK-B']}
