@@ -70,9 +70,23 @@ def mappings(plan, reqs):
     return result
 
 
+def v2_fixture(value):
+    """Convert this offline fixture only; never repair a real model response."""
+    if isinstance(value,list):return [v2_fixture(x) for x in value]
+    if not isinstance(value,dict):return value
+    if set(value)=={'clause_id','quote'}:return {'source_ids':[value['clause_id']]}
+    if set(value)=={'requirement_id','field','quote'}:
+        return {'requirement_id':value['requirement_id'],'field':value['field'],'index':0}
+    result={('requirement_targets' if k=='requirement_quotes' else k):v2_fixture(v) for k,v in value.items()}
+    if 'input_facts' in value and 'computed_outputs' in value:
+        result['clause_refs']=[value['basis']['clause_id']]
+    return result
+
+
 class FixtureModel:
     """Uses real projection/parser and graph. post() is a local fake only."""
-    def __init__(self, spec, reqs, knowledge, *, pressure=False, approved_capacity=False):
+    def __init__(self, spec, reqs, knowledge, *, pressure=False, approved_capacity=False, contract_version=contract.VERSION):
+        self.contract_version=contract_version
         self.config = configuration()
         self.approved_capacity=approved_capacity
         self.model = ReadinessModel(self.config, self)
@@ -106,9 +120,10 @@ class FixtureModel:
                 'mappings': mappings(self.plan, s['requirements']), 'dispositions': [
                     {'issue_id': f['id'], 'decision': 'unresolved', 'basis': f['basis'],
                      'rationale': 'Retain synthetic uncertainty; do not claim semantic correction.',
-                     'affected_requirement_ids': [q['requirement_id'] for q in f['requirement_quotes']]}
+                     'affected_requirement_ids': [q['requirement_id'] for q in f.get('requirement_quotes',f.get('requirement_targets',[]))]}
                     for f in s['relation_critique']['findings']]}
         else: raise AssertionError('Unexpected offline stage')
+        if getattr(self,'contract_version',contract.VERSION)=='relation-reasoning-v2':params=v2_fixture(params)
         raw = json.dumps({'tool': contract.PHASE_TO_TOOL[phase], 'parameters': params,
                           'reason': 'Offline mechanism and volume fixture, never correctness evidence.', 'evidence_ids': []}, ensure_ascii=False)
         return {'model': cfg.model_id, 'usage': {'prompt_tokens': 1, 'completion_tokens': 1},
@@ -156,7 +171,7 @@ class FixtureModel:
         return raw, metered
 
 
-def probe(root, *, full=False, count=8, pressure=False, historical=None, checkpoint_each=False, approved_capacity=False, case_path=None):
+def probe(root, *, full=False, count=8, pressure=False, historical=None, checkpoint_each=False, approved_capacity=False, case_path=None, contract_version=contract.VERSION):
     environment = root/'environment'
     if not environment.exists(): prepare(environment)
     source = (FullSource if full else TwoClauseSlice)(CatalogSource(environment))
@@ -173,12 +188,12 @@ def probe(root, *, full=False, count=8, pressure=False, historical=None, checkpo
     method = k._doc('analysis-method', 'cloud')
     manifest = {'requirement_analysis': True, 'requirement_traceability': True, 'clause_drafting': True,
         'clause_requirement_review': True, 'analysis_reference_mode': 'field_pointer_v2',
-        'condition_review_mode': 'counterexample_host_disposition_v2', 'relation_reasoning': contract.VERSION,
+        'condition_review_mode': 'counterexample_host_disposition_v2', 'relation_reasoning': contract_version,
         'reference_delivery': {'version': 'reference-delivery-v1', 'arm': 'B', 'document_id': method['id'], 'document_sha256': digest(method)},
         'knowledge': {'session': k.identity, 'max_calls': 3}, 'validation_scope': {'deep_clause_ids': ['S1', 'S2']},
         'plan': {'max_proposals_per_run': len(source.specification['clauses']) + 3}}
     reqs = historical or requirements(source.specification, count, 300 if pressure else 100)
-    model = FixtureModel(source.specification, reqs, k, pressure=pressure,approved_capacity=approved_capacity)
+    model = FixtureModel(source.specification, reqs, k, pressure=pressure,approved_capacity=approved_capacity,contract_version=contract_version)
     store = ReadinessStore(root/'runs')
     try:
         for _ in range(manifest['plan']['max_proposals_per_run']+1):
@@ -204,12 +219,14 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--historical-checkpoint', type=Path)
     parser.add_argument('--approved-v29',action='store_true',help='Offline only: inspect approved per-step CloudConfig ceilings')
+    parser.add_argument('--contract-v2',action='store_true',help='Offline only: exercise the new unpriced relation contract')
     args = parser.parse_args()
+    contract_version='relation-reasoning-v2' if args.contract_v2 else contract.VERSION
     reports = []
     with tempfile.TemporaryDirectory(prefix='ada-relation-preflight-') as d:
         for i, (full, count, pressure) in enumerate(((False,8,False),(False,40,True),(True,40,True))):
             root = Path(d)/str(i); root.mkdir()
-            result, _, _ = probe(root, full=full, count=count, pressure=pressure,approved_capacity=args.approved_v29)
+            result, _, _ = probe(root, full=full, count=count, pressure=pressure,approved_capacity=args.approved_v29,contract_version=contract_version)
             reports.append(result)
     if args.historical_checkpoint:
         import sqlite3
@@ -218,11 +235,11 @@ def main():
         values=[{k:v for k,v in r.items() if k!='version'} for r in candidate['requirements']]
         if len(values)!=34: raise ValueError('historical_pressure_requires_34_actual_requirements')
         with tempfile.TemporaryDirectory(prefix='ada-relation-history-') as h:
-            historic,_,_=probe(Path(h),full=True,count=34,pressure=True,historical=values,approved_capacity=args.approved_v29)
+            historic,_,_=probe(Path(h),full=True,count=34,pressure=True,historical=values,approved_capacity=args.approved_v29,contract_version=contract_version)
             historic['historical_candidate_sha256']=digest(candidate['requirements'])
             historic['historical_candidate_not_runtime_seed']=True
             reports.append(historic)
-    result = {'version': contract.VERSION, 'api_calls': 0, 'admitted': all(x['admitted'] for x in reports),
+    result = {'version': contract.VERSION, 'contract_version':contract_version, 'api_calls': 0, 'admitted': all(x['admitted'] for x in reports),
               'limits': {'wire_bytes': 98304, 'conservative_tokens': 100000, 'margin_percent': 10},
               'reports': reports, 'measurement_limits_are_not_runtime_authorization': True}
     if args.approved_v29:

@@ -121,7 +121,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             raise ModelCallError('readiness_projection_contract')
         self._check_knowledge(envelope)  # Before constructing any model payload.
         from ada.domain.relation_reasoning import VERSION as RELATION_VERSION
-        if envelope['state'].get('relation_reasoning') == RELATION_VERSION:
+        if envelope['state'].get('relation_reasoning') in {RELATION_VERSION,'relation-reasoning-v2'}:
             from ada.adapters.relation_reasoning import project
             return project(self.config,envelope)
         role=envelope['role']

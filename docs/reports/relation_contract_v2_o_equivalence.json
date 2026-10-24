@@ -1,0 +1,34 @@
+{
+  "baseline_commit": "27c98363f58d41cd1e285594f224049ad289c8b1",
+  "scope": "O five-step payload equality for same normal case, 40 neutral requirements, same per-step caps and seed",
+  "all_report_fields_equal": true,
+  "api_calls": 0,
+  "calls": [
+    {
+      "phase": "requirement_analysis",
+      "payload_sha256": "6ab133d10f09ea4ee10ba4bfeb099b3e06b8d4a8ea92699c9e3d994f4a4901f6",
+      "serialized_input_bytes": 17405
+    },
+    {
+      "phase": "requirements",
+      "payload_sha256": "8d5758e972faad94ec0b8252a6fad8d814a36bf3ada69dc71b07b0d589a84af9",
+      "serialized_input_bytes": 24714
+    },
+    {
+      "phase": "requirements",
+      "payload_sha256": "aa5f30942b683725e9317ca6f0515929b1c521c32fae296e0b241d55b912a1cc",
+      "serialized_input_bytes": 69302
+    },
+    {
+      "phase": "requirement_review",
+      "payload_sha256": "429e9582444b10e36fec99c8ab703d03b37d02593fa2766fd548e457a54b9a4a",
+      "serialized_input_bytes": 78701
+    },
+    {
+      "phase": "requirement_review",
+      "payload_sha256": "0997663daf9e3ad976584a8a5543b0c68979c08a3ad8e1c02310593345ac83dc",
+      "serialized_input_bytes": 78915
+    }
+  ],
+  "not_semantic_validation": true
+}

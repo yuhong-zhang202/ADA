@@ -7,12 +7,12 @@ from ada.domain.requirement_drafting import append_clause_batch
 
 
 def enabled(state):
-    return state['manifest'].get('relation_reasoning') == contract.VERSION
+    return state['manifest'].get('relation_reasoning') in {contract.VERSION,'relation-reasoning-v2'}
 
 
 def validate(manifest):
     if 'relation_reasoning' not in manifest: return
-    if (manifest['relation_reasoning'] != contract.VERSION or manifest.get('candidate_lineage')
+    if (manifest['relation_reasoning'] not in {contract.VERSION,'relation-reasoning-v2'} or manifest.get('candidate_lineage')
             or manifest.get('reference_delivery', {}).get('arm') != 'B'
             or not all(manifest.get(k) for k in ('requirement_analysis', 'requirement_traceability',
                                                 'clause_drafting', 'clause_requirement_review'))):
@@ -24,6 +24,9 @@ def initialize(state):
 
 
 def context(source, state):
+    if state['manifest'].get('relation_reasoning')=='relation-reasoning-v2':
+        from ada.state.relation_contract_v2 import context as v2_context
+        return v2_context(source,state)
     phase = state['phase']
     if not enabled(state) or phase not in contract.PHASE_TO_TOOL: return None
     if not state.get('method_reference'): raise ValueError('relation_method_required')
@@ -65,6 +68,9 @@ def gate(action, state):
 
 def apply(state, action, specification):
     """Compute in a detached state; failed validations never mutate live definitions."""
+    if state['manifest'].get('relation_reasoning')=='relation-reasoning-v2':
+        from ada.state.relation_contract_v2 import apply as v2_apply
+        return v2_apply(state,action,specification)
     from ada.adapters.relation_reasoning import requirement_shape
     schema = contract.parameters_schema(action.tool, requirement_shape())
     contract.shape(action.parameters, schema)
