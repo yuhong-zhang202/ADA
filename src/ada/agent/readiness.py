@@ -351,7 +351,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         d=s['data']; source.check_unchanged()
         delivery.verify(d,knowledge)
         if d.get('action'): return {'data':d,'stop':False}
-        if d['model_calls']>=d['manifest'].get('plan',{}).get('max_proposals_per_run',22):
+        if (d['model_calls']>=d['manifest'].get('plan',{}).get('max_proposals_per_run',22)
+                or delivery.derivation_budget_exhausted(d)):
             d['stop_reason']='INCOMPLETE_CALL_LIMIT'; return {'data':d,'stop':True}
         try:
             if knowledge is not None:
@@ -500,6 +501,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 elif tool=='read_knowledge':
                     observation=knowledge.read(p['document_id'],p['section_id'],p['document_sha256'],p['offset'],audience='cloud')
                 elif tool=='read_knowledge_document':
+                    d['reference_read_attempts']=d.get('reference_read_attempts',0)+1
                     observation=knowledge.read_document(p['document_id'],p['document_sha256'],audience='cloud')
                 else:
                     observation=check_requirements(p['requirements'],[c['id'] for c in source.specification['clauses']],

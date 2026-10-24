@@ -112,52 +112,52 @@
         {
           "phase": "requirement_analysis",
           "tool": "analyze_requirements",
-          "messages_bytes": 12748,
-          "serialized_input_bytes": 17337,
-          "canonical_input_bytes": 14319,
-          "conservative_input_tokens": 14831,
+          "messages_bytes": 12816,
+          "serialized_input_bytes": 17405,
+          "canonical_input_bytes": 14387,
+          "conservative_input_tokens": 14899,
           "response_bytes": 787,
-          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+          "payload_sha256": "6ab133d10f09ea4ee10ba4bfeb099b3e06b8d4a8ea92699c9e3d994f4a4901f6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 16525,
-          "serialized_input_bytes": 22860,
-          "canonical_input_bytes": 19560,
-          "conservative_input_tokens": 20072,
+          "messages_bytes": 16593,
+          "serialized_input_bytes": 22928,
+          "canonical_input_bytes": 19628,
+          "conservative_input_tokens": 20140,
           "response_bytes": 18420,
-          "payload_sha256": "d32e42450e9296d18a2915e51020f5019ece255d4f8996f1ec768be32a3d486b"
+          "payload_sha256": "71d1a45457f82f7fbcc7a0be9a080427494a41833b85140a20f7fca5e654d2c6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 34542,
-          "serialized_input_bytes": 40774,
-          "canonical_input_bytes": 37582,
-          "conservative_input_tokens": 38094,
+          "messages_bytes": 34610,
+          "serialized_input_bytes": 40842,
+          "canonical_input_bytes": 37650,
+          "conservative_input_tokens": 38162,
           "response_bytes": 18575,
-          "payload_sha256": "0418c61dbf9b34df5ce4ee0ec2c6aee8e56cf06d452edb5b0fe7e28d03735675"
+          "payload_sha256": "96ccc267e37d56a488c17ee2dcb98feb2a942249ddb162115ddfac159453297a"
         },
         {
           "phase": "requirement_review",
           "tool": "review_requirements",
-          "messages_bytes": 40519,
-          "serialized_input_bytes": 47550,
-          "canonical_input_bytes": 44250,
-          "conservative_input_tokens": 44762,
+          "messages_bytes": 40587,
+          "serialized_input_bytes": 47618,
+          "canonical_input_bytes": 44318,
+          "conservative_input_tokens": 44830,
           "response_bytes": 21844,
-          "payload_sha256": "c85e6ff25b703786dc270efdd360c3832f1d7023558d9fd16ccb5423d3636fa9"
+          "payload_sha256": "6b0fd3d307c6fbe3e38a9f581748016a22d533c1728a265ae3fd8cf20e7daf67"
         },
         {
           "phase": "requirement_review",
           "tool": "review_requirements",
-          "messages_bytes": 40627,
-          "serialized_input_bytes": 47555,
-          "canonical_input_bytes": 44363,
-          "conservative_input_tokens": 44875,
+          "messages_bytes": 40695,
+          "serialized_input_bytes": 47623,
+          "canonical_input_bytes": 44431,
+          "conservative_input_tokens": 44943,
           "response_bytes": 22071,
-          "payload_sha256": "7f72522fdbed5c4a612672136e41f0287b2204283c9a4b3b5468f4c4cd38d283"
+          "payload_sha256": "821982bb1dca97135d4181ba9722edd2bc1031b028693e9c7664c4033978d688"
         }
       ],
       "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
@@ -204,52 +204,52 @@
         {
           "phase": "requirement_analysis",
           "tool": "analyze_requirements",
-          "messages_bytes": 12748,
-          "serialized_input_bytes": 17337,
-          "canonical_input_bytes": 14319,
-          "conservative_input_tokens": 14831,
+          "messages_bytes": 12816,
+          "serialized_input_bytes": 17405,
+          "canonical_input_bytes": 14387,
+          "conservative_input_tokens": 14899,
           "response_bytes": 787,
-          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+          "payload_sha256": "6ab133d10f09ea4ee10ba4bfeb099b3e06b8d4a8ea92699c9e3d994f4a4901f6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 16525,
-          "serialized_input_bytes": 22860,
-          "canonical_input_bytes": 19560,
-          "conservative_input_tokens": 20072,
+          "messages_bytes": 16593,
+          "serialized_input_bytes": 22928,
+          "canonical_input_bytes": 19628,
+          "conservative_input_tokens": 20140,
           "response_bytes": 18420,
-          "payload_sha256": "d32e42450e9296d18a2915e51020f5019ece255d4f8996f1ec768be32a3d486b"
+          "payload_sha256": "71d1a45457f82f7fbcc7a0be9a080427494a41833b85140a20f7fca5e654d2c6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 34542,
-          "serialized_input_bytes": 40774,
-          "canonical_input_bytes": 37582,
-          "conservative_input_tokens": 38094,
+          "messages_bytes": 34610,
+          "serialized_input_bytes": 40842,
+          "canonical_input_bytes": 37650,
+          "conservative_input_tokens": 38162,
           "response_bytes": 18575,
-          "payload_sha256": "0418c61dbf9b34df5ce4ee0ec2c6aee8e56cf06d452edb5b0fe7e28d03735675"
+          "payload_sha256": "96ccc267e37d56a488c17ee2dcb98feb2a942249ddb162115ddfac159453297a"
         },
         {
           "phase": "requirement_review",
           "tool": "review_requirements",
-          "messages_bytes": 40519,
-          "serialized_input_bytes": 47550,
-          "canonical_input_bytes": 44250,
-          "conservative_input_tokens": 44762,
+          "messages_bytes": 40587,
+          "serialized_input_bytes": 47618,
+          "canonical_input_bytes": 44318,
+          "conservative_input_tokens": 44830,
           "response_bytes": 21844,
-          "payload_sha256": "c85e6ff25b703786dc270efdd360c3832f1d7023558d9fd16ccb5423d3636fa9"
+          "payload_sha256": "6b0fd3d307c6fbe3e38a9f581748016a22d533c1728a265ae3fd8cf20e7daf67"
         },
         {
           "phase": "requirement_review",
           "tool": "review_requirements",
-          "messages_bytes": 40627,
-          "serialized_input_bytes": 47555,
-          "canonical_input_bytes": 44363,
-          "conservative_input_tokens": 44875,
+          "messages_bytes": 40695,
+          "serialized_input_bytes": 47623,
+          "canonical_input_bytes": 44431,
+          "conservative_input_tokens": 44943,
           "response_bytes": 22071,
-          "payload_sha256": "7f72522fdbed5c4a612672136e41f0287b2204283c9a4b3b5468f4c4cd38d283"
+          "payload_sha256": "821982bb1dca97135d4181ba9722edd2bc1031b028693e9c7664c4033978d688"
         }
       ],
       "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
@@ -348,52 +348,52 @@
         {
           "phase": "requirement_analysis",
           "tool": "analyze_requirements",
-          "messages_bytes": 12748,
-          "serialized_input_bytes": 17337,
-          "canonical_input_bytes": 14319,
-          "conservative_input_tokens": 14831,
+          "messages_bytes": 12816,
+          "serialized_input_bytes": 17405,
+          "canonical_input_bytes": 14387,
+          "conservative_input_tokens": 14899,
           "response_bytes": 1384,
-          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+          "payload_sha256": "6ab133d10f09ea4ee10ba4bfeb099b3e06b8d4a8ea92699c9e3d994f4a4901f6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 18272,
-          "serialized_input_bytes": 24607,
-          "canonical_input_bytes": 21307,
-          "conservative_input_tokens": 21819,
+          "messages_bytes": 18340,
+          "serialized_input_bytes": 24675,
+          "canonical_input_bytes": 21375,
+          "conservative_input_tokens": 21887,
           "response_bytes": 25955,
-          "payload_sha256": "9a8ce6f83a614d4ef217e4eb4d21da26f58bc1aacbc5e607174c87a1e45c3ad1"
+          "payload_sha256": "5fbb1390fb4d86df9700265b3d7748a61621be73ba14c60b4a38dfc18ed8e8fb"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 42370,
-          "serialized_input_bytes": 49571,
-          "canonical_input_bytes": 45410,
-          "conservative_input_tokens": 45922,
+          "messages_bytes": 42438,
+          "serialized_input_bytes": 49639,
+          "canonical_input_bytes": 45478,
+          "conservative_input_tokens": 45990,
           "response_bytes": 18616,
-          "payload_sha256": "417248966d4c898a8cf40a71c64fc5d1d667498827af61c49b9fd4b2297ffe41"
+          "payload_sha256": "7d3fd8400b7a36832a18a4eee005ac19c41fc57216d704b49a2c0e3069bc2a7d"
         },
         {
           "phase": "requirement_review",
           "tool": "review_requirements",
-          "messages_bytes": 50374,
-          "serialized_input_bytes": 58374,
-          "canonical_input_bytes": 54105,
-          "conservative_input_tokens": 54617,
+          "messages_bytes": 50442,
+          "serialized_input_bytes": 58442,
+          "canonical_input_bytes": 54173,
+          "conservative_input_tokens": 54685,
           "response_bytes": 32429,
-          "payload_sha256": "677f2d88782826a8db4a88b1f567eb88cff9f5fb72983d67dba850a9c79cc0d8"
+          "payload_sha256": "b72a04f5f0c770549be9f558b0d056ed403d5988a55b976c88977cd95446be23"
         },
         {
           "phase": "requirement_review",
           "tool": "review_requirements",
-          "messages_bytes": 41559,
-          "serialized_input_bytes": 48487,
-          "canonical_input_bytes": 45295,
-          "conservative_input_tokens": 45807,
+          "messages_bytes": 41627,
+          "serialized_input_bytes": 48555,
+          "canonical_input_bytes": 45363,
+          "conservative_input_tokens": 45875,
           "response_bytes": 22112,
-          "payload_sha256": "ebc2325556ea01faaf7f134b913e98681572543e4dddab22aa4a6ce62b518658"
+          "payload_sha256": "f5fe5ac10e881a24d48a238a36f54bc7f704c3611c6742481fa742a8d369610f"
         }
       ],
       "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
@@ -440,52 +440,52 @@
         {
           "phase": "requirement_analysis",
           "tool": "analyze_requirements",
-          "messages_bytes": 12748,
-          "serialized_input_bytes": 17337,
-          "canonical_input_bytes": 14319,
-          "conservative_input_tokens": 14831,
+          "messages_bytes": 12816,
+          "serialized_input_bytes": 17405,
+          "canonical_input_bytes": 14387,
+          "conservative_input_tokens": 14899,
           "response_bytes": 1384,
-          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+          "payload_sha256": "6ab133d10f09ea4ee10ba4bfeb099b3e06b8d4a8ea92699c9e3d994f4a4901f6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 18272,
-          "serialized_input_bytes": 24607,
-          "canonical_input_bytes": 21307,
-          "conservative_input_tokens": 21819,
+          "messages_bytes": 18340,
+          "serialized_input_bytes": 24675,
+          "canonical_input_bytes": 21375,
+          "conservative_input_tokens": 21887,
           "response_bytes": 25955,
-          "payload_sha256": "9a8ce6f83a614d4ef217e4eb4d21da26f58bc1aacbc5e607174c87a1e45c3ad1"
+          "payload_sha256": "5fbb1390fb4d86df9700265b3d7748a61621be73ba14c60b4a38dfc18ed8e8fb"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 42370,
-          "serialized_input_bytes": 49571,
-          "canonical_input_bytes": 45410,
-          "conservative_input_tokens": 45922,
+          "messages_bytes": 42438,
+          "serialized_input_bytes": 49639,
+          "canonical_input_bytes": 45478,
+          "conservative_input_tokens": 45990,
           "response_bytes": 18616,
-          "payload_sha256": "417248966d4c898a8cf40a71c64fc5d1d667498827af61c49b9fd4b2297ffe41"
+          "payload_sha256": "7d3fd8400b7a36832a18a4eee005ac19c41fc57216d704b49a2c0e3069bc2a7d"
         },
         {
           "phase": "requirement_review",
           "tool": "review_requirements",
-          "messages_bytes": 50374,
-          "serialized_input_bytes": 58374,
-          "canonical_input_bytes": 54105,
-          "conservative_input_tokens": 54617,
+          "messages_bytes": 50442,
+          "serialized_input_bytes": 58442,
+          "canonical_input_bytes": 54173,
+          "conservative_input_tokens": 54685,
           "response_bytes": 32429,
-          "payload_sha256": "677f2d88782826a8db4a88b1f567eb88cff9f5fb72983d67dba850a9c79cc0d8"
+          "payload_sha256": "b72a04f5f0c770549be9f558b0d056ed403d5988a55b976c88977cd95446be23"
         },
         {
           "phase": "requirement_review",
           "tool": "review_requirements",
-          "messages_bytes": 41559,
-          "serialized_input_bytes": 48487,
-          "canonical_input_bytes": 45295,
-          "conservative_input_tokens": 45807,
+          "messages_bytes": 41627,
+          "serialized_input_bytes": 48555,
+          "canonical_input_bytes": 45363,
+          "conservative_input_tokens": 45875,
           "response_bytes": 22112,
-          "payload_sha256": "ebc2325556ea01faaf7f134b913e98681572543e4dddab22aa4a6ce62b518658"
+          "payload_sha256": "f5fe5ac10e881a24d48a238a36f54bc7f704c3611c6742481fa742a8d369610f"
         }
       ],
       "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
@@ -584,39 +584,39 @@
         {
           "phase": "requirement_analysis",
           "tool": "analyze_requirements",
-          "messages_bytes": 12748,
-          "serialized_input_bytes": 17337,
-          "canonical_input_bytes": 14319,
-          "conservative_input_tokens": 14831,
+          "messages_bytes": 12816,
+          "serialized_input_bytes": 17405,
+          "canonical_input_bytes": 14387,
+          "conservative_input_tokens": 14899,
           "response_bytes": 1153,
-          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+          "payload_sha256": "6ab133d10f09ea4ee10ba4bfeb099b3e06b8d4a8ea92699c9e3d994f4a4901f6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 17715,
-          "serialized_input_bytes": 24050,
-          "canonical_input_bytes": 20750,
-          "conservative_input_tokens": 21262,
+          "messages_bytes": 17783,
+          "serialized_input_bytes": 24118,
+          "canonical_input_bytes": 20818,
+          "conservative_input_tokens": 21330,
           "response_bytes": 36702,
-          "payload_sha256": "49157f8893925a3d2c18885b2704c9038be49ec49c870089b76c8b3a8daa1867"
+          "payload_sha256": "60e7253263a93d45fd27922be126acb8547898cb677eb102a4916d8b6b00a4aa"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 53514,
-          "serialized_input_bytes": 59746,
-          "canonical_input_bytes": 56554,
-          "conservative_input_tokens": 57066,
+          "messages_bytes": 53582,
+          "serialized_input_bytes": 59814,
+          "canonical_input_bytes": 56622,
+          "conservative_input_tokens": 57134,
           "response_bytes": 36997,
-          "payload_sha256": "10daa2dd281c7e78a145d80157730c434899c68ea017c229d2efafc7af91d3a0"
+          "payload_sha256": "4607c2d7652d9c2930d13718de0cc78fbbdd39cd2d98f294c8ea5e42883800c0"
         }
       ],
       "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
       "blocked_input": {
-        "serialized_input_bytes": 68269,
-        "conservative_input_tokens": 65481,
-        "payload_sha256": "83cc0be1aa096fdde0575fdc1f6d186f418b879c9da7b554c19bc966a5bf4dd3",
+        "serialized_input_bytes": 68337,
+        "conservative_input_tokens": 65549,
+        "payload_sha256": "070780c84ea213ac8355bc764a6bb3dfc5518f7ac1733833987ff75bb17f0720",
         "sent": false
       },
       "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
@@ -661,39 +661,39 @@
         {
           "phase": "requirement_analysis",
           "tool": "analyze_requirements",
-          "messages_bytes": 12748,
-          "serialized_input_bytes": 17337,
-          "canonical_input_bytes": 14319,
-          "conservative_input_tokens": 14831,
+          "messages_bytes": 12816,
+          "serialized_input_bytes": 17405,
+          "canonical_input_bytes": 14387,
+          "conservative_input_tokens": 14899,
           "response_bytes": 1153,
-          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+          "payload_sha256": "6ab133d10f09ea4ee10ba4bfeb099b3e06b8d4a8ea92699c9e3d994f4a4901f6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 17715,
-          "serialized_input_bytes": 24050,
-          "canonical_input_bytes": 20750,
-          "conservative_input_tokens": 21262,
+          "messages_bytes": 17783,
+          "serialized_input_bytes": 24118,
+          "canonical_input_bytes": 20818,
+          "conservative_input_tokens": 21330,
           "response_bytes": 36702,
-          "payload_sha256": "49157f8893925a3d2c18885b2704c9038be49ec49c870089b76c8b3a8daa1867"
+          "payload_sha256": "60e7253263a93d45fd27922be126acb8547898cb677eb102a4916d8b6b00a4aa"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 53514,
-          "serialized_input_bytes": 59746,
-          "canonical_input_bytes": 56554,
-          "conservative_input_tokens": 57066,
+          "messages_bytes": 53582,
+          "serialized_input_bytes": 59814,
+          "canonical_input_bytes": 56622,
+          "conservative_input_tokens": 57134,
           "response_bytes": 36997,
-          "payload_sha256": "10daa2dd281c7e78a145d80157730c434899c68ea017c229d2efafc7af91d3a0"
+          "payload_sha256": "4607c2d7652d9c2930d13718de0cc78fbbdd39cd2d98f294c8ea5e42883800c0"
         }
       ],
       "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
       "blocked_input": {
-        "serialized_input_bytes": 68269,
-        "conservative_input_tokens": 65481,
-        "payload_sha256": "83cc0be1aa096fdde0575fdc1f6d186f418b879c9da7b554c19bc966a5bf4dd3",
+        "serialized_input_bytes": 68337,
+        "conservative_input_tokens": 65549,
+        "payload_sha256": "070780c84ea213ac8355bc764a6bb3dfc5518f7ac1733833987ff75bb17f0720",
         "sent": false
       },
       "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
@@ -770,29 +770,29 @@
         {
           "phase": "requirement_analysis",
           "tool": "analyze_requirements",
-          "messages_bytes": 12748,
-          "serialized_input_bytes": 17337,
-          "canonical_input_bytes": 14319,
-          "conservative_input_tokens": 14831,
+          "messages_bytes": 12816,
+          "serialized_input_bytes": 17405,
+          "canonical_input_bytes": 14387,
+          "conservative_input_tokens": 14899,
           "response_bytes": 1337,
-          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+          "payload_sha256": "6ab133d10f09ea4ee10ba4bfeb099b3e06b8d4a8ea92699c9e3d994f4a4901f6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 18311,
-          "serialized_input_bytes": 24646,
-          "canonical_input_bytes": 21346,
-          "conservative_input_tokens": 21858,
+          "messages_bytes": 18379,
+          "serialized_input_bytes": 24714,
+          "canonical_input_bytes": 21414,
+          "conservative_input_tokens": 21926,
           "response_bytes": 45846,
-          "payload_sha256": "343facf44eac65c8e43e10d9c8aa909737002f7f6981bf4f18873e45e10d719a"
+          "payload_sha256": "8d5758e972faad94ec0b8252a6fad8d814a36bf3ada69dc71b07b0d589a84af9"
         }
       ],
       "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
       "blocked_input": {
-        "serialized_input_bytes": 69234,
-        "conservative_input_tokens": 66554,
-        "payload_sha256": "b3d8957c46f117e4489fe2d3c8aaf23333ebf6203630c48483cdcef471a3e4c2",
+        "serialized_input_bytes": 69302,
+        "conservative_input_tokens": 66622,
+        "payload_sha256": "aa5f30942b683725e9317ca6f0515929b1c521c32fae296e0b241d55b912a1cc",
         "sent": false
       },
       "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
@@ -837,29 +837,29 @@
         {
           "phase": "requirement_analysis",
           "tool": "analyze_requirements",
-          "messages_bytes": 12748,
-          "serialized_input_bytes": 17337,
-          "canonical_input_bytes": 14319,
-          "conservative_input_tokens": 14831,
+          "messages_bytes": 12816,
+          "serialized_input_bytes": 17405,
+          "canonical_input_bytes": 14387,
+          "conservative_input_tokens": 14899,
           "response_bytes": 1337,
-          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+          "payload_sha256": "6ab133d10f09ea4ee10ba4bfeb099b3e06b8d4a8ea92699c9e3d994f4a4901f6"
         },
         {
           "phase": "requirements",
           "tool": "draft_requirements",
-          "messages_bytes": 18311,
-          "serialized_input_bytes": 24646,
-          "canonical_input_bytes": 21346,
-          "conservative_input_tokens": 21858,
+          "messages_bytes": 18379,
+          "serialized_input_bytes": 24714,
+          "canonical_input_bytes": 21414,
+          "conservative_input_tokens": 21926,
           "response_bytes": 45846,
-          "payload_sha256": "343facf44eac65c8e43e10d9c8aa909737002f7f6981bf4f18873e45e10d719a"
+          "payload_sha256": "8d5758e972faad94ec0b8252a6fad8d814a36bf3ada69dc71b07b0d589a84af9"
         }
       ],
       "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
       "blocked_input": {
-        "serialized_input_bytes": 69234,
-        "conservative_input_tokens": 66554,
-        "payload_sha256": "b3d8957c46f117e4489fe2d3c8aaf23333ebf6203630c48483cdcef471a3e4c2",
+        "serialized_input_bytes": 69302,
+        "conservative_input_tokens": 66622,
+        "payload_sha256": "aa5f30942b683725e9317ca6f0515929b1c521c32fae296e0b241d55b912a1cc",
         "sent": false
       },
       "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
@@ -895,14 +895,14 @@
     "full Gate A acceptance"
   ],
   "implementation_sha256": {
-    "scripts/plus_comparison_preflight.py": "8635731a1d0f5e29b5c8a00c9aae2787b30e0b49576f2d82b4b65973e1c19e76",
-    "src/ada/state/reference_delivery.py": "b71357cc47c79022b0394bd7252ab00db0811e1823dfe739e52616902a3ffe63",
-    "src/ada/adapters/knowledge.py": "88ee96ef610645249b3e8a89ae710f5c5485a9ff595211978d669dadb6f54b53",
-    "src/ada/agent/readiness.py": "b7cd06f8f65a1cab6996301ec72d3eb1a49f1554864e6d3e3a496f6619734a92",
+    "scripts/plus_comparison_preflight.py": "5cf1e5a7d45481cbd159a5804f00e6b9f044090b741cd0c16e4af4b04aa2aad4",
+    "src/ada/state/reference_delivery.py": "510dfc6ed2a87ad8cbcb88cd941c247ac71be86ed8961c5d1b4f37cb6827be49",
+    "src/ada/adapters/knowledge.py": "8861816be081184a877e0de6ea152aa59065b09b0c640a903f8a13b484bb037d",
+    "src/ada/agent/readiness.py": "6cfb7d7a78a003ec6caf8bcad5e2465714ede35d62e9966f2607e73c7f503e67",
     "src/ada/adapters/readiness_model.py": "6b0d48dc0b3f055ab028b67fa05e6696f352f79b5f422e6b935e4674f81218bc",
     "src/ada/adapters/readiness_schema.py": "d6626040213f389ea07be030d9e792fb6d4f388840e0526e4367d259b58e543f",
     "src/ada/policies/readiness.py": "ce1fc0f66e1d95d324872e3c91a71bef5f58da770153b01fad569e36a96b3627",
-    "tests/unit/test_plus_comparison.py": "b3da0ad849bd60480caad0953b24ab5975b0c168c70751c38f1de371747d22c7"
+    "tests/unit/test_plus_comparison.py": "6f940d6b6dc001931db7ffe8114a03757ea4e1c583688888779c27f0db43e1c1"
   },
-  "receipt_note": "Offline fake-provider calls only; CLI exited 2 on failed admission. Dedicated review remains separate."
+  "receipt_note": "Offline fake-provider calls only; CLI exited 2. Original failed receipt retained at 7a8b55c. Post-review code checks remain separate from capacity admission."
 }

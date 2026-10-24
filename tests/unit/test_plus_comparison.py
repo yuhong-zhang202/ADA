@@ -35,7 +35,8 @@ def test_whole_document_permissions_version_and_revocation(tmp_path):
     k = catalog(tmp_path, search_mode='lexical-v2')
     sha = digest(k.documents['policy'])
     observation = k.read_document('policy', sha, audience='cloud')
-    assert observation['document'] == k.documents['policy']
+    assert observation['document']['sections'] == k.documents['policy']['sections']
+    assert observation['document']['metadata_projection'] == 'conflict_document_ids_not_exposed'
     assert not observation['truncated'] and not observation['semantic_acceptance']
     k.validate_observation(observation)
     changed = copy.deepcopy(observation)
@@ -55,6 +56,19 @@ def test_whole_document_permissions_version_and_revocation(tmp_path):
     assert replacement.search('policy', audience='cloud')['matches'] == []
     with pytest.raises(PermissionError, match='knowledge_not_available'):
         replacement.read_document('policy', sha, audience='cloud')
+
+
+def test_whole_read_does_not_expose_restricted_conflict_identity(tmp_path):
+    visible = document(); visible['conflicts_with'] = ['restricted-identity']
+    hidden = document('restricted-identity', 'PRIVATE_CONTENT')
+    k = catalog(tmp_path, [visible, hidden], grants={
+        'policy': {'local_roles': ['ada'], 'cloud_roles': ['ada']},
+        'restricted-identity': {'local_roles': ['ada'], 'cloud_roles': []}}, search_mode='lexical-v2')
+    obs = k.read_document('policy', digest(visible), audience='cloud')
+    assert obs['document']['conflict_declared'] and obs['applicability_result'] == 'unknown'
+    assert 'restricted-identity' not in json.dumps(obs) and 'PRIVATE_CONTENT' not in json.dumps(obs)
+    assert obs['document']['sections'] == visible['sections']
+    k.validate_observation(obs)
 
 
 def test_expired_material_is_labeled_and_whole_read_never_truncates(tmp_path):
@@ -90,6 +104,8 @@ def test_preparation_needs_real_hit_and_read_then_closes_tools(tmp_path):
     state['evidence'].append({'id': 'E1', 'tool': 'search_knowledge',
                              'observation': k.search('数据条件', audience='cloud')})
     assert delivery.allowed(read, state)[0]
+    state['reference_read_attempts'] = 1
+    assert not delivery.allowed(read, state)[0]
     obs = k.read_document('policy', read.parameters['document_sha256'], audience='cloud')
     state['evidence'].append({'id': 'E2', 'tool': read.tool, 'parameters': read.parameters,
         'reference_search_evidence_ids': ['E1'], 'observation': obs})
@@ -124,6 +140,19 @@ def test_failed_search_attempts_still_consume_the_limit(tmp_path):
     assert not delivery.allowed(Action('search_knowledge', {}, 'Retry', []), state)[0]
 
 
+@pytest.mark.parametrize('arm,prep_calls', [('A', 0), ('B', 0), ('C', 2), ('C', 3)])
+def test_unused_preparation_capacity_cannot_become_extra_semantic_calls(arm, prep_calls):
+    state = {'manifest': {'reference_delivery': {'arm': arm}},
+        'phase': 'requirement_review', 'model_calls': prep_calls + 5,
+        'reference_preparation_calls': prep_calls}
+    assert delivery.derivation_budget_exhausted(state)
+    state['phase'] = 'discovery'
+    assert not delivery.derivation_budget_exhausted(state)
+    state['phase'] = 'requirement_review'
+    state['model_calls'] -= 1
+    assert not delivery.derivation_budget_exhausted(state)
+
+
 def test_baseline_rejects_methods_and_candidate_inheritance(tmp_path):
     k, state = preparation(tmp_path, 'B')
     state['manifest']['reference_delivery']['arm'] = 'A'
@@ -150,6 +179,24 @@ def test_all_five_semantic_payloads_equal_after_actual_local_retrieval(environme
     assert [v['tool'] for v in c['calls'][:2]] == ['search_knowledge', 'read_knowledge_document']
     assert len(b['calls']) == 5 and len(c['calls']) == 7
     assert [v['payload_sha256'] for v in b['calls']] == [v['payload_sha256'] for v in c['calls'][2:]]
+
+
+def test_structural_error_does_not_give_c_an_extra_semantic_retry(environment, monkeypatch):
+    from scripts.plus_comparison_preflight import FixtureTransport
+    original = FixtureTransport.post
+    def invalid_first_draft(self, cfg, payload):
+        response = original(self, cfg, payload)
+        if self.envelope['state']['phase'] == 'requirements' and not getattr(self, 'broken_once', False):
+            self.broken_once = True
+            value = json.loads(response['choices'][0]['message']['content'])
+            value['parameters']['requirements'][0]['source_conditions'] = []
+            response['choices'][0]['message']['content'] = json.dumps(value)
+        return response
+    monkeypatch.setattr(FixtureTransport, 'post', invalid_first_draft)
+    for arm in ('A', 'B', 'C'):
+        report = probe(environment, arm)
+        assert not report['complete'] and report['stop_reason'] == 'INCOMPLETE_CALL_LIMIT'
+        assert len([c for c in report['calls'] if c['phase'] != 'knowledge_preparation']) == 5
 
 
 @pytest.mark.parametrize('count', [16, 20])
@@ -179,4 +226,3 @@ def test_new_plan_cannot_create_an_empty_ledger(tmp_path):
     from scripts.plus_comparison_preflight import VERSION
     with pytest.raises(ValueError, match='requires_original_stage_history'):
         StageLedger(tmp_path, {'version': VERSION})
-

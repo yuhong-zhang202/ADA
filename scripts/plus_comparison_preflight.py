@@ -178,7 +178,9 @@ def probe(environment, arm, *, count=8, historical=None):
         model = ProbeModel(reqs,k)
         store = ReadinessStore(root/'runs')
         try:
-            for _ in range(manifest['plan']['max_proposals_per_run']):
+            # One final entry observes the host's exhausted-budget terminal;
+            # it cannot send another proposal after the enforced call limit.
+            for _ in range(manifest['plan']['max_proposals_per_run'] + 1):
                 result = run(source,model,ReadinessTools(source,None,knowledge=k),store,manifest,
                              offline_owner=True,pause_after=1)
                 state = store.load()

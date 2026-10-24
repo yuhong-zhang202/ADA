@@ -229,8 +229,13 @@ class KnowledgeCatalog:
             raise ValueError('knowledge_version_changed')
         if len(canonical(d)) > 16384:
             raise ValueError('knowledge_document_too_large')
+        public = copy.deepcopy(d)
+        # Match section/search metadata: another document's identity can be
+        # restricted even when this document and all its text are authorized.
+        public['conflict_declared'] = bool(public.pop('conflicts_with'))
+        public['metadata_projection'] = 'conflict_document_ids_not_exposed'
         return {'knowledge_session': self.identity, 'untrusted_reference_text': True,
-                'document': copy.deepcopy(d), 'document_sha256': digest(d),
+                'document': public, 'document_sha256': digest(d),
                 'applicability_result': self.applicability(d), 'truncated': False,
                 'semantic_acceptance': False}
 
