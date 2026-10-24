@@ -14,6 +14,7 @@ from ada.policies.readiness import check
 from ada.reporting.readiness import report
 from ada.adapters.knowledge import KNOWLEDGE_TOOLS,check_requirements
 from ada.state import readiness_recovery as recovery
+from ada.state import reference_delivery as delivery
 
 
 class GraphState(TypedDict):
@@ -37,7 +38,7 @@ def model_failure_category(exc):
 
 
 def evidence_aliases(state):
-    return {e['id']:f'E{i+1}' for i,e in enumerate(state['evidence'])}
+    return {e['id']:f'E{i+1}' for i,e in enumerate(delivery.semantic_evidence(state))}
 
 
 def resolve_references(action,state):
@@ -57,6 +58,7 @@ def resolve_references(action,state):
 
 
 def context(source,state):
+    state=delivery.projection_state(state)
     # Full evidence and original requirement versions remain in the checkpoint.
     aliases=evidence_aliases(state)
     fields=('id','capability','coverage','specification_refs')
@@ -140,8 +142,10 @@ def context(source,state):
             if isinstance(note,dict) and isinstance(note.get('evidence_ids'),list):
                 note['evidence_ids']=[aliases.get(x,x) if isinstance(x,str) else x for x in note['evidence_ids']]
     from ada.adapters.readiness_projection import rejected_candidate_access
-    return {'role':'ada','specification':source.specification,
-            'state':{'phase':state['phase'],'requirements':[
+    return {'role':'ada','specification':dict(source.specification, **({'method_reference_design_convention':state['method_reference']} if state.get('method_reference') else {})),
+            'state':{'phase':state['phase'],
+                     **({'reference_preparation':state['phase']=='knowledge_preparation',
+                         'reference_searches_remaining':max(0,2-delivery.search_attempts(state)) if state['phase']=='knowledge_preparation' else None} if delivery.config(state) else {}),'requirements':[
                 {k:v for k,v in r.items() if k!='version'} if full_definition(r)
                 else dict({k:r[k] for k in fields},capability=r['capability'].encode()[:128].decode(errors='ignore'))
                 for r in state['requirements']],
@@ -231,6 +235,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         if isinstance(adapter,ReadinessModel): adapter.bind_knowledge(knowledge)
     elif knowledge is not None:
         raise ValueError('knowledge_manifest_required')
+    delivery.validate(manifest,knowledge)
     if manifest.get('clause_requirement_review') and not manifest.get('clause_drafting'):
         raise ValueError('clause_review_requires_clause_drafting')
     if manifest.get('clause_drafting') and not (manifest.get('requirement_analysis') and manifest.get('requirement_traceability')):
@@ -288,6 +293,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         elif candidate_seed is not None:
             raise ValueError('candidate_seed_resume_missing_lineage')
         source.check_unchanged()
+        delivery.verify(state,knowledge)
         recovery.verify_plan(source,state,store)
         if state.get('pending_effect'):
             state['stop_reason']='SYSTEM_BLOCKED_UNKNOWN_EFFECT'; store.save(state)
@@ -322,6 +328,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         state={'manifest':manifest,'source_version':source.version,'phase':'requirement_analysis' if manifest.get('clause_drafting') else 'requirements','requirements':[],
                'evidence':[],'model_calls':0,'tool_calls':0,'discovered':False,'gate_denials':0,
                'alignments':0,'pending_effect':False,'done':False}
+        delivery.initialize(state,knowledge)
         store.append(identity,'use_case',source.specification)
         store.append(identity,'manifest',manifest)
         if candidate_seed is not None:
@@ -342,6 +349,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
 
     def propose(s):
         d=s['data']; source.check_unchanged()
+        delivery.verify(d,knowledge)
         if d.get('action'): return {'data':d,'stop':False}
         if d['model_calls']>=d['manifest'].get('plan',{}).get('max_proposals_per_run',22):
             d['stop_reason']='INCOMPLETE_CALL_LIMIT'; return {'data':d,'stop':True}
@@ -486,9 +494,13 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             if tool in KNOWLEDGE_TOOLS:
                 d['knowledge_calls']=d.get('knowledge_calls',0)+1
                 if tool=='search_knowledge':
+                    if delivery.config(d):
+                        d['reference_search_attempts']=delivery.search_attempts(d)+1
                     observation=knowledge.search(p['query'],p['offset'],audience='cloud')
                 elif tool=='read_knowledge':
                     observation=knowledge.read(p['document_id'],p['section_id'],p['document_sha256'],p['offset'],audience='cloud')
+                elif tool=='read_knowledge_document':
+                    observation=knowledge.read_document(p['document_id'],p['document_sha256'],audience='cloud')
                 else:
                     observation=check_requirements(p['requirements'],[c['id'] for c in source.specification['clauses']],
                         p['references'],d['evidence'],knowledge,current_requirements=d['requirements'],
@@ -643,9 +655,12 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 d['last_error']=None;d.pop('rejected_proposal',None)
             result=store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'success':True,'tool':tool})
             entry={'tool':tool,'observation':observation}
-            if tool in {'inspect_source','profile_source','test_relationship','read_requirement','search_knowledge','read_knowledge'}: entry['parameters']=p
+            if tool in {'inspect_source','profile_source','test_relationship','read_requirement','search_knowledge','read_knowledge','read_knowledge_document'}: entry['parameters']=p
+            if tool=='read_knowledge_document': entry['reference_search_evidence_ids']=action.evidence_ids
             evidence_id=store.append(identity,'evidence',dict(entry,execution_id=result,source_version=source.version))
             d['evidence'].append(dict(entry,id=evidence_id))
+            delivery.completed(d,tool,observation)
+            if d.get('done'): stop=True
             if revalidating:
                 store.append(identity,'source_revalidation',dict(query,query_index=d['candidate_query_cursor'],
                     parent_run_id=d['candidate_seed']['lineage']['parent_run_id'],

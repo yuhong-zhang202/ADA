@@ -471,3 +471,10 @@ GitHub旧专门Review仍无完成结果。本地Codex专门Review启动被自动
 ### 2026-10-24：ADR-035恢复补充（设计已批准，阶段未验收）
 
 负责人确认 [恢复建议](GATE_A_RECOVERY_PROPOSAL.md)，授权依据已同步到 [Issue记录](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6383389818)。补齐事实受阻/获授权暂缓/未验证与局部修复分支，仍由Host独立登记审查、原有门控与容器外验收产生正式结果。澄清不批准，独立审查不替负责人授权暂缓。完整需求、关键深验及原GT不变。最多新增1run/16共享请求，沿累计¥22和原未知预留；run24候选合法复用并重审/重验，run28嵌套导入仍拒绝。操作、测试、实际执行及未验证状态见 [恢复执行记录](GATE_A_RECOVERY_EXECUTION.md)。
+
+
+### 2026-10-24：ADR-036 三组 Plus 对照实施补充
+
+负责人明确批准三组 A 基础/B 直接提供/C 实际检索完整同一方法文档及累计¥40有限窗口；[授权范围](https://github.com/yuhong-zhang202/ADA/issues/32#issuecomment-6384651941)。新可选合同 `reference-delivery-v1` 在既有 Workflow 中增加准备门控，知识会话的 `lexical-v2` 显式区分旧字面搜索；不是新 Agent 架构，不修改业务验收。见 [实施与容量失败记录](PLUS_COMPARISON_IMPLEMENTATION.md)。
+
+本次离线实现和测试不代表正式运行准入。合法32/40项容量夹具未通过完整输入及10%余量门槛，按批准方案停在离线阶段；原账本尚未迁移v27，新增业务API为0。后续分块/容量修订与完整预算需另行提出，未自动扩大输入上限、减少需求或调低验收。

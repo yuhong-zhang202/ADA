@@ -116,9 +116,12 @@ def action_format(envelope):
         from ada.adapters.knowledge import KNOWLEDGE_TOOLS,KNOWLEDGE_PHASES
         names=[n for n in names if n not in KNOWLEDGE_TOOLS]
         if state.get('knowledge') and phase in KNOWLEDGE_PHASES and state.get('knowledge_calls_remaining',0)>0:
-            names.extend(sorted(KNOWLEDGE_TOOLS))
+            names.extend(sorted(KNOWLEDGE_TOOLS-{'read_knowledge_document'}))
         if not state.get('recovery_review') or phase not in {'investigation','resolution'} or state.get('plan_id'):
             names=[n for n in names if n!='clarify_rules']
+        if state.get('reference_preparation'):
+            names=['read_knowledge_document']
+            if state.get('reference_searches_remaining',0)>0: names.insert(0,'search_knowledge')
         parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False),envelope['state'].get('condition_review_mode','legacy'))} for name in names}
         refs=[e['id'] for e in envelope['state'].get('known_evidence',[])]
     schema={'type':'object','properties':{

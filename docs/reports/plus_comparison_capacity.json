@@ -1,0 +1,908 @@
+{
+  "version": "gate-a-stage-plan-v27-plus-comparison",
+  "admitted": false,
+  "api_calls": 0,
+  "original_ledger_unchanged": true,
+  "ledger_before": {
+    "sha256": "1bec62ff8c215f426faab2ec67fbe1f7bbecd226d92a97eacf0c5fb73655e49f",
+    "runs": 33,
+    "requests": 330,
+    "by_status": [
+      [
+        "SETTLED",
+        328,
+        19389906,
+        92503288
+      ],
+      [
+        "UNKNOWN",
+        2,
+        null,
+        303264
+      ]
+    ],
+    "occupied_micros": 19693170,
+    "balance_micros": 306830
+  },
+  "reports": [
+    {
+      "arm": "A",
+      "fixture_kind": "synthetic_S1_S2",
+      "fixture_requirements": 16,
+      "per_clause_synthetic_count": 8,
+      "complete": true,
+      "ten_percent_margin": true,
+      "admitted": true,
+      "stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "failed_phase": null,
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 10115,
+          "serialized_input_bytes": 13063,
+          "canonical_input_bytes": 11686,
+          "conservative_input_tokens": 12198,
+          "response_bytes": 787,
+          "payload_sha256": "2bef189dd8e20a9654a1d3a5deeb73bd814bcf1cd8029b2ee495c676b3c0a729"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 13892,
+          "serialized_input_bytes": 18586,
+          "canonical_input_bytes": 16927,
+          "conservative_input_tokens": 17439,
+          "response_bytes": 18420,
+          "payload_sha256": "7e7381122fee9d2c3318bfe898937afb7f507ee93334be29755598dd7f582fba"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 31909,
+          "serialized_input_bytes": 36500,
+          "canonical_input_bytes": 34949,
+          "conservative_input_tokens": 35461,
+          "response_bytes": 18575,
+          "payload_sha256": "99c209b6951fb7d5a03827a926208d58c4ab41651f3de97082ce9f911df07214"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 37886,
+          "serialized_input_bytes": 43276,
+          "canonical_input_bytes": 41617,
+          "conservative_input_tokens": 42129,
+          "response_bytes": 21844,
+          "payload_sha256": "48a50fb62d0219a7ab25ea080488daf13b4382d82fe6ecd9a67b6ec7e0fd1fa0"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 37994,
+          "serialized_input_bytes": 43281,
+          "canonical_input_bytes": 41730,
+          "conservative_input_tokens": 42242,
+          "response_bytes": 22071,
+          "payload_sha256": "59ee830299a32b419ba8c0811ca1e6a93c51a7bbb2e7ff317cc9e5412cee6a02"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": null,
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "9cb15f6599d0bd9ac1abdc0425eca2949c69a7ff9ef05d72e0d77b6b8b92d02e",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "B",
+      "fixture_kind": "synthetic_S1_S2",
+      "fixture_requirements": 16,
+      "per_clause_synthetic_count": 8,
+      "complete": true,
+      "ten_percent_margin": true,
+      "admitted": true,
+      "stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "failed_phase": null,
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 12748,
+          "serialized_input_bytes": 17337,
+          "canonical_input_bytes": 14319,
+          "conservative_input_tokens": 14831,
+          "response_bytes": 787,
+          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 16525,
+          "serialized_input_bytes": 22860,
+          "canonical_input_bytes": 19560,
+          "conservative_input_tokens": 20072,
+          "response_bytes": 18420,
+          "payload_sha256": "d32e42450e9296d18a2915e51020f5019ece255d4f8996f1ec768be32a3d486b"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 34542,
+          "serialized_input_bytes": 40774,
+          "canonical_input_bytes": 37582,
+          "conservative_input_tokens": 38094,
+          "response_bytes": 18575,
+          "payload_sha256": "0418c61dbf9b34df5ce4ee0ec2c6aee8e56cf06d452edb5b0fe7e28d03735675"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 40519,
+          "serialized_input_bytes": 47550,
+          "canonical_input_bytes": 44250,
+          "conservative_input_tokens": 44762,
+          "response_bytes": 21844,
+          "payload_sha256": "c85e6ff25b703786dc270efdd360c3832f1d7023558d9fd16ccb5423d3636fa9"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 40627,
+          "serialized_input_bytes": 47555,
+          "canonical_input_bytes": 44363,
+          "conservative_input_tokens": 44875,
+          "response_bytes": 22071,
+          "payload_sha256": "7f72522fdbed5c4a612672136e41f0287b2204283c9a4b3b5468f4c4cd38d283"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": null,
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "9cb15f6599d0bd9ac1abdc0425eca2949c69a7ff9ef05d72e0d77b6b8b92d02e",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "C",
+      "fixture_kind": "synthetic_S1_S2",
+      "fixture_requirements": 16,
+      "per_clause_synthetic_count": 8,
+      "complete": true,
+      "ten_percent_margin": true,
+      "admitted": true,
+      "stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "failed_phase": null,
+      "calls": [
+        {
+          "phase": "knowledge_preparation",
+          "tool": "search_knowledge",
+          "messages_bytes": 10113,
+          "serialized_input_bytes": 12714,
+          "canonical_input_bytes": 11337,
+          "conservative_input_tokens": 11849,
+          "response_bytes": 197,
+          "payload_sha256": "b13219b54c0a5c20f9261c6b0481df3a1f97be3c0037460ecc7111293bb815ae"
+        },
+        {
+          "phase": "knowledge_preparation",
+          "tool": "read_knowledge_document",
+          "messages_bytes": 16175,
+          "serialized_input_bytes": 20907,
+          "canonical_input_bytes": 17400,
+          "conservative_input_tokens": 17912,
+          "response_bytes": 249,
+          "payload_sha256": "602947cbc00865ca47b703dbacd9e76d65207ddaa7cb954204009e73419d642e"
+        },
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 12748,
+          "serialized_input_bytes": 17337,
+          "canonical_input_bytes": 14319,
+          "conservative_input_tokens": 14831,
+          "response_bytes": 787,
+          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 16525,
+          "serialized_input_bytes": 22860,
+          "canonical_input_bytes": 19560,
+          "conservative_input_tokens": 20072,
+          "response_bytes": 18420,
+          "payload_sha256": "d32e42450e9296d18a2915e51020f5019ece255d4f8996f1ec768be32a3d486b"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 34542,
+          "serialized_input_bytes": 40774,
+          "canonical_input_bytes": 37582,
+          "conservative_input_tokens": 38094,
+          "response_bytes": 18575,
+          "payload_sha256": "0418c61dbf9b34df5ce4ee0ec2c6aee8e56cf06d452edb5b0fe7e28d03735675"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 40519,
+          "serialized_input_bytes": 47550,
+          "canonical_input_bytes": 44250,
+          "conservative_input_tokens": 44762,
+          "response_bytes": 21844,
+          "payload_sha256": "c85e6ff25b703786dc270efdd360c3832f1d7023558d9fd16ccb5423d3636fa9"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 40627,
+          "serialized_input_bytes": 47555,
+          "canonical_input_bytes": 44363,
+          "conservative_input_tokens": 44875,
+          "response_bytes": 22071,
+          "payload_sha256": "7f72522fdbed5c4a612672136e41f0287b2204283c9a4b3b5468f4c4cd38d283"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": null,
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "9cb15f6599d0bd9ac1abdc0425eca2949c69a7ff9ef05d72e0d77b6b8b92d02e",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "A",
+      "fixture_kind": "historical_S1_plus_synthetic_S2",
+      "fixture_requirements": 23,
+      "per_clause_synthetic_count": 8,
+      "complete": true,
+      "ten_percent_margin": true,
+      "admitted": true,
+      "stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "failed_phase": null,
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 10115,
+          "serialized_input_bytes": 13063,
+          "canonical_input_bytes": 11686,
+          "conservative_input_tokens": 12198,
+          "response_bytes": 1384,
+          "payload_sha256": "2bef189dd8e20a9654a1d3a5deeb73bd814bcf1cd8029b2ee495c676b3c0a729"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 15639,
+          "serialized_input_bytes": 20333,
+          "canonical_input_bytes": 18674,
+          "conservative_input_tokens": 19186,
+          "response_bytes": 25955,
+          "payload_sha256": "4fd3ce2174a43f8a1489f7da29a106dc85ff7e3519de82f606e3c21b6f501f85"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 39737,
+          "serialized_input_bytes": 45297,
+          "canonical_input_bytes": 42777,
+          "conservative_input_tokens": 43289,
+          "response_bytes": 18616,
+          "payload_sha256": "2cdd7107186c2ccdc99f70217c52e3e1c777733254cfc9a8d5ee1178e9029e34"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 47741,
+          "serialized_input_bytes": 54100,
+          "canonical_input_bytes": 51472,
+          "conservative_input_tokens": 51984,
+          "response_bytes": 32429,
+          "payload_sha256": "56cd1cf598b67ccc32abdb8ae1e15b9ca73cf750a8a0f854704436ebd4b48ef7"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 38926,
+          "serialized_input_bytes": 44213,
+          "canonical_input_bytes": 42662,
+          "conservative_input_tokens": 43174,
+          "response_bytes": 22112,
+          "payload_sha256": "e900d0a13ac0d5d69ec03b6e81c084ec465554a3ad28db1c34fa6c8bb9921f86"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": null,
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "20b52d50cee2827644368ca54e864e981c7fe4d84d853d3c3414580a3a1085d2",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "B",
+      "fixture_kind": "historical_S1_plus_synthetic_S2",
+      "fixture_requirements": 23,
+      "per_clause_synthetic_count": 8,
+      "complete": true,
+      "ten_percent_margin": true,
+      "admitted": true,
+      "stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "failed_phase": null,
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 12748,
+          "serialized_input_bytes": 17337,
+          "canonical_input_bytes": 14319,
+          "conservative_input_tokens": 14831,
+          "response_bytes": 1384,
+          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 18272,
+          "serialized_input_bytes": 24607,
+          "canonical_input_bytes": 21307,
+          "conservative_input_tokens": 21819,
+          "response_bytes": 25955,
+          "payload_sha256": "9a8ce6f83a614d4ef217e4eb4d21da26f58bc1aacbc5e607174c87a1e45c3ad1"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 42370,
+          "serialized_input_bytes": 49571,
+          "canonical_input_bytes": 45410,
+          "conservative_input_tokens": 45922,
+          "response_bytes": 18616,
+          "payload_sha256": "417248966d4c898a8cf40a71c64fc5d1d667498827af61c49b9fd4b2297ffe41"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 50374,
+          "serialized_input_bytes": 58374,
+          "canonical_input_bytes": 54105,
+          "conservative_input_tokens": 54617,
+          "response_bytes": 32429,
+          "payload_sha256": "677f2d88782826a8db4a88b1f567eb88cff9f5fb72983d67dba850a9c79cc0d8"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 41559,
+          "serialized_input_bytes": 48487,
+          "canonical_input_bytes": 45295,
+          "conservative_input_tokens": 45807,
+          "response_bytes": 22112,
+          "payload_sha256": "ebc2325556ea01faaf7f134b913e98681572543e4dddab22aa4a6ce62b518658"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": null,
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "20b52d50cee2827644368ca54e864e981c7fe4d84d853d3c3414580a3a1085d2",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "C",
+      "fixture_kind": "historical_S1_plus_synthetic_S2",
+      "fixture_requirements": 23,
+      "per_clause_synthetic_count": 8,
+      "complete": true,
+      "ten_percent_margin": true,
+      "admitted": true,
+      "stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "failed_phase": null,
+      "calls": [
+        {
+          "phase": "knowledge_preparation",
+          "tool": "search_knowledge",
+          "messages_bytes": 10113,
+          "serialized_input_bytes": 12714,
+          "canonical_input_bytes": 11337,
+          "conservative_input_tokens": 11849,
+          "response_bytes": 197,
+          "payload_sha256": "b13219b54c0a5c20f9261c6b0481df3a1f97be3c0037460ecc7111293bb815ae"
+        },
+        {
+          "phase": "knowledge_preparation",
+          "tool": "read_knowledge_document",
+          "messages_bytes": 16175,
+          "serialized_input_bytes": 20907,
+          "canonical_input_bytes": 17400,
+          "conservative_input_tokens": 17912,
+          "response_bytes": 249,
+          "payload_sha256": "602947cbc00865ca47b703dbacd9e76d65207ddaa7cb954204009e73419d642e"
+        },
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 12748,
+          "serialized_input_bytes": 17337,
+          "canonical_input_bytes": 14319,
+          "conservative_input_tokens": 14831,
+          "response_bytes": 1384,
+          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 18272,
+          "serialized_input_bytes": 24607,
+          "canonical_input_bytes": 21307,
+          "conservative_input_tokens": 21819,
+          "response_bytes": 25955,
+          "payload_sha256": "9a8ce6f83a614d4ef217e4eb4d21da26f58bc1aacbc5e607174c87a1e45c3ad1"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 42370,
+          "serialized_input_bytes": 49571,
+          "canonical_input_bytes": 45410,
+          "conservative_input_tokens": 45922,
+          "response_bytes": 18616,
+          "payload_sha256": "417248966d4c898a8cf40a71c64fc5d1d667498827af61c49b9fd4b2297ffe41"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 50374,
+          "serialized_input_bytes": 58374,
+          "canonical_input_bytes": 54105,
+          "conservative_input_tokens": 54617,
+          "response_bytes": 32429,
+          "payload_sha256": "677f2d88782826a8db4a88b1f567eb88cff9f5fb72983d67dba850a9c79cc0d8"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 41559,
+          "serialized_input_bytes": 48487,
+          "canonical_input_bytes": 45295,
+          "conservative_input_tokens": 45807,
+          "response_bytes": 22112,
+          "payload_sha256": "ebc2325556ea01faaf7f134b913e98681572543e4dddab22aa4a6ce62b518658"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": null,
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "20b52d50cee2827644368ca54e864e981c7fe4d84d853d3c3414580a3a1085d2",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "A",
+      "fixture_kind": "synthetic_S1_S2",
+      "fixture_requirements": 32,
+      "per_clause_synthetic_count": 16,
+      "complete": true,
+      "ten_percent_margin": false,
+      "admitted": false,
+      "stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "failed_phase": null,
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 10115,
+          "serialized_input_bytes": 13063,
+          "canonical_input_bytes": 11686,
+          "conservative_input_tokens": 12198,
+          "response_bytes": 1153,
+          "payload_sha256": "2bef189dd8e20a9654a1d3a5deeb73bd814bcf1cd8029b2ee495c676b3c0a729"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 15082,
+          "serialized_input_bytes": 19776,
+          "canonical_input_bytes": 18117,
+          "conservative_input_tokens": 18629,
+          "response_bytes": 36702,
+          "payload_sha256": "411d43fc59f9ee396ec581d59ce2db9b47f598a75d2d17fb5b4e54a47563917f"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 50881,
+          "serialized_input_bytes": 55472,
+          "canonical_input_bytes": 53921,
+          "conservative_input_tokens": 54433,
+          "response_bytes": 36997,
+          "payload_sha256": "be6101404207b03a56cf78ee30125d04f23f05af1c00b3f2bea20c669fa1c646"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 58605,
+          "serialized_input_bytes": 63995,
+          "canonical_input_bytes": 62336,
+          "conservative_input_tokens": 62848,
+          "response_bytes": 43533,
+          "payload_sha256": "c6a6b6685966e6d5f3c9042a0da0af9fdf1065433efce13e15dd6c5321a403a9"
+        },
+        {
+          "phase": "requirement_review",
+          "tool": "review_requirements",
+          "messages_bytes": 58854,
+          "serialized_input_bytes": 64141,
+          "canonical_input_bytes": 62590,
+          "conservative_input_tokens": 63102,
+          "response_bytes": 43972,
+          "payload_sha256": "be33c500964b36f64cc3be59ad24b51e57a1fcafca4c054b23b1bd549cf461fe"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": null,
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "a3d98a4e860525a11ed9b33e4894238f489b4863f823f9c5feaee552cb8b915b",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "B",
+      "fixture_kind": "synthetic_S1_S2",
+      "fixture_requirements": 32,
+      "per_clause_synthetic_count": 16,
+      "complete": false,
+      "ten_percent_margin": false,
+      "admitted": false,
+      "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+      "last_error": null,
+      "failed_phase": "requirement_review",
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 12748,
+          "serialized_input_bytes": 17337,
+          "canonical_input_bytes": 14319,
+          "conservative_input_tokens": 14831,
+          "response_bytes": 1153,
+          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 17715,
+          "serialized_input_bytes": 24050,
+          "canonical_input_bytes": 20750,
+          "conservative_input_tokens": 21262,
+          "response_bytes": 36702,
+          "payload_sha256": "49157f8893925a3d2c18885b2704c9038be49ec49c870089b76c8b3a8daa1867"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 53514,
+          "serialized_input_bytes": 59746,
+          "canonical_input_bytes": 56554,
+          "conservative_input_tokens": 57066,
+          "response_bytes": 36997,
+          "payload_sha256": "10daa2dd281c7e78a145d80157730c434899c68ea017c229d2efafc7af91d3a0"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": {
+        "serialized_input_bytes": 68269,
+        "conservative_input_tokens": 65481,
+        "payload_sha256": "83cc0be1aa096fdde0575fdc1f6d186f418b879c9da7b554c19bc966a5bf4dd3",
+        "sent": false
+      },
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "a3d98a4e860525a11ed9b33e4894238f489b4863f823f9c5feaee552cb8b915b",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "C",
+      "fixture_kind": "synthetic_S1_S2",
+      "fixture_requirements": 32,
+      "per_clause_synthetic_count": 16,
+      "complete": false,
+      "ten_percent_margin": false,
+      "admitted": false,
+      "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+      "last_error": null,
+      "failed_phase": "requirement_review",
+      "calls": [
+        {
+          "phase": "knowledge_preparation",
+          "tool": "search_knowledge",
+          "messages_bytes": 10113,
+          "serialized_input_bytes": 12714,
+          "canonical_input_bytes": 11337,
+          "conservative_input_tokens": 11849,
+          "response_bytes": 197,
+          "payload_sha256": "b13219b54c0a5c20f9261c6b0481df3a1f97be3c0037460ecc7111293bb815ae"
+        },
+        {
+          "phase": "knowledge_preparation",
+          "tool": "read_knowledge_document",
+          "messages_bytes": 16175,
+          "serialized_input_bytes": 20907,
+          "canonical_input_bytes": 17400,
+          "conservative_input_tokens": 17912,
+          "response_bytes": 249,
+          "payload_sha256": "602947cbc00865ca47b703dbacd9e76d65207ddaa7cb954204009e73419d642e"
+        },
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 12748,
+          "serialized_input_bytes": 17337,
+          "canonical_input_bytes": 14319,
+          "conservative_input_tokens": 14831,
+          "response_bytes": 1153,
+          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 17715,
+          "serialized_input_bytes": 24050,
+          "canonical_input_bytes": 20750,
+          "conservative_input_tokens": 21262,
+          "response_bytes": 36702,
+          "payload_sha256": "49157f8893925a3d2c18885b2704c9038be49ec49c870089b76c8b3a8daa1867"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 53514,
+          "serialized_input_bytes": 59746,
+          "canonical_input_bytes": 56554,
+          "conservative_input_tokens": 57066,
+          "response_bytes": 36997,
+          "payload_sha256": "10daa2dd281c7e78a145d80157730c434899c68ea017c229d2efafc7af91d3a0"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": {
+        "serialized_input_bytes": 68269,
+        "conservative_input_tokens": 65481,
+        "payload_sha256": "83cc0be1aa096fdde0575fdc1f6d186f418b879c9da7b554c19bc966a5bf4dd3",
+        "sent": false
+      },
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "a3d98a4e860525a11ed9b33e4894238f489b4863f823f9c5feaee552cb8b915b",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "A",
+      "fixture_kind": "synthetic_S1_S2",
+      "fixture_requirements": 40,
+      "per_clause_synthetic_count": 20,
+      "complete": false,
+      "ten_percent_margin": false,
+      "admitted": false,
+      "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+      "last_error": null,
+      "failed_phase": "requirement_review",
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 10115,
+          "serialized_input_bytes": 13063,
+          "canonical_input_bytes": 11686,
+          "conservative_input_tokens": 12198,
+          "response_bytes": 1337,
+          "payload_sha256": "2bef189dd8e20a9654a1d3a5deeb73bd814bcf1cd8029b2ee495c676b3c0a729"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 15678,
+          "serialized_input_bytes": 20372,
+          "canonical_input_bytes": 18713,
+          "conservative_input_tokens": 19225,
+          "response_bytes": 45846,
+          "payload_sha256": "960ebde1a67abcd0888bfdf8154d3990b2fa55dec103d640dc123e88376047ac"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 60369,
+          "serialized_input_bytes": 64960,
+          "canonical_input_bytes": 63409,
+          "conservative_input_tokens": 63921,
+          "response_bytes": 46209,
+          "payload_sha256": "2e2c026085d228c06acba497322a9712262e34360185246237ef68b188f8d041"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": null,
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "23c6be1e0c68be0c5b94da9721680f00573f9dd623d999530132981fada758fd",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "B",
+      "fixture_kind": "synthetic_S1_S2",
+      "fixture_requirements": 40,
+      "per_clause_synthetic_count": 20,
+      "complete": false,
+      "ten_percent_margin": false,
+      "admitted": false,
+      "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+      "last_error": null,
+      "failed_phase": "requirements",
+      "calls": [
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 12748,
+          "serialized_input_bytes": 17337,
+          "canonical_input_bytes": 14319,
+          "conservative_input_tokens": 14831,
+          "response_bytes": 1337,
+          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 18311,
+          "serialized_input_bytes": 24646,
+          "canonical_input_bytes": 21346,
+          "conservative_input_tokens": 21858,
+          "response_bytes": 45846,
+          "payload_sha256": "343facf44eac65c8e43e10d9c8aa909737002f7f6981bf4f18873e45e10d719a"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": {
+        "serialized_input_bytes": 69234,
+        "conservative_input_tokens": 66554,
+        "payload_sha256": "b3d8957c46f117e4489fe2d3c8aaf23333ebf6203630c48483cdcef471a3e4c2",
+        "sent": false
+      },
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "23c6be1e0c68be0c5b94da9721680f00573f9dd623d999530132981fada758fd",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    },
+    {
+      "arm": "C",
+      "fixture_kind": "synthetic_S1_S2",
+      "fixture_requirements": 40,
+      "per_clause_synthetic_count": 20,
+      "complete": false,
+      "ten_percent_margin": false,
+      "admitted": false,
+      "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+      "last_error": null,
+      "failed_phase": "requirements",
+      "calls": [
+        {
+          "phase": "knowledge_preparation",
+          "tool": "search_knowledge",
+          "messages_bytes": 10113,
+          "serialized_input_bytes": 12714,
+          "canonical_input_bytes": 11337,
+          "conservative_input_tokens": 11849,
+          "response_bytes": 197,
+          "payload_sha256": "b13219b54c0a5c20f9261c6b0481df3a1f97be3c0037460ecc7111293bb815ae"
+        },
+        {
+          "phase": "knowledge_preparation",
+          "tool": "read_knowledge_document",
+          "messages_bytes": 16175,
+          "serialized_input_bytes": 20907,
+          "canonical_input_bytes": 17400,
+          "conservative_input_tokens": 17912,
+          "response_bytes": 249,
+          "payload_sha256": "602947cbc00865ca47b703dbacd9e76d65207ddaa7cb954204009e73419d642e"
+        },
+        {
+          "phase": "requirement_analysis",
+          "tool": "analyze_requirements",
+          "messages_bytes": 12748,
+          "serialized_input_bytes": 17337,
+          "canonical_input_bytes": 14319,
+          "conservative_input_tokens": 14831,
+          "response_bytes": 1337,
+          "payload_sha256": "101b54a5606fe1f6b82ff58e738c68f2b8a24a2e02fd3bfd322aaeec4cd1a6fb"
+        },
+        {
+          "phase": "requirements",
+          "tool": "draft_requirements",
+          "messages_bytes": 18311,
+          "serialized_input_bytes": 24646,
+          "canonical_input_bytes": 21346,
+          "conservative_input_tokens": 21858,
+          "response_bytes": 45846,
+          "payload_sha256": "343facf44eac65c8e43e10d9c8aa909737002f7f6981bf4f18873e45e10d719a"
+        }
+      ],
+      "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "blocked_input": {
+        "serialized_input_bytes": 69234,
+        "conservative_input_tokens": 66554,
+        "payload_sha256": "b3d8957c46f117e4489fe2d3c8aaf23333ebf6203630c48483cdcef471a3e4c2",
+        "sent": false
+      },
+      "business_rules_sha256": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "fixture_sha256": "23c6be1e0c68be0c5b94da9721680f00573f9dd623d999530132981fada758fd",
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_not_runtime_seed": true,
+      "temporary_grants_only": true
+    }
+  ],
+  "requested_stage_cap_micros": 40000000,
+  "actual_ledger_not_amended": true,
+  "base_request_ceiling": 82,
+  "base_full_reserve_micros": 19547488,
+  "formal_request_ceiling": 72,
+  "formal_full_reserve_micros": 17163648,
+  "base_cumulative_worst_micros": 39240658,
+  "remaining_under_requested_cap_micros": 20306830,
+  "capacity_rule": {
+    "serialized_input_bytes_max": 65536,
+    "conservative_input_tokens_max": 70000,
+    "required_headroom_percent": 10,
+    "conservative_token_bound": "canonical UTF-8 request bytes + 512",
+    "byte_count": "HTTPSJSONTransport json.dumps separators comma/colon with default ASCII escaping",
+    "no_required_content_removed": true
+  },
+  "checks_not_established": [
+    "arbitrary output capacity",
+    "real provider tokenization",
+    "formal evaluator independence",
+    "paid calibration",
+    "semantic quality",
+    "full Gate A acceptance"
+  ],
+  "implementation_sha256": {
+    "scripts/plus_comparison_preflight.py": "8635731a1d0f5e29b5c8a00c9aae2787b30e0b49576f2d82b4b65973e1c19e76",
+    "src/ada/state/reference_delivery.py": "b71357cc47c79022b0394bd7252ab00db0811e1823dfe739e52616902a3ffe63",
+    "src/ada/adapters/knowledge.py": "88ee96ef610645249b3e8a89ae710f5c5485a9ff595211978d669dadb6f54b53",
+    "src/ada/agent/readiness.py": "b7cd06f8f65a1cab6996301ec72d3eb1a49f1554864e6d3e3a496f6619734a92",
+    "src/ada/adapters/readiness_model.py": "6b0d48dc0b3f055ab028b67fa05e6696f352f79b5f422e6b935e4674f81218bc",
+    "src/ada/adapters/readiness_schema.py": "d6626040213f389ea07be030d9e792fb6d4f388840e0526e4367d259b58e543f",
+    "src/ada/policies/readiness.py": "ce1fc0f66e1d95d324872e3c91a71bef5f58da770153b01fad569e36a96b3627",
+    "tests/unit/test_plus_comparison.py": "b3da0ad849bd60480caad0953b24ab5975b0c168c70751c38f1de371747d22c7"
+  },
+  "receipt_note": "Offline fake-provider calls only; CLI exited 2 on failed admission. Dedicated review remains separate."
+}

@@ -7,13 +7,14 @@ Tool arguments can select document/section IDs, never files or permissions.
 import copy
 import json
 import re
+import unicodedata
 from datetime import date
 from pathlib import Path
 
 from ada.adapters.catalog import canonical, digest
 
-KNOWLEDGE_TOOLS = {'search_knowledge', 'read_knowledge', 'check_requirement_structure'}
-KNOWLEDGE_PHASES = {'requirements', 'requirement_analysis', 'requirement_review', 'investigation'}
+KNOWLEDGE_TOOLS = {'search_knowledge', 'read_knowledge', 'read_knowledge_document', 'check_requirement_structure'}
+KNOWLEDGE_PHASES = {'requirements', 'requirement_analysis', 'requirement_review', 'investigation', 'knowledge_preparation'}
 
 
 def _load(path):
@@ -39,17 +40,21 @@ class KnowledgeCatalog:
     authorized; they never become confirmed applicable business rules.
     """
 
-    def __init__(self, corpus, grants, *, role, enterprise, as_of, facts=None):
+    def __init__(self, corpus, grants, *, role, enterprise, as_of, facts=None, search_mode="literal-v1"):
         self.corpus_path, self.grants_path = Path(corpus), Path(grants)
         self.bundle, self.grants = _load(corpus), _load(grants)
         self.role, self.enterprise, self.as_of = role, enterprise, date.fromisoformat(as_of)
         self.facts = copy.deepcopy(facts or {})
+        if search_mode not in {"literal-v1", "lexical-v2"}:
+            raise ValueError("knowledge_search_mode_invalid")
+        self.search_mode = search_mode
         self._validate()
         self.version = digest(self.bundle)
         self.grants_version = digest(self.grants)
         self.documents = {d['id']: d for d in self.bundle['documents']}
         self.identity = digest({'corpus': self.version, 'grants': self.grants_version,
-            'role': role, 'enterprise': enterprise, 'as_of': as_of, 'facts': self.facts})
+            'role': role, 'enterprise': enterprise, 'as_of': as_of, 'facts': self.facts,
+            **({'search_mode': search_mode} if search_mode != 'literal-v1' else {})})
 
     def _validate(self):
         b, g = self.bundle, self.grants
@@ -116,7 +121,8 @@ class KnowledgeCatalog:
                 or self.documents != {d['id']: d for d in self.bundle['documents']}):
             raise PermissionError('knowledge_session_changed')
         identity = digest({'corpus': self.version, 'grants': self.grants_version,
-            'role': self.role, 'enterprise': self.enterprise, 'as_of': self.as_of.isoformat(), 'facts': self.facts})
+            'role': self.role, 'enterprise': self.enterprise, 'as_of': self.as_of.isoformat(), 'facts': self.facts,
+            **({'search_mode': self.search_mode} if self.search_mode != 'literal-v1' else {})})
         if identity != self.identity:
             raise PermissionError('knowledge_session_changed')
 
@@ -167,7 +173,12 @@ class KnowledgeCatalog:
             raise ValueError('knowledge_query_contract')
         if type(offset) is not int or not 0 <= offset <= 4096:
             raise ValueError('knowledge_offset_contract')
+        normalized = unicodedata.normalize('NFKC', query).casefold()
         terms = re.findall(r'\w+', query.casefold())
+        if self.search_mode == 'lexical-v2':
+            terms = sorted(set(re.findall(r'[a-z0-9_]+', normalized)) | {
+                chunk[i:i+n] for chunk in re.findall(r'[\u3400-\u9fff]+', normalized)
+                for n in (2, 3) for i in range(len(chunk)-n+1)})
         if not terms:
             raise ValueError('knowledge_query_contract')
         hits = []
@@ -176,6 +187,8 @@ class KnowledgeCatalog:
                 continue
             for s in d['sections']:
                 haystack = (d['title'] + ' ' + s['heading'] + ' ' + s['text']).casefold()
+                if self.search_mode == 'lexical-v2':
+                    haystack = unicodedata.normalize('NFKC', haystack)
                 score = sum(haystack.count(term) for term in terms)
                 if score:
                     hits.append((score, d, s))
@@ -209,11 +222,29 @@ class KnowledgeCatalog:
             'context_access': 'Read adjacent sections using the same document hash; exceptions may be there.',
             'semantic_acceptance': False}
 
+    def read_document(self, doc_id, document_sha256, *, audience='local'):
+        """Whole explicit document; never arbitrary paths or silently truncated text."""
+        d = self._doc(doc_id, audience)
+        if document_sha256 != digest(d):
+            raise ValueError('knowledge_version_changed')
+        if len(canonical(d)) > 16384:
+            raise ValueError('knowledge_document_too_large')
+        return {'knowledge_session': self.identity, 'untrusted_reference_text': True,
+                'document': copy.deepcopy(d), 'document_sha256': digest(d),
+                'applicability_result': self.applicability(d), 'truncated': False,
+                'semantic_acceptance': False}
+
     def validate_observation(self, observation, *, audience='cloud'):
         """Reconstruct only issued search/read results; never trust model citations."""
         self.check_current()
         if observation.get('knowledge_session') != self.identity:
             raise PermissionError('knowledge_evidence_session_invalid')
+        if 'document' in observation:
+            d = observation['document']
+            expected = self.read_document(d.get('id'), observation.get('document_sha256'), audience=audience)
+            if canonical(observation) != canonical(expected):
+                raise PermissionError('knowledge_evidence_invalid')
+            return
         if 'matches' in observation:
             expected = self.search(observation.get('query'), observation.get('offset'), audience=audience)
             if canonical(observation) != canonical(expected):
