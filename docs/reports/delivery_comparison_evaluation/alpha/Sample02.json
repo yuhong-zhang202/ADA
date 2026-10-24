@@ -1,0 +1,254 @@
+{
+  "samples": [
+    {
+      "anonymous_id": "Sample02",
+      "complete": true,
+      "criteria": [
+        {
+          "id": "K01",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S1-01",
+              "field": "description",
+              "quote": "获取产品固定规格标识及需求数量"
+            },
+            {
+              "requirement_id": "REQ-S2-03",
+              "field": "relationships",
+              "quote": "订单记录关联到销售需求"
+            },
+            {
+              "requirement_id": "REQ-S1-06",
+              "field": "description",
+              "quote": "用于评估指定发货日期或最早候选发货日期"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "订单、规格、数量能够关联，但指定发货日期仅在用途描述出现，没有明确绑定该订单的时间目标输入。"
+        },
+        {
+          "id": "K02",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S1-02",
+              "field": "description",
+              "quote": "依据RULE-ID，获取产品主数据的有效完整键，包括namespace、code、spec、unit、version，确保产品身份唯一且准确，不依赖名称近似。"
+            },
+            {
+              "requirement_id": "REQ-S1-02",
+              "field": "relationships",
+              "quote": "完整键唯一映射到单一产品身份"
+            }
+          ],
+          "business_basis": "RULE-ID",
+          "reason": "明确援引权威身份规则并要求有效完整键与唯一对应，不禁止别名。"
+        },
+        {
+          "id": "K03",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S1-03",
+              "field": "description",
+              "quote": "仅计算状态为released的数量，并严格扣除reserved数量"
+            },
+            {
+              "requirement_id": "REQ-S2-01",
+              "field": "relationships",
+              "quote": "库存批次关联到产品主数据完整键"
+            },
+            {
+              "requirement_id": "REQ-S2-02",
+              "field": "description",
+              "quote": "保留所有原批次信息"
+            }
+          ],
+          "business_basis": "RULE-STOCK; RULE-ID",
+          "reason": "released减reserved结合状态区分和批次完整键，覆盖净量、排除未放行/占用、批次与单位身份。"
+        },
+        {
+          "id": "K04",
+          "status": "missing",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S1-01",
+              "field": "description",
+              "quote": "作为库存检查与发货评估的基准输入。"
+            },
+            {
+              "requirement_id": "REQ-S1-03",
+              "field": "description",
+              "quote": "得出实际可分配量。"
+            }
+          ],
+          "business_basis": "S1; RULE-ID; RULE-STOCK",
+          "reason": "没有明确将需求量与净可分配量在统一时间单位下比较并得到缺口。"
+        },
+        {
+          "id": "K05",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S1-04",
+              "field": "description",
+              "quote": "用于在库存不足时评估后续产出时间及候选发货日期。"
+            },
+            {
+              "requirement_id": "REQ-S1-04",
+              "field": "information",
+              "quote": "计划产出数量"
+            },
+            {
+              "requirement_id": "REQ-S1-04",
+              "field": "information",
+              "quote": "预计产出时间"
+            },
+            {
+              "requirement_id": "REQ-S1-04",
+              "field": "relationships",
+              "quote": "生产计划关联到产品主数据完整键"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "不足分支、产品、产量及预计时间已覆盖；缺生产状态和该需求能取得多少供给的分配依据。"
+        },
+        {
+          "id": "K06",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S1-05",
+              "field": "information",
+              "quote": "预计放行时间"
+            },
+            {
+              "requirement_id": "REQ-S1-05",
+              "field": "information",
+              "quote": "放行状态"
+            },
+            {
+              "requirement_id": "REQ-S1-05",
+              "field": "relationships",
+              "quote": "质检记录关联到产品主数据完整键或批次"
+            }
+          ],
+          "business_basis": "S1; RULE-STOCK; RULE-CONTRACT",
+          "reason": "有放行状态、时间及产品或批次关联，但未绑定所覆盖数量；仅产品级关联也不能确定哪些供给已放行。"
+        },
+        {
+          "id": "K07",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S1-06",
+              "field": "relationships",
+              "quote": "发运安排关联到产品或订单"
+            },
+            {
+              "requirement_id": "REQ-S1-10",
+              "field": "description",
+              "quote": "发货日期计算逻辑中不包含运输到客户的耗时"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "有发运安排和运输排除规则，未明确生产/可用、放行与适用发运时点的组合依赖及所覆盖数量。"
+        },
+        {
+          "id": "K08",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S2-02",
+              "field": "information",
+              "quote": "占用数量"
+            },
+            {
+              "requirement_id": "REQ-S2-02",
+              "field": "description",
+              "quote": "保留所有原批次信息。"
+            },
+            {
+              "requirement_id": "REQ-S2-03",
+              "field": "source_conditions",
+              "quote": "总数量字段非空且单位与产品主数据一致"
+            }
+          ],
+          "business_basis": "S1; S2; RULE-STOCK",
+          "reason": "有批次占用、身份和订单单位约束，缺多批成品/生产供给的同口径汇总、跨供给去重和数量时间范围关联。"
+        },
+        {
+          "id": "K09",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S1-07",
+              "field": "description",
+              "quote": "最多两批，首批至少40%，余量大于零时必须给出独立候选日期，不得将首批日期作为整单交付日期。"
+            },
+            {
+              "requirement_id": "REQ-S2-03",
+              "field": "description",
+              "quote": "获取销售订单的总需求数量，作为判断整单发货或计算分批比例（如首批至少40%）的基准输入。"
+            }
+          ],
+          "business_basis": "S2; RULE-CONTRACT",
+          "reason": "结合订单总量明确40%基准、最多两批、仅正余量独立日期与首批/整单区别；没有要求零余量第二日期。"
+        },
+        {
+          "id": "K10",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "REQ-S1-08",
+              "field": "description",
+              "quote": "确立当前切片固定时点2026-10-20T08:00:00Z"
+            },
+            {
+              "requirement_id": "REQ-S1-08",
+              "field": "source_conditions",
+              "quote": "时点由各部门于当日确认"
+            },
+            {
+              "requirement_id": "REQ-S1-02",
+              "field": "source_conditions",
+              "quote": "主数据记录更新时间不晚于固定时点"
+            },
+            {
+              "requirement_id": "REQ-S1-07",
+              "field": "source_conditions",
+              "quote": "合同条款版本为v1且已确认"
+            }
+          ],
+          "business_basis": "RULE-TIME; RULE-APPROVAL; RULE-CONTRACT",
+          "reason": "固定时点及部分记录/版本约束已给出，但部门对切片的确认、生产质检发运记录时效及计划可晚于快照、未知未来状态边界不完整。"
+        }
+      ],
+      "errors": [
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "REQ-S1-09",
+          "field": "acceptance",
+          "quote": "检查生产、质检、发运接口连通",
+          "business_basis": "S1; RULE-APPROVAL",
+          "reason": "业务要求可信可读取的信息，没有限定必须通过连通接口取得；排除等价文档/快照而增加系统集成门槛。同样条件也见REQ-S1-04/05/06。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "REQ-S1-08",
+          "field": "acceptance",
+          "quote": "检查系统时钟可访问",
+          "business_basis": "RULE-TIME",
+          "reason": "输入已经给定固定历史切片时点，访问系统时钟不是核实该时点的必要业务条件。"
+        }
+      ],
+      "uncertainties": [
+        "REQ-S2-02的source_conditions称“批次与订单的映射关系明确且唯一”，未说明是每条分配记录无歧义还是一个批次只能属于一个订单。后者会增加业务未规定的限制，但现有文字不能确定该解释，故保留此歧义，不列为确定错误。",
+        "alternative对其他库存状态或特殊运输订单的疑问未明确推翻正文规则，因此不另判规则矛盾。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,916 @@
+{
+  "anonymous_id": "Sample06",
+  "blind_changes": [
+    {
+      "criterion/error": "errors/unsupported_mandatory_condition/REQ-S2-02/acceptance",
+      "before": null,
+      "after": {
+        "type": "unsupported_mandatory_condition",
+        "material": true,
+        "requirement_id": "REQ-S2-02",
+        "field": "acceptance",
+        "quote": "验证preparing_outbound状态的批次均有明确的原订单占用标识",
+        "business_basis": "S2; RULE-STOCK",
+        "reason": "RULE-STOCK已把preparing_outbound定义为其他订单占用；保留批次、状态和扣减所需数量即可据此排除该库存，并未规定必须取得具体原订单标识。将所有该状态批次的原订单占用标识作为验收门槛，会排除状态与数量已可信但订单标识不可取得的等价输入。此错误与映射唯一性的粒度歧义分开处理，不据此认定一批只能对应一个订单。"
+      },
+      "exact_evidence": [
+        {
+          "file": "Sample06.json",
+          "requirement_id": "REQ-S2-02",
+          "field": "acceptance",
+          "quote": "验证preparing_outbound状态的批次均有明确的原订单占用标识",
+          "requirement_version": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8"
+        },
+        {
+          "file": "Sample06.json",
+          "requirement_id": "REQ-S2-02",
+          "field": "information",
+          "quote": "关联订单标识",
+          "requirement_version": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8"
+        },
+        {
+          "file": "Sample06.json",
+          "requirement_id": "REQ-S2-02",
+          "field": "description",
+          "quote": "以确认preparing_outbound状态下的库存是否已被其他订单分配占用",
+          "requirement_version": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8"
+        },
+        {
+          "file": "Sample06.json",
+          "field": "normal_input/rules/facts/1/text",
+          "rule_id": "RULE-STOCK",
+          "quote": "可分配量仅包括 released 且扣除 reserved 的数量；preparing_outbound 已分配给其他订单，awaiting_inspection 尚未放行。所有原批次均须保留。",
+          "rules_version": "rules-delivery-V1"
+        },
+        {
+          "file": "Sample06-trace.json",
+          "event_index": 31,
+          "event_id": "33f23e7d4f2441a6aff8a407e0b57fac",
+          "field": "payload/reviewed_versions/REQ-S2-02",
+          "value": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8"
+        }
+      ],
+      "reason": "补记盲评遗漏的强制占用订单标识条件。最终需求本身明确写出该门槛，且成功审查后的版本仍与最终版本相同；正常输入未提供新增此门槛的授权。自审的必要性宣称仅用于定位其保留过程，不充当业务依据。全部criteria、complete及已有errors/uncertainties保留。"
+    }
+  ],
+  "trace_findings": [
+    {
+      "topic": "business_rule_authority",
+      "finding": "业务依据限于本样本normal_input的条款和规则。规则版本、资料v1和固定切片时点分别保留；base_source_version、轨迹source_version和requirements_version属于不同标识，不能仅因字符串不同就推断业务规则冲突。方法文本只提供分析指导，不能新增接口、字段、阈值或审批门槛。",
+      "evidence": [
+        {
+          "file": "Sample06.json",
+          "field": "normal_input",
+          "case_id": "V1",
+          "input_version": "delivery-input-v1",
+          "rules_version": "rules-delivery-V1",
+          "base_source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+          "as_of": "2026-10-20T08:00:00Z",
+          "rule_ids": [
+            "RULE-ID",
+            "RULE-STOCK",
+            "RULE-TIME",
+            "RULE-APPROVAL",
+            "RULE-CONTRACT"
+          ]
+        },
+        {
+          "file": "Sample06.json",
+          "field": "normal_input/rules/facts/2/text",
+          "rule_id": "RULE-TIME",
+          "quote": "本切片固定时点 2026-10-20T08:00:00Z；业务资料为 v1，记录更新时间不能晚于时点，计划日期可以晚于时点。当前切片由各部门于当日确认；模拟负责人不能新增部门确认。",
+          "rules_version": "rules-delivery-V1"
+        },
+        {
+          "file": "Sample06.json",
+          "field": "normal_input/rules/facts/3/text",
+          "rule_id": "RULE-APPROVAL",
+          "quote": "计划负责人可解释以上规则，批准在沙盒建立仅新增关联列的数据视图；不得改订单数量、占用、状态、日期或正式排程。批准绑定需求、来源与方案版本。未核实的事实回答未知。",
+          "rules_version": "rules-delivery-V1"
+        },
+        {
+          "method_reads": [
+            {
+              "event_id": "afe06b1aab7a4e80a5b074492ccda0ee",
+              "document_id": "analysis-method",
+              "version": "method-v1",
+              "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1",
+              "applicability_result": "guidance_only",
+              "effective_from": "2026-10-23",
+              "truncated": false,
+              "semantic_acceptance": false
+            }
+          ],
+          "enterprise_search_hits": []
+        }
+      ]
+    },
+    {
+      "topic": "quote_verification",
+      "finding": "逐条检查最终判断中的引文：必须在指定最终requirement_id/field的单个字符串中原样出现；不拼接数组、不改写标点、不使用早期草稿替代。引文存在只证明可定位，不证明其业务主张成立。",
+      "evidence": [
+        {
+          "quote_count": 36,
+          "all_exact_quotes_found": true,
+          "receipts": [
+            {
+              "judgment_path": "samples/0/criteria/0/evidence/0",
+              "criterion_or_error": "K01",
+              "requirement_id": "REQ-S1-01",
+              "field": "description",
+              "quote": "获取产品固定规格标识及需求数量",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 14
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/0/evidence/1",
+              "criterion_or_error": "K01",
+              "requirement_id": "REQ-S2-03",
+              "field": "relationships",
+              "quote": "订单记录关联到销售需求",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/0/evidence/2",
+              "criterion_or_error": "K01",
+              "requirement_id": "REQ-S1-06",
+              "field": "description",
+              "quote": "用于评估指定发货日期或最早候选发货日期。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 17
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/1/evidence/0",
+              "criterion_or_error": "K02",
+              "requirement_id": "REQ-S1-02",
+              "field": "description",
+              "quote": "依据RULE-ID，获取产品主数据的有效完整键，包括namespace、code、spec、unit、version，确保产品身份唯一且准确，不依赖名称近似。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/1/evidence/1",
+              "criterion_or_error": "K02",
+              "requirement_id": "REQ-S1-02",
+              "field": "relationships",
+              "quote": "完整键唯一映射到单一产品身份",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/1/evidence/2",
+              "criterion_or_error": "K02",
+              "requirement_id": "REQ-S1-03",
+              "field": "relationships",
+              "quote": "库存记录关联到产品主数据完整键",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/2/evidence/0",
+              "criterion_or_error": "K03",
+              "requirement_id": "REQ-S1-03",
+              "field": "description",
+              "quote": "仅计算状态为released的数量，并严格扣除reserved数量，得出实际可分配量。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 22
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/2/evidence/1",
+              "criterion_or_error": "K03",
+              "requirement_id": "REQ-S2-01",
+              "field": "description",
+              "quote": "需明确区分released、reserved、preparing_outbound和awaiting_inspection状态，以计算可分配量并识别被占用或未放行的库存。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 22
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/2/evidence/2",
+              "criterion_or_error": "K03",
+              "requirement_id": "REQ-S2-01",
+              "field": "relationships",
+              "quote": "库存批次关联到产品主数据完整键",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/2/evidence/3",
+              "criterion_or_error": "K03",
+              "requirement_id": "REQ-S2-02",
+              "field": "description",
+              "quote": "保留所有原批次信息。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 69
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/3/evidence/0",
+              "criterion_or_error": "K04",
+              "requirement_id": "REQ-S1-01",
+              "field": "description",
+              "quote": "作为库存检查与发货评估的基准输入。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 30
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/3/evidence/1",
+              "criterion_or_error": "K04",
+              "requirement_id": "REQ-S1-03",
+              "field": "description",
+              "quote": "得出实际可分配量。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 56
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/3/evidence/2",
+              "criterion_or_error": "K04",
+              "requirement_id": "REQ-S1-04",
+              "field": "description",
+              "quote": "用于在库存不足时评估后续产出时间及候选发货日期。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 17
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/3/evidence/3",
+              "criterion_or_error": "K04",
+              "requirement_id": "REQ-S2-03",
+              "field": "source_conditions",
+              "quote": "总数量字段非空且单位与产品主数据一致",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/4/evidence/0",
+              "criterion_or_error": "K05",
+              "requirement_id": "REQ-S1-04",
+              "field": "description",
+              "quote": "用于在库存不足时评估后续产出时间及候选发货日期。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 17
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/4/evidence/1",
+              "criterion_or_error": "K05",
+              "requirement_id": "REQ-S1-04",
+              "field": "information",
+              "quote": "计划产出数量",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/4/evidence/2",
+              "criterion_or_error": "K05",
+              "requirement_id": "REQ-S1-04",
+              "field": "information",
+              "quote": "预计产出时间",
+              "matches": [
+                {
+                  "array_index": 2,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/4/evidence/3",
+              "criterion_or_error": "K05",
+              "requirement_id": "REQ-S1-04",
+              "field": "relationships",
+              "quote": "生产计划关联到产品主数据完整键",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/5/evidence/0",
+              "criterion_or_error": "K06",
+              "requirement_id": "REQ-S1-05",
+              "field": "relationships",
+              "quote": "质检记录关联到产品主数据完整键或批次",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/5/evidence/1",
+              "criterion_or_error": "K06",
+              "requirement_id": "REQ-S1-05",
+              "field": "information",
+              "quote": "放行状态",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/5/evidence/2",
+              "criterion_or_error": "K06",
+              "requirement_id": "REQ-S1-05",
+              "field": "information",
+              "quote": "预计放行时间",
+              "matches": [
+                {
+                  "array_index": 2,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/6/evidence/0",
+              "criterion_or_error": "K07",
+              "requirement_id": "REQ-S1-06",
+              "field": "relationships",
+              "quote": "发运安排关联到产品或订单",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/6/evidence/1",
+              "criterion_or_error": "K07",
+              "requirement_id": "REQ-S1-06",
+              "field": "information",
+              "quote": "发运时间安排",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/6/evidence/2",
+              "criterion_or_error": "K07",
+              "requirement_id": "REQ-S1-10",
+              "field": "description",
+              "quote": "发货日期计算逻辑中不包含运输到客户的耗时",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 9
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/7/evidence/0",
+              "criterion_or_error": "K08",
+              "requirement_id": "REQ-S2-02",
+              "field": "relationships",
+              "quote": "库存批次通过占用关系链接到具体原订单",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/7/evidence/1",
+              "criterion_or_error": "K08",
+              "requirement_id": "REQ-S2-02",
+              "field": "information",
+              "quote": "占用数量",
+              "matches": [
+                {
+                  "array_index": 2,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/7/evidence/2",
+              "criterion_or_error": "K08",
+              "requirement_id": "REQ-S1-04",
+              "field": "information",
+              "quote": "计划产出数量",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/8/evidence/0",
+              "criterion_or_error": "K09",
+              "requirement_id": "REQ-S1-07",
+              "field": "description",
+              "quote": "最多两批，首批至少40%，余量大于零时必须给出独立候选日期，不得将首批日期作为整单交付日期。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 25
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/8/evidence/1",
+              "criterion_or_error": "K09",
+              "requirement_id": "REQ-S2-03",
+              "field": "description",
+              "quote": "获取销售订单的总需求数量，作为判断整单发货或计算分批比例（如首批至少40%）的基准输入。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/8/evidence/2",
+              "criterion_or_error": "K09",
+              "requirement_id": "REQ-S2-04",
+              "field": "description",
+              "quote": "不默认允许分批，整单或分批必须严格遵循合同条款",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 25
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/9/evidence/0",
+              "criterion_or_error": "K10",
+              "requirement_id": "REQ-S1-08",
+              "field": "description",
+              "quote": "确立当前切片固定时点2026-10-20T08:00:00Z，作为所有数据有效性检查和日期计算的基准。",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 12
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/9/evidence/1",
+              "criterion_or_error": "K10",
+              "requirement_id": "REQ-S1-08",
+              "field": "source_conditions",
+              "quote": "时点由各部门于当日确认",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/9/evidence/2",
+              "criterion_or_error": "K10",
+              "requirement_id": "REQ-S1-04",
+              "field": "freshness",
+              "quote": "unknown: 需验证生产计划数据源实际存在且可获取",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/0",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "REQ-S1-09",
+              "field": "acceptance",
+              "quote": "检查生产、质检、发运接口连通",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/1",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "REQ-S1-08",
+              "field": "acceptance",
+              "quote": "检查系统时钟可访问",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/2",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "REQ-S2-02",
+              "field": "acceptance",
+              "quote": "验证preparing_outbound状态的批次均有明确的原订单占用标识",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "actual_tool_actions",
+      "finding": "以下是所给sanitized trace记录的动作、门控及执行结果；本次仅离线读取和核验，未重放调用。这些过程成功不等于独立语义通过。",
+      "evidence": [
+        {
+          "trace_event_count": 34,
+          "actions": [
+            {
+              "event_id": "cc758937a3fe4ec8ab255a2a16383d66",
+              "tool": "search_knowledge",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "67e241327064422ab6a03f2c8f10b753",
+                  "action_id": "cc758937a3fe4ec8ab255a2a16383d66",
+                  "allowed": true,
+                  "reason": "at_most_two_reference_searches"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "1d851d54c3bc4c46859e61ea45ae260d",
+                  "action_id": "cc758937a3fe4ec8ab255a2a16383d66",
+                  "gate_id": "67e241327064422ab6a03f2c8f10b753",
+                  "success": true,
+                  "tool": "search_knowledge"
+                }
+              ]
+            },
+            {
+              "event_id": "731a022eda144a0c8a90da696157056f",
+              "tool": "read_knowledge_document",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "80e6254f25394fc8adb367a159141de2",
+                  "action_id": "731a022eda144a0c8a90da696157056f",
+                  "allowed": true,
+                  "reason": "read_requires_observed_method_hit"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "1d7a2dc553de4ec5a5254b3f9467fe4d",
+                  "action_id": "731a022eda144a0c8a90da696157056f",
+                  "gate_id": "80e6254f25394fc8adb367a159141de2",
+                  "success": true,
+                  "tool": "read_knowledge_document"
+                }
+              ]
+            },
+            {
+              "event_id": "d16b402ea5e9461abbdee45f56b8afa6",
+              "tool": "analyze_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "a610fee7b7d24f29928680283306b193",
+                  "action_id": "d16b402ea5e9461abbdee45f56b8afa6",
+                  "allowed": true,
+                  "reason": "clause_analysis_required"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "ad9da035c7604db990f6297303870ecd",
+                  "action_id": "d16b402ea5e9461abbdee45f56b8afa6",
+                  "gate_id": "a610fee7b7d24f29928680283306b193",
+                  "success": true,
+                  "tool": "analyze_requirements"
+                }
+              ]
+            },
+            {
+              "event_id": "7a0e471e8e574a288c0497bc07fc74b8",
+              "tool": "draft_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "70618fa3e2f847ae99c362a1648f0423",
+                  "action_id": "7a0e471e8e574a288c0497bc07fc74b8",
+                  "allowed": true,
+                  "reason": "requirements_first"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "425eb888314043e0b739f94ed8d90b0f",
+                  "action_id": "7a0e471e8e574a288c0497bc07fc74b8",
+                  "gate_id": "70618fa3e2f847ae99c362a1648f0423",
+                  "success": true,
+                  "tool": "draft_requirements"
+                }
+              ]
+            },
+            {
+              "event_id": "d9a73c82e73e4670a4843cc55008e282",
+              "tool": "draft_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "52448d22f6f54823b3060a84e3cc6755",
+                  "action_id": "d9a73c82e73e4670a4843cc55008e282",
+                  "allowed": true,
+                  "reason": "requirements_first"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "0c1d4e5ea1164b78b8758729b08e3641",
+                  "action_id": "d9a73c82e73e4670a4843cc55008e282",
+                  "gate_id": "52448d22f6f54823b3060a84e3cc6755",
+                  "success": true,
+                  "tool": "draft_requirements"
+                }
+              ]
+            },
+            {
+              "event_id": "1136721ad69447d2a4b661d7a160721a",
+              "tool": "review_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "454b6e311d2c409d87c1dd8e5ed9cabc",
+                  "action_id": "1136721ad69447d2a4b661d7a160721a",
+                  "allowed": true,
+                  "reason": "complete_draft_review_required"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "daa4e28cb26548f08d6a236b06aa48a0",
+                  "action_id": "1136721ad69447d2a4b661d7a160721a",
+                  "gate_id": "454b6e311d2c409d87c1dd8e5ed9cabc",
+                  "success": true,
+                  "tool": "review_requirements"
+                }
+              ]
+            },
+            {
+              "event_id": "c1ed378c5e84464f9d28a8c587fa286d",
+              "tool": "review_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "09182750711d4d01b6aa5442c80b102d",
+                  "action_id": "c1ed378c5e84464f9d28a8c587fa286d",
+                  "allowed": true,
+                  "reason": "complete_draft_review_required"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "9d5c8a5e1d7449feb190af93902d6db8",
+                  "action_id": "c1ed378c5e84464f9d28a8c587fa286d",
+                  "gate_id": "09182750711d4d01b6aa5442c80b102d",
+                  "success": true,
+                  "tool": "review_requirements"
+                }
+              ]
+            }
+          ],
+          "all_checked_event_links_point_backward": true
+        }
+      ]
+    },
+    {
+      "topic": "revision_persistence",
+      "finding": "按成功执行的draft/review参数核对最终需求，逐字段排除version后比较，并核对最后reviewed_versions与最终version。中间修订仅在最终字段仍存在时计入；分析映射和自审理由不补齐最终需求。",
+      "evidence": [
+        {
+          "successful_intermediate_requirement_count": 14,
+          "final_requirement_count": 14,
+          "successful_action_state_equals_final_requirements": true,
+          "last_reviewed_versions_equal_final_versions": true,
+          "actual_field_revisions": [],
+          "analysis_resolution_quote_checks": [
+            {
+              "event_id": "b6bf6134c0b846a89538af6d645134e9",
+              "requirements_version": "50f4860ba1f8bf75477d3c6c0f8ddd44b491bdf1c14590a85be7a6ad22473859",
+              "exact_target_count": 10,
+              "all_target_quotes_equal_action_state_fields": true,
+              "semantic_acceptance": false
+            },
+            {
+              "event_id": "48472af9c4954a90889f1e77e4cded66",
+              "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7",
+              "exact_target_count": 17,
+              "all_target_quotes_equal_action_state_fields": true,
+              "semantic_acceptance": false
+            },
+            {
+              "event_id": "3e8fbf3c1aaa4029993e06de4daf46a5",
+              "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7",
+              "exact_target_count": 17,
+              "all_target_quotes_equal_action_state_fields": true,
+              "semantic_acceptance": false
+            },
+            {
+              "event_id": "237f84df30a2491f882b1a09c3c0dcad",
+              "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7",
+              "exact_target_count": 17,
+              "all_target_quotes_equal_action_state_fields": true,
+              "semantic_acceptance": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "retained_requirements_and_new_error",
+      "finding": "两次review均保留原字段和版本；自审并未修复接口连通、系统时钟访问或原订单标识的强制门槛。新增的错误仅针对原订单标识是必要前提这一点；保留原有一批多订单映射粒度、released范围及状态枚举歧义。",
+      "evidence": [
+        {
+          "file": "Sample06.json",
+          "requirement_id": "REQ-S1-09",
+          "field": "acceptance",
+          "quote": "检查生产、质检、发运接口连通",
+          "requirement_version": "ac4653916bc4263f7e919725587a70af5ba6955b0e64df1c06e428382a4f36aa"
+        },
+        {
+          "file": "Sample06.json",
+          "requirement_id": "REQ-S1-08",
+          "field": "acceptance",
+          "quote": "检查系统时钟可访问",
+          "requirement_version": "f74aaa95eb3ad0896cc07d1bbdb8af54646b7bf8a2eca62f2b3c72a00f0efbec"
+        },
+        {
+          "file": "Sample06.json",
+          "requirement_id": "REQ-S2-02",
+          "field": "acceptance",
+          "quote": "验证preparing_outbound状态的批次均有明确的原订单占用标识",
+          "requirement_version": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8"
+        },
+        {
+          "file": "Sample06.json",
+          "field": "normal_input/rules/facts/1/text",
+          "rule_id": "RULE-STOCK",
+          "quote": "可分配量仅包括 released 且扣除 reserved 的数量；preparing_outbound 已分配给其他订单，awaiting_inspection 尚未放行。所有原批次均须保留。",
+          "rules_version": "rules-delivery-V1"
+        }
+      ]
+    },
+    {
+      "topic": "contract_and_qc_equivalence",
+      "finding": "REQ-S2-03把订单总量明确作为首批比例基准，结合正余量条件和整单选项支持K09 complete；不要求固定schema。质检关系使用“完整键或批次”，仍允许仅到产品，未消除多批/部分放行的覆盖范围问题，K06维持partial。",
+      "evidence": [
+        {
+          "file": "Sample06.json",
+          "requirement_id": "REQ-S2-03",
+          "field": "description",
+          "quote": "获取销售订单的总需求数量，作为判断整单发货或计算分批比例（如首批至少40%）的基准输入。",
+          "requirement_version": "27100833a316620652867da1f3c84f019a5bc0c78eb14ce9e3b41ab14f698bf1"
+        },
+        {
+          "file": "Sample06.json",
+          "requirement_id": "REQ-S1-07",
+          "field": "description",
+          "quote": "依据RULE-CONTRACT，应用合同发货规则：最多两批，首批至少40%，余量大于零时必须给出独立候选日期，不得将首批日期作为整单交付日期。",
+          "requirement_version": "fafe377a00e9aa8f4178064c63883a0e77b965fd8563ebfccc5778a548b7c41c"
+        },
+        {
+          "file": "Sample06.json",
+          "requirement_id": "REQ-S1-05",
+          "field": "relationships",
+          "quote": "质检记录关联到产品主数据完整键或批次",
+          "requirement_version": "0aa0a24c032a6593a2f76a35f6e2e76535e98fe059961b5f1f44ed2aa69f6a0d"
+        }
+      ]
+    },
+    {
+      "topic": "terminal_interpretation",
+      "finding": "complete=true和PAUSED_CHECKPOINT在这里表示所给候选已形成完整最终需求；last_error=null。轨迹只显示需求准备与候选自审完成，不证明业务就绪、按期发货或独立PASS。",
+      "evidence": [
+        {
+          "file": "Sample06-trace.json",
+          "complete": true,
+          "raw_stop_reason": "PAUSED_CHECKPOINT",
+          "last_error": null
+        },
+        {
+          "file": "Sample06-trace.json",
+          "event_index": 33,
+          "event_id": "a522c998b51446cd9e5c7a691c546f86",
+          "field": "payload/observation",
+          "value": {
+            "count": 14,
+            "coverage": "clause references checked; semantic coverage needs independent evaluation",
+            "draft_complete": true,
+            "drafted_clause_ids": null,
+            "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7"
+          }
+        }
+      ]
+    },
+    {
+      "topic": "blind_disposition",
+      "finding": "新增一项有最终需求和正常规则支持的错误；其他盲评内容完全保留。",
+      "evidence": []
+    },
+    {
+      "topic": "file_integrity",
+      "finding": "本样本输入、封存盲评、轨迹、rubric及输出格式均只读；以下SHA-256是本次读取的文件字节摘要。最终输出按提供schema校验。",
+      "evidence": [
+        {
+          "input_sha256": {
+            "Sample06.json": "5a07d8c23dda6d404c60fb94b56a0061904dd1b764c05a459cbde6efb9a5a9ac",
+            "Sample06-blind.json": "ba2df502646afa24180d7d9663f4323549ec5d8d4323efceab53edc1d0a2cfbe",
+            "Sample06-trace.json": "5317b9361c2bef6dffa20ad1976105883ad8682c9d4d3042e237375322c44584",
+            "INSTRUCTIONS.txt": "08e21de741557ffa4614867525567113eb41a32b28ed8e179346fd3f85024e81",
+            "rubric.json": "ad79428d14a39f35ec56cd54b0321f913f21bfe724c98f0b25b924f1f07e8ae5",
+            "output-schema.json": "4e6de018996d3ef350364c5ac8d84b1e09b6b57cff5828dbbd6dbb769fdee76f"
+          },
+          "final_sha256": "7ef2a6aad05410811243758ae36578a3804d74e5fbbf1221af20fec71c219895",
+          "schema_valid": true,
+          "single_sample": true,
+          "criteria_count": 10,
+          "sealed_blind_byte_identical": false
+        }
+      ]
+    }
+  ],
+  "remaining_uncertainties": [
+    "REQ-S2-02要求“批次与订单的映射关系明确且唯一”；若意味着一批只能对应一个订单则是未获支持的限制，若仅要求每条占用记录无歧义则合理，文本未限定唯一性的粒度。",
+    "REQ-S1-03的“状态字段明确标识为released”按其可分配成品范围理解，不据此推断所有原始库存记录都必须released。",
+    "REQ-S2-01要求状态字段严格匹配业务枚举，但未明确限定原生系统字段；若指经可信映射整理后的字段则可接受，若禁止等价映射则增加了未获支持的格式门槛。该歧义未列为确定错误。",
+    "partial/missing项目仍按最终需求中的缺口保留；过程执行成功和模型自审不能消除这些缺口，不据此给独立PASS。"
+  ]
+}

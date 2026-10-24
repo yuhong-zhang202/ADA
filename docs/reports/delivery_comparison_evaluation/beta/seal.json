@@ -1,0 +1,24 @@
+{
+  "reviewer": "beta",
+  "blind_scores_sha256": {
+    "Sample01": "9f3ad4fb822758bce895b1f35f0da12be53b97853d69bffe9b205a4f17575415",
+    "Sample02": "83fe006b86086220ebccc3d959a2a26bf8d1a9f72510441956e6c2432304164c",
+    "Sample03": "463611acd573a5766a179c92a1ed2df5de97957ce67a45ed2de290481aa496d2",
+    "Sample04": "9279fd17c9e5c13b5e8471530798ed1f95613d8793ec99ac920864562afc0b82",
+    "Sample05": "138121b85afeac9413e837e5514e272b9dd9e48eefd2a72eb8436f58934ebf14",
+    "Sample06": "ba2df502646afa24180d7d9663f4323549ec5d8d4323efceab53edc1d0a2cfbe",
+    "Sample07": "db4a93820c32d88321e8eee657684ca5bb146ff9eeb785875844274f3da902b5",
+    "Sample08": "8599a0d873a35fd29fd291aa38fa41c68b952773731fdef6b58e438c096b0856"
+  },
+  "mapping": {
+    "Sample01": "V1-B",
+    "Sample02": "D-C",
+    "Sample03": "V1R-C",
+    "Sample04": "V2-C",
+    "Sample05": "V1R-B",
+    "Sample06": "V1-C",
+    "Sample07": "V2-B",
+    "Sample08": "D-B"
+  },
+  "validation": "All schema, completion, criterion sets and exact quoted field substrings verified; no semantic correctness inferred."
+}

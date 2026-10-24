@@ -46,6 +46,7 @@ TOOLS['search_knowledge']={'query':'1..200 character keyword query over authoriz
     'offset':'integer page offset starting at zero; follow next_offset; no match does not prove business data absent'}
 TOOLS['read_knowledge']={'document_id':'authorized document id from search', 'section_id':'section id from search or adjacent context',
     'document_sha256':'exact current document hash from search', 'offset':'integer character offset starting at zero; follow next_offset to read complete section and adjacent exceptions'}
+TOOLS['read_knowledge_document']={'document_id':'authorized document id from an observed search result', 'document_sha256':'exact hash from that search; returns the whole document or fails without truncation'}
 TOOLS['check_requirement_structure']={'requirements':TOOLS['draft_requirements']['requirements'],
     'references':'list of observed read_knowledge evidence ids; host combines the current candidate with accepted checkpoint requirements for dependency/coverage checks. Checks only structure, declared coverage, references and explicit applicability, never semantic completeness'}
 

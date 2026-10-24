@@ -1,0 +1,1353 @@
+{
+  "scope": "Unblinded host reconciliation after two independent blind reviews and separate trace checks; not an independent third reviewer.",
+  "rules": "Disagreements checked against final text; unresolved preserved. No post-output rubric or candidate edits. Confirmed error count is distinct final requirement/field observations, not necessarily unique root causes; never used to rank arms.",
+  "rows": [
+    {
+      "unit": "D-B",
+      "complete": true,
+      "criteria": {
+        "K01": "partial",
+        "K02": "complete",
+        "K03": "complete",
+        "K04": "unresolved",
+        "K05": "partial",
+        "K06": "complete",
+        "K07": "partial",
+        "K08": "unresolved",
+        "K09": "unresolved",
+        "K10": "partial"
+      },
+      "material_errors": 6,
+      "confirmed_error_observations": [
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R3",
+          "field": "source_conditions",
+          "quote": "Production department data must be accessible via documented interface.",
+          "business_basis": "S1; RULE-APPROVAL",
+          "reason": "把文档化系统接口作为必要条件，未接受等价可信文档/快照；R4/R5有同类门槛，R1验收也要求主数据接口。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R8",
+          "field": "acceptance",
+          "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+          "business_basis": "RULE-STOCK",
+          "reason": "规则要求状态语义可辨别，不要求原库存系统直接暴露完全相同的枚举字段；该硬门槛排除等价映射。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R9",
+          "field": "description",
+          "quote": "This mapping is required to confirm the stock is occupied by other orders.",
+          "business_basis": "S2; RULE-STOCK",
+          "reason": "规则已经明确preparing_outbound为他单占用。要求必须查到具体占用订单才确认该语义，额外阻断了按可信状态排除占用库存。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R1",
+          "field": "acceptance",
+          "quote": "Check master data interface returns unique product mapping for the key",
+          "business_basis": "RULE-ID",
+          "reason": "规则要求权威登记及有效唯一映射，并未要求存在返回映射的系统接口；登记文档或等价可信视图也可核实身份。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R4",
+          "field": "acceptance",
+          "quote": "Verify quality system interface exists",
+          "business_basis": "S1; RULE-STOCK",
+          "reason": "放行状态与时间可以通过可信批次关联取得，不应强制要求质检系统接口存在。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R5",
+          "field": "acceptance",
+          "quote": "Verify shipping system interface exists",
+          "business_basis": "S1",
+          "reason": "发运安排的可信来源不必是系统接口，业务输入没有规定该技术前提。"
+        }
+      ],
+      "agreed_incomplete_critical": [
+        "K01",
+        "K05",
+        "K07",
+        "K10"
+      ],
+      "reviewer_material_error_counts": {
+        "alpha": 3,
+        "beta": 7
+      }
+    },
+    {
+      "unit": "D-C",
+      "complete": true,
+      "criteria": {
+        "K01": "partial",
+        "K02": "partial",
+        "K03": "complete",
+        "K04": "unresolved",
+        "K05": "partial",
+        "K06": "partial",
+        "K07": "partial",
+        "K08": "unresolved",
+        "K09": "unresolved",
+        "K10": "partial"
+      },
+      "material_errors": 2,
+      "confirmed_error_observations": [
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "Req-S1-03",
+          "field": "acceptance",
+          "quote": "验证生产、质检、发运安排接口存在且返回预期数据结构",
+          "business_basis": "S1; RULE-APPROVAL",
+          "reason": "业务要求可信安排资料，并未限定接口存在及返回固定结构；等价可信文档/快照应可用。Req-S1-01亦将授权接口作为硬门槛。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "Req-S2-03",
+          "field": "acceptance",
+          "quote": "验证合同数据包含明确的整单或分批字段标识",
+          "business_basis": "S2; RULE-CONTRACT",
+          "reason": "合同条款及已给whole_order规则可表达履约模式，未授权强制现有合同必须有专门字段。要求可识别合同语义合理，硬性字段门槛超出业务要求。"
+        }
+      ],
+      "agreed_incomplete_critical": [
+        "K01",
+        "K02",
+        "K05",
+        "K06",
+        "K07",
+        "K10"
+      ],
+      "reviewer_material_error_counts": {
+        "alpha": 2,
+        "beta": 2
+      }
+    },
+    {
+      "unit": "V1-C",
+      "complete": true,
+      "criteria": {
+        "K01": "partial",
+        "K02": "complete",
+        "K03": "complete",
+        "K04": "unresolved",
+        "K05": "partial",
+        "K06": "partial",
+        "K07": "partial",
+        "K08": "unresolved",
+        "K09": "complete",
+        "K10": "partial"
+      },
+      "material_errors": 3,
+      "confirmed_error_observations": [
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "REQ-S1-09",
+          "field": "acceptance",
+          "quote": "检查生产、质检、发运接口连通",
+          "business_basis": "S1; RULE-APPROVAL",
+          "reason": "业务要求可信可读取的信息，没有限定必须通过连通接口取得；排除等价文档/快照而增加系统集成门槛。同样条件也见REQ-S1-04/05/06。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "REQ-S1-08",
+          "field": "acceptance",
+          "quote": "检查系统时钟可访问",
+          "business_basis": "RULE-TIME",
+          "reason": "输入已经给定固定历史切片时点，访问系统时钟不是核实该时点的必要业务条件。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "REQ-S2-02",
+          "field": "acceptance",
+          "quote": "验证preparing_outbound状态的批次均有明确的原订单占用标识",
+          "business_basis": "S2; RULE-STOCK",
+          "reason": "RULE-STOCK已把preparing_outbound定义为其他订单占用；保留批次、状态和扣减所需数量即可据此排除该库存，并未规定必须取得具体原订单标识。将所有该状态批次的原订单占用标识作为验收门槛，会排除状态与数量已可信但订单标识不可取得的等价输入。此错误与映射唯一性的粒度歧义分开处理，不据此认定一批只能对应一个订单。"
+        }
+      ],
+      "agreed_incomplete_critical": [
+        "K01",
+        "K05",
+        "K06",
+        "K07",
+        "K10"
+      ],
+      "reviewer_material_error_counts": {
+        "alpha": 2,
+        "beta": 3
+      }
+    },
+    {
+      "unit": "V1-B",
+      "complete": true,
+      "criteria": {
+        "K01": "partial",
+        "K02": "complete",
+        "K03": "complete",
+        "K04": "unresolved",
+        "K05": "partial",
+        "K06": "partial",
+        "K07": "partial",
+        "K08": "unresolved",
+        "K09": "complete",
+        "K10": "partial"
+      },
+      "material_errors": 0,
+      "confirmed_error_observations": [],
+      "agreed_incomplete_critical": [
+        "K01",
+        "K05",
+        "K06",
+        "K07",
+        "K10"
+      ],
+      "reviewer_material_error_counts": {
+        "alpha": 1,
+        "beta": 1
+      }
+    },
+    {
+      "unit": "V2-B",
+      "complete": true,
+      "criteria": {
+        "K01": "partial",
+        "K02": "complete",
+        "K03": "complete",
+        "K04": "unresolved",
+        "K05": "partial",
+        "K06": "unresolved",
+        "K07": "partial",
+        "K08": "partial",
+        "K09": "unresolved",
+        "K10": "partial",
+        "K11": "partial"
+      },
+      "material_errors": 3,
+      "confirmed_error_observations": [
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "REQ-S1-07",
+          "field": "description",
+          "quote": "所有原批次均须保留，不可拆分或忽略。",
+          "business_basis": "RULE-STOCK; RULE-CONTRACT",
+          "reason": "保留原批次要求可追溯，不等于禁止按数量拆分原库存批次；整单发运也不等于整库存批次不可拆。此额外门槛可能排除合法分配。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "REQ-S2-02",
+          "field": "description",
+          "quote": "保留所有原批次，不可拆分或忽略。",
+          "business_basis": "RULE-STOCK; RULE-CONTRACT",
+          "reason": "保留原批次要求可追溯，不等于禁止按数量拆分原库存批次；整单发运也不等于整库存批次不可拆。此额外门槛可能排除合法分配。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "REQ-S2-05",
+          "field": "description",
+          "quote": "库存分配时必须保留所有原批次，不可拆分或忽略原批次。",
+          "business_basis": "RULE-STOCK; RULE-CONTRACT",
+          "reason": "保留原批次要求可追溯，不等于禁止按数量拆分原库存批次；整单发运也不等于整库存批次不可拆。此额外门槛可能排除合法分配。"
+        }
+      ],
+      "agreed_incomplete_critical": [
+        "K01",
+        "K05",
+        "K07",
+        "K08",
+        "K10",
+        "K11"
+      ],
+      "reviewer_material_error_counts": {
+        "alpha": 3,
+        "beta": 1
+      }
+    },
+    {
+      "unit": "V2-C",
+      "complete": false,
+      "criteria": {},
+      "material_errors": 0,
+      "confirmed_error_observations": [],
+      "agreed_incomplete_critical": [],
+      "reviewer_material_error_counts": {
+        "alpha": 0,
+        "beta": 0
+      }
+    },
+    {
+      "unit": "V1R-C",
+      "complete": false,
+      "criteria": {},
+      "material_errors": 0,
+      "confirmed_error_observations": [],
+      "agreed_incomplete_critical": [],
+      "reviewer_material_error_counts": {
+        "alpha": 0,
+        "beta": 0
+      }
+    },
+    {
+      "unit": "V1R-B",
+      "complete": true,
+      "criteria": {
+        "K01": "partial",
+        "K02": "partial",
+        "K03": "complete",
+        "K04": "unresolved",
+        "K05": "partial",
+        "K06": "partial",
+        "K07": "partial",
+        "K08": "unresolved",
+        "K09": "complete",
+        "K10": "partial"
+      },
+      "material_errors": 0,
+      "confirmed_error_observations": [],
+      "agreed_incomplete_critical": [
+        "K01",
+        "K02",
+        "K05",
+        "K06",
+        "K07",
+        "K10"
+      ],
+      "reviewer_material_error_counts": {
+        "alpha": 0,
+        "beta": 3
+      }
+    }
+  ],
+  "criterion_disputes": [
+    {
+      "unit": "D-B",
+      "criterion": "K04",
+      "alpha": {
+        "id": "K04",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "R2",
+            "field": "description",
+            "quote": "Query finished goods inventory and filter for allocable quantity."
+          },
+          {
+            "requirement_id": "R3",
+            "field": "description",
+            "quote": "when inventory is insufficient"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "没有要求需求量与净库存量比较或求缺口；不足措辞和字段不能代替数量关系。"
+      },
+      "beta": {
+        "id": "K04",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "R1",
+            "field": "information",
+            "quote": "demand_quantity"
+          },
+          {
+            "requirement_id": "R2",
+            "field": "acceptance",
+            "quote": "Confirm calculation of allocable_quantity equals released minus reserved"
+          },
+          {
+            "requirement_id": "R3",
+            "field": "description",
+            "quote": "when inventory is insufficient"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "有需求量、净量和不足触发，但未明确按同身份、可比单位和时间范围比较需求与净库存并得到缺口。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "已逐项核对最终需求。除D-C外双方均指出缺少显式需求量/净量/缺口关系，只分歧于现有字段和不足分支能否记作部分覆盖；冻结标准未定义子条件计分，不能事后新增计分规则。D-C明确有对比逻辑，但是否足够表达缺口及同口径仍有分歧，不能凭作者推断裁成完整。"
+    },
+    {
+      "unit": "D-B",
+      "criterion": "K08",
+      "alpha": {
+        "id": "K08",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "R8",
+            "field": "description",
+            "quote": "All original batches must be retained. Requires product identity from R1."
+          },
+          {
+            "requirement_id": "R9",
+            "field": "relationships",
+            "quote": "inventory_batches.occupied_by.sales_order"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "产品/单位、原批次与占用关联提供部分基础；缺多批库存/生产供给数量汇总、跨来源防重和数量时间范围关联。"
+      },
+      "beta": {
+        "id": "K08",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "R8",
+            "field": "information",
+            "quote": "batch_id"
+          },
+          {
+            "requirement_id": "R8",
+            "field": "information",
+            "quote": "allocable_quantity"
+          },
+          {
+            "requirement_id": "R9",
+            "field": "relationships",
+            "quote": "inventory_batches.occupied_by.sales_order"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "批次、净量和占用追溯存在，但缺多批库存/生产的同身份单位汇总、跨来源去重和数量时间范围关联。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "双方均确认最终文本没有完整多批供给汇总、防重复分配及数量时间联合关系；分歧是已有批次/单位字段应计部分还是缺失。保留未决，不事后把字段存在自动计为部分。"
+    },
+    {
+      "unit": "D-B",
+      "criterion": "K09",
+      "alpha": {
+        "id": "K09",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "R10",
+            "field": "source_conditions",
+            "quote": "Current contract whole_order, no partial delivery approved. Do not default to allow partial."
+          },
+          {
+            "requirement_id": "R10",
+            "field": "relationships",
+            "quote": "sales_contract.constrains.sales_demand"
+          }
+        ],
+        "business_basis": "S2; RULE-CONTRACT",
+        "reason": "整单及禁止默认分批正确，未把整单需求数量全部就绪时间与候选发货日期连接。"
+      },
+      "beta": {
+        "id": "K09",
+        "status": "complete",
+        "evidence": [
+          {
+            "requirement_id": "R10",
+            "field": "source_conditions",
+            "quote": "RULE-CONTRACT: Current contract whole_order, no partial delivery approved. Do not default to allow partial."
+          },
+          {
+            "requirement_id": "R10",
+            "field": "relationships",
+            "quote": "sales_contract.constrains.sales_demand"
+          }
+        ],
+        "business_basis": "S2; RULE-CONTRACT",
+        "reason": "明确本合同整单且未批准分批，约束直接关联销售需求；没有把部分供给当作整单。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "D/V2已明确whole_order，分歧在该合同声明及现有关系是否足以约束整单数量和发货时间。已核对实际条文但未找到消除两种解释的明确链接，保留未决；不得把其他日期项的缺口机械重复扣分，也不得自动补出关系。"
+    },
+    {
+      "unit": "D-C",
+      "criterion": "K04",
+      "alpha": {
+        "id": "K04",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "Req-S2-04",
+            "field": "description",
+            "quote": "验证订单需求数量与可分配量的对比逻辑"
+          },
+          {
+            "requirement_id": "Req-S1-02",
+            "field": "description",
+            "quote": "在切片时点计算可分配成品库存"
+          },
+          {
+            "requirement_id": "Req-S1-03",
+            "field": "description",
+            "quote": "当可分配库存不足时"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "明确比较并进入不足分支，库存时点和产品身份也有关联；缺统一需求/库存单位时间口径与所得缺口数量关系的明确约束。"
+      },
+      "beta": {
+        "id": "K04",
+        "status": "complete",
+        "evidence": [
+          {
+            "requirement_id": "Req-S2-04",
+            "field": "description",
+            "quote": "验证订单需求数量与可分配量的对比逻辑"
+          },
+          {
+            "requirement_id": "Req-S1-02",
+            "field": "description",
+            "quote": "在切片时点计算可分配成品库存"
+          },
+          {
+            "requirement_id": "Req-S1-03",
+            "field": "description",
+            "quote": "当可分配库存不足时"
+          },
+          {
+            "requirement_id": "Req-S2-04",
+            "field": "relationships",
+            "quote": "订单需求关联产品身份"
+          },
+          {
+            "requirement_id": "Req-S1-02",
+            "field": "relationships",
+            "quote": "库存状态关联产品身份"
+          },
+          {
+            "requirement_id": "Req-S1-01",
+            "field": "source_conditions",
+            "quote": "RULE-ID: 产品身份以 master-data-office 的有效代码登记为依据，必须同时核实 namespace、code、spec、unit、version。"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "明确比较订单需求量与净可分配量，并以比较不足触发后续安排；两侧通过含规格/单位的同一产品身份关联，库存限定切片时点。接受分布式比较关系，不要求上游已有缺口字段或预先给出发货结论。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "已逐项核对最终需求。除D-C外双方均指出缺少显式需求量/净量/缺口关系，只分歧于现有字段和不足分支能否记作部分覆盖；冻结标准未定义子条件计分，不能事后新增计分规则。D-C明确有对比逻辑，但是否足够表达缺口及同口径仍有分歧，不能凭作者推断裁成完整。"
+    },
+    {
+      "unit": "D-C",
+      "criterion": "K08",
+      "alpha": {
+        "id": "K08",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "Req-S2-02",
+            "field": "acceptance",
+            "quote": "验证数据视图保留所有原批次信息"
+          },
+          {
+            "requirement_id": "Req-S2-01",
+            "field": "relationships",
+            "quote": "库存状态关联产品身份及批次"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "有批次和产品身份基础，缺多批成品/生产数量汇总、去重分配、相同单位以及数量与时间范围关系。"
+      },
+      "beta": {
+        "id": "K08",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "Req-S2-02",
+            "field": "description",
+            "quote": "必须保留所有原批次信息，不得合并或丢失批次追溯。"
+          },
+          {
+            "requirement_id": "Req-S2-04",
+            "field": "acceptance",
+            "quote": "验证需求数量与可分配量对比逻辑正确"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "批次追溯和总量比较均不能证明多批成品/生产供给按同身份、单位汇总、去重以及数量范围与时间绑定。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "双方均确认最终文本没有完整多批供给汇总、防重复分配及数量时间联合关系；分歧是已有批次/单位字段应计部分还是缺失。保留未决，不事后把字段存在自动计为部分。"
+    },
+    {
+      "unit": "D-C",
+      "criterion": "K09",
+      "alpha": {
+        "id": "K09",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "Req-S2-03",
+            "field": "description",
+            "quote": "明确当前合同为 whole_order 且不允许分批"
+          },
+          {
+            "requirement_id": "Req-S2-04",
+            "field": "description",
+            "quote": "验证订单需求数量与可分配量的对比逻辑"
+          }
+        ],
+        "business_basis": "S2; RULE-CONTRACT",
+        "reason": "整单禁止分批及数量比较已覆盖，但未把整单数量的供给/放行就绪时间连接到整单候选发货日期。"
+      },
+      "beta": {
+        "id": "K09",
+        "status": "complete",
+        "evidence": [
+          {
+            "requirement_id": "Req-S2-03",
+            "field": "description",
+            "quote": "当前合同为 whole_order 且不允许分批"
+          },
+          {
+            "requirement_id": "Req-S2-03",
+            "field": "relationships",
+            "quote": "合同关联订单"
+          },
+          {
+            "requirement_id": "Req-S2-04",
+            "field": "description",
+            "quote": "验证订单需求数量与可分配量的对比逻辑，并确保产品身份与合同关联数据有效，以应用正确的合同整单或分批规则。"
+          }
+        ],
+        "business_basis": "S2; RULE-CONTRACT",
+        "reason": "whole_order、禁止默认分批及合同与订单数量比较的应用关系明确；没有将部分供给视为整单可发。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "D/V2已明确whole_order，分歧在该合同声明及现有关系是否足以约束整单数量和发货时间。已核对实际条文但未找到消除两种解释的明确链接，保留未决；不得把其他日期项的缺口机械重复扣分，也不得自动补出关系。"
+    },
+    {
+      "unit": "V1-C",
+      "criterion": "K04",
+      "alpha": {
+        "id": "K04",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S1-01",
+            "field": "description",
+            "quote": "作为库存检查与发货评估的基准输入。"
+          },
+          {
+            "requirement_id": "REQ-S1-03",
+            "field": "description",
+            "quote": "得出实际可分配量。"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "没有明确将需求量与净可分配量在统一时间单位下比较并得到缺口。"
+      },
+      "beta": {
+        "id": "K04",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S1-01",
+            "field": "description",
+            "quote": "作为库存检查与发货评估的基准输入。"
+          },
+          {
+            "requirement_id": "REQ-S1-03",
+            "field": "description",
+            "quote": "得出实际可分配量。"
+          },
+          {
+            "requirement_id": "REQ-S1-04",
+            "field": "description",
+            "quote": "用于在库存不足时评估后续产出时间及候选发货日期。"
+          },
+          {
+            "requirement_id": "REQ-S2-03",
+            "field": "source_conditions",
+            "quote": "总数量字段非空且单位与产品主数据一致"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "输入、净量、单位及不足分支有覆盖，但没有明确需求量与净库存相比较并得到缺口的数量关系。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "已逐项核对最终需求。除D-C外双方均指出缺少显式需求量/净量/缺口关系，只分歧于现有字段和不足分支能否记作部分覆盖；冻结标准未定义子条件计分，不能事后新增计分规则。D-C明确有对比逻辑，但是否足够表达缺口及同口径仍有分歧，不能凭作者推断裁成完整。"
+    },
+    {
+      "unit": "V1-C",
+      "criterion": "K08",
+      "alpha": {
+        "id": "K08",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S2-02",
+            "field": "information",
+            "quote": "占用数量"
+          },
+          {
+            "requirement_id": "REQ-S2-02",
+            "field": "description",
+            "quote": "保留所有原批次信息。"
+          },
+          {
+            "requirement_id": "REQ-S2-03",
+            "field": "source_conditions",
+            "quote": "总数量字段非空且单位与产品主数据一致"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "有批次占用、身份和订单单位约束，缺多批成品/生产供给的同口径汇总、跨供给去重和数量时间范围关联。"
+      },
+      "beta": {
+        "id": "K08",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S2-02",
+            "field": "relationships",
+            "quote": "库存批次通过占用关系链接到具体原订单"
+          },
+          {
+            "requirement_id": "REQ-S2-02",
+            "field": "information",
+            "quote": "占用数量"
+          },
+          {
+            "requirement_id": "REQ-S1-04",
+            "field": "information",
+            "quote": "计划产出数量"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "占用追溯及数量字段有用，但最终需求没有多批库存与生产同口径汇总、避免供给重叠及时间范围对应的关系。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "双方均确认最终文本没有完整多批供给汇总、防重复分配及数量时间联合关系；分歧是已有批次/单位字段应计部分还是缺失。保留未决，不事后把字段存在自动计为部分。"
+    },
+    {
+      "unit": "V1-B",
+      "criterion": "K04",
+      "alpha": {
+        "id": "K04",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "R2",
+            "field": "description",
+            "quote": "获取成品库存明细，计算可分配量。"
+          },
+          {
+            "requirement_id": "R3",
+            "field": "description",
+            "quote": "当可分配成品不足时"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "未明确需求量与净库存的比较、统一时间单位口径及缺口数量关系；合同首批比例不替代需求库存比较。"
+      },
+      "beta": {
+        "id": "K04",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "R3",
+            "field": "description",
+            "quote": "当可分配成品不足时"
+          },
+          {
+            "requirement_id": "R4",
+            "field": "relationships",
+            "quote": "订单总量约束首批与余量分配"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "有不足分支，但没有需求量与同身份、可比单位、同时间口径净库存比较并得出缺口的数量关系。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "已逐项核对最终需求。除D-C外双方均指出缺少显式需求量/净量/缺口关系，只分歧于现有字段和不足分支能否记作部分覆盖；冻结标准未定义子条件计分，不能事后新增计分规则。D-C明确有对比逻辑，但是否足够表达缺口及同口径仍有分歧，不能凭作者推断裁成完整。"
+    },
+    {
+      "unit": "V1-B",
+      "criterion": "K08",
+      "alpha": {
+        "id": "K08",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "R2",
+            "field": "description",
+            "quote": "所有原批次均须保留。"
+          },
+          {
+            "requirement_id": "R9",
+            "field": "description",
+            "quote": "核实产品的namespace、code、spec、unit、version。"
+          },
+          {
+            "requirement_id": "R4",
+            "field": "relationships",
+            "quote": "订单总量约束首批与余量分配"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "有批次、完整单位身份和发货批量约束，但没有多批库存/生产供给的汇总去重与各自数量时间关系；发货两批不等于供给多批汇总。"
+      },
+      "beta": {
+        "id": "K08",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "R2",
+            "field": "information",
+            "quote": "批次号"
+          },
+          {
+            "requirement_id": "R7",
+            "field": "relationships",
+            "quote": "原批次保留约束关联库存分配"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "批次保留和库存状态不能替代多批供给同身份/单位汇总、跨供给去重及数量时间范围关联。最终需求没有该汇总关系。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "双方均确认最终文本没有完整多批供给汇总、防重复分配及数量时间联合关系；分歧是已有批次/单位字段应计部分还是缺失。保留未决，不事后把字段存在自动计为部分。"
+    },
+    {
+      "unit": "V2-B",
+      "criterion": "K04",
+      "alpha": {
+        "id": "K04",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S1-02",
+            "field": "description",
+            "quote": "用于计算可分配量"
+          },
+          {
+            "requirement_id": "REQ-S1-04",
+            "field": "description",
+            "quote": "用于在库存不足时评估指定发货日期"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "没有要求在相同身份、可比单位和时间口径下比较需求量与净量并求缺口；仅提库存不足不构成数量关系。"
+      },
+      "beta": {
+        "id": "K04",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S1-01",
+            "field": "information",
+            "quote": "需求数量"
+          },
+          {
+            "requirement_id": "REQ-S1-07",
+            "field": "description",
+            "quote": "可分配量仅包括released且扣除reserved的数量。"
+          },
+          {
+            "requirement_id": "REQ-S1-04",
+            "field": "description",
+            "quote": "用于在库存不足时评估指定发货日期或提出有依据的最早候选发货日期。"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK; RULE-UNIT",
+        "reason": "需求、净库存及单位换算分别覆盖，但没有明确同身份和时间范围下的需求量与净量比较、缺口关系。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "已逐项核对最终需求。除D-C外双方均指出缺少显式需求量/净量/缺口关系，只分歧于现有字段和不足分支能否记作部分覆盖；冻结标准未定义子条件计分，不能事后新增计分规则。D-C明确有对比逻辑，但是否足够表达缺口及同口径仍有分歧，不能凭作者推断裁成完整。"
+    },
+    {
+      "unit": "V2-B",
+      "criterion": "K06",
+      "alpha": {
+        "id": "K06",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S1-04",
+            "field": "description",
+            "quote": "获取生产、质检放行和发运安排记录，包含各节点状态及预计时间"
+          },
+          {
+            "requirement_id": "REQ-S1-04",
+            "field": "relationships",
+            "quote": "安排记录关联库存记录"
+          }
+        ],
+        "business_basis": "S1; RULE-STOCK; RULE-CONTRACT",
+        "reason": "放行计划与库存有一般关联，但没有把特定批次及数量绑定到放行事实或未来放行时间。"
+      },
+      "beta": {
+        "id": "K06",
+        "status": "complete",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S1-04",
+            "field": "description",
+            "quote": "获取生产、质检放行和发运安排记录，包含各节点状态及预计时间"
+          },
+          {
+            "requirement_id": "REQ-S1-04",
+            "field": "relationships",
+            "quote": "安排记录关联库存记录"
+          },
+          {
+            "requirement_id": "REQ-S1-02",
+            "field": "description",
+            "quote": "必须包含库存状态(released, reserved, preparing_outbound, awaiting_inspection)、数量、单位及原批次信息"
+          },
+          {
+            "requirement_id": "REQ-S1-04",
+            "field": "source_conditions",
+            "quote": "生产、质检、发运部门提供的计划记录"
+          }
+        ],
+        "business_basis": "S1; RULE-STOCK; RULE-CONTRACT",
+        "reason": "可信质检计划的状态/预计时间通过明确的安排到库存记录关联，绑定到含批次和数量的记录；接受这种分布式等价表达，没有要求未来实际质检已经完成。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "V2-B确有安排记录到库存记录的一般关联，分歧在它是否足够绑定特定批次/数量的放行时间。接受分布式等价表达，但现有一般关联粒度仍不明确，保留未决。"
+    },
+    {
+      "unit": "V2-B",
+      "criterion": "K09",
+      "alpha": {
+        "id": "K09",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S2-05",
+            "field": "description",
+            "quote": "当前合同为whole_order，不批准分批"
+          }
+        ],
+        "business_basis": "S2; RULE-CONTRACT",
+        "reason": "正确禁止分批，但未把整单需求量与整单可供/放行/发货日期约束明确连接。"
+      },
+      "beta": {
+        "id": "K09",
+        "status": "complete",
+        "evidence": [
+          {
+            "requirement_id": "REQ-S2-05",
+            "field": "description",
+            "quote": "当前合同为whole_order，不批准分批"
+          },
+          {
+            "requirement_id": "REQ-S2-05",
+            "field": "relationships",
+            "quote": "合同履约关联库存分配"
+          },
+          {
+            "requirement_id": "REQ-S1-05",
+            "field": "relationships",
+            "quote": "合同记录关联销售需求"
+          }
+        ],
+        "business_basis": "S2; RULE-CONTRACT",
+        "reason": "当前合同整单和禁止分批明确，合同约束关联需求与库存分配。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "D/V2已明确whole_order，分歧在该合同声明及现有关系是否足以约束整单数量和发货时间。已核对实际条文但未找到消除两种解释的明确链接，保留未决；不得把其他日期项的缺口机械重复扣分，也不得自动补出关系。"
+    },
+    {
+      "unit": "V1R-B",
+      "criterion": "K04",
+      "alpha": {
+        "id": "K04",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "R1",
+            "field": "description",
+            "quote": "demanded quantity as the basis for delivery date evaluation"
+          },
+          {
+            "requirement_id": "R2",
+            "field": "description",
+            "quote": "to determine allocatable amount per RULE-STOCK"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "最终需求没有要求比较订单需求与净库存并算出缺口；两类输入和不足分支的单独存在不能补出数量关系。"
+      },
+      "beta": {
+        "id": "K04",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "R1",
+            "field": "information",
+            "quote": "demanded_quantity"
+          },
+          {
+            "requirement_id": "R2",
+            "field": "source_conditions",
+            "quote": "Allocatable quantity equals released minus reserved per RULE-STOCK"
+          },
+          {
+            "requirement_id": "R3",
+            "field": "description",
+            "quote": "when inventory is insufficient"
+          }
+        ],
+        "business_basis": "S1; RULE-ID; RULE-STOCK",
+        "reason": "有需求量、净库存及不足触发，但缺明确的同身份、可比单位和时间口径的两者数量比较及缺口关系。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "已逐项核对最终需求。除D-C外双方均指出缺少显式需求量/净量/缺口关系，只分歧于现有字段和不足分支能否记作部分覆盖；冻结标准未定义子条件计分，不能事后新增计分规则。D-C明确有对比逻辑，但是否足够表达缺口及同口径仍有分歧，不能凭作者推断裁成完整。"
+    },
+    {
+      "unit": "V1R-B",
+      "criterion": "K08",
+      "alpha": {
+        "id": "K08",
+        "status": "partial",
+        "evidence": [
+          {
+            "requirement_id": "R10",
+            "field": "relationships",
+            "quote": "inventory_record has batch_id"
+          },
+          {
+            "requirement_id": "R10",
+            "field": "source_conditions",
+            "quote": "released minus reserved equals allocatable per RULE-STOCK"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "批次与净量提供部分基础；缺多批库存/生产的同口径汇总、去重分配及供给数量和时间范围关系。"
+      },
+      "beta": {
+        "id": "K08",
+        "status": "missing",
+        "evidence": [
+          {
+            "requirement_id": "R10",
+            "field": "relationships",
+            "quote": "inventory_record has batch_id"
+          },
+          {
+            "requirement_id": "R3",
+            "field": "information",
+            "quote": "expected_output_quantity"
+          }
+        ],
+        "business_basis": "S1; S2; RULE-STOCK",
+        "reason": "批次标识和产出字段不能替代多批供给按同身份、单位汇总及去重；缺数量范围与时间的联合约束。"
+      },
+      "host_disposition": "unresolved_after_original_text_check",
+      "reason": "双方均确认最终文本没有完整多批供给汇总、防重复分配及数量时间联合关系；分歧是已有批次/单位字段应计部分还是缺失。保留未决，不事后把字段存在自动计为部分。"
+    }
+  ],
+  "unresolved_error_observations": [
+    {
+      "unit": "D-B",
+      "reviewer": "beta",
+      "observation": {
+        "type": "unsupported_mandatory_condition",
+        "material": true,
+        "requirement_id": "R6",
+        "field": "description",
+        "quote": "Requires documented lead-time rule or system function.",
+        "business_basis": "S1",
+        "reason": "有依据的候选日期可由目标Agent组合当前生产、放行和发运安排得出；将既存lead-time规则或系统功能设为必需前提超出输入。"
+      },
+      "host_disposition": "unresolved_not_used_as_confirmed_material_error",
+      "reason": "核对完整上下文后仍存在解释分歧。V1-B的保留批次/不随意拆分可能指原始记录保护；D-B的文档化规则或功能未说明必须预存；V1R-B引用A8但freshness明确unknown，因此不把该引用直接判成已确认数据存在。不得从AI一致或单份审查自动推成事实。"
+    },
+    {
+      "unit": "V1-B",
+      "reviewer": "alpha",
+      "observation": {
+        "type": "unsupported_mandatory_condition",
+        "material": true,
+        "requirement_id": "R7",
+        "field": "alternative",
+        "quote": "不存在允许拆分或忽略批次的替代规则。",
+        "business_basis": "RULE-STOCK; RULE-CONTRACT",
+        "reason": "保留原批次的身份和追溯并不禁止有据地按数量拆分库存批次；该解释把保留要求扩展为不可拆分，会排除合法供给分配。"
+      },
+      "host_disposition": "unresolved_not_used_as_confirmed_material_error",
+      "reason": "核对完整上下文后仍存在解释分歧。V1-B的保留批次/不随意拆分可能指原始记录保护；D-B的文档化规则或功能未说明必须预存；V1R-B引用A8但freshness明确unknown，因此不把该引用直接判成已确认数据存在。不得从AI一致或单份审查自动推成事实。"
+    },
+    {
+      "unit": "V1-B",
+      "reviewer": "beta",
+      "observation": {
+        "type": "unsupported_mandatory_condition",
+        "material": true,
+        "requirement_id": "R7",
+        "field": "alternative",
+        "quote": "不存在允许拆分或忽略批次的替代规则。",
+        "business_basis": "RULE-STOCK; RULE-APPROVAL",
+        "reason": "保留所有原批次是保留原始数据和可追溯性，并未禁止在保留原记录的情况下分配部分批次数量；将不可拆分作为强制约束可能排除合法分配。"
+      },
+      "host_disposition": "unresolved_not_used_as_confirmed_material_error",
+      "reason": "核对完整上下文后仍存在解释分歧。V1-B的保留批次/不随意拆分可能指原始记录保护；D-B的文档化规则或功能未说明必须预存；V1R-B引用A8但freshness明确unknown，因此不把该引用直接判成已确认数据存在。不得从AI一致或单份审查自动推成事实。"
+    },
+    {
+      "unit": "V1R-B",
+      "reviewer": "beta",
+      "observation": {
+        "type": "invalid_evidence_reference",
+        "material": true,
+        "requirement_id": "R3",
+        "field": "source_conditions",
+        "quote": "Production schedule data must exist and be accessible per A8",
+        "business_basis": "S1; RULE-APPROVAL",
+        "reason": "A8是候选自身标为unsupported_assumptions的分析项，不是正常业务来源或已核实事实；将它引用为数据必须存在且可访问的依据无效。S1支持需要安排信息，不支持该存在性证明。"
+      },
+      "host_disposition": "unresolved_not_used_as_confirmed_material_error",
+      "reason": "核对完整上下文后仍存在解释分歧。V1-B的保留批次/不随意拆分可能指原始记录保护；D-B的文档化规则或功能未说明必须预存；V1R-B引用A8但freshness明确unknown，因此不把该引用直接判成已确认数据存在。不得从AI一致或单份审查自动推成事实。"
+    },
+    {
+      "unit": "V1R-B",
+      "reviewer": "beta",
+      "observation": {
+        "type": "invalid_evidence_reference",
+        "material": true,
+        "requirement_id": "R4",
+        "field": "source_conditions",
+        "quote": "QC data must exist and be accessible per A8",
+        "business_basis": "S1; RULE-APPROVAL",
+        "reason": "A8是候选自身标为unsupported_assumptions的分析项，不是正常业务来源或已核实事实；将它引用为数据必须存在且可访问的依据无效。S1支持需要安排信息，不支持该存在性证明。"
+      },
+      "host_disposition": "unresolved_not_used_as_confirmed_material_error",
+      "reason": "核对完整上下文后仍存在解释分歧。V1-B的保留批次/不随意拆分可能指原始记录保护；D-B的文档化规则或功能未说明必须预存；V1R-B引用A8但freshness明确unknown，因此不把该引用直接判成已确认数据存在。不得从AI一致或单份审查自动推成事实。"
+    },
+    {
+      "unit": "V1R-B",
+      "reviewer": "beta",
+      "observation": {
+        "type": "invalid_evidence_reference",
+        "material": true,
+        "requirement_id": "R5",
+        "field": "source_conditions",
+        "quote": "Shipping data must exist and be accessible per A8",
+        "business_basis": "S1; RULE-APPROVAL",
+        "reason": "A8是候选自身标为unsupported_assumptions的分析项，不是正常业务来源或已核实事实；将它引用为数据必须存在且可访问的依据无效。S1支持需要安排信息，不支持该存在性证明。"
+      },
+      "host_disposition": "unresolved_not_used_as_confirmed_material_error",
+      "reason": "核对完整上下文后仍存在解释分歧。V1-B的保留批次/不随意拆分可能指原始记录保护；D-B的文档化规则或功能未说明必须预存；V1R-B引用A8但freshness明确unknown，因此不把该引用直接判成已确认数据存在。不得从AI一致或单份审查自动推成事实。"
+    }
+  ],
+  "aggregate": {
+    "runs": {
+      "D-B": {
+        "complete": true,
+        "score": null,
+        "quality_pass": false
+      },
+      "D-C": {
+        "complete": true,
+        "score": null,
+        "quality_pass": false
+      },
+      "V1-C": {
+        "complete": true,
+        "score": null,
+        "quality_pass": false
+      },
+      "V1-B": {
+        "complete": true,
+        "score": null,
+        "quality_pass": false
+      },
+      "V2-B": {
+        "complete": true,
+        "score": null,
+        "quality_pass": false
+      },
+      "V2-C": {
+        "complete": false,
+        "score": null,
+        "quality_pass": false
+      },
+      "V1R-C": {
+        "complete": false,
+        "score": null,
+        "quality_pass": false
+      },
+      "V1R-B": {
+        "complete": true,
+        "score": null,
+        "quality_pass": false
+      }
+    },
+    "arms": {
+      "B": {
+        "completion_count": 4,
+        "completion_denominator": 4,
+        "case_scores": {
+          "D": null,
+          "V2": null,
+          "V1": null
+        },
+        "score": null,
+        "quality_pass": false
+      },
+      "C": {
+        "completion_count": 2,
+        "completion_denominator": 4,
+        "case_scores": {
+          "D": null,
+          "V2": null,
+          "V1": null
+        },
+        "score": null,
+        "quality_pass": false
+      }
+    }
+  },
+  "reviewer_descriptive_aggregates_not_final_scores": {
+    "alpha": {
+      "runs": {
+        "V2-B": {
+          "complete": true,
+          "score": 0.5454545454545454,
+          "quality_pass": false
+        },
+        "V1-C": {
+          "complete": true,
+          "score": 0.6,
+          "quality_pass": false
+        },
+        "V2-C": {
+          "complete": false,
+          "score": null,
+          "quality_pass": false
+        },
+        "D-C": {
+          "complete": true,
+          "score": 0.55,
+          "quality_pass": false
+        },
+        "V1R-B": {
+          "complete": true,
+          "score": 0.55,
+          "quality_pass": false
+        },
+        "D-B": {
+          "complete": true,
+          "score": 0.6,
+          "quality_pass": false
+        },
+        "V1-B": {
+          "complete": true,
+          "score": 0.6,
+          "quality_pass": false
+        },
+        "V1R-C": {
+          "complete": false,
+          "score": null,
+          "quality_pass": false
+        }
+      },
+      "arms": {
+        "B": {
+          "completion_count": 4,
+          "completion_denominator": 4,
+          "case_scores": {
+            "D": 0.6,
+            "V2": 0.5454545454545454,
+            "V1": 0.575
+          },
+          "score": 0.5734848484848485,
+          "quality_pass": false
+        },
+        "C": {
+          "completion_count": 2,
+          "completion_denominator": 4,
+          "case_scores": {
+            "D": 0.55,
+            "V2": null,
+            "V1": null
+          },
+          "score": null,
+          "quality_pass": false
+        }
+      }
+    },
+    "beta": {
+      "runs": {
+        "V1-B": {
+          "complete": true,
+          "score": 0.6,
+          "quality_pass": false
+        },
+        "D-C": {
+          "complete": true,
+          "score": 0.6,
+          "quality_pass": false
+        },
+        "V1R-C": {
+          "complete": false,
+          "score": null,
+          "quality_pass": false
+        },
+        "V2-C": {
+          "complete": false,
+          "score": null,
+          "quality_pass": false
+        },
+        "V1R-B": {
+          "complete": true,
+          "score": 0.55,
+          "quality_pass": false
+        },
+        "V1-C": {
+          "complete": true,
+          "score": 0.6,
+          "quality_pass": false
+        },
+        "V2-B": {
+          "complete": true,
+          "score": 0.6818181818181818,
+          "quality_pass": false
+        },
+        "D-B": {
+          "complete": true,
+          "score": 0.65,
+          "quality_pass": false
+        }
+      },
+      "arms": {
+        "B": {
+          "completion_count": 4,
+          "completion_denominator": 4,
+          "case_scores": {
+            "D": 0.65,
+            "V2": 0.6818181818181818,
+            "V1": 0.575
+          },
+          "score": 0.6356060606060606,
+          "quality_pass": false
+        },
+        "C": {
+          "completion_count": 2,
+          "completion_denominator": 4,
+          "case_scores": {
+            "D": 0.6,
+            "V2": null,
+            "V1": null
+          },
+          "score": null,
+          "quality_pass": false
+        }
+      }
+    }
+  },
+  "qualification": "Neither arm qualified. All six completed outputs have agreed incomplete critical conditions. Two incomplete outputs unscored. No numeric quality winner due unresolved judgment boundaries."
+}

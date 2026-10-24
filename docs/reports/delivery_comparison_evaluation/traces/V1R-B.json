@@ -1,0 +1,3158 @@
+{
+  "anonymous_id": "Sample05",
+  "complete": true,
+  "raw_stop_reason": "PAUSED_CHECKPOINT",
+  "last_error": null,
+  "events": [
+    {
+      "event_id": "2c4781e511ca470c9ae83b06baf73795",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [],
+        "origin": "model",
+        "parameters": {
+          "analyses": [
+            {
+              "clause_id": "S1",
+              "decisions_or_actions": [
+                "检查可分配成品库存",
+                "评估库存是否满足需求",
+                "结合生产、质检、发运评估发货日期或最早候选日期",
+                "按合同分别评估首批及余量候选发货日期"
+              ],
+              "draft_gaps": [],
+              "necessary_inputs": [
+                "销售需求的固定规格及数量",
+                "可分配成品库存量(RULE-STOCK)",
+                "生产排程与预期产出",
+                "质检放行状态及预期时间",
+                "发运安排与能力",
+                "合同发货批次规则(RULE-CONTRACT)",
+                "当前固定时点(RULE-TIME)"
+              ],
+              "unsupported_assumptions": [
+                "假设生产、质检和发运安排数据已存在且可获取",
+                "假设合同允许分批的具体条件已明确"
+              ]
+            },
+            {
+              "clause_id": "S2",
+              "decisions_or_actions": [
+                "区分库存状态(可分配、待检或放行、已占用)",
+                "根据合同决定整单或分批发货"
+              ],
+              "draft_gaps": [],
+              "necessary_inputs": [
+                "库存记录及状态标识(released, reserved, preparing_outbound, awaiting_inspection)",
+                "产品身份有效代码及完整键(RULE-ID)",
+                "合同关于分批的具体授权条款(RULE-CONTRACT)"
+              ],
+              "unsupported_assumptions": [
+                "假设库存状态标识与业务规则定义完全一致",
+                "假设合同明确授权了分批或整单的具体条件"
+              ]
+            }
+          ]
+        },
+        "reason": "对S1和S2进行输入分析，从规范动作推导数据条件。识别检查库存、评估日期、区分状态和决定分批等操作所需的上游事实、规则和时间点。区分已确认规则与未确认的系统数据可用性，不引入未授权的假设或推断，确保数据准备度分析覆盖所有操作依赖。",
+        "tool": "analyze_requirements"
+      }
+    },
+    {
+      "event_id": "ebdeca778678478aa9bd4797b0f71e1a",
+      "kind": "gate",
+      "payload": {
+        "action_id": "2c4781e511ca470c9ae83b06baf73795",
+        "allowed": true,
+        "reason": "clause_analysis_required"
+      }
+    },
+    {
+      "event_id": "d174e0362df44c6a955f1787bd6f9847",
+      "kind": "execution",
+      "payload": {
+        "action_id": "2c4781e511ca470c9ae83b06baf73795",
+        "gate_id": "ebdeca778678478aa9bd4797b0f71e1a",
+        "success": true,
+        "tool": "analyze_requirements"
+      }
+    },
+    {
+      "event_id": "76184ce17f4d43fa83bd82a7948b736a",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "d174e0362df44c6a955f1787bd6f9847",
+        "observation": {
+          "analyses": [
+            {
+              "clause_id": "S1",
+              "decisions_or_actions": [
+                "检查可分配成品库存",
+                "评估库存是否满足需求",
+                "结合生产、质检、发运评估发货日期或最早候选日期",
+                "按合同分别评估首批及余量候选发货日期"
+              ],
+              "draft_gaps": [],
+              "necessary_inputs": [
+                "销售需求的固定规格及数量",
+                "可分配成品库存量(RULE-STOCK)",
+                "生产排程与预期产出",
+                "质检放行状态及预期时间",
+                "发运安排与能力",
+                "合同发货批次规则(RULE-CONTRACT)",
+                "当前固定时点(RULE-TIME)"
+              ],
+              "unsupported_assumptions": [
+                "假设生产、质检和发运安排数据已存在且可获取",
+                "假设合同允许分批的具体条件已明确"
+              ]
+            },
+            {
+              "clause_id": "S2",
+              "decisions_or_actions": [
+                "区分库存状态(可分配、待检或放行、已占用)",
+                "根据合同决定整单或分批发货"
+              ],
+              "draft_gaps": [],
+              "necessary_inputs": [
+                "库存记录及状态标识(released, reserved, preparing_outbound, awaiting_inspection)",
+                "产品身份有效代码及完整键(RULE-ID)",
+                "合同关于分批的具体授权条款(RULE-CONTRACT)"
+              ],
+              "unsupported_assumptions": [
+                "假设库存状态标识与业务规则定义完全一致",
+                "假设合同明确授权了分批或整单的具体条件"
+              ]
+            }
+          ],
+          "formal_acceptance": false,
+          "model_candidate_analysis": true
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "analyze_requirements"
+      }
+    },
+    {
+      "event_id": "7af0d39644484934b26b6a04787023d8",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "76184ce17f4d43fa83bd82a7948b736a"
+        ],
+        "origin": "model",
+        "parameters": {
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "Verify input records contain order_id, demanded_quantity, and complete product identity key",
+                "Verify product identity matches master-data-office valid code"
+              ],
+              "alternative": "unknown - no alternative source for sales demand established",
+              "capability": "Sales demand fixed specification and quantity input",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "Sales order demand providing fixed product specification and demanded quantity as the basis for delivery date evaluation",
+              "entities": [
+                "sales_order",
+                "product"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R1",
+              "information": [
+                "order_id",
+                "demanded_quantity",
+                "product_namespace",
+                "product_code",
+                "product_spec",
+                "product_unit",
+                "product_version"
+              ],
+              "relationships": [
+                "sales_order references product identity"
+              ],
+              "source_conditions": [
+                "Product identity must be valid code per RULE-ID with namespace, code, spec, unit, version",
+                "Demand quantity is fixed as stated in sales order",
+                "Record update time not later than 2026-10-20T08:00:00Z per RULE-TIME"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify inventory records have status flags and quantities",
+                "Verify allocatable calculation follows released minus reserved rule",
+                "Verify product identity keys are complete and valid"
+              ],
+              "alternative": "unknown - no alternative inventory source established",
+              "capability": "Allocatable finished goods inventory",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Finished goods inventory with status flags and quantities to determine allocatable amount per RULE-STOCK",
+              "entities": [
+                "inventory_record",
+                "product"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R2",
+              "information": [
+                "product_identity",
+                "total_quantity",
+                "released_quantity",
+                "reserved_quantity",
+                "status"
+              ],
+              "relationships": [
+                "inventory_record references product identity"
+              ],
+              "source_conditions": [
+                "Allocatable quantity equals released minus reserved per RULE-STOCK",
+                "preparing_outbound status indicates allocated to other orders",
+                "awaiting_inspection status indicates not yet released",
+                "All original batches must be retained per RULE-STOCK",
+                "Product identity must match RULE-ID valid code"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify production schedule records exist with expected output dates and quantities",
+                "Verify product identity keys are valid"
+              ],
+              "alternative": "unknown - no alternative production data source established",
+              "capability": "Production schedule expected output",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Production schedule providing expected output quantities and completion dates for products when inventory is insufficient",
+              "entities": [
+                "production_schedule",
+                "product"
+              ],
+              "freshness": "unknown - A8 assumes data exists and is accessible but no evidence confirms availability",
+              "id": "R3",
+              "information": [
+                "product_identity",
+                "expected_output_quantity",
+                "expected_completion_date"
+              ],
+              "relationships": [
+                "production_schedule references product identity"
+              ],
+              "source_conditions": [
+                "Production schedule data must exist and be accessible per A8",
+                "Expected completion date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                "Product identity must match RULE-ID valid code"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify QC records exist with status and expected release dates",
+                "Verify product identity keys are valid"
+              ],
+              "alternative": "unknown - no alternative QC data source established",
+              "capability": "Quality inspection release status and expected time",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Quality inspection records providing inspection status and expected release dates for products",
+              "entities": [
+                "quality_inspection_record",
+                "product"
+              ],
+              "freshness": "unknown - A8 assumes data exists and is accessible but no evidence confirms availability",
+              "id": "R4",
+              "information": [
+                "product_identity",
+                "inspection_status",
+                "expected_release_date"
+              ],
+              "relationships": [
+                "quality_inspection_record references product identity"
+              ],
+              "source_conditions": [
+                "QC data must exist and be accessible per A8",
+                "Expected release date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                "Product identity must match RULE-ID valid code"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify shipping records exist with dates and capacity information"
+              ],
+              "alternative": "unknown - no alternative shipping data source established",
+              "capability": "Shipping arrangement and capacity",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Shipping schedule providing available shipping dates and capacity for delivery planning",
+              "entities": [
+                "shipping_schedule"
+              ],
+              "freshness": "unknown - A8 assumes data exists and is accessible but no evidence confirms availability",
+              "id": "R5",
+              "information": [
+                "available_shipping_date",
+                "shipping_capacity"
+              ],
+              "relationships": [],
+              "source_conditions": [
+                "Shipping data must exist and be accessible per A8",
+                "Available shipping date can be later than 2026-10-20T08:00:00Z per RULE-TIME"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify contract terms specify batch rules",
+                "Verify first batch minimum percentage is documented",
+                "Verify remaining batch date requirement is documented"
+              ],
+              "alternative": "unknown - contract terms are fixed for this case",
+              "capability": "Contract shipping batch rules",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Contract terms defining maximum batches, first batch minimum percentage, and remaining batch date requirements per RULE-CONTRACT",
+              "entities": [
+                "contract",
+                "sales_order"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R6",
+              "information": [
+                "max_batches",
+                "first_batch_min_percentage",
+                "remaining_batch_date_required_when_remaining_positive"
+              ],
+              "relationships": [
+                "contract governs sales_order"
+              ],
+              "source_conditions": [
+                "Maximum two batches per RULE-CONTRACT",
+                "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify fixed time point is documented as 2026-10-20T08:00:00Z"
+              ],
+              "alternative": "unknown - time point is fixed for this case",
+              "capability": "Current fixed time point",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "Fixed reference time point for the current planning slice per RULE-TIME",
+              "entities": [
+                "time_reference"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R7",
+              "information": [
+                "current_time"
+              ],
+              "relationships": [],
+              "source_conditions": [
+                "Fixed time point is 2026-10-20T08:00:00Z per RULE-TIME",
+                "Business data is v1 and record update time cannot be later than time point per RULE-TIME",
+                "Planning dates can be later than time point per RULE-TIME"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify shipping date calculation excludes transit time",
+                "Verify shipping date and receipt date are treated as distinct concepts"
+              ],
+              "alternative": "unknown - definition is fixed per specification",
+              "capability": "Shipping date definition excluding transit time",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "Definition that shipping date is distinct from customer receipt date and does not include transit time to customer",
+              "entities": [
+                "shipping_date",
+                "receipt_date"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R8",
+              "information": [
+                "shipping_date_calculation_rule"
+              ],
+              "relationships": [
+                "shipping_date is distinct from receipt_date"
+              ],
+              "source_conditions": [
+                "Shipping date is distinct from customer receipt date per S1",
+                "Transit time to customer is not added to shipping date per S1"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify separate dates are evaluated for first and remaining batches",
+                "Verify remaining batch date is provided only when remaining quantity is positive"
+              ],
+              "alternative": "unknown - evaluation method is fixed per specification",
+              "capability": "First batch and remaining batch date separate evaluation",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1",
+                "R6"
+              ],
+              "description": "Rule to evaluate first batch candidate shipping date and remaining batch candidate shipping date separately per contract",
+              "entities": [
+                "sales_order",
+                "batch"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R9",
+              "information": [
+                "first_batch_date",
+                "remaining_batch_date",
+                "remaining_quantity"
+              ],
+              "relationships": [
+                "batch references sales_order"
+              ],
+              "source_conditions": [
+                "First batch and remaining batch dates evaluated separately per S1",
+                "Remaining batch date required only when remaining quantity greater than zero per RULE-CONTRACT",
+                "No expedite or queue jumping per RULE-CONTRACT"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A1",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R1"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R1"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A2",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R2"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R2"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A3",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R3"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A4",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R4"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A5",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R5"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A6",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R6"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R6"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A7",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R7"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R7"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A8",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A9",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R6"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "S1 requires concrete data conditions for evaluating shipping dates: sales demand identity, allocatable inventory per RULE-STOCK, production/QC/shipping availability (currently assumed), contract batch rules, fixed time point, and shipping date definition excluding transit. Drafting explicit requirements resolves unsupported assumptions A8/A9 by defining what evidence must exist.",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "2d34444839f746479b3699802cabbc41",
+      "kind": "gate",
+      "payload": {
+        "action_id": "7af0d39644484934b26b6a04787023d8",
+        "allowed": true,
+        "reason": "requirements_first"
+      }
+    },
+    {
+      "event_id": "758b06b61dd947ed8d98fa006c0115f4",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "9d6896e600acaa1c9abff89119f2a2dae6970767a6ed9457cacd597d44510950",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "3bfeea77bcab1d2577c4445e186951933cf73a4b2b5303d2a1467fb0390cd5ab",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "order_id",
+                  "demanded_quantity",
+                  "product_namespace",
+                  "product_code",
+                  "product_spec",
+                  "product_unit",
+                  "product_version"
+                ],
+                "requirement_id": "R1"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Product identity must be valid code per RULE-ID with namespace, code, spec, unit, version",
+                  "Demand quantity is fixed as stated in sales order",
+                  "Record update time not later than 2026-10-20T08:00:00Z per RULE-TIME"
+                ],
+                "requirement_id": "R1"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "total_quantity",
+                  "released_quantity",
+                  "reserved_quantity",
+                  "status"
+                ],
+                "requirement_id": "R2"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Allocatable quantity equals released minus reserved per RULE-STOCK",
+                  "preparing_outbound status indicates allocated to other orders",
+                  "awaiting_inspection status indicates not yet released",
+                  "All original batches must be retained per RULE-STOCK",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R2"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "expected_output_quantity",
+                  "expected_completion_date"
+                ],
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production schedule data must exist and be accessible per A8",
+                  "Expected completion date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R3"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "inspection_status",
+                  "expected_release_date"
+                ],
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "QC data must exist and be accessible per A8",
+                  "Expected release date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R4"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "available_shipping_date",
+                  "shipping_capacity"
+                ],
+                "requirement_id": "R5"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping data must exist and be accessible per A8",
+                  "Available shipping date can be later than 2026-10-20T08:00:00Z per RULE-TIME"
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "max_batches",
+                  "first_batch_min_percentage",
+                  "remaining_batch_date_required_when_remaining_positive"
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Maximum two batches per RULE-CONTRACT",
+                  "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                  "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                  "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                  "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+                ],
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "current_time"
+                ],
+                "requirement_id": "R7"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Fixed time point is 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Business data is v1 and record update time cannot be later than time point per RULE-TIME",
+                  "Planning dates can be later than time point per RULE-TIME"
+                ],
+                "requirement_id": "R7"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Production schedule data must exist and be accessible per A8",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "QC data must exist and be accessible per A8",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Shipping data must exist and be accessible per A8",
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Maximum two batches per RULE-CONTRACT",
+                  "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                  "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                  "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                  "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+                ],
+                "requirement_id": "R6"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "7d9a1995f01e4f71803104142ff40bb9",
+      "kind": "execution",
+      "payload": {
+        "action_id": "7af0d39644484934b26b6a04787023d8",
+        "gate_id": "2d34444839f746479b3699802cabbc41",
+        "success": true,
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "62ae683a305448a7a97920ff6f775e8c",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "7d9a1995f01e4f71803104142ff40bb9",
+        "observation": {
+          "count": 9,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": false,
+          "drafted_clause_ids": [
+            "S1"
+          ],
+          "requirements_version": "3bfeea77bcab1d2577c4445e186951933cf73a4b2b5303d2a1467fb0390cd5ab"
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "6c51d0da9d9d47dcbd6f98e9ae8ef615",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "76184ce17f4d43fa83bd82a7948b736a",
+          "62ae683a305448a7a97920ff6f775e8c"
+        ],
+        "origin": "model",
+        "parameters": {
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "Verify inventory status flags explicitly match RULE-STOCK definitions",
+                "Verify quantities are correctly categorized by status"
+              ],
+              "alternative": "unknown - no alternative inventory status source established",
+              "capability": "Inventory status classification and quantities",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Inventory records must provide explicit status flags to distinguish allocatable (released minus reserved), pending inspection (awaiting_inspection), and occupied by other orders (preparing_outbound) quantities, ensuring flags map exactly to business rules.",
+              "entities": [
+                "inventory_record",
+                "product"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R10",
+              "information": [
+                "product_identity",
+                "released_quantity",
+                "reserved_quantity",
+                "awaiting_inspection_quantity",
+                "preparing_outbound_quantity",
+                "status_flags"
+              ],
+              "relationships": [
+                "inventory_record references product identity"
+              ],
+              "source_conditions": [
+                "Status flags must explicitly map to business rule definitions in RULE-STOCK",
+                "released minus reserved equals allocatable per RULE-STOCK",
+                "preparing_outbound means allocated to other orders per RULE-STOCK",
+                "awaiting_inspection means not yet released per RULE-STOCK",
+                "Product identity must match RULE-ID valid code"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify contract contains explicit authorization for whole order or batch shipping",
+                "Verify no default batching is assumed without explicit contract terms"
+              ],
+              "alternative": "unknown - contract terms are fixed for this case",
+              "capability": "Contract authorization for shipping batches",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1",
+                "R6"
+              ],
+              "description": "Contract terms must contain explicit authorization for whether shipping is for the whole order or in batches, as batching is not allowed by default and must not be assumed without explicit terms.",
+              "entities": [
+                "contract",
+                "sales_order"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R11",
+              "information": [
+                "batch_authorization",
+                "max_batches",
+                "batch_rules"
+              ],
+              "relationships": [
+                "contract governs sales_order"
+              ],
+              "source_conditions": [
+                "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+                "Default assumption of batching is prohibited per S2",
+                "Maximum two batches allowed per RULE-CONTRACT"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A10",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R10"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A11",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 4,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A12",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R11"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R11"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A13",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R10"
+                },
+                {
+                  "field": "acceptance",
+                  "index": 0,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A14",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R11"
+                },
+                {
+                  "field": "acceptance",
+                  "index": 0,
+                  "requirement_id": "R11"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "S2 requires explicit distinction of inventory states (allocatable, pending, occupied) and explicit contract authorization for batching, rejecting assumptions of default batching or implicit status mapping. R10 and R11 define these conditions, linking analysis items A10-A14 to explicit data fields and acceptance checks verifying rule alignment and contract authorization.",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "9a491645cb5a4fa2a4e62fa513079ebe",
+      "kind": "gate",
+      "payload": {
+        "action_id": "6c51d0da9d9d47dcbd6f98e9ae8ef615",
+        "allowed": true,
+        "reason": "requirements_first"
+      }
+    },
+    {
+      "event_id": "2665b94afe8346a5806feddcdfbe470f",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "088dd7f01d347a57444892df209d868fb3c5dc802cd9a0c5826af765f0ec7867",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "6e0508cb7513008afdafe97f61cba867c44dbaf048aded8cb2101768a377b0cc",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "order_id",
+                  "demanded_quantity",
+                  "product_namespace",
+                  "product_code",
+                  "product_spec",
+                  "product_unit",
+                  "product_version"
+                ],
+                "requirement_id": "R1"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Product identity must be valid code per RULE-ID with namespace, code, spec, unit, version",
+                  "Demand quantity is fixed as stated in sales order",
+                  "Record update time not later than 2026-10-20T08:00:00Z per RULE-TIME"
+                ],
+                "requirement_id": "R1"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "total_quantity",
+                  "released_quantity",
+                  "reserved_quantity",
+                  "status"
+                ],
+                "requirement_id": "R2"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Allocatable quantity equals released minus reserved per RULE-STOCK",
+                  "preparing_outbound status indicates allocated to other orders",
+                  "awaiting_inspection status indicates not yet released",
+                  "All original batches must be retained per RULE-STOCK",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R2"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "expected_output_quantity",
+                  "expected_completion_date"
+                ],
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production schedule data must exist and be accessible per A8",
+                  "Expected completion date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R3"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "inspection_status",
+                  "expected_release_date"
+                ],
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "QC data must exist and be accessible per A8",
+                  "Expected release date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R4"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "available_shipping_date",
+                  "shipping_capacity"
+                ],
+                "requirement_id": "R5"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping data must exist and be accessible per A8",
+                  "Available shipping date can be later than 2026-10-20T08:00:00Z per RULE-TIME"
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "max_batches",
+                  "first_batch_min_percentage",
+                  "remaining_batch_date_required_when_remaining_positive"
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Maximum two batches per RULE-CONTRACT",
+                  "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                  "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                  "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                  "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+                ],
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "current_time"
+                ],
+                "requirement_id": "R7"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Fixed time point is 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Business data is v1 and record update time cannot be later than time point per RULE-TIME",
+                  "Planning dates can be later than time point per RULE-TIME"
+                ],
+                "requirement_id": "R7"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Production schedule data must exist and be accessible per A8",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "QC data must exist and be accessible per A8",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Shipping data must exist and be accessible per A8",
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Maximum two batches per RULE-CONTRACT",
+                  "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                  "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                  "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                  "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+                ],
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "released_quantity",
+                  "reserved_quantity",
+                  "awaiting_inspection_quantity",
+                  "preparing_outbound_quantity",
+                  "status_flags"
+                ],
+                "requirement_id": "R10"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Status flags must explicitly map to business rule definitions in RULE-STOCK",
+                  "released minus reserved equals allocatable per RULE-STOCK",
+                  "preparing_outbound means allocated to other orders per RULE-STOCK",
+                  "awaiting_inspection means not yet released per RULE-STOCK",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 4,
+                "quote": "Product identity must match RULE-ID valid code",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "batch_authorization",
+                  "max_batches",
+                  "batch_rules"
+                ],
+                "requirement_id": "R11"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+                  "Default assumption of batching is prohibited per S2",
+                  "Maximum two batches allowed per RULE-CONTRACT"
+                ],
+                "requirement_id": "R11"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Status flags must explicitly map to business rule definitions in RULE-STOCK",
+                "requirement_id": "R10"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify inventory status flags explicitly match RULE-STOCK definitions",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+                "requirement_id": "R11"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify contract contains explicit authorization for whole order or batch shipping",
+                "requirement_id": "R11"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "db584b405950477f9bf58939649ed090",
+      "kind": "execution",
+      "payload": {
+        "action_id": "6c51d0da9d9d47dcbd6f98e9ae8ef615",
+        "gate_id": "9a491645cb5a4fa2a4e62fa513079ebe",
+        "success": true,
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "bbe31d99b8a849f19730e51c8b6b4c71",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "db584b405950477f9bf58939649ed090",
+        "observation": {
+          "count": 11,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": true,
+          "drafted_clause_ids": [
+            "S1",
+            "S2"
+          ],
+          "requirements_version": "6e0508cb7513008afdafe97f61cba867c44dbaf048aded8cb2101768a377b0cc"
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "dcd0f7265eaf47e8b347c386297e5a0e",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "76184ce17f4d43fa83bd82a7948b736a",
+          "62ae683a305448a7a97920ff6f775e8c",
+          "bbe31d99b8a849f19730e51c8b6b4c71"
+        ],
+        "origin": "model",
+        "parameters": {
+          "condition_reviews": [
+            {
+              "evidence_ids": [
+                "76184ce17f4d43fa83bd82a7948b736a",
+                "62ae683a305448a7a97920ff6f775e8c",
+                "bbe31d99b8a849f19730e51c8b6b4c71"
+              ],
+              "necessity_check": "Sales order demand is the primary input for evaluating delivery dates; without it, the operation cannot identify which product and quantity to plan for.",
+              "outcome_independence_check": "Complete and accurate sales demand data could still result in an unfulfillable order if inventory and production are insufficient, which is a valid business outcome and does not indicate data unreadiness.",
+              "rationale": "Retaining full definition for sales demand input as it is essential for identifying the product and quantity to be planned.",
+              "requirement_id": "R1",
+              "sufficiency_check": "Even with valid product identity and quantity, the operation still needs inventory, production, QC, and shipping data to evaluate if the demand can be met and when."
+            },
+            {
+              "evidence_ids": [
+                "76184ce17f4d43fa83bd82a7948b736a",
+                "62ae683a305448a7a97920ff6f775e8c",
+                "bbe31d99b8a849f19730e51c8b6b4c71"
+              ],
+              "necessity_check": "Allocatable inventory is required to check if the demand can be met from stock; without it, the operation cannot determine if production is needed.",
+              "outcome_independence_check": "Accurate inventory data could show insufficient stock, leading to a delayed delivery date, which is a valid business outcome and does not indicate data unreadiness.",
+              "rationale": "Retaining full definition for allocatable inventory as it is critical for determining stock availability per RULE-STOCK.",
+              "requirement_id": "R2",
+              "sufficiency_check": "Even with accurate allocatable inventory, the operation needs production, QC, and shipping data to evaluate dates when inventory is insufficient, and contract rules to determine batch splits."
+            },
+            {
+              "evidence_ids": [
+                "76184ce17f4d43fa83bd82a7948b736a",
+                "62ae683a305448a7a97920ff6f775e8c",
+                "bbe31d99b8a849f19730e51c8b6b4c71"
+              ],
+              "necessity_check": "Production schedule is needed to evaluate candidate dates when inventory is insufficient; without it, the operation cannot propose future delivery dates.",
+              "outcome_independence_check": "Accurate production data could indicate a long lead time, resulting in a delayed delivery date, which is a valid business outcome and does not indicate data unreadiness.",
+              "rationale": "Retaining full definition for production schedule as it provides expected output for date evaluation when stock is insufficient.",
+              "requirement_id": "R3",
+              "sufficiency_check": "Even with production dates, the operation needs QC release dates and shipping capacity to determine the final candidate shipping date, as production completion does not guarantee immediate shipment."
+            },
+            {
+              "evidence_ids": [
+                "76184ce17f4d43fa83bd82a7948b736a",
+                "62ae683a305448a7a97920ff6f775e8c",
+                "bbe31d99b8a849f19730e51c8b6b4c71"
+              ],
+              "necessity_check": "QC release status is required to ensure only released goods are allocated; without it, the operation might allocate unreleased or failed goods.",
+              "outcome_independence_check": "Accurate QC data could show goods are awaiting inspection, delaying the shipping date, which is a valid business outcome and does not indicate data unreadiness.",
+              "rationale": "Retaining full definition for QC release status to ensure only released goods are considered for allocation.",
+              "requirement_id": "R4",
+              "sufficiency_check": "Even with QC status, the operation needs production completion dates and shipping capacity to determine the final candidate shipping date."
+            },
+            {
+              "evidence_ids": [
+                "76184ce17f4d43fa83bd82a7948b736a",
+                "62ae683a305448a7a97920ff6f775e8c",
+                "bbe31d99b8a849f19730e51c8b6b4c71"
+              ],
+              "necessity_check": "Shipping arrangement is required to determine available shipping dates and capacity; without it, the operation cannot confirm if goods can be dispatched on the candidate date.",
+              "outcome_independence_check": "Accurate shipping data could show no available capacity on the candidate date, delaying the shipping date, which is a valid business outcome and does not indicate data unreadiness.",
+              "rationale": "Retaining full definition for shipping arrangement to confirm dispatch capability on candidate dates.",
+              "requirement_id": "R5",
+              "sufficiency_check": "Even with shipping dates, the operation needs production and QC data to ensure goods are ready for shipment on that date."
+            },
+            {
+              "evidence_ids": [
+                "76184ce17f4d43fa83bd82a7948b736a",
+                "62ae683a305448a7a97920ff6f775e8c",
+                "bbe31d99b8a849f19730e51c8b6b4c71"
+              ],
+              "necessity_check": "Contract batch rules are required to determine how to split the order into batches and the minimum percentage for the first batch; without it, the operation cannot evaluate batch-specific dates.",
+              "outcome_independence_check": "Accurate contract rules could require a split that cannot be met by available inventory, leading to a delayed date for the remaining batch, which is a valid business outcome.",
+              "rationale": "Retaining full definition for contract batch rules to ensure compliance with RULE-CONTRACT for batch evaluation.",
+              "requirement_id": "R6",
+              "sufficiency_check": "Even with batch rules, the operation needs inventory, production, QC, and shipping data to calculate the actual dates and quantities for each batch."
+            },
+            {
+              "evidence_ids": [
+                "76184ce17f4d43fa83bd82a7948b736a",
+                "62ae683a305448a7a97920ff6f775e8c",
+                "bbe31d99b8a849f19730e51c8b6b4c71"
+              ],
+              "necessity_check": "The fixed time point is required to establish the reference for evaluating record freshness and planning dates; without it, the operation cannot determine which data is valid for the current slice.",
+              "outcome_independence_check": "Accurate time point data ensures records are evaluated correctly, but could still result in a delayed delivery if other data indicates insufficient capacity.",
+              "rationale": "Retaining full definition for fixed time point to establish the reference for data freshness per RULE-TIME.",
+              "requirement_id": "R7",
+              "sufficiency_check": "Even with the time point, the operation needs all other data (inventory, production, QC, shipping) to evaluate the delivery dates."
+            },
+            {
+              "evidence_ids": [
+                "76184ce17f4d43fa83bd82a7948b736a",
+                "62ae683a305448a7a97920ff6f775e8c",
+                "bbe31d99b8a849f19730e51c8b6b4c71"
+              ],
+              "necessity_check": "The definition that shipping date excludes transit time is required to correctly interpret the candidate shipping date and not confuse it with customer receipt date.",
+              "outcome_independence_check": "Accurate definition ensures the date is interpreted correctly, but could still result in a delayed shipping date if other data indicates constraints.",
+              "rationale": "Retaining full definition for shipping date definition to ensure correct interpretation per S1.",
+              "requirement_id": "R8",
+              "sufficiency_check": "Even with this definition, the operation needs production, QC, and shipping data to calculate the actual shipping date."
+            },
+            {
+              "evidence_ids": [
+                "76184ce17f4d43fa83bd82a7948b736a",
+                "62ae683a305448a7a97920ff6f775e8c",
+                "bbe31d99b8a849f19730e51c8b6b4c71"
+              ],
+              "necessity_check": "Separate evaluation is required by the contract to ensure the remaining batch date is independent and only provided when there is a remaining quantity.",
+              "outcome_independence_check": "Accurate separate evaluation ensures correct date calculation, but could still result in a delayed date for the remaining batch if data indicates constraints.",
+              "rationale": "Retaining full definition for separate batch evaluation to ensure compliance with RULE-CONTRACT for independent date assessment.",
+              "requirement_id": "R9",
+              "sufficiency_check": "Even with separate evaluation, the operation needs inventory, production, QC, and shipping data to calculate the actual dates for each batch."
+            }
+          ],
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "Verify input records contain order_id, demanded_quantity, and complete product identity key",
+                "Verify product identity matches master-data-office valid code"
+              ],
+              "alternative": "unknown - no alternative source for sales demand established",
+              "capability": "Sales demand fixed specification and quantity input",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "Sales order demand providing fixed product specification and demanded quantity as the basis for delivery date evaluation",
+              "entities": [
+                "sales_order",
+                "product"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R1",
+              "information": [
+                "order_id",
+                "demanded_quantity",
+                "product_namespace",
+                "product_code",
+                "product_spec",
+                "product_unit",
+                "product_version"
+              ],
+              "relationships": [
+                "sales_order references product identity"
+              ],
+              "source_conditions": [
+                "Product identity must be valid code per RULE-ID with namespace, code, spec, unit, version",
+                "Demand quantity is fixed as stated in sales order",
+                "Record update time not later than 2026-10-20T08:00:00Z per RULE-TIME"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify inventory records have status flags and quantities",
+                "Verify allocatable calculation follows released minus reserved rule",
+                "Verify product identity keys are complete and valid"
+              ],
+              "alternative": "unknown - no alternative inventory source established",
+              "capability": "Allocatable finished goods inventory",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Finished goods inventory with status flags and quantities to determine allocatable amount per RULE-STOCK",
+              "entities": [
+                "inventory_record",
+                "product"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R2",
+              "information": [
+                "product_identity",
+                "total_quantity",
+                "released_quantity",
+                "reserved_quantity",
+                "status"
+              ],
+              "relationships": [
+                "inventory_record references product identity"
+              ],
+              "source_conditions": [
+                "Allocatable quantity equals released minus reserved per RULE-STOCK",
+                "preparing_outbound status indicates allocated to other orders",
+                "awaiting_inspection status indicates not yet released",
+                "All original batches must be retained per RULE-STOCK",
+                "Product identity must match RULE-ID valid code"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify production schedule records exist with expected output dates and quantities",
+                "Verify product identity keys are valid"
+              ],
+              "alternative": "unknown - no alternative production data source established",
+              "capability": "Production schedule expected output",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Production schedule providing expected output quantities and completion dates for products when inventory is insufficient",
+              "entities": [
+                "production_schedule",
+                "product"
+              ],
+              "freshness": "unknown - A8 assumes data exists and is accessible but no evidence confirms availability",
+              "id": "R3",
+              "information": [
+                "product_identity",
+                "expected_output_quantity",
+                "expected_completion_date"
+              ],
+              "relationships": [
+                "production_schedule references product identity"
+              ],
+              "source_conditions": [
+                "Production schedule data must exist and be accessible per A8",
+                "Expected completion date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                "Product identity must match RULE-ID valid code"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify QC records exist with status and expected release dates",
+                "Verify product identity keys are valid"
+              ],
+              "alternative": "unknown - no alternative QC data source established",
+              "capability": "Quality inspection release status and expected time",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Quality inspection records providing inspection status and expected release dates for products",
+              "entities": [
+                "quality_inspection_record",
+                "product"
+              ],
+              "freshness": "unknown - A8 assumes data exists and is accessible but no evidence confirms availability",
+              "id": "R4",
+              "information": [
+                "product_identity",
+                "inspection_status",
+                "expected_release_date"
+              ],
+              "relationships": [
+                "quality_inspection_record references product identity"
+              ],
+              "source_conditions": [
+                "QC data must exist and be accessible per A8",
+                "Expected release date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                "Product identity must match RULE-ID valid code"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify shipping records exist with dates and capacity information"
+              ],
+              "alternative": "unknown - no alternative shipping data source established",
+              "capability": "Shipping arrangement and capacity",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Shipping schedule providing available shipping dates and capacity for delivery planning",
+              "entities": [
+                "shipping_schedule"
+              ],
+              "freshness": "unknown - A8 assumes data exists and is accessible but no evidence confirms availability",
+              "id": "R5",
+              "information": [
+                "available_shipping_date",
+                "shipping_capacity"
+              ],
+              "relationships": [],
+              "source_conditions": [
+                "Shipping data must exist and be accessible per A8",
+                "Available shipping date can be later than 2026-10-20T08:00:00Z per RULE-TIME"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify contract terms specify batch rules",
+                "Verify first batch minimum percentage is documented",
+                "Verify remaining batch date requirement is documented"
+              ],
+              "alternative": "unknown - contract terms are fixed for this case",
+              "capability": "Contract shipping batch rules",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Contract terms defining maximum batches, first batch minimum percentage, and remaining batch date requirements per RULE-CONTRACT",
+              "entities": [
+                "contract",
+                "sales_order"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R6",
+              "information": [
+                "max_batches",
+                "first_batch_min_percentage",
+                "remaining_batch_date_required_when_remaining_positive"
+              ],
+              "relationships": [
+                "contract governs sales_order"
+              ],
+              "source_conditions": [
+                "Maximum two batches per RULE-CONTRACT",
+                "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify fixed time point is documented as 2026-10-20T08:00:00Z"
+              ],
+              "alternative": "unknown - time point is fixed for this case",
+              "capability": "Current fixed time point",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "Fixed reference time point for the current planning slice per RULE-TIME",
+              "entities": [
+                "time_reference"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R7",
+              "information": [
+                "current_time"
+              ],
+              "relationships": [],
+              "source_conditions": [
+                "Fixed time point is 2026-10-20T08:00:00Z per RULE-TIME",
+                "Business data is v1 and record update time cannot be later than time point per RULE-TIME",
+                "Planning dates can be later than time point per RULE-TIME"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify shipping date calculation excludes transit time",
+                "Verify shipping date and receipt date are treated as distinct concepts"
+              ],
+              "alternative": "unknown - definition is fixed per specification",
+              "capability": "Shipping date definition excluding transit time",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "Definition that shipping date is distinct from customer receipt date and does not include transit time to customer",
+              "entities": [
+                "shipping_date",
+                "receipt_date"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R8",
+              "information": [
+                "shipping_date_calculation_rule"
+              ],
+              "relationships": [
+                "shipping_date is distinct from receipt_date"
+              ],
+              "source_conditions": [
+                "Shipping date is distinct from customer receipt date per S1",
+                "Transit time to customer is not added to shipping date per S1"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify separate dates are evaluated for first and remaining batches",
+                "Verify remaining batch date is provided only when remaining quantity is positive"
+              ],
+              "alternative": "unknown - evaluation method is fixed per specification",
+              "capability": "First batch and remaining batch date separate evaluation",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1",
+                "R6"
+              ],
+              "description": "Rule to evaluate first batch candidate shipping date and remaining batch candidate shipping date separately per contract",
+              "entities": [
+                "sales_order",
+                "batch"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R9",
+              "information": [
+                "first_batch_date",
+                "remaining_batch_date",
+                "remaining_quantity"
+              ],
+              "relationships": [
+                "batch references sales_order"
+              ],
+              "source_conditions": [
+                "First batch and remaining batch dates evaluated separately per S1",
+                "Remaining batch date required only when remaining quantity greater than zero per RULE-CONTRACT",
+                "No expedite or queue jumping per RULE-CONTRACT"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A1",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R1"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R1"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A2",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R2"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R2"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A3",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R3"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A4",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R4"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A5",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R5"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A6",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R6"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R6"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A7",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R7"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R7"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A8",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A9",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R6"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "Reviewing S1 requirements to ensure all data conditions for delivery date evaluation are fully defined. Verifying necessity, sufficiency, and outcome independence for each requirement to confirm data readiness without inventing business rules.",
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "4dd87e04b2114f9f8576517ca2fb3ec6",
+      "kind": "gate",
+      "payload": {
+        "action_id": "dcd0f7265eaf47e8b347c386297e5a0e",
+        "allowed": true,
+        "reason": "complete_draft_review_required"
+      }
+    },
+    {
+      "event_id": "3bb511986c2749d0aa51ca552cd1c47a",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "088dd7f01d347a57444892df209d868fb3c5dc802cd9a0c5826af765f0ec7867",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "6e0508cb7513008afdafe97f61cba867c44dbaf048aded8cb2101768a377b0cc",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "order_id",
+                  "demanded_quantity",
+                  "product_namespace",
+                  "product_code",
+                  "product_spec",
+                  "product_unit",
+                  "product_version"
+                ],
+                "requirement_id": "R1"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Product identity must be valid code per RULE-ID with namespace, code, spec, unit, version",
+                  "Demand quantity is fixed as stated in sales order",
+                  "Record update time not later than 2026-10-20T08:00:00Z per RULE-TIME"
+                ],
+                "requirement_id": "R1"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "total_quantity",
+                  "released_quantity",
+                  "reserved_quantity",
+                  "status"
+                ],
+                "requirement_id": "R2"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Allocatable quantity equals released minus reserved per RULE-STOCK",
+                  "preparing_outbound status indicates allocated to other orders",
+                  "awaiting_inspection status indicates not yet released",
+                  "All original batches must be retained per RULE-STOCK",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R2"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "expected_output_quantity",
+                  "expected_completion_date"
+                ],
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production schedule data must exist and be accessible per A8",
+                  "Expected completion date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R3"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "inspection_status",
+                  "expected_release_date"
+                ],
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "QC data must exist and be accessible per A8",
+                  "Expected release date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R4"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "available_shipping_date",
+                  "shipping_capacity"
+                ],
+                "requirement_id": "R5"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping data must exist and be accessible per A8",
+                  "Available shipping date can be later than 2026-10-20T08:00:00Z per RULE-TIME"
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "max_batches",
+                  "first_batch_min_percentage",
+                  "remaining_batch_date_required_when_remaining_positive"
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Maximum two batches per RULE-CONTRACT",
+                  "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                  "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                  "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                  "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+                ],
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "current_time"
+                ],
+                "requirement_id": "R7"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Fixed time point is 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Business data is v1 and record update time cannot be later than time point per RULE-TIME",
+                  "Planning dates can be later than time point per RULE-TIME"
+                ],
+                "requirement_id": "R7"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Production schedule data must exist and be accessible per A8",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "QC data must exist and be accessible per A8",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Shipping data must exist and be accessible per A8",
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Maximum two batches per RULE-CONTRACT",
+                  "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                  "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                  "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                  "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+                ],
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "released_quantity",
+                  "reserved_quantity",
+                  "awaiting_inspection_quantity",
+                  "preparing_outbound_quantity",
+                  "status_flags"
+                ],
+                "requirement_id": "R10"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Status flags must explicitly map to business rule definitions in RULE-STOCK",
+                  "released minus reserved equals allocatable per RULE-STOCK",
+                  "preparing_outbound means allocated to other orders per RULE-STOCK",
+                  "awaiting_inspection means not yet released per RULE-STOCK",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 4,
+                "quote": "Product identity must match RULE-ID valid code",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "batch_authorization",
+                  "max_batches",
+                  "batch_rules"
+                ],
+                "requirement_id": "R11"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+                  "Default assumption of batching is prohibited per S2",
+                  "Maximum two batches allowed per RULE-CONTRACT"
+                ],
+                "requirement_id": "R11"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Status flags must explicitly map to business rule definitions in RULE-STOCK",
+                "requirement_id": "R10"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify inventory status flags explicitly match RULE-STOCK definitions",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+                "requirement_id": "R11"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify contract contains explicit authorization for whole order or batch shipping",
+                "requirement_id": "R11"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "ea9895a57640493fa5f902d7de08d191",
+      "kind": "condition_review",
+      "payload": {
+        "candidate_self_review": true,
+        "previous_versions": {
+          "R1": "5da4e8a626214f5a8d80c69d71a4841087f3cb53609cac0329177b2563b8351f",
+          "R2": "001128146e62197e19b1f018abd36e8dccb7b69b226f99db58a3f484e6ecbdf9",
+          "R3": "d67dee4aba2ec19dc2d6bbab78f76ec69c8af17e3820310024a496e2b6db51eb",
+          "R4": "19bb618f8fcc5de23d450c60bc5510e2ac6f739a085867e3279d102879254617",
+          "R5": "a86e93b8750949f5a8dd6b383a7375b100aa76af83d420c0e8c1cb6b01594191",
+          "R6": "b57e2d2d9fe02290c0558e08689f328ae6153303f3048848e4b39e8efb290e4a",
+          "R7": "d0041e6f791442ff5bf3415ec1664061d21857e659368e0b48bad64c371165db",
+          "R8": "32d16b7c105ece139ab7b8bb98813112be66043e088e6b82c8b1d159241391ed",
+          "R9": "2db08ba9f4ed1dee5c27494f63b59f5a7dcebd92cc54f483d953ffe02abf1964"
+        },
+        "reviewed_versions": {
+          "R1": "5da4e8a626214f5a8d80c69d71a4841087f3cb53609cac0329177b2563b8351f",
+          "R2": "001128146e62197e19b1f018abd36e8dccb7b69b226f99db58a3f484e6ecbdf9",
+          "R3": "d67dee4aba2ec19dc2d6bbab78f76ec69c8af17e3820310024a496e2b6db51eb",
+          "R4": "19bb618f8fcc5de23d450c60bc5510e2ac6f739a085867e3279d102879254617",
+          "R5": "a86e93b8750949f5a8dd6b383a7375b100aa76af83d420c0e8c1cb6b01594191",
+          "R6": "b57e2d2d9fe02290c0558e08689f328ae6153303f3048848e4b39e8efb290e4a",
+          "R7": "d0041e6f791442ff5bf3415ec1664061d21857e659368e0b48bad64c371165db",
+          "R8": "32d16b7c105ece139ab7b8bb98813112be66043e088e6b82c8b1d159241391ed",
+          "R9": "2db08ba9f4ed1dee5c27494f63b59f5a7dcebd92cc54f483d953ffe02abf1964"
+        },
+        "reviews": [
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "76184ce17f4d43fa83bd82a7948b736a",
+              "62ae683a305448a7a97920ff6f775e8c",
+              "bbe31d99b8a849f19730e51c8b6b4c71"
+            ],
+            "necessity_check": "Sales order demand is the primary input for evaluating delivery dates; without it, the operation cannot identify which product and quantity to plan for.",
+            "outcome_independence_check": "Complete and accurate sales demand data could still result in an unfulfillable order if inventory and production are insufficient, which is a valid business outcome and does not indicate data unreadiness.",
+            "rationale": "Retaining full definition for sales demand input as it is essential for identifying the product and quantity to be planned.",
+            "requirement_id": "R1",
+            "sufficiency_check": "Even with valid product identity and quantity, the operation still needs inventory, production, QC, and shipping data to evaluate if the demand can be met and when."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "76184ce17f4d43fa83bd82a7948b736a",
+              "62ae683a305448a7a97920ff6f775e8c",
+              "bbe31d99b8a849f19730e51c8b6b4c71"
+            ],
+            "necessity_check": "Allocatable inventory is required to check if the demand can be met from stock; without it, the operation cannot determine if production is needed.",
+            "outcome_independence_check": "Accurate inventory data could show insufficient stock, leading to a delayed delivery date, which is a valid business outcome and does not indicate data unreadiness.",
+            "rationale": "Retaining full definition for allocatable inventory as it is critical for determining stock availability per RULE-STOCK.",
+            "requirement_id": "R2",
+            "sufficiency_check": "Even with accurate allocatable inventory, the operation needs production, QC, and shipping data to evaluate dates when inventory is insufficient, and contract rules to determine batch splits."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "76184ce17f4d43fa83bd82a7948b736a",
+              "62ae683a305448a7a97920ff6f775e8c",
+              "bbe31d99b8a849f19730e51c8b6b4c71"
+            ],
+            "necessity_check": "Production schedule is needed to evaluate candidate dates when inventory is insufficient; without it, the operation cannot propose future delivery dates.",
+            "outcome_independence_check": "Accurate production data could indicate a long lead time, resulting in a delayed delivery date, which is a valid business outcome and does not indicate data unreadiness.",
+            "rationale": "Retaining full definition for production schedule as it provides expected output for date evaluation when stock is insufficient.",
+            "requirement_id": "R3",
+            "sufficiency_check": "Even with production dates, the operation needs QC release dates and shipping capacity to determine the final candidate shipping date, as production completion does not guarantee immediate shipment."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "76184ce17f4d43fa83bd82a7948b736a",
+              "62ae683a305448a7a97920ff6f775e8c",
+              "bbe31d99b8a849f19730e51c8b6b4c71"
+            ],
+            "necessity_check": "QC release status is required to ensure only released goods are allocated; without it, the operation might allocate unreleased or failed goods.",
+            "outcome_independence_check": "Accurate QC data could show goods are awaiting inspection, delaying the shipping date, which is a valid business outcome and does not indicate data unreadiness.",
+            "rationale": "Retaining full definition for QC release status to ensure only released goods are considered for allocation.",
+            "requirement_id": "R4",
+            "sufficiency_check": "Even with QC status, the operation needs production completion dates and shipping capacity to determine the final candidate shipping date."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "76184ce17f4d43fa83bd82a7948b736a",
+              "62ae683a305448a7a97920ff6f775e8c",
+              "bbe31d99b8a849f19730e51c8b6b4c71"
+            ],
+            "necessity_check": "Shipping arrangement is required to determine available shipping dates and capacity; without it, the operation cannot confirm if goods can be dispatched on the candidate date.",
+            "outcome_independence_check": "Accurate shipping data could show no available capacity on the candidate date, delaying the shipping date, which is a valid business outcome and does not indicate data unreadiness.",
+            "rationale": "Retaining full definition for shipping arrangement to confirm dispatch capability on candidate dates.",
+            "requirement_id": "R5",
+            "sufficiency_check": "Even with shipping dates, the operation needs production and QC data to ensure goods are ready for shipment on that date."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "76184ce17f4d43fa83bd82a7948b736a",
+              "62ae683a305448a7a97920ff6f775e8c",
+              "bbe31d99b8a849f19730e51c8b6b4c71"
+            ],
+            "necessity_check": "Contract batch rules are required to determine how to split the order into batches and the minimum percentage for the first batch; without it, the operation cannot evaluate batch-specific dates.",
+            "outcome_independence_check": "Accurate contract rules could require a split that cannot be met by available inventory, leading to a delayed date for the remaining batch, which is a valid business outcome.",
+            "rationale": "Retaining full definition for contract batch rules to ensure compliance with RULE-CONTRACT for batch evaluation.",
+            "requirement_id": "R6",
+            "sufficiency_check": "Even with batch rules, the operation needs inventory, production, QC, and shipping data to calculate the actual dates and quantities for each batch."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "76184ce17f4d43fa83bd82a7948b736a",
+              "62ae683a305448a7a97920ff6f775e8c",
+              "bbe31d99b8a849f19730e51c8b6b4c71"
+            ],
+            "necessity_check": "The fixed time point is required to establish the reference for evaluating record freshness and planning dates; without it, the operation cannot determine which data is valid for the current slice.",
+            "outcome_independence_check": "Accurate time point data ensures records are evaluated correctly, but could still result in a delayed delivery if other data indicates insufficient capacity.",
+            "rationale": "Retaining full definition for fixed time point to establish the reference for data freshness per RULE-TIME.",
+            "requirement_id": "R7",
+            "sufficiency_check": "Even with the time point, the operation needs all other data (inventory, production, QC, shipping) to evaluate the delivery dates."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "76184ce17f4d43fa83bd82a7948b736a",
+              "62ae683a305448a7a97920ff6f775e8c",
+              "bbe31d99b8a849f19730e51c8b6b4c71"
+            ],
+            "necessity_check": "The definition that shipping date excludes transit time is required to correctly interpret the candidate shipping date and not confuse it with customer receipt date.",
+            "outcome_independence_check": "Accurate definition ensures the date is interpreted correctly, but could still result in a delayed shipping date if other data indicates constraints.",
+            "rationale": "Retaining full definition for shipping date definition to ensure correct interpretation per S1.",
+            "requirement_id": "R8",
+            "sufficiency_check": "Even with this definition, the operation needs production, QC, and shipping data to calculate the actual shipping date."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "76184ce17f4d43fa83bd82a7948b736a",
+              "62ae683a305448a7a97920ff6f775e8c",
+              "bbe31d99b8a849f19730e51c8b6b4c71"
+            ],
+            "necessity_check": "Separate evaluation is required by the contract to ensure the remaining batch date is independent and only provided when there is a remaining quantity.",
+            "outcome_independence_check": "Accurate separate evaluation ensures correct date calculation, but could still result in a delayed date for the remaining batch if data indicates constraints.",
+            "rationale": "Retaining full definition for separate batch evaluation to ensure compliance with RULE-CONTRACT for independent date assessment.",
+            "requirement_id": "R9",
+            "sufficiency_check": "Even with separate evaluation, the operation needs inventory, production, QC, and shipping data to calculate the actual dates for each batch."
+          }
+        ],
+        "semantic_acceptance": false
+      }
+    },
+    {
+      "event_id": "cbca4fd89e2a458e9b256bb0324daba1",
+      "kind": "execution",
+      "payload": {
+        "action_id": "dcd0f7265eaf47e8b347c386297e5a0e",
+        "gate_id": "4dd87e04b2114f9f8576517ca2fb3ec6",
+        "success": true,
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "3b6462097d3d4adf81060463de50989a",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "cbca4fd89e2a458e9b256bb0324daba1",
+        "observation": {
+          "count": 11,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": true,
+          "drafted_clause_ids": null,
+          "requirements_version": "6e0508cb7513008afdafe97f61cba867c44dbaf048aded8cb2101768a377b0cc"
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "6a855a9ef2784e119b0253c259a4cf33",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "76184ce17f4d43fa83bd82a7948b736a",
+          "62ae683a305448a7a97920ff6f775e8c",
+          "bbe31d99b8a849f19730e51c8b6b4c71",
+          "3b6462097d3d4adf81060463de50989a"
+        ],
+        "origin": "model",
+        "parameters": {
+          "condition_reviews": [
+            {
+              "evidence_ids": [
+                "bbe31d99b8a849f19730e51c8b6b4c71",
+                "3b6462097d3d4adf81060463de50989a"
+              ],
+              "necessity_check": "Explicit status flags mapping to RULE-STOCK are strictly necessary because S2 requires distinguishing allocatable, pending inspection, and occupied inventory. Without these flags, the agent cannot determine available stock.",
+              "outcome_independence_check": "Complete and accurate inventory data could still describe an adverse business result if total allocatable stock is insufficient to meet the sales order, which is a valid business outcome, not a data readiness failure.",
+              "rationale": "Revised to include batch_id and lot retention rule from RULE-STOCK, ensuring the agent can allocate specific original batches while respecting status flags.",
+              "requirement_id": "R10",
+              "sufficiency_check": "Even with status flags, the operation lacks batch identity. RULE-STOCK states all original batches must be retained. Without batch_id, the agent cannot ensure original batches are preserved during allocation."
+            },
+            {
+              "evidence_ids": [
+                "bbe31d99b8a849f19730e51c8b6b4c71",
+                "3b6462097d3d4adf81060463de50989a"
+              ],
+              "necessity_check": "Contract authorization for batching is necessary because S2 explicitly states batching is not allowed by default and must follow the contract.",
+              "outcome_independence_check": "Complete and accurate contract data could still describe an adverse business result if the contract prohibits batching but inventory is insufficient for a single shipment, which is a valid business outcome, not a data readiness failure.",
+              "rationale": "Revised to include first batch minimum ratio and remaining batch date requirement from RULE-CONTRACT, ensuring the agent can validate the specific shipping constraints.",
+              "requirement_id": "R11",
+              "sufficiency_check": "Even with general batch authorization, the operation lacks specific constraints. RULE-CONTRACT mandates the first batch must be at least 40% of the total order and requires an independent date for the remainder if >0. Without these, the agent cannot validate the shipping plan."
+            }
+          ],
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "Verify inventory status flags explicitly match RULE-STOCK definitions",
+                "Verify quantities are correctly categorized by status",
+                "Verify batch_id is present and original batches are retained"
+              ],
+              "alternative": "unknown - no alternative inventory status source established",
+              "capability": "Inventory status classification and quantities",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Inventory records must provide explicit status flags to distinguish allocatable (released minus reserved), pending inspection (awaiting_inspection), and occupied by other orders (preparing_outbound) quantities, ensuring flags map exactly to business rules and original batches are retained.",
+              "entities": [
+                "inventory_record",
+                "product",
+                "batch"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R10",
+              "information": [
+                "product_identity",
+                "batch_id",
+                "released_quantity",
+                "reserved_quantity",
+                "awaiting_inspection_quantity",
+                "preparing_outbound_quantity",
+                "status_flags"
+              ],
+              "relationships": [
+                "inventory_record references product identity",
+                "inventory_record has batch_id"
+              ],
+              "source_conditions": [
+                "Status flags must explicitly map to business rule definitions in RULE-STOCK",
+                "released minus reserved equals allocatable per RULE-STOCK",
+                "preparing_outbound means allocated to other orders per RULE-STOCK",
+                "awaiting_inspection means not yet released per RULE-STOCK",
+                "Product identity must match RULE-ID valid code",
+                "All original batches must be retained per RULE-STOCK"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify contract contains explicit authorization for whole order or batch shipping",
+                "Verify no default batching is assumed without explicit contract terms",
+                "Verify first batch minimum ratio and remaining batch date requirements are explicitly stated"
+              ],
+              "alternative": "unknown - contract terms are fixed for this case",
+              "capability": "Contract authorization for shipping batches",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1",
+                "R6"
+              ],
+              "description": "Contract terms must contain explicit authorization for whether shipping is for the whole order or in batches, including specific constraints on first batch minimum ratio and remaining batch date requirements, as batching is not allowed by default.",
+              "entities": [
+                "contract",
+                "sales_order"
+              ],
+              "freshness": "2026-10-20T08:00:00Z per RULE-TIME",
+              "id": "R11",
+              "information": [
+                "batch_authorization",
+                "max_batches",
+                "first_batch_minimum_ratio",
+                "remaining_batch_date_requirement"
+              ],
+              "relationships": [
+                "contract governs sales_order"
+              ],
+              "source_conditions": [
+                "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+                "Default assumption of batching is prohibited per S2",
+                "Maximum two batches allowed per RULE-CONTRACT",
+                "First batch quantity must be at least 40% of total order quantity per RULE-CONTRACT",
+                "Remaining batch must have an independent candidate shipping date if remainder > 0 per RULE-CONTRACT"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A10",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R10"
+                },
+                {
+                  "field": "relationships",
+                  "index": null,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A11",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 0,
+                  "requirement_id": "R10"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": 4,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A12",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R11"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R11"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A13",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R10"
+                },
+                {
+                  "field": "acceptance",
+                  "index": 0,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A14",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 0,
+                  "requirement_id": "R11"
+                },
+                {
+                  "field": "acceptance",
+                  "index": 0,
+                  "requirement_id": "R11"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "Reviewing S2 requirements R10 and R11 to ensure all data conditions for inventory status and contract batch rules are fully specified, including batch retention and first batch minimum ratio, resolving analysis items A10-A14.",
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "6b5223cf2ed24618bc39401fd78c28f9",
+      "kind": "gate",
+      "payload": {
+        "action_id": "6a855a9ef2784e119b0253c259a4cf33",
+        "allowed": true,
+        "reason": "complete_draft_review_required"
+      }
+    },
+    {
+      "event_id": "10cb934c244947969237f555f9034cc4",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "088dd7f01d347a57444892df209d868fb3c5dc802cd9a0c5826af765f0ec7867",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "2330d7e8af98faf67fee3e9ebc10fa6651a107553924479e63fb94708f65ef46",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "order_id",
+                  "demanded_quantity",
+                  "product_namespace",
+                  "product_code",
+                  "product_spec",
+                  "product_unit",
+                  "product_version"
+                ],
+                "requirement_id": "R1"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Product identity must be valid code per RULE-ID with namespace, code, spec, unit, version",
+                  "Demand quantity is fixed as stated in sales order",
+                  "Record update time not later than 2026-10-20T08:00:00Z per RULE-TIME"
+                ],
+                "requirement_id": "R1"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "total_quantity",
+                  "released_quantity",
+                  "reserved_quantity",
+                  "status"
+                ],
+                "requirement_id": "R2"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Allocatable quantity equals released minus reserved per RULE-STOCK",
+                  "preparing_outbound status indicates allocated to other orders",
+                  "awaiting_inspection status indicates not yet released",
+                  "All original batches must be retained per RULE-STOCK",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R2"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "expected_output_quantity",
+                  "expected_completion_date"
+                ],
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production schedule data must exist and be accessible per A8",
+                  "Expected completion date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R3"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "inspection_status",
+                  "expected_release_date"
+                ],
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "QC data must exist and be accessible per A8",
+                  "Expected release date can be later than 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Product identity must match RULE-ID valid code"
+                ],
+                "requirement_id": "R4"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "available_shipping_date",
+                  "shipping_capacity"
+                ],
+                "requirement_id": "R5"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping data must exist and be accessible per A8",
+                  "Available shipping date can be later than 2026-10-20T08:00:00Z per RULE-TIME"
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "max_batches",
+                  "first_batch_min_percentage",
+                  "remaining_batch_date_required_when_remaining_positive"
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Maximum two batches per RULE-CONTRACT",
+                  "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                  "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                  "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                  "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+                ],
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "current_time"
+                ],
+                "requirement_id": "R7"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Fixed time point is 2026-10-20T08:00:00Z per RULE-TIME",
+                  "Business data is v1 and record update time cannot be later than time point per RULE-TIME",
+                  "Planning dates can be later than time point per RULE-TIME"
+                ],
+                "requirement_id": "R7"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Production schedule data must exist and be accessible per A8",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "QC data must exist and be accessible per A8",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Shipping data must exist and be accessible per A8",
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Maximum two batches per RULE-CONTRACT",
+                  "First batch minimum 40 percent of total order per RULE-CONTRACT",
+                  "Remaining batch independent candidate date required when remaining quantity greater than zero per RULE-CONTRACT",
+                  "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT",
+                  "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+                ],
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "product_identity",
+                  "batch_id",
+                  "released_quantity",
+                  "reserved_quantity",
+                  "awaiting_inspection_quantity",
+                  "preparing_outbound_quantity",
+                  "status_flags"
+                ],
+                "requirement_id": "R10"
+              },
+              {
+                "field": "relationships",
+                "index": null,
+                "quote": [
+                  "inventory_record references product identity",
+                  "inventory_record has batch_id"
+                ],
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "product_identity",
+                "requirement_id": "R10"
+              },
+              {
+                "field": "source_conditions",
+                "index": 4,
+                "quote": "Product identity must match RULE-ID valid code",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "batch_authorization",
+                  "max_batches",
+                  "first_batch_minimum_ratio",
+                  "remaining_batch_date_requirement"
+                ],
+                "requirement_id": "R11"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+                  "Default assumption of batching is prohibited per S2",
+                  "Maximum two batches allowed per RULE-CONTRACT",
+                  "First batch quantity must be at least 40% of total order quantity per RULE-CONTRACT",
+                  "Remaining batch must have an independent candidate shipping date if remainder > 0 per RULE-CONTRACT"
+                ],
+                "requirement_id": "R11"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Status flags must explicitly map to business rule definitions in RULE-STOCK",
+                "requirement_id": "R10"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify inventory status flags explicitly match RULE-STOCK definitions",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 0,
+                "quote": "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+                "requirement_id": "R11"
+              },
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify contract contains explicit authorization for whole order or batch shipping",
+                "requirement_id": "R11"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "4835dc87bc0d474b8b58232f396edf4c",
+      "kind": "condition_review",
+      "payload": {
+        "candidate_self_review": true,
+        "previous_versions": {
+          "R10": "64f40771e4ea5885b5a4d93fe47620ed81136366c91d8a7fbed2836a4685e740",
+          "R11": "7910832d05bf38ef8a8f5498c0c8e9c195ba95cd4eb330cb88fc3f65885eb15b"
+        },
+        "reviewed_versions": {
+          "R10": "9e6363189267c1c591c091822f006e98fde20282feec21d80ea3e8f2f3604660",
+          "R11": "2ecf2d7543959453831ea1c6993a28d0957951193eeb0a1558c36cd48f5bf183"
+        },
+        "reviews": [
+          {
+            "disposition": "revised",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "bbe31d99b8a849f19730e51c8b6b4c71",
+              "3b6462097d3d4adf81060463de50989a"
+            ],
+            "necessity_check": "Explicit status flags mapping to RULE-STOCK are strictly necessary because S2 requires distinguishing allocatable, pending inspection, and occupied inventory. Without these flags, the agent cannot determine available stock.",
+            "outcome_independence_check": "Complete and accurate inventory data could still describe an adverse business result if total allocatable stock is insufficient to meet the sales order, which is a valid business outcome, not a data readiness failure.",
+            "rationale": "Revised to include batch_id and lot retention rule from RULE-STOCK, ensuring the agent can allocate specific original batches while respecting status flags.",
+            "requirement_id": "R10",
+            "sufficiency_check": "Even with status flags, the operation lacks batch identity. RULE-STOCK states all original batches must be retained. Without batch_id, the agent cannot ensure original batches are preserved during allocation."
+          },
+          {
+            "disposition": "revised",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "bbe31d99b8a849f19730e51c8b6b4c71",
+              "3b6462097d3d4adf81060463de50989a"
+            ],
+            "necessity_check": "Contract authorization for batching is necessary because S2 explicitly states batching is not allowed by default and must follow the contract.",
+            "outcome_independence_check": "Complete and accurate contract data could still describe an adverse business result if the contract prohibits batching but inventory is insufficient for a single shipment, which is a valid business outcome, not a data readiness failure.",
+            "rationale": "Revised to include first batch minimum ratio and remaining batch date requirement from RULE-CONTRACT, ensuring the agent can validate the specific shipping constraints.",
+            "requirement_id": "R11",
+            "sufficiency_check": "Even with general batch authorization, the operation lacks specific constraints. RULE-CONTRACT mandates the first batch must be at least 40% of the total order and requires an independent date for the remainder if >0. Without these, the agent cannot validate the shipping plan."
+          }
+        ],
+        "semantic_acceptance": false
+      }
+    },
+    {
+      "event_id": "cf8b3bccc8804e9098c56e69c9455955",
+      "kind": "execution",
+      "payload": {
+        "action_id": "6a855a9ef2784e119b0253c259a4cf33",
+        "gate_id": "6b5223cf2ed24618bc39401fd78c28f9",
+        "success": true,
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "a7a5de56c3a844f8b3087bef8e199a9b",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "cf8b3bccc8804e9098c56e69c9455955",
+        "observation": {
+          "count": 11,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": true,
+          "drafted_clause_ids": null,
+          "requirements_version": "2330d7e8af98faf67fee3e9ebc10fa6651a107553924479e63fb94708f65ef46"
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "review_requirements"
+      }
+    }
+  ]
+}

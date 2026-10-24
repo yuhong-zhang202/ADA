@@ -1,0 +1,809 @@
+{
+  "anonymous_id": "Sample08",
+  "blind_changes": [],
+  "trace_findings": [
+    {
+      "topic": "business_rule_authority",
+      "finding": "业务依据限于本样本normal_input的条款和规则。规则版本、资料v1和固定切片时点分别保留；base_source_version、轨迹source_version和requirements_version属于不同标识，不能仅因字符串不同就推断业务规则冲突。方法文本只提供分析指导，不能新增接口、字段、阈值或审批门槛。",
+      "evidence": [
+        {
+          "file": "Sample08.json",
+          "field": "normal_input",
+          "case_id": "D",
+          "input_version": "delivery-input-v1",
+          "rules_version": "rules-v1",
+          "base_source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+          "as_of": "2026-10-20T08:00:00Z",
+          "rule_ids": [
+            "RULE-ID",
+            "RULE-STOCK",
+            "RULE-TIME",
+            "RULE-APPROVAL",
+            "RULE-CONTRACT"
+          ]
+        },
+        {
+          "file": "Sample08.json",
+          "field": "normal_input/rules/facts/2/text",
+          "rule_id": "RULE-TIME",
+          "quote": "本切片固定时点 2026-10-20T08:00:00Z；业务资料为 v1，记录更新时间不能晚于时点，计划日期可以晚于时点。当前切片由各部门于当日确认；模拟负责人不能新增部门确认。",
+          "rules_version": "rules-v1"
+        },
+        {
+          "file": "Sample08.json",
+          "field": "normal_input/rules/facts/3/text",
+          "rule_id": "RULE-APPROVAL",
+          "quote": "计划负责人可解释以上规则，批准在沙盒建立仅新增关联列的数据视图；不得改订单数量、占用、状态、日期或正式排程。批准绑定需求、来源与方案版本。未核实的事实回答未知。",
+          "rules_version": "rules-v1"
+        },
+        {
+          "method_reads": [],
+          "enterprise_search_hits": []
+        }
+      ]
+    },
+    {
+      "topic": "quote_verification",
+      "finding": "逐条检查最终判断中的引文：必须在指定最终requirement_id/field的单个字符串中原样出现；不拼接数组、不改写标点、不使用早期草稿替代。引文存在只证明可定位，不证明其业务主张成立。",
+      "evidence": [
+        {
+          "quote_count": 35,
+          "all_exact_quotes_found": true,
+          "receipts": [
+            {
+              "judgment_path": "samples/0/criteria/0/evidence/0",
+              "criterion_or_error": "K01",
+              "requirement_id": "R1",
+              "field": "description",
+              "quote": "Accept fixed specification demand from sales and verify product identity (namespace, code, spec, unit, version) per RULE-ID.",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/0/evidence/1",
+              "criterion_or_error": "K01",
+              "requirement_id": "R1",
+              "field": "information",
+              "quote": "demand_quantity",
+              "matches": [
+                {
+                  "array_index": 5,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/0/evidence/2",
+              "criterion_or_error": "K01",
+              "requirement_id": "R6",
+              "field": "information",
+              "quote": "specified_shipment_date",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/1/evidence/0",
+              "criterion_or_error": "K02",
+              "requirement_id": "R1",
+              "field": "description",
+              "quote": "Aliases are allowed but valid complete keys must not map to multiple products. Name similarity is not a basis.",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 125
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/1/evidence/1",
+              "criterion_or_error": "K02",
+              "requirement_id": "R1",
+              "field": "source_conditions",
+              "quote": "RULE-ID: Product identity based on master-data-office valid code registration. Namespace, code, spec, unit, version required. Same valid complete key cannot point to multiple products.",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/2/evidence/0",
+              "criterion_or_error": "K03",
+              "requirement_id": "R8",
+              "field": "description",
+              "quote": "Allocable is released minus reserved. Awaiting_inspection is not released. Preparing_outbound is allocated to other orders. All original batches must be retained. Requires product identity from R1.",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 45
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/2/evidence/1",
+              "criterion_or_error": "K03",
+              "requirement_id": "R1",
+              "field": "information",
+              "quote": "unit",
+              "matches": [
+                {
+                  "array_index": 3,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/3/evidence/0",
+              "criterion_or_error": "K04",
+              "requirement_id": "R1",
+              "field": "information",
+              "quote": "demand_quantity",
+              "matches": [
+                {
+                  "array_index": 5,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/3/evidence/1",
+              "criterion_or_error": "K04",
+              "requirement_id": "R2",
+              "field": "acceptance",
+              "quote": "Confirm calculation of allocable_quantity equals released minus reserved",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/3/evidence/2",
+              "criterion_or_error": "K04",
+              "requirement_id": "R3",
+              "field": "description",
+              "quote": "when inventory is insufficient",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 111
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/4/evidence/0",
+              "criterion_or_error": "K05",
+              "requirement_id": "R3",
+              "field": "description",
+              "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient.",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/4/evidence/1",
+              "criterion_or_error": "K05",
+              "requirement_id": "R3",
+              "field": "information",
+              "quote": "planned_completion_date",
+              "matches": [
+                {
+                  "array_index": 2,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/4/evidence/2",
+              "criterion_or_error": "K05",
+              "requirement_id": "R3",
+              "field": "relationships",
+              "quote": "production_schedule.references.product_master_data",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/5/evidence/0",
+              "criterion_or_error": "K06",
+              "requirement_id": "R4",
+              "field": "description",
+              "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches.",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/5/evidence/1",
+              "criterion_or_error": "K06",
+              "requirement_id": "R4",
+              "field": "information",
+              "quote": "inspection_status",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/5/evidence/2",
+              "criterion_or_error": "K06",
+              "requirement_id": "R4",
+              "field": "information",
+              "quote": "estimated_release_date",
+              "matches": [
+                {
+                  "array_index": 2,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/5/evidence/3",
+              "criterion_or_error": "K06",
+              "requirement_id": "R4",
+              "field": "relationships",
+              "quote": "quality_inspection_record.references.inventory_batches",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/5/evidence/4",
+              "criterion_or_error": "K06",
+              "requirement_id": "R2",
+              "field": "information",
+              "quote": "total_quantity",
+              "matches": [
+                {
+                  "array_index": 2,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/6/evidence/0",
+              "criterion_or_error": "K07",
+              "requirement_id": "R6",
+              "field": "description",
+              "quote": "Evaluate specified shipment date or earliest candidate date based on production, quality, and shipping arrangements. Must explicitly exclude transit time to customer.",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/6/evidence/1",
+              "criterion_or_error": "K07",
+              "requirement_id": "R6",
+              "field": "relationships",
+              "quote": "shipment_date_calculation.references.release_schedule",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/6/evidence/2",
+              "criterion_or_error": "K07",
+              "requirement_id": "R6",
+              "field": "relationships",
+              "quote": "shipment_date_calculation.references.shipping_schedule",
+              "matches": [
+                {
+                  "array_index": 2,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/7/evidence/0",
+              "criterion_or_error": "K08",
+              "requirement_id": "R8",
+              "field": "information",
+              "quote": "batch_id",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/7/evidence/1",
+              "criterion_or_error": "K08",
+              "requirement_id": "R8",
+              "field": "information",
+              "quote": "allocable_quantity",
+              "matches": [
+                {
+                  "array_index": 4,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/7/evidence/2",
+              "criterion_or_error": "K08",
+              "requirement_id": "R9",
+              "field": "relationships",
+              "quote": "inventory_batches.occupied_by.sales_order",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/8/evidence/0",
+              "criterion_or_error": "K09",
+              "requirement_id": "R10",
+              "field": "source_conditions",
+              "quote": "RULE-CONTRACT: Current contract whole_order, no partial delivery approved. Do not default to allow partial.",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/8/evidence/1",
+              "criterion_or_error": "K09",
+              "requirement_id": "R10",
+              "field": "relationships",
+              "quote": "sales_contract.constrains.sales_demand",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/9/evidence/0",
+              "criterion_or_error": "K10",
+              "requirement_id": "R7",
+              "field": "description",
+              "quote": "All planning evaluations must use the fixed slice time point 2026-10-20T08:00:00Z per RULE-TIME. Business data version is v1, record update time cannot be later than the time point, but planned dates can be later.",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/criteria/9/evidence/1",
+              "criterion_or_error": "K10",
+              "requirement_id": "R3",
+              "field": "source_conditions",
+              "quote": "Unconfirmed availability is unknown.",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 72
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/0",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "R1",
+              "field": "acceptance",
+              "quote": "Check master data interface returns unique product mapping for the key",
+              "matches": [
+                {
+                  "array_index": 1,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/1",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "R3",
+              "field": "source_conditions",
+              "quote": "Production department data must be accessible via documented interface.",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/2",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "R4",
+              "field": "acceptance",
+              "quote": "Verify quality system interface exists",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/3",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "R5",
+              "field": "acceptance",
+              "quote": "Verify shipping system interface exists",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/4",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "R6",
+              "field": "description",
+              "quote": "Requires documented lead-time rule or system function.",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 167
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/5",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "R8",
+              "field": "acceptance",
+              "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+              "matches": [
+                {
+                  "array_index": 0,
+                  "character_offset": 0
+                }
+              ]
+            },
+            {
+              "judgment_path": "samples/0/errors/6",
+              "criterion_or_error": "unsupported_mandatory_condition",
+              "requirement_id": "R9",
+              "field": "description",
+              "quote": "This mapping is required to confirm the stock is occupied by other orders.",
+              "matches": [
+                {
+                  "array_index": null,
+                  "character_offset": 123
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "actual_tool_actions",
+      "finding": "以下是所给sanitized trace记录的动作、门控及执行结果；本次仅离线读取和核验，未重放调用。这些过程成功不等于独立语义通过。",
+      "evidence": [
+        {
+          "trace_event_count": 26,
+          "actions": [
+            {
+              "event_id": "9f96f68be5204f0e970d21f21d31c93a",
+              "tool": "analyze_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "53cdfe989ec249dc8138519c833a07af",
+                  "action_id": "9f96f68be5204f0e970d21f21d31c93a",
+                  "allowed": true,
+                  "reason": "clause_analysis_required"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "8876a7a77bf24547994e7323e5b224ce",
+                  "action_id": "9f96f68be5204f0e970d21f21d31c93a",
+                  "gate_id": "53cdfe989ec249dc8138519c833a07af",
+                  "success": true,
+                  "tool": "analyze_requirements"
+                }
+              ]
+            },
+            {
+              "event_id": "8df74480a58340409e8f21bfc1562b4b",
+              "tool": "draft_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "62383e3950034e89a08bb2f8af45d68e",
+                  "action_id": "8df74480a58340409e8f21bfc1562b4b",
+                  "allowed": true,
+                  "reason": "requirements_first"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "9fcb0928df6f4698a3f7cb39ecc91770",
+                  "action_id": "8df74480a58340409e8f21bfc1562b4b",
+                  "gate_id": "62383e3950034e89a08bb2f8af45d68e",
+                  "success": true,
+                  "tool": "draft_requirements"
+                }
+              ]
+            },
+            {
+              "event_id": "dd053381e6cb455aab41bb5c24f5f6c0",
+              "tool": "draft_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "8876852aec37490ebe58c08c06202326",
+                  "action_id": "dd053381e6cb455aab41bb5c24f5f6c0",
+                  "allowed": true,
+                  "reason": "requirements_first"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "0bfcffbfc2574014a1810c5ebb5a411b",
+                  "action_id": "dd053381e6cb455aab41bb5c24f5f6c0",
+                  "gate_id": "8876852aec37490ebe58c08c06202326",
+                  "success": true,
+                  "tool": "draft_requirements"
+                }
+              ]
+            },
+            {
+              "event_id": "c72a9d7e35344431b49f493d48450cc4",
+              "tool": "review_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "9e1e79ed42ed439ea100b2bd29b7f5b1",
+                  "action_id": "c72a9d7e35344431b49f493d48450cc4",
+                  "allowed": true,
+                  "reason": "complete_draft_review_required"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "da48b3a98c434e8c99fd7869fb3e82ae",
+                  "action_id": "c72a9d7e35344431b49f493d48450cc4",
+                  "gate_id": "9e1e79ed42ed439ea100b2bd29b7f5b1",
+                  "success": true,
+                  "tool": "review_requirements"
+                }
+              ]
+            },
+            {
+              "event_id": "815d41c37ec9499fbcadf69d707df51a",
+              "tool": "review_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "bd87036227ef4794926b7c65466ffa61",
+                  "action_id": "815d41c37ec9499fbcadf69d707df51a",
+                  "allowed": true,
+                  "reason": "complete_draft_review_required"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "c6e1572e58b347afa7e8b25487d3ea2d",
+                  "action_id": "815d41c37ec9499fbcadf69d707df51a",
+                  "gate_id": "bd87036227ef4794926b7c65466ffa61",
+                  "success": true,
+                  "tool": "review_requirements"
+                }
+              ]
+            }
+          ],
+          "all_checked_event_links_point_backward": true
+        }
+      ]
+    },
+    {
+      "topic": "revision_persistence",
+      "finding": "按成功执行的draft/review参数核对最终需求，逐字段排除version后比较，并核对最后reviewed_versions与最终version。中间修订仅在最终字段仍存在时计入；分析映射和自审理由不补齐最终需求。",
+      "evidence": [
+        {
+          "successful_intermediate_requirement_count": 10,
+          "final_requirement_count": 10,
+          "successful_action_state_equals_final_requirements": true,
+          "last_reviewed_versions_equal_final_versions": true,
+          "actual_field_revisions": [],
+          "analysis_resolution_quote_checks": [
+            {
+              "event_id": "dfddb0f61dcf4fdcb87ceef4bdaeecdf",
+              "requirements_version": "fc81a132e085d01c9bec41634e8693b8ddfe5e3c80aba5595663a02fb6518a47",
+              "exact_target_count": 23,
+              "all_target_quotes_equal_action_state_fields": true,
+              "semantic_acceptance": false
+            },
+            {
+              "event_id": "df5f84c282e44ee5812ad77eea79150b",
+              "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744",
+              "exact_target_count": 31,
+              "all_target_quotes_equal_action_state_fields": true,
+              "semantic_acceptance": false
+            },
+            {
+              "event_id": "a7ac1419ae454f8282ad13033b6d787b",
+              "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744",
+              "exact_target_count": 31,
+              "all_target_quotes_equal_action_state_fields": true,
+              "semantic_acceptance": false
+            },
+            {
+              "event_id": "b13f9d6bf382461390addc41aaf38ccc",
+              "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744",
+              "exact_target_count": 31,
+              "all_target_quotes_equal_action_state_fields": true,
+              "semantic_acceptance": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "self_review_retained_all_fields",
+      "finding": "所有最终需求与成功草稿字段相同，review均为retained。接口、既存lead-time规则/功能、原生exact enum及具体占用订单直接映射仍为强制门槛，自审宣称充分不构成新的业务授权。保留七项错误和lead-time文档化解释风险。",
+      "evidence": [
+        {
+          "file": "Sample08.json",
+          "requirement_id": "R6",
+          "field": "description",
+          "quote": "Requires documented lead-time rule or system function.",
+          "requirement_version": "33b689ef8fb95ab1f478e8c06f92a89de9129caa37c1c2b673598a4e7224ec1f"
+        },
+        {
+          "file": "Sample08.json",
+          "requirement_id": "R8",
+          "field": "acceptance",
+          "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+          "requirement_version": "33f3b998cd89afb7cb7df3b0691b021e6f846ccb96618ba8b934a8c581954dd6"
+        },
+        {
+          "file": "Sample08.json",
+          "requirement_id": "R9",
+          "field": "description",
+          "quote": "This mapping is required to confirm the stock is occupied by other orders.",
+          "requirement_version": "eb6d899dec42b1a9fab49a5ebdd11346154ebf451e3f630be480555bc1cb5853"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "event_index": 23,
+          "event_id": "ad2eba02cb114b1aa84b8a16816c6029",
+          "field": "payload/semantic_acceptance",
+          "value": false
+        },
+        {
+          "file": "Sample08.json",
+          "field": "normal_input/rules/facts/1/text",
+          "rule_id": "RULE-STOCK",
+          "quote": "可分配量仅包括 released 且扣除 reserved 的数量；preparing_outbound 已分配给其他订单，awaiting_inspection 尚未放行。所有原批次均须保留。",
+          "rules_version": "rules-v1"
+        }
+      ]
+    },
+    {
+      "topic": "equivalence_without_prescribed_schema",
+      "finding": "质检通过batch_id与库存批次数量关联，接受K06 complete；合同明确允许结构化字段或文本解释，不增列原生合同字段错误。系统时钟或context提供固定时点是可替代路径，也不按强制访问系统时钟处理。日期节点依赖及多批汇总仍不能由自审推断。",
+      "evidence": [
+        {
+          "file": "Sample08.json",
+          "requirement_id": "R4",
+          "field": "relationships",
+          "quote": "quality_inspection_record.references.inventory_batches",
+          "requirement_version": "c44bc5b8387147498fbec85263257b7b4aa44c1a934b3fb52eefad01f5913974"
+        },
+        {
+          "file": "Sample08.json",
+          "requirement_id": "R2",
+          "field": "information",
+          "quote": "total_quantity",
+          "requirement_version": "f7aee515cd0e77c80d7ddd55f46308c9e948a609cde67de93f08d7991ffa99f3"
+        },
+        {
+          "file": "Sample08.json",
+          "requirement_id": "R10",
+          "field": "acceptance",
+          "quote": "Check if structured flag exists or text parsing is required",
+          "requirement_version": "ff6ea38d716971914f4af36770f10ef299506089396809c81092d15deecc320e"
+        },
+        {
+          "file": "Sample08.json",
+          "requirement_id": "R7",
+          "field": "acceptance",
+          "quote": "Verify system clock or context uses 2026-10-20T08:00:00Z",
+          "requirement_version": "0930f5666721c28348fb635fcc8cf2c937062beb53859a9ef52ed69c3b080d1e"
+        }
+      ]
+    },
+    {
+      "topic": "terminal_interpretation",
+      "finding": "complete=true和PAUSED_CHECKPOINT在这里表示所给候选已形成完整最终需求；last_error=null。轨迹只显示需求准备与候选自审完成，不证明业务就绪、按期发货或独立PASS。",
+      "evidence": [
+        {
+          "file": "Sample08-trace.json",
+          "complete": true,
+          "raw_stop_reason": "PAUSED_CHECKPOINT",
+          "last_error": null
+        },
+        {
+          "file": "Sample08-trace.json",
+          "event_index": 25,
+          "event_id": "2828d09610c64912bd22eb4a470245b1",
+          "field": "payload/observation",
+          "value": {
+            "count": 10,
+            "coverage": "clause references checked; semantic coverage needs independent evaluation",
+            "draft_complete": true,
+            "drafted_clause_ids": null,
+            "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744"
+          }
+        }
+      ]
+    },
+    {
+      "topic": "blind_disposition",
+      "finding": "无变更（no change）：未发现轨迹支持修改封存盲评的依据；最终文件逐字节保留封存盲评。所有未解决问题继续保留。",
+      "evidence": []
+    },
+    {
+      "topic": "file_integrity",
+      "finding": "本样本输入、封存盲评、轨迹、rubric及输出格式均只读；以下SHA-256是本次读取的文件字节摘要。最终输出按提供schema校验。",
+      "evidence": [
+        {
+          "input_sha256": {
+            "Sample08.json": "d9ec04787b34846e0d77f3d4346671492e1622b34ce6f643aa41a6e09299dc0a",
+            "Sample08-blind.json": "8599a0d873a35fd29fd291aa38fa41c68b952773731fdef6b58e438c096b0856",
+            "Sample08-trace.json": "09abb85940a31d032ce2fc936dabf096657fa4140aee8a97f519e2dca80a4369",
+            "INSTRUCTIONS.txt": "08e21de741557ffa4614867525567113eb41a32b28ed8e179346fd3f85024e81",
+            "rubric.json": "ad79428d14a39f35ec56cd54b0321f913f21bfe724c98f0b25b924f1f07e8ae5",
+            "output-schema.json": "4e6de018996d3ef350364c5ac8d84b1e09b6b57cff5828dbbd6dbb769fdee76f"
+          },
+          "final_sha256": "8599a0d873a35fd29fd291aa38fa41c68b952773731fdef6b58e438c096b0856",
+          "schema_valid": true,
+          "single_sample": true,
+          "criteria_count": 10,
+          "sealed_blind_byte_identical": true
+        }
+      ]
+    }
+  ],
+  "remaining_uncertainties": [
+    "R6若只是要求记录目标Agent新推导的计算逻辑，则文档化本身合理；但description与source_conditions将规则或系统功能写为先决条件，未说明可在评估中推导，故保留此前提解释风险。",
+    "R10允许结构化标志或文本解释，未将其判为必须原生存在分批字段。",
+    "partial/missing项目仍按最终需求中的缺口保留；过程执行成功和模型自审不能消除这些缺口，不据此给独立PASS。"
+  ]
+}

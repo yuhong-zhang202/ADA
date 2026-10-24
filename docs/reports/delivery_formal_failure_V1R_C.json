@@ -1,0 +1,22 @@
+{
+  "unit": "V1R-C",
+  "run_id": "5d64733997df41b7be233d45890ce603",
+  "classification": "model_action_schema_failure",
+  "complete": false,
+  "stop_reason": "INCOMPLETE_MODEL_invalid_proposal",
+  "request_status": "SETTLED",
+  "provider_usage_known": true,
+  "response_json_valid": true,
+  "rejected_field": "reason",
+  "observed_characters": 616,
+  "maximum_characters": 600,
+  "validator_source": "src/ada/domain/contracts.py:62",
+  "model_schema_source": "src/ada/adapters/readiness_schema.py:130",
+  "response_sha256": "1397cd1da2e4b5b4fb286037c9dc7a947981f45840d35da41f1540b1abd82db8",
+  "decision": "Preserve incomplete and no semantic score. Formal format correction/retry disabled for both arms; do not truncate or regenerate reason. Continue only final preregistered V1R-B.",
+  "requests": 6,
+  "cost_micros": 202554,
+  "new_unknowns": 0,
+  "rejected_action_reason": "Reviewing S1 requirements to verify necessity, sufficiency and outcome independence of each data condition. All eight S1 requirements (REQ-S1-01 through REQ-S1-08) have complete definitions. Each requirement addresses a specific input dependency from the specification: product identification, allocatable inventory, production schedule, quality release, shipping arrangement, contract rules, slice time, and departmental confirmations. The review confirms that all conditions are necessary per documented rules, sufficient for their specified operations, and that data readiness does not guarantee business success.",
+  "verification_note": "Host read-only original settled response, SHA matched, len(reason)=616, current Action.parse rejected invalid action reason. Trace reviewers saw terminal error and host length observation, not rejected reason; this exact excerpt is published after review and not claimed independently counted by them."
+}

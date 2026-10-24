@@ -52,6 +52,16 @@ def fake_ledger(path):
                         'CREATE TABLE requests (status TEXT, actual_cost INTEGER, reserve_cost INTEGER);'
                         'INSERT INTO requests VALUES ("SETTLED",14373486,20000000);'
                         'INSERT INTO requests VALUES ("UNKNOWN",NULL,303264);')
+        db.execute('CREATE TABLE plan (singleton INTEGER PRIMARY KEY, body TEXT)')
+        db.execute('INSERT INTO plan VALUES (1,?)',(json.dumps({'limits':{'stage':{'cost_micros':20000000}}}),))
+
+
+def test_snapshot_reads_recorded_cap_instead_of_assuming_twenty_yuan(tmp_path):
+    ledger=tmp_path/'ledger.sqlite';fake_ledger(ledger)
+    with sqlite3.connect(ledger) as db:
+        db.execute('UPDATE plan SET body=?',(json.dumps({'limits':{'stage':{'cost_micros':22000000}}}),))
+    s=pilot.ledger_snapshot(ledger)
+    assert s['recorded_stage_cap_micros']==22000000 and s['balance_micros']==7323250
 
 
 def test_unknown_overage_uses_each_requests_larger_obligation(tmp_path):

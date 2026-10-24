@@ -14,6 +14,11 @@ def check(action,state):
     if not action.reason.strip(): return False,'specific_uncertainty_required'
     if state['tool_calls']>=40:
         return False,'tool_budget_exhausted'
+    from ada.state.reference_delivery import allowed
+    decision=allowed(action,state)
+    if decision is not None: return decision
+    if action.tool=='read_knowledge_document':
+        return False,'whole_document_requires_delivery_workflow'
     if action.tool in KNOWLEDGE_TOOLS:
         config=state.get('manifest',{}).get('knowledge')
         if not config or state['phase'] not in KNOWLEDGE_PHASES:

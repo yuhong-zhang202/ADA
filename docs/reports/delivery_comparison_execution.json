@@ -1,0 +1,216 @@
+{
+  "scope": "8 formal B/C runs; not full Gate A",
+  "model": "qwen3.7-plus-2026-05-26",
+  "freeze": "44e661a80a4b6559e750c1a370fd17d72436e2353f8230f35b1e39e30782f6d9",
+  "historical_integrity": {
+    "runs": {
+      "count": 33,
+      "sha256": "a1a7773ccfea9c174f8754b82f83e98f316cdce03c54f9fe2329e476a3b0d297",
+      "matches_before": true
+    },
+    "requests": {
+      "count": 330,
+      "sha256": "68971cfa4fb29d501423183420db23e9a4a07323c2a6f0f57abb593b314eec49",
+      "matches_before": true
+    },
+    "request_pricing": {
+      "count": 54,
+      "sha256": "e58edaebb4d0e6404922bec20d6131b7c0eff874792c9f474d60d0c8bf444797",
+      "matches_before": true
+    },
+    "plan_amendments": {
+      "count": 24,
+      "sha256": "56964faf7cdfd53754ca7a6a01d93a87fe4864539a0f4994ed79d81a1f93c149",
+      "matches_before": true
+    }
+  },
+  "ledger_states": {
+    "SETTLED": 381,
+    "UNKNOWN": 2
+  },
+  "occupied_micros": 21748624,
+  "historical_unknown": {
+    "count": 2,
+    "reserved_micros": 303264
+  },
+  "new_calls": 53,
+  "new_occupied_micros": 2055454,
+  "paired_first_semantic_payload_equal": {
+    "D": true,
+    "V1": true,
+    "V2": true,
+    "V1R": true
+  },
+  "runs": [
+    {
+      "unit": "D-B",
+      "run_id": "02ec7368143d4bf6b4e55f5155ec5790",
+      "complete": true,
+      "usage": {
+        "requests": 5,
+        "input_tokens": 23937,
+        "output_tokens": 22576,
+        "cost_micros": 228482
+      },
+      "elapsed_segment_seconds": 382.884,
+      "knowledge_calls": [],
+      "first_semantic_payload_sha256": "34759b472c53cf9c29b734fb0a094bfc8e72c986f2897ae1de096a2c12837404",
+      "max_request_bytes": 42858,
+      "terminal_receipt_sha256": "5e8c9ab302a59588fa4f5aac21d4f2841867235664173f767454151eaf4c6b8c",
+      "raw_stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "retrieval_preparation_cost_micros": 0
+    },
+    {
+      "unit": "D-C",
+      "run_id": "d9e566be7833438586a04269cb9b2fe2",
+      "complete": true,
+      "usage": {
+        "requests": 7,
+        "input_tokens": 28386,
+        "output_tokens": 25694,
+        "cost_micros": 262324
+      },
+      "elapsed_segment_seconds": 439.533,
+      "knowledge_calls": [
+        "search_knowledge",
+        "read_knowledge_document"
+      ],
+      "first_semantic_payload_sha256": "34759b472c53cf9c29b734fb0a094bfc8e72c986f2897ae1de096a2c12837404",
+      "max_request_bytes": 41022,
+      "terminal_receipt_sha256": "b38f86f5987c2232471310cf1082a741a87bcdd349968e08180cacfa92c0d584",
+      "raw_stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "retrieval_preparation_cost_micros": 38418
+    },
+    {
+      "unit": "V1-C",
+      "run_id": "22199223aec048f8a4535ada70455ee3",
+      "complete": true,
+      "usage": {
+        "requests": 7,
+        "input_tokens": 30340,
+        "output_tokens": 28087,
+        "cost_micros": 285376
+      },
+      "elapsed_segment_seconds": 482.651,
+      "knowledge_calls": [
+        "search_knowledge",
+        "read_knowledge_document"
+      ],
+      "first_semantic_payload_sha256": "9cdb84985306c63841c8ef9a9a4d2eaefd51d612568e8531480a5932a11e6442",
+      "max_request_bytes": 46021,
+      "terminal_receipt_sha256": "b27aa81b5a30ec48812958261538362c4a281cd717f8530f7fd06d8c2b770c9f",
+      "raw_stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "retrieval_preparation_cost_micros": 38122
+    },
+    {
+      "unit": "V1-B",
+      "run_id": "eb7dd8a959564a6f866d1ce7498240ab",
+      "complete": true,
+      "usage": {
+        "requests": 5,
+        "input_tokens": 23476,
+        "output_tokens": 19664,
+        "cost_micros": 204264
+      },
+      "elapsed_segment_seconds": 330.537,
+      "knowledge_calls": [],
+      "first_semantic_payload_sha256": "9cdb84985306c63841c8ef9a9a4d2eaefd51d612568e8531480a5932a11e6442",
+      "max_request_bytes": 45771,
+      "terminal_receipt_sha256": "0fbdae9b2d883d1b649c86c35c75d353bb5b72bdb45a9038e6c1314f66f31d89",
+      "raw_stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "retrieval_preparation_cost_micros": 0
+    },
+    {
+      "unit": "V2-B",
+      "run_id": "f6eef5b67f2f400e845eaefc8912a391",
+      "complete": true,
+      "usage": {
+        "requests": 5,
+        "input_tokens": 25730,
+        "output_tokens": 25115,
+        "cost_micros": 252380
+      },
+      "elapsed_segment_seconds": 428.633,
+      "knowledge_calls": [],
+      "first_semantic_payload_sha256": "d8a014d70cca92631b4614bcc6557ac5ccaa5429aa860b6cb81bf10fe4c2505f",
+      "max_request_bytes": 48291,
+      "terminal_receipt_sha256": "a4da5f0fea331e38239bd224af71cd280494c715235b534ef6716f2b425d2d33",
+      "raw_stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "retrieval_preparation_cost_micros": 0
+    },
+    {
+      "unit": "V2-C",
+      "run_id": "c07edbdd3c2d4f7c8a96a062a0db39a4",
+      "complete": false,
+      "usage": {
+        "requests": 4,
+        "input_tokens": 12840,
+        "output_tokens": 9470,
+        "cost_micros": 101440
+      },
+      "elapsed_segment_seconds": 175.882,
+      "knowledge_calls": [
+        "search_knowledge",
+        "read_knowledge_document"
+      ],
+      "first_semantic_payload_sha256": "d8a014d70cca92631b4614bcc6557ac5ccaa5429aa860b6cb81bf10fe4c2505f",
+      "max_request_bytes": 28665,
+      "terminal_receipt_sha256": "f671af3fd3a62ee3d604bebfaea2d9cf007d7655d97d73b51c3e5aabd5ec1828",
+      "raw_stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": {
+        "category": "TOOL_CONTRACT_OR_SYSTEM",
+        "reason": "analysis_resolution_duplicate_or_conflicting:A6",
+        "tool": "draft_requirements"
+      },
+      "retrieval_preparation_cost_micros": 30202
+    },
+    {
+      "unit": "V1R-C",
+      "run_id": "5d64733997df41b7be233d45890ce603",
+      "complete": false,
+      "usage": {
+        "requests": 6,
+        "input_tokens": 23885,
+        "output_tokens": 19348,
+        "cost_micros": 202554
+      },
+      "elapsed_segment_seconds": 337.396,
+      "knowledge_calls": [
+        "search_knowledge",
+        "read_knowledge_document"
+      ],
+      "first_semantic_payload_sha256": "99cd8a1c41575358c97fc0989533800d5536d828a6b342095952fc3a2d2d804b",
+      "max_request_bytes": 39993,
+      "terminal_receipt_sha256": "b9e8654ff924ff1f1fbb44e8ddda1133b9793acf57836260f9e3483bc103187b",
+      "raw_stop_reason": "INCOMPLETE_MODEL_invalid_proposal",
+      "last_error": null,
+      "retrieval_preparation_cost_micros": 31018
+    },
+    {
+      "unit": "V1R-B",
+      "run_id": "b63581d82d2e4b6293f343562f334d9e",
+      "complete": true,
+      "usage": {
+        "requests": 5,
+        "input_tokens": 24284,
+        "output_tokens": 22468,
+        "cost_micros": 228312
+      },
+      "elapsed_segment_seconds": 380.165,
+      "knowledge_calls": [],
+      "first_semantic_payload_sha256": "99cd8a1c41575358c97fc0989533800d5536d828a6b342095952fc3a2d2d804b",
+      "max_request_bytes": 43507,
+      "terminal_receipt_sha256": "c1a0abc17f34b8eab7dea3cce71c294734d29dc417e9714c1cf695387877255f",
+      "raw_stop_reason": "PAUSED_CHECKPOINT",
+      "last_error": null,
+      "retrieval_preparation_cost_micros": 0
+    }
+  ],
+  "cost_note": "Reported tokens times public undiscounted tariff, plus historical UNKNOWN reserves; not provider invoice.",
+  "historical_hash_method": "SELECT first pre-amendment count rows by rowid, sort tuples by first primary key column, SHA256(json.dumps(rows) with Python defaults). No secret or response contents exported."
+}

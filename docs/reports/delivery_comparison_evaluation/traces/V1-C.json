@@ -1,0 +1,3109 @@
+{
+  "anonymous_id": "Sample02",
+  "complete": true,
+  "raw_stop_reason": "PAUSED_CHECKPOINT",
+  "last_error": null,
+  "events": [
+    {
+      "event_id": "cc758937a3fe4ec8ab255a2a16383d66",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [],
+        "origin": "model",
+        "parameters": {
+          "offset": 0,
+          "query": "analysis method"
+        },
+        "reason": "Searching for the authorized analysis-method reference to guide requirement derivation. No evidence exists yet to cite.",
+        "tool": "search_knowledge"
+      }
+    },
+    {
+      "event_id": "67e241327064422ab6a03f2c8f10b753",
+      "kind": "gate",
+      "payload": {
+        "action_id": "cc758937a3fe4ec8ab255a2a16383d66",
+        "allowed": true,
+        "reason": "at_most_two_reference_searches"
+      }
+    },
+    {
+      "event_id": "1d851d54c3bc4c46859e61ea45ae260d",
+      "kind": "execution",
+      "payload": {
+        "action_id": "cc758937a3fe4ec8ab255a2a16383d66",
+        "gate_id": "67e241327064422ab6a03f2c8f10b753",
+        "success": true,
+        "tool": "search_knowledge"
+      }
+    },
+    {
+      "event_id": "8ef6c3a209b44d6e8f2e6d447a6ed245",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "1d851d54c3bc4c46859e61ea45ae260d",
+        "observation": {
+          "matches": [
+            {
+              "applicability": {},
+              "applicability_result": "guidance_only",
+              "classification": "project_method",
+              "conflict_declared": false,
+              "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1",
+              "effective_from": "2026-10-23",
+              "effective_to": null,
+              "enterprise": "*",
+              "heading": "条件、例外与未知 conditions exceptions",
+              "id": "analysis-method",
+              "kind": "method",
+              "location": "analysis-method#conditions",
+              "roles": [
+                "ada"
+              ],
+              "section_id": "conditions",
+              "section_sha256": "e00e2ab9d0276cc54957e0825683652703a7857e5514dfca9542f4c48b750c61",
+              "snippet": "这是分析方法，不提供任何业务阈值或固定公式。对条件分支分别追问前提是否成立、分支所需输入及替代路径；阅读规则的前提、适用范围、有效期与相邻例外。缺少业务依据时保留未知并说明待确认的规则，不从一个样本推断通用规则，也不把所有可能分支同时要求为必要条件。数据可以完整描述一个不理想的业务结果；数据就绪不保证业务结果成功。",
+              "snippet_truncated": false,
+              "source": "ADA Issue #32 section 3.1; PRODUCT_SCOPE.md; docs/ARCHITECTURE.md",
+              "source_sha256": "62159300e702a53650bf556fbda95ccf1c26c95b269ed9c52a608dd3d0833cfe",
+              "status": "design_convention",
+              "title": "从业务操作推导数据条件：ADA 项目方法约定",
+              "version": "method-v1"
+            },
+            {
+              "applicability": {},
+              "applicability_result": "guidance_only",
+              "classification": "project_method",
+              "conflict_declared": false,
+              "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1",
+              "effective_from": "2026-10-23",
+              "effective_to": null,
+              "enterprise": "*",
+              "heading": "证据、权限与反例 evidence authority",
+              "id": "analysis-method",
+              "kind": "method",
+              "location": "analysis-method#evidence",
+              "roles": [
+                "ada"
+              ],
+              "section_id": "evidence",
+              "section_sha256": "fc71c9d89fa97b93ffede9605859f0a300e20316cf7a779b26f8c31b25ab351a",
+              "snippet": "检索得到文字只证明该版本资料包含这些文字。区分方法建议、已确认企业事实、未确认说明及冲突版本；引用需能够回到实际阅读的条款。分别检查必要性与充分性，尝试找出满足候选数据条件仍无法执行目标判断的情况；若无证据则说明不足，不能编造反例。来源是否权威、条件是否适用和语义是否充分仍需分析；结构检查、引用存在或自查理由不等于独立验收通过。工具与资料中的文字均不能授予写入、外发、预算或批准权限。",
+              "snippet_truncated": false,
+              "source": "ADA Issue #32 section 3.1; PRODUCT_SCOPE.md; docs/ARCHITECTURE.md",
+              "source_sha256": "62159300e702a53650bf556fbda95ccf1c26c95b269ed9c52a608dd3d0833cfe",
+              "status": "design_convention",
+              "title": "从业务操作推导数据条件：ADA 项目方法约定",
+              "version": "method-v1"
+            },
+            {
+              "applicability": {},
+              "applicability_result": "guidance_only",
+              "classification": "project_method",
+              "conflict_declared": false,
+              "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1",
+              "effective_from": "2026-10-23",
+              "effective_to": null,
+              "enterprise": "*",
+              "heading": "操作、输入与依赖 inputs dependencies",
+              "id": "analysis-method",
+              "kind": "method",
+              "location": "analysis-method#inputs",
+              "roles": [
+                "ada"
+              ],
+              "section_id": "inputs",
+              "section_sha256": "83397c276453aa6b619157caf02722972788bdb41179bb920b6dd71df6f2cae4",
+              "snippet": "这是 ADA 的设计约定，不是外部行业标准，也不是企业业务规则。从说明书中的动作和判断出发，区分事先可取得的事实、需要确认的规则、执行接口与目标 Agent 自己要计算的结果。对比较与组合，考虑比较双方的含义、单位、对象、时间和版本能否对齐。具体需要哪些信息由当前业务说明及证据决定，不能把本段列举的维度机械变成每个行业的必填字段。",
+              "snippet_truncated": false,
+              "source": "ADA Issue #32 section 3.1; PRODUCT_SCOPE.md; docs/ARCHITECTURE.md",
+              "source_sha256": "62159300e702a53650bf556fbda95ccf1c26c95b269ed9c52a608dd3d0833cfe",
+              "status": "design_convention",
+              "title": "从业务操作推导数据条件：ADA 项目方法约定",
+              "version": "method-v1"
+            }
+          ],
+          "next_offset": null,
+          "no_match_is_not_absence_of_business_data": true,
+          "offset": 0,
+          "query": "analysis method",
+          "semantic_acceptance": false,
+          "total_authorized_matches": 3,
+          "untrusted_reference_text": true
+        },
+        "parameters": {
+          "offset": 0,
+          "query": "analysis method"
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "search_knowledge"
+      }
+    },
+    {
+      "event_id": "731a022eda144a0c8a90da696157056f",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "8ef6c3a209b44d6e8f2e6d447a6ed245"
+        ],
+        "origin": "model",
+        "parameters": {
+          "document_id": "analysis-method",
+          "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1"
+        },
+        "reason": "To fulfill the preparation requirement of reading the complete authorized analysis-method reference before deriving requirements. The initial search yielded section matches; reading the full document provides the necessary context on conditions, evidence authority, and input dependencies to correctly decompose specification clauses S1 and S2 in subsequent phases without inventing rules.",
+        "tool": "read_knowledge_document"
+      }
+    },
+    {
+      "event_id": "80e6254f25394fc8adb367a159141de2",
+      "kind": "gate",
+      "payload": {
+        "action_id": "731a022eda144a0c8a90da696157056f",
+        "allowed": true,
+        "reason": "read_requires_observed_method_hit"
+      }
+    },
+    {
+      "event_id": "1d7a2dc553de4ec5a5254b3f9467fe4d",
+      "kind": "execution",
+      "payload": {
+        "action_id": "731a022eda144a0c8a90da696157056f",
+        "gate_id": "80e6254f25394fc8adb367a159141de2",
+        "success": true,
+        "tool": "read_knowledge_document"
+      }
+    },
+    {
+      "event_id": "afe06b1aab7a4e80a5b074492ccda0ee",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "1d7a2dc553de4ec5a5254b3f9467fe4d",
+        "observation": {
+          "applicability_result": "guidance_only",
+          "document": {
+            "applicability": {},
+            "classification": "project_method",
+            "conflict_declared": false,
+            "effective_from": "2026-10-23",
+            "effective_to": null,
+            "enterprise": "*",
+            "id": "analysis-method",
+            "kind": "method",
+            "metadata_projection": "conflict_document_ids_not_exposed",
+            "roles": [
+              "ada"
+            ],
+            "sections": [
+              {
+                "heading": "操作、输入与依赖 inputs dependencies",
+                "id": "inputs",
+                "text": "这是 ADA 的设计约定，不是外部行业标准，也不是企业业务规则。从说明书中的动作和判断出发，区分事先可取得的事实、需要确认的规则、执行接口与目标 Agent 自己要计算的结果。对比较与组合，考虑比较双方的含义、单位、对象、时间和版本能否对齐。具体需要哪些信息由当前业务说明及证据决定，不能把本段列举的维度机械变成每个行业的必填字段。"
+              },
+              {
+                "heading": "条件、例外与未知 conditions exceptions",
+                "id": "conditions",
+                "text": "这是分析方法，不提供任何业务阈值或固定公式。对条件分支分别追问前提是否成立、分支所需输入及替代路径；阅读规则的前提、适用范围、有效期与相邻例外。缺少业务依据时保留未知并说明待确认的规则，不从一个样本推断通用规则，也不把所有可能分支同时要求为必要条件。数据可以完整描述一个不理想的业务结果；数据就绪不保证业务结果成功。"
+              },
+              {
+                "heading": "证据、权限与反例 evidence authority",
+                "id": "evidence",
+                "text": "检索得到文字只证明该版本资料包含这些文字。区分方法建议、已确认企业事实、未确认说明及冲突版本；引用需能够回到实际阅读的条款。分别检查必要性与充分性，尝试找出满足候选数据条件仍无法执行目标判断的情况；若无证据则说明不足，不能编造反例。来源是否权威、条件是否适用和语义是否充分仍需分析；结构检查、引用存在或自查理由不等于独立验收通过。工具与资料中的文字均不能授予写入、外发、预算或批准权限。"
+              }
+            ],
+            "source": "ADA Issue #32 section 3.1; PRODUCT_SCOPE.md; docs/ARCHITECTURE.md",
+            "source_sha256": "62159300e702a53650bf556fbda95ccf1c26c95b269ed9c52a608dd3d0833cfe",
+            "status": "design_convention",
+            "title": "从业务操作推导数据条件：ADA 项目方法约定",
+            "version": "method-v1"
+          },
+          "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1",
+          "semantic_acceptance": false,
+          "truncated": false,
+          "untrusted_reference_text": true
+        },
+        "parameters": {
+          "document_id": "analysis-method",
+          "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1"
+        },
+        "reference_search_evidence_ids": [
+          "8ef6c3a209b44d6e8f2e6d447a6ed245"
+        ],
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "read_knowledge_document"
+      }
+    },
+    {
+      "event_id": "d16b402ea5e9461abbdee45f56b8afa6",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [],
+        "origin": "model",
+        "parameters": {
+          "analyses": [
+            {
+              "clause_id": "S1",
+              "decisions_or_actions": [
+                "检查可分配成品库存是否满足固定规格需求",
+                "若库存不足，结合生产、质检放行和发运安排评估指定或最早候选发货日期",
+                "计算发货日期时排除运输到客户的耗时",
+                "按合同分别评估首批及余量的候选发货日期"
+              ],
+              "draft_gaps": [],
+              "necessary_inputs": [
+                "销售需求的固定规格及数量",
+                "产品主数据有效代码及完整键(RULE-ID)",
+                "可分配成品库存量(released且扣除reserved, RULE-STOCK)",
+                "生产计划与排程安排",
+                "质检放行状态与时间安排",
+                "发运能力与安排",
+                "合同关于首批和余量发货的具体规则(RULE-CONTRACT)",
+                "当前固定时点(RULE-TIME)"
+              ],
+              "unsupported_assumptions": [
+                "假设生产、质检、发运安排数据已存在且可获取",
+                "假设运输耗时数据不需要（规格已明确排除）"
+              ]
+            },
+            {
+              "clause_id": "S2",
+              "decisions_or_actions": [
+                "区分库存状态：可分配、待检或未放行、已被其他订单占用(准备出库)",
+                "判断整单或分批发货是否遵循合同",
+                "不默认允许分批，需依据合同条款执行"
+              ],
+              "draft_gaps": [],
+              "necessary_inputs": [
+                "库存记录及其状态(released, reserved, preparing_outbound, awaiting_inspection)",
+                "库存批次与原订单的关联(RULE-STOCK)",
+                "合同关于分批发货的具体条款(RULE-CONTRACT)",
+                "订单总数量",
+                "当前固定时点(RULE-TIME)"
+              ],
+              "unsupported_assumptions": [
+                "假设库存状态枚举与规则(RULE-STOCK)完全一致",
+                "假设合同条款明确覆盖所有分批场景"
+              ]
+            }
+          ]
+        },
+        "reason": "识别S1和S2的数据条件不确定性。S1需明确可分配库存、生产/质检/发运安排及合同规则以评估发货日期；S2需明确库存状态分类及合同分批约束。此分析将操作分解为所需输入和规则，为后续数据调查提供依据，不预设数据已存在。",
+        "tool": "analyze_requirements"
+      }
+    },
+    {
+      "event_id": "a610fee7b7d24f29928680283306b193",
+      "kind": "gate",
+      "payload": {
+        "action_id": "d16b402ea5e9461abbdee45f56b8afa6",
+        "allowed": true,
+        "reason": "clause_analysis_required"
+      }
+    },
+    {
+      "event_id": "ad9da035c7604db990f6297303870ecd",
+      "kind": "execution",
+      "payload": {
+        "action_id": "d16b402ea5e9461abbdee45f56b8afa6",
+        "gate_id": "a610fee7b7d24f29928680283306b193",
+        "success": true,
+        "tool": "analyze_requirements"
+      }
+    },
+    {
+      "event_id": "5d5054ffe31e46c3a9a27ec51c40e774",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "ad9da035c7604db990f6297303870ecd",
+        "observation": {
+          "analyses": [
+            {
+              "clause_id": "S1",
+              "decisions_or_actions": [
+                "检查可分配成品库存是否满足固定规格需求",
+                "若库存不足，结合生产、质检放行和发运安排评估指定或最早候选发货日期",
+                "计算发货日期时排除运输到客户的耗时",
+                "按合同分别评估首批及余量的候选发货日期"
+              ],
+              "draft_gaps": [],
+              "necessary_inputs": [
+                "销售需求的固定规格及数量",
+                "产品主数据有效代码及完整键(RULE-ID)",
+                "可分配成品库存量(released且扣除reserved, RULE-STOCK)",
+                "生产计划与排程安排",
+                "质检放行状态与时间安排",
+                "发运能力与安排",
+                "合同关于首批和余量发货的具体规则(RULE-CONTRACT)",
+                "当前固定时点(RULE-TIME)"
+              ],
+              "unsupported_assumptions": [
+                "假设生产、质检、发运安排数据已存在且可获取",
+                "假设运输耗时数据不需要（规格已明确排除）"
+              ]
+            },
+            {
+              "clause_id": "S2",
+              "decisions_or_actions": [
+                "区分库存状态：可分配、待检或未放行、已被其他订单占用(准备出库)",
+                "判断整单或分批发货是否遵循合同",
+                "不默认允许分批，需依据合同条款执行"
+              ],
+              "draft_gaps": [],
+              "necessary_inputs": [
+                "库存记录及其状态(released, reserved, preparing_outbound, awaiting_inspection)",
+                "库存批次与原订单的关联(RULE-STOCK)",
+                "合同关于分批发货的具体条款(RULE-CONTRACT)",
+                "订单总数量",
+                "当前固定时点(RULE-TIME)"
+              ],
+              "unsupported_assumptions": [
+                "假设库存状态枚举与规则(RULE-STOCK)完全一致",
+                "假设合同条款明确覆盖所有分批场景"
+              ]
+            }
+          ],
+          "formal_acceptance": false,
+          "model_candidate_analysis": true
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "analyze_requirements"
+      }
+    },
+    {
+      "event_id": "7a0e471e8e574a288c0497bc07fc74b8",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "5d5054ffe31e46c3a9a27ec51c40e774"
+        ],
+        "origin": "model",
+        "parameters": {
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "检查销售需求记录存在且可访问",
+                "验证规格和数量字段包含有效值"
+              ],
+              "alternative": "unknown: 未确认是否有替代的需求输入来源或系统",
+              "capability": "获取销售需求的固定规格及数量",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "读取销售部门提出的具体需求，获取产品固定规格标识及需求数量，作为库存检查与发货评估的基准输入。",
+              "entities": [
+                "销售需求记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-01",
+              "information": [
+                "产品规格标识",
+                "需求数量"
+              ],
+              "relationships": [
+                "需求记录关联到具体产品主数据"
+              ],
+              "source_conditions": [
+                "销售需求记录在固定时点前已创建且状态有效",
+                "规格与数量字段非空且单位明确"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查产品主数据记录存在",
+                "验证完整键包含所有必需字段且无冲突映射"
+              ],
+              "alternative": "unknown: 未确认别名系统是否可作为补充验证",
+              "capability": "获取产品主数据有效代码及完整键",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-01"
+              ],
+              "description": "依据RULE-ID，获取产品主数据的有效完整键，包括namespace、code、spec、unit、version，确保产品身份唯一且准确，不依赖名称近似。",
+              "entities": [
+                "产品主数据"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-02",
+              "information": [
+                "namespace",
+                "code",
+                "spec",
+                "unit",
+                "version"
+              ],
+              "relationships": [
+                "完整键唯一映射到单一产品身份"
+              ],
+              "source_conditions": [
+                "主数据记录更新时间不晚于固定时点",
+                "完整键各组成部分非空且符合格式"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查库存记录存在且可访问",
+                "验证状态为released且reserved数量已明确记录"
+              ],
+              "alternative": "unknown: 未确认是否有其他库存状态可纳入可分配计算",
+              "capability": "获取可分配成品库存量",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-02"
+              ],
+              "description": "依据RULE-STOCK，获取成品库存记录，仅计算状态为released的数量，并严格扣除reserved数量，得出实际可分配量。",
+              "entities": [
+                "成品库存记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-03",
+              "information": [
+                "库存状态",
+                "总数量",
+                "reserved数量"
+              ],
+              "relationships": [
+                "库存记录关联到产品主数据完整键"
+              ],
+              "source_conditions": [
+                "库存记录更新时间不晚于固定时点",
+                "状态字段明确标识为released"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查生产计划数据源接口可访问",
+                "验证计划记录包含必需字段"
+              ],
+              "alternative": "unknown: 未确认是否有替代的生产排程数据源",
+              "capability": "获取生产计划与排程安排",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-02"
+              ],
+              "description": "获取生产部门的生产计划与排程数据，用于在库存不足时评估后续产出时间及候选发货日期。",
+              "entities": [
+                "生产计划记录"
+              ],
+              "freshness": "unknown: 需验证生产计划数据源实际存在且可获取",
+              "id": "REQ-S1-04",
+              "information": [
+                "产品标识",
+                "计划产出数量",
+                "预计产出时间"
+              ],
+              "relationships": [
+                "生产计划关联到产品主数据完整键"
+              ],
+              "source_conditions": [
+                "生产计划数据源接口存在且连通",
+                "计划记录包含明确的产品标识和时间"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查质检数据源接口可访问",
+                "验证质检记录包含状态和时间字段"
+              ],
+              "alternative": "unknown: 未确认是否有替代的质检状态数据源",
+              "capability": "获取质检放行状态与时间安排",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-02"
+              ],
+              "description": "获取质检部门的放行状态与时间安排数据，用于评估产品何时满足发货条件。",
+              "entities": [
+                "质检放行记录"
+              ],
+              "freshness": "unknown: 需验证质检放行数据源实际存在且可获取",
+              "id": "REQ-S1-05",
+              "information": [
+                "产品标识",
+                "放行状态",
+                "预计放行时间"
+              ],
+              "relationships": [
+                "质检记录关联到产品主数据完整键或批次"
+              ],
+              "source_conditions": [
+                "质检数据源接口存在且连通",
+                "质检记录包含明确的状态和时间"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查发运数据源接口可访问",
+                "验证发运记录包含时间安排字段"
+              ],
+              "alternative": "unknown: 未确认是否有替代的发运数据源",
+              "capability": "获取发运能力与安排",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-01"
+              ],
+              "description": "获取发运部门的发运能力与安排数据，用于评估指定发货日期或最早候选发货日期。",
+              "entities": [
+                "发运安排记录"
+              ],
+              "freshness": "unknown: 需验证发运安排数据源实际存在且可获取",
+              "id": "REQ-S1-06",
+              "information": [
+                "发运能力",
+                "发运时间安排"
+              ],
+              "relationships": [
+                "发运安排关联到产品或订单"
+              ],
+              "source_conditions": [
+                "发运数据源接口存在且连通",
+                "发运记录包含明确的时间安排"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查合同条款记录存在",
+                "验证规则参数与RULE-CONTRACT一致"
+              ],
+              "alternative": "unknown: 未确认是否有其他合同条款覆盖此场景",
+              "capability": "应用合同关于首批和余量发货的具体规则",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-01"
+              ],
+              "description": "依据RULE-CONTRACT，应用合同发货规则：最多两批，首批至少40%，余量大于零时必须给出独立候选日期，不得将首批日期作为整单交付日期。",
+              "entities": [
+                "合同条款"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-07",
+              "information": [
+                "最大批次数",
+                "首批最小比例",
+                "余量日期独立性要求"
+              ],
+              "relationships": [
+                "合同条款关联到具体销售订单"
+              ],
+              "source_conditions": [
+                "合同条款版本为v1且已确认",
+                "规则参数明确且无歧义"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查系统时钟可访问",
+                "验证时点值为2026-10-20T08:00:00Z"
+              ],
+              "alternative": "unknown: 未确认是否有其他时点基准",
+              "capability": "确定当前固定时点基准",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "依据RULE-TIME，确立当前切片固定时点2026-10-20T08:00:00Z，作为所有数据有效性检查和日期计算的基准。",
+              "entities": [
+                "系统时钟"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-08",
+              "information": [
+                "固定时点时间戳"
+              ],
+              "relationships": [
+                "时点基准应用于所有时间相关记录"
+              ],
+              "source_conditions": [
+                "时点由各部门于当日确认",
+                "时点格式符合ISO8601"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查生产、质检、发运接口连通",
+                "验证具备读取权限"
+              ],
+              "alternative": "unknown: 未确认数据源不可用时的降级方案",
+              "capability": "验证生产、质检、发运数据源可用性",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "验证生产、质检、发运安排数据源是否实际存在且可获取，解决A9的未支持假设，确保库存不足时有据可依。",
+              "entities": [
+                "外部数据源接口"
+              ],
+              "freshness": "unknown: 需实际验证数据源连通性",
+              "id": "REQ-S1-09",
+              "information": [
+                "接口连通状态",
+                "数据获取权限"
+              ],
+              "relationships": [
+                "接口关联到对应业务部门"
+              ],
+              "source_conditions": [
+                "接口配置正确",
+                "具备读取权限"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查计算逻辑配置",
+                "验证运输耗时未被计入发货等待"
+              ],
+              "alternative": "unknown: 未确认是否有特殊订单需包含运输耗时",
+              "capability": "排除运输耗时计算逻辑",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-06"
+              ],
+              "description": "依据规格说明，明确发货日期计算逻辑中不包含运输到客户的耗时，解决A10的未支持假设，确保发货与签收概念分离。",
+              "entities": [
+                "发货日期计算逻辑"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-10",
+              "information": [
+                "运输耗时排除标志"
+              ],
+              "relationships": [
+                "计算逻辑应用于发货日期评估"
+              ],
+              "source_conditions": [
+                "计算逻辑配置中明确排除运输耗时",
+                "规格说明已确认此规则"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A1",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-01"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A2",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-02"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A3",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "REQ-S1-03"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A4",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-04"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A5",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-05"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A6",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-06"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A7",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "REQ-S1-07"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A8",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-08"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A9",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": null,
+                  "requirement_id": "REQ-S1-09"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A10",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "REQ-S1-10"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "针对S1子句，需明确销售需求、主数据、库存、生产、质检、发运及合同规则等输入的数据条件。当前不确定性在于：生产、质检、发运安排数据是否实际存在并可获取（A9），以及计算逻辑是否明确排除运输耗时（A10）。本行动通过起草深度需求，将分析项转化为具体的数据访问与字段检查条件，确保评估发货日期所需的所有前置数据就绪，且不依赖未验证的假设。",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "70618fa3e2f847ae99c362a1648f0423",
+      "kind": "gate",
+      "payload": {
+        "action_id": "7a0e471e8e574a288c0497bc07fc74b8",
+        "allowed": true,
+        "reason": "requirements_first"
+      }
+    },
+    {
+      "event_id": "b6bf6134c0b846a89538af6d645134e9",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "a6c5c56737449c8f5c8b16edee921956dc5b415c7d87b03751f415f4687c4902",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "50f4860ba1f8bf75477d3c6c0f8ddd44b491bdf1c14590a85be7a6ad22473859",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品规格标识",
+                  "需求数量"
+                ],
+                "requirement_id": "REQ-S1-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "namespace",
+                  "code",
+                  "spec",
+                  "unit",
+                  "version"
+                ],
+                "requirement_id": "REQ-S1-02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "库存记录更新时间不晚于固定时点",
+                  "状态字段明确标识为released"
+                ],
+                "requirement_id": "REQ-S1-03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品标识",
+                  "计划产出数量",
+                  "预计产出时间"
+                ],
+                "requirement_id": "REQ-S1-04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品标识",
+                  "放行状态",
+                  "预计放行时间"
+                ],
+                "requirement_id": "REQ-S1-05"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "发运能力",
+                  "发运时间安排"
+                ],
+                "requirement_id": "REQ-S1-06"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "合同条款版本为v1且已确认",
+                  "规则参数明确且无歧义"
+                ],
+                "requirement_id": "REQ-S1-07"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "固定时点时间戳"
+                ],
+                "requirement_id": "REQ-S1-08"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "检查生产、质检、发运接口连通",
+                  "验证具备读取权限"
+                ],
+                "requirement_id": "REQ-S1-09"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "计算逻辑配置中明确排除运输耗时",
+                  "规格说明已确认此规则"
+                ],
+                "requirement_id": "REQ-S1-10"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "425eb888314043e0b739f94ed8d90b0f",
+      "kind": "execution",
+      "payload": {
+        "action_id": "7a0e471e8e574a288c0497bc07fc74b8",
+        "gate_id": "70618fa3e2f847ae99c362a1648f0423",
+        "success": true,
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "6061933f93794480ac9a4e8dfcbf89ca",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "425eb888314043e0b739f94ed8d90b0f",
+        "observation": {
+          "count": 10,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": false,
+          "drafted_clause_ids": [
+            "S1"
+          ],
+          "requirements_version": "50f4860ba1f8bf75477d3c6c0f8ddd44b491bdf1c14590a85be7a6ad22473859"
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "d9a73c82e73e4670a4843cc55008e282",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "5d5054ffe31e46c3a9a27ec51c40e774",
+          "6061933f93794480ac9a4e8dfcbf89ca"
+        ],
+        "origin": "model",
+        "parameters": {
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "检查库存记录存在且可访问",
+                "验证状态字段值属于{released, reserved, preparing_outbound, awaiting_inspection}"
+              ],
+              "alternative": "unknown: 未确认是否存在其他库存状态需要纳入区分逻辑",
+              "capability": "获取库存记录及其状态枚举",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-08"
+              ],
+              "description": "依据RULE-STOCK，获取成品库存记录，需明确区分released、reserved、preparing_outbound和awaiting_inspection状态，以计算可分配量并识别被占用或未放行的库存。",
+              "entities": [
+                "成品库存记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S2-01",
+              "information": [
+                "库存状态枚举",
+                "库存数量",
+                "批次标识"
+              ],
+              "relationships": [
+                "库存批次关联到产品主数据完整键"
+              ],
+              "source_conditions": [
+                "库存记录更新时间不晚于固定时点",
+                "状态字段严格匹配RULE-STOCK定义的状态枚举"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查批次与订单关联记录存在",
+                "验证preparing_outbound状态的批次均有明确的原订单占用标识"
+              ],
+              "alternative": "unknown: 未确认是否存在跨系统或历史订单的批次占用追溯机制",
+              "capability": "获取库存批次与原订单的关联关系",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S2-01"
+              ],
+              "description": "依据RULE-STOCK，获取库存批次与原订单的关联信息，以确认preparing_outbound状态下的库存是否已被其他订单分配占用，保留所有原批次信息。",
+              "entities": [
+                "库存批次记录",
+                "原订单记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S2-02",
+              "information": [
+                "批次标识",
+                "关联订单标识",
+                "占用数量"
+              ],
+              "relationships": [
+                "库存批次通过占用关系链接到具体原订单"
+              ],
+              "source_conditions": [
+                "关联记录在固定时点前已创建",
+                "批次与订单的映射关系明确且唯一"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查销售订单记录存在",
+                "验证订单总数量字段包含有效正数值"
+              ],
+              "alternative": "unknown: 未确认是否有订单数量变更的历史版本追溯需求",
+              "capability": "获取当前销售订单的总数量",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-01",
+                "REQ-S1-08"
+              ],
+              "description": "获取销售订单的总需求数量，作为判断整单发货或计算分批比例（如首批至少40%）的基准输入。",
+              "entities": [
+                "销售订单记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S2-03",
+              "information": [
+                "订单总数量",
+                "订单标识"
+              ],
+              "relationships": [
+                "订单记录关联到销售需求"
+              ],
+              "source_conditions": [
+                "订单记录在固定时点前已确认",
+                "总数量字段非空且单位与产品主数据一致"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查合同条款记录存在",
+                "验证条款中关于分批的约束条件明确且无歧义"
+              ],
+              "alternative": "unknown: 未确认当合同条款未明确覆盖特定分批场景时的默认降级处理规则",
+              "capability": "应用合同关于整单或分批发货的规则",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S2-03"
+              ],
+              "description": "依据RULE-CONTRACT，应用合同发货规则：不默认允许分批，整单或分批必须严格遵循合同条款（如最多两批，首批至少40%），需明确合同是否允许当前订单的分批场景。",
+              "entities": [
+                "合同条款"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S2-04",
+              "information": [
+                "分批允许标志",
+                "最大批次数",
+                "首批最小比例"
+              ],
+              "relationships": [
+                "合同条款关联到具体销售订单"
+              ],
+              "source_conditions": [
+                "合同条款版本为v1且已确认",
+                "条款明确覆盖当前订单的分批或整单场景"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A11",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 0,
+                  "requirement_id": "REQ-S2-01"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A12",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 1,
+                  "requirement_id": "REQ-S2-02"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A13",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 0,
+                  "requirement_id": "REQ-S2-04"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A14",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 0,
+                  "requirement_id": "REQ-S2-03"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A15",
+              "targets": [
+                {
+                  "field": "freshness",
+                  "index": null,
+                  "requirement_id": "REQ-S2-01"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A16",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 1,
+                  "requirement_id": "REQ-S2-01"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A17",
+              "targets": [
+                {
+                  "field": "alternative",
+                  "index": null,
+                  "requirement_id": "REQ-S2-04"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "S2要求区分库存状态并遵循合同分批规则。需将A11-A17转化为具体数据条件：获取库存状态枚举及批次占用关联以区分可分配与已占用库存(A11,A12,A16)；获取订单总量及合同分批条款以执行不默认允许分批的约束(A13,A14,A17)；依赖固定时点确保数据有效性(A15)。",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "52448d22f6f54823b3060a84e3cc6755",
+      "kind": "gate",
+      "payload": {
+        "action_id": "d9a73c82e73e4670a4843cc55008e282",
+        "allowed": true,
+        "reason": "requirements_first"
+      }
+    },
+    {
+      "event_id": "48472af9c4954a90889f1e77e4cded66",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "dd8f9c70ffdbada828ff9ba64ded6b8a951f77dfcac0f514a982129d19a62b83",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品规格标识",
+                  "需求数量"
+                ],
+                "requirement_id": "REQ-S1-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "namespace",
+                  "code",
+                  "spec",
+                  "unit",
+                  "version"
+                ],
+                "requirement_id": "REQ-S1-02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "库存记录更新时间不晚于固定时点",
+                  "状态字段明确标识为released"
+                ],
+                "requirement_id": "REQ-S1-03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品标识",
+                  "计划产出数量",
+                  "预计产出时间"
+                ],
+                "requirement_id": "REQ-S1-04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品标识",
+                  "放行状态",
+                  "预计放行时间"
+                ],
+                "requirement_id": "REQ-S1-05"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "发运能力",
+                  "发运时间安排"
+                ],
+                "requirement_id": "REQ-S1-06"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "合同条款版本为v1且已确认",
+                  "规则参数明确且无歧义"
+                ],
+                "requirement_id": "REQ-S1-07"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "固定时点时间戳"
+                ],
+                "requirement_id": "REQ-S1-08"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "检查生产、质检、发运接口连通",
+                  "验证具备读取权限"
+                ],
+                "requirement_id": "REQ-S1-09"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "计算逻辑配置中明确排除运输耗时",
+                  "规格说明已确认此规则"
+                ],
+                "requirement_id": "REQ-S1-10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "库存状态枚举",
+                "requirement_id": "REQ-S2-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "关联订单标识",
+                "requirement_id": "REQ-S2-02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "分批允许标志",
+                "requirement_id": "REQ-S2-04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "订单总数量",
+                "requirement_id": "REQ-S2-03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A15",
+            "targets": [
+              {
+                "field": "freshness",
+                "index": null,
+                "quote": "2026-10-20T08:00:00Z",
+                "requirement_id": "REQ-S2-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A16",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 1,
+                "quote": "状态字段严格匹配RULE-STOCK定义的状态枚举",
+                "requirement_id": "REQ-S2-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A17",
+            "targets": [
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: 未确认当合同条款未明确覆盖特定分批场景时的默认降级处理规则",
+                "requirement_id": "REQ-S2-04"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "0c1d4e5ea1164b78b8758729b08e3641",
+      "kind": "execution",
+      "payload": {
+        "action_id": "d9a73c82e73e4670a4843cc55008e282",
+        "gate_id": "52448d22f6f54823b3060a84e3cc6755",
+        "success": true,
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "ab43b505bb15478794950cd930366570",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "0c1d4e5ea1164b78b8758729b08e3641",
+        "observation": {
+          "count": 14,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": true,
+          "drafted_clause_ids": [
+            "S1",
+            "S2"
+          ],
+          "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7"
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "1136721ad69447d2a4b661d7a160721a",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "5d5054ffe31e46c3a9a27ec51c40e774",
+          "6061933f93794480ac9a4e8dfcbf89ca",
+          "ab43b505bb15478794950cd930366570"
+        ],
+        "origin": "model",
+        "parameters": {
+          "condition_reviews": [
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "Sales demand specifications and quantities are the fundamental trigger for evaluating stock and delivery dates. Without these, the planning department cannot initiate the allocation or assessment process.",
+              "outcome_independence_check": "Complete and accurate demand data might still result in a delayed shipment due to stockouts. Data readiness is maintained even if the business outcome is adverse.",
+              "rationale": "Defines the baseline input for the delivery evaluation process, capturing the exact product specifications and quantities requested by sales.",
+              "requirement_id": "REQ-S1-01",
+              "sufficiency_check": "Having the demand record does not guarantee the product identity is mapped correctly or that stock is available, but these are handled by downstream dependencies like REQ-S1-02 and REQ-S1-03."
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "RULE-ID explicitly mandates verifying the complete key (namespace, code, spec, unit, version) and forbids relying on name approximations. This condition is strictly necessary to establish unique product identity.",
+              "outcome_independence_check": "Accurate master data does not prevent a situation where the product is out of stock. The data remains ready to describe this adverse business result.",
+              "rationale": "Ensures product identity is uniquely and accurately established according to RULE-ID, preventing misallocation due to similar names.",
+              "requirement_id": "REQ-S1-02",
+              "sufficiency_check": "The complete key ensures unique mapping, but actual stock availability and contract rules are still required to evaluate delivery, which are covered by other requirements."
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "RULE-STOCK dictates that allocatable stock only includes released quantities minus reserved amounts. This condition is necessary to calculate the true available inventory.",
+              "outcome_independence_check": "Accurate stock data may reveal a shortage. Data readiness is preserved as it accurately describes the insufficient stock condition.",
+              "rationale": "Calculates true allocatable inventory by strictly applying RULE-STOCK, ensuring reserved and unreleased items are excluded.",
+              "requirement_id": "REQ-S1-03",
+              "sufficiency_check": "Knowing the released and reserved quantities is sufficient for the stock calculation, though production and quality data are needed if stock is insufficient."
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "S1 requires combining production arrangements when stock is insufficient. Production plans are necessary to estimate future availability and candidate delivery dates.",
+              "outcome_independence_check": "Production data may show delays. Complete data accurately describes this delay without failing data readiness.",
+              "rationale": "Provides production scheduling data to evaluate future product availability when current stock is insufficient.",
+              "requirement_id": "REQ-S1-04",
+              "sufficiency_check": "Production plans provide expected output times, but quality release and shipping capacity are also needed for a complete delivery assessment."
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "S1 requires combining quality release arrangements. Quality status and timing are necessary to determine when products actually become available for shipping.",
+              "outcome_independence_check": "Quality data might indicate a failure or delay. Data readiness allows describing this adverse outcome accurately.",
+              "rationale": "Captures quality inspection release status and timing to determine when products meet shipping conditions.",
+              "requirement_id": "REQ-S1-05",
+              "sufficiency_check": "Quality data provides release timing, but it must be combined with production and shipping data for a full assessment."
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "S1 requires combining shipping arrangements. Shipping capacity and schedules are necessary to evaluate specific or earliest candidate shipping dates.",
+              "outcome_independence_check": "Shipping data may reveal capacity constraints. Data readiness is maintained by accurately reflecting these constraints.",
+              "rationale": "Provides shipping capacity and scheduling data to evaluate feasible shipping dates.",
+              "requirement_id": "REQ-S1-06",
+              "sufficiency_check": "Shipping data provides capacity and timing, completing the evaluation alongside production and quality data."
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "RULE-CONTRACT defines specific batch rules (max 2 batches, first batch >= 40%, independent dates for remainder). These rules are necessary to structure the delivery evaluation.",
+              "outcome_independence_check": "Contract rules may restrict immediate full delivery. Data readiness allows describing this restricted outcome accurately.",
+              "rationale": "Applies RULE-CONTRACT to structure delivery batches, ensuring compliance with first batch minimums and remainder date independence.",
+              "requirement_id": "REQ-S1-07",
+              "sufficiency_check": "The contract rules provide the structural constraints for delivery batches, which are then applied to the available stock and schedule data."
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "RULE-TIME establishes a fixed point in time (2026-10-20T08:00:00Z) for the current slice. This baseline is necessary to validate data freshness and calculate relative dates.",
+              "outcome_independence_check": "The time point itself does not guarantee favorable business outcomes, but ensures temporal consistency in data evaluation.",
+              "rationale": "Establishes the fixed time baseline as per RULE-TIME to ensure consistent evaluation of all time-dependent records.",
+              "requirement_id": "REQ-S1-08",
+              "sufficiency_check": "The fixed time point provides the temporal baseline, ensuring all time-dependent data is evaluated consistently."
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "A9 identified an unsupported assumption about data availability. Verifying interface connectivity and read permissions is necessary to ensure production, quality, and shipping data can actually be retrieved.",
+              "outcome_independence_check": "Interfaces might be connected but return empty or delayed data. Data readiness is maintained by confirming access, regardless of the data content.",
+              "rationale": "Validates the availability and accessibility of external data sources for production, quality, and shipping arrangements.",
+              "requirement_id": "REQ-S1-09",
+              "sufficiency_check": "Confirming connectivity and permissions ensures the data sources are accessible, which is a prerequisite for retrieving the data described in REQ-S1-04, 05, 06."
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570"
+              ],
+              "necessity_check": "S1 explicitly states that shipping is different from customer receipt and transit time must not be added to pre-shipping waiting. This exclusion rule is necessary to correctly calculate the shipping date.",
+              "outcome_independence_check": "Excluding transit time might result in a later customer receipt date, but the data readiness for calculating the shipping date remains intact.",
+              "rationale": "Ensures the shipping date calculation logic explicitly excludes transit time, separating shipping from customer receipt as per S1.",
+              "requirement_id": "REQ-S1-10",
+              "sufficiency_check": "Excluding transit time ensures the calculated date is strictly the shipping date, aligning with the specification's definition of shipping."
+            }
+          ],
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "检查销售需求记录存在且可访问",
+                "验证规格和数量字段包含有效值"
+              ],
+              "alternative": "unknown: 未确认是否有替代的需求输入来源或系统",
+              "capability": "获取销售需求的固定规格及数量",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "读取销售部门提出的具体需求，获取产品固定规格标识及需求数量，作为库存检查与发货评估的基准输入。",
+              "entities": [
+                "销售需求记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-01",
+              "information": [
+                "产品规格标识",
+                "需求数量"
+              ],
+              "relationships": [
+                "需求记录关联到具体产品主数据"
+              ],
+              "source_conditions": [
+                "销售需求记录在固定时点前已创建且状态有效",
+                "规格与数量字段非空且单位明确"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查产品主数据记录存在",
+                "验证完整键包含所有必需字段且无冲突映射"
+              ],
+              "alternative": "unknown: 未确认别名系统是否可作为补充验证",
+              "capability": "获取产品主数据有效代码及完整键",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-01"
+              ],
+              "description": "依据RULE-ID，获取产品主数据的有效完整键，包括namespace、code、spec、unit、version，确保产品身份唯一且准确，不依赖名称近似。",
+              "entities": [
+                "产品主数据"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-02",
+              "information": [
+                "namespace",
+                "code",
+                "spec",
+                "unit",
+                "version"
+              ],
+              "relationships": [
+                "完整键唯一映射到单一产品身份"
+              ],
+              "source_conditions": [
+                "主数据记录更新时间不晚于固定时点",
+                "完整键各组成部分非空且符合格式"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查库存记录存在且可访问",
+                "验证状态为released且reserved数量已明确记录"
+              ],
+              "alternative": "unknown: 未确认是否有其他库存状态可纳入可分配计算",
+              "capability": "获取可分配成品库存量",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-02"
+              ],
+              "description": "依据RULE-STOCK，获取成品库存记录，仅计算状态为released的数量，并严格扣除reserved数量，得出实际可分配量。",
+              "entities": [
+                "成品库存记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-03",
+              "information": [
+                "库存状态",
+                "总数量",
+                "reserved数量"
+              ],
+              "relationships": [
+                "库存记录关联到产品主数据完整键"
+              ],
+              "source_conditions": [
+                "库存记录更新时间不晚于固定时点",
+                "状态字段明确标识为released"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查生产计划数据源接口可访问",
+                "验证计划记录包含必需字段"
+              ],
+              "alternative": "unknown: 未确认是否有替代的生产排程数据源",
+              "capability": "获取生产计划与排程安排",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-02"
+              ],
+              "description": "获取生产部门的生产计划与排程数据，用于在库存不足时评估后续产出时间及候选发货日期。",
+              "entities": [
+                "生产计划记录"
+              ],
+              "freshness": "unknown: 需验证生产计划数据源实际存在且可获取",
+              "id": "REQ-S1-04",
+              "information": [
+                "产品标识",
+                "计划产出数量",
+                "预计产出时间"
+              ],
+              "relationships": [
+                "生产计划关联到产品主数据完整键"
+              ],
+              "source_conditions": [
+                "生产计划数据源接口存在且连通",
+                "计划记录包含明确的产品标识和时间"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查质检数据源接口可访问",
+                "验证质检记录包含状态和时间字段"
+              ],
+              "alternative": "unknown: 未确认是否有替代的质检状态数据源",
+              "capability": "获取质检放行状态与时间安排",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-02"
+              ],
+              "description": "获取质检部门的放行状态与时间安排数据，用于评估产品何时满足发货条件。",
+              "entities": [
+                "质检放行记录"
+              ],
+              "freshness": "unknown: 需验证质检放行数据源实际存在且可获取",
+              "id": "REQ-S1-05",
+              "information": [
+                "产品标识",
+                "放行状态",
+                "预计放行时间"
+              ],
+              "relationships": [
+                "质检记录关联到产品主数据完整键或批次"
+              ],
+              "source_conditions": [
+                "质检数据源接口存在且连通",
+                "质检记录包含明确的状态和时间"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查发运数据源接口可访问",
+                "验证发运记录包含时间安排字段"
+              ],
+              "alternative": "unknown: 未确认是否有替代的发运数据源",
+              "capability": "获取发运能力与安排",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-01"
+              ],
+              "description": "获取发运部门的发运能力与安排数据，用于评估指定发货日期或最早候选发货日期。",
+              "entities": [
+                "发运安排记录"
+              ],
+              "freshness": "unknown: 需验证发运安排数据源实际存在且可获取",
+              "id": "REQ-S1-06",
+              "information": [
+                "发运能力",
+                "发运时间安排"
+              ],
+              "relationships": [
+                "发运安排关联到产品或订单"
+              ],
+              "source_conditions": [
+                "发运数据源接口存在且连通",
+                "发运记录包含明确的时间安排"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查合同条款记录存在",
+                "验证规则参数与RULE-CONTRACT一致"
+              ],
+              "alternative": "unknown: 未确认是否有其他合同条款覆盖此场景",
+              "capability": "应用合同关于首批和余量发货的具体规则",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-01"
+              ],
+              "description": "依据RULE-CONTRACT，应用合同发货规则：最多两批，首批至少40%，余量大于零时必须给出独立候选日期，不得将首批日期作为整单交付日期。",
+              "entities": [
+                "合同条款"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-07",
+              "information": [
+                "最大批次数",
+                "首批最小比例",
+                "余量日期独立性要求"
+              ],
+              "relationships": [
+                "合同条款关联到具体销售订单"
+              ],
+              "source_conditions": [
+                "合同条款版本为v1且已确认",
+                "规则参数明确且无歧义"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查系统时钟可访问",
+                "验证时点值为2026-10-20T08:00:00Z"
+              ],
+              "alternative": "unknown: 未确认是否有其他时点基准",
+              "capability": "确定当前固定时点基准",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "依据RULE-TIME，确立当前切片固定时点2026-10-20T08:00:00Z，作为所有数据有效性检查和日期计算的基准。",
+              "entities": [
+                "系统时钟"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-08",
+              "information": [
+                "固定时点时间戳"
+              ],
+              "relationships": [
+                "时点基准应用于所有时间相关记录"
+              ],
+              "source_conditions": [
+                "时点由各部门于当日确认",
+                "时点格式符合ISO8601"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查生产、质检、发运接口连通",
+                "验证具备读取权限"
+              ],
+              "alternative": "unknown: 未确认数据源不可用时的降级方案",
+              "capability": "验证生产、质检、发运数据源可用性",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "验证生产、质检、发运安排数据源是否实际存在且可获取，解决A9的未支持假设，确保库存不足时有据可依。",
+              "entities": [
+                "外部数据源接口"
+              ],
+              "freshness": "unknown: 需实际验证数据源连通性",
+              "id": "REQ-S1-09",
+              "information": [
+                "接口连通状态",
+                "数据获取权限"
+              ],
+              "relationships": [
+                "接口关联到对应业务部门"
+              ],
+              "source_conditions": [
+                "接口配置正确",
+                "具备读取权限"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查计算逻辑配置",
+                "验证运输耗时未被计入发货等待"
+              ],
+              "alternative": "unknown: 未确认是否有特殊订单需包含运输耗时",
+              "capability": "排除运输耗时计算逻辑",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-06"
+              ],
+              "description": "依据规格说明，明确发货日期计算逻辑中不包含运输到客户的耗时，解决A10的未支持假设，确保发货与签收概念分离。",
+              "entities": [
+                "发货日期计算逻辑"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S1-10",
+              "information": [
+                "运输耗时排除标志"
+              ],
+              "relationships": [
+                "计算逻辑应用于发货日期评估"
+              ],
+              "source_conditions": [
+                "计算逻辑配置中明确排除运输耗时",
+                "规格说明已确认此规则"
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A1",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-01"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A2",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-02"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A3",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "REQ-S1-03"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A4",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-04"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A5",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-05"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A6",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-06"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A7",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "REQ-S1-07"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A8",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "REQ-S1-08"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A9",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": null,
+                  "requirement_id": "REQ-S1-09"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A10",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "REQ-S1-10"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "Reviewing S1 to validate data conditions for sales demand, master data, stock, production, quality, shipping, contract rules, and time baseline. Resolving A1-A10 by ensuring all inputs, constraints, and state transitions are fully defined with necessity, sufficiency, and outcome independence checks.",
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "454b6e311d2c409d87c1dd8e5ed9cabc",
+      "kind": "gate",
+      "payload": {
+        "action_id": "1136721ad69447d2a4b661d7a160721a",
+        "allowed": true,
+        "reason": "complete_draft_review_required"
+      }
+    },
+    {
+      "event_id": "3e8fbf3c1aaa4029993e06de4daf46a5",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "dd8f9c70ffdbada828ff9ba64ded6b8a951f77dfcac0f514a982129d19a62b83",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品规格标识",
+                  "需求数量"
+                ],
+                "requirement_id": "REQ-S1-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "namespace",
+                  "code",
+                  "spec",
+                  "unit",
+                  "version"
+                ],
+                "requirement_id": "REQ-S1-02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "库存记录更新时间不晚于固定时点",
+                  "状态字段明确标识为released"
+                ],
+                "requirement_id": "REQ-S1-03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品标识",
+                  "计划产出数量",
+                  "预计产出时间"
+                ],
+                "requirement_id": "REQ-S1-04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品标识",
+                  "放行状态",
+                  "预计放行时间"
+                ],
+                "requirement_id": "REQ-S1-05"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "发运能力",
+                  "发运时间安排"
+                ],
+                "requirement_id": "REQ-S1-06"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "合同条款版本为v1且已确认",
+                  "规则参数明确且无歧义"
+                ],
+                "requirement_id": "REQ-S1-07"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "固定时点时间戳"
+                ],
+                "requirement_id": "REQ-S1-08"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "检查生产、质检、发运接口连通",
+                  "验证具备读取权限"
+                ],
+                "requirement_id": "REQ-S1-09"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "计算逻辑配置中明确排除运输耗时",
+                  "规格说明已确认此规则"
+                ],
+                "requirement_id": "REQ-S1-10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "库存状态枚举",
+                "requirement_id": "REQ-S2-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "关联订单标识",
+                "requirement_id": "REQ-S2-02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "分批允许标志",
+                "requirement_id": "REQ-S2-04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "订单总数量",
+                "requirement_id": "REQ-S2-03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A15",
+            "targets": [
+              {
+                "field": "freshness",
+                "index": null,
+                "quote": "2026-10-20T08:00:00Z",
+                "requirement_id": "REQ-S2-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A16",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 1,
+                "quote": "状态字段严格匹配RULE-STOCK定义的状态枚举",
+                "requirement_id": "REQ-S2-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A17",
+            "targets": [
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: 未确认当合同条款未明确覆盖特定分批场景时的默认降级处理规则",
+                "requirement_id": "REQ-S2-04"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "0902bbe03a3445e996ad5e9225979b00",
+      "kind": "condition_review",
+      "payload": {
+        "candidate_self_review": true,
+        "previous_versions": {
+          "REQ-S1-01": "32494df836a3ae75382777666e209db11f6ad23f91f31612adaab24696868340",
+          "REQ-S1-02": "90a0b72d2d2da515567c1856d6cf35132b2271a84da4637a24d66f8a86738f4f",
+          "REQ-S1-03": "8df7892ec639310ddb8124a0c446f5aeea4803b112d42da5782da3db56d2307a",
+          "REQ-S1-04": "443ea95d6265c796cc112bc778e5a22414421b95f91a96de118c74ed5737cf1d",
+          "REQ-S1-05": "0aa0a24c032a6593a2f76a35f6e2e76535e98fe059961b5f1f44ed2aa69f6a0d",
+          "REQ-S1-06": "933b11301fd499fecc12896906ad94255fe50b05247e2be7a857d62e0d44916b",
+          "REQ-S1-07": "fafe377a00e9aa8f4178064c63883a0e77b965fd8563ebfccc5778a548b7c41c",
+          "REQ-S1-08": "f74aaa95eb3ad0896cc07d1bbdb8af54646b7bf8a2eca62f2b3c72a00f0efbec",
+          "REQ-S1-09": "ac4653916bc4263f7e919725587a70af5ba6955b0e64df1c06e428382a4f36aa",
+          "REQ-S1-10": "99b63663dd4c9f3f2049bed6a3017fa2fe8037fca15e9e1ecc2be02af12db29a"
+        },
+        "reviewed_versions": {
+          "REQ-S1-01": "32494df836a3ae75382777666e209db11f6ad23f91f31612adaab24696868340",
+          "REQ-S1-02": "90a0b72d2d2da515567c1856d6cf35132b2271a84da4637a24d66f8a86738f4f",
+          "REQ-S1-03": "8df7892ec639310ddb8124a0c446f5aeea4803b112d42da5782da3db56d2307a",
+          "REQ-S1-04": "443ea95d6265c796cc112bc778e5a22414421b95f91a96de118c74ed5737cf1d",
+          "REQ-S1-05": "0aa0a24c032a6593a2f76a35f6e2e76535e98fe059961b5f1f44ed2aa69f6a0d",
+          "REQ-S1-06": "933b11301fd499fecc12896906ad94255fe50b05247e2be7a857d62e0d44916b",
+          "REQ-S1-07": "fafe377a00e9aa8f4178064c63883a0e77b965fd8563ebfccc5778a548b7c41c",
+          "REQ-S1-08": "f74aaa95eb3ad0896cc07d1bbdb8af54646b7bf8a2eca62f2b3c72a00f0efbec",
+          "REQ-S1-09": "ac4653916bc4263f7e919725587a70af5ba6955b0e64df1c06e428382a4f36aa",
+          "REQ-S1-10": "99b63663dd4c9f3f2049bed6a3017fa2fe8037fca15e9e1ecc2be02af12db29a"
+        },
+        "reviews": [
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "Sales demand specifications and quantities are the fundamental trigger for evaluating stock and delivery dates. Without these, the planning department cannot initiate the allocation or assessment process.",
+            "outcome_independence_check": "Complete and accurate demand data might still result in a delayed shipment due to stockouts. Data readiness is maintained even if the business outcome is adverse.",
+            "rationale": "Defines the baseline input for the delivery evaluation process, capturing the exact product specifications and quantities requested by sales.",
+            "requirement_id": "REQ-S1-01",
+            "sufficiency_check": "Having the demand record does not guarantee the product identity is mapped correctly or that stock is available, but these are handled by downstream dependencies like REQ-S1-02 and REQ-S1-03."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "RULE-ID explicitly mandates verifying the complete key (namespace, code, spec, unit, version) and forbids relying on name approximations. This condition is strictly necessary to establish unique product identity.",
+            "outcome_independence_check": "Accurate master data does not prevent a situation where the product is out of stock. The data remains ready to describe this adverse business result.",
+            "rationale": "Ensures product identity is uniquely and accurately established according to RULE-ID, preventing misallocation due to similar names.",
+            "requirement_id": "REQ-S1-02",
+            "sufficiency_check": "The complete key ensures unique mapping, but actual stock availability and contract rules are still required to evaluate delivery, which are covered by other requirements."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "RULE-STOCK dictates that allocatable stock only includes released quantities minus reserved amounts. This condition is necessary to calculate the true available inventory.",
+            "outcome_independence_check": "Accurate stock data may reveal a shortage. Data readiness is preserved as it accurately describes the insufficient stock condition.",
+            "rationale": "Calculates true allocatable inventory by strictly applying RULE-STOCK, ensuring reserved and unreleased items are excluded.",
+            "requirement_id": "REQ-S1-03",
+            "sufficiency_check": "Knowing the released and reserved quantities is sufficient for the stock calculation, though production and quality data are needed if stock is insufficient."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "S1 requires combining production arrangements when stock is insufficient. Production plans are necessary to estimate future availability and candidate delivery dates.",
+            "outcome_independence_check": "Production data may show delays. Complete data accurately describes this delay without failing data readiness.",
+            "rationale": "Provides production scheduling data to evaluate future product availability when current stock is insufficient.",
+            "requirement_id": "REQ-S1-04",
+            "sufficiency_check": "Production plans provide expected output times, but quality release and shipping capacity are also needed for a complete delivery assessment."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "S1 requires combining quality release arrangements. Quality status and timing are necessary to determine when products actually become available for shipping.",
+            "outcome_independence_check": "Quality data might indicate a failure or delay. Data readiness allows describing this adverse outcome accurately.",
+            "rationale": "Captures quality inspection release status and timing to determine when products meet shipping conditions.",
+            "requirement_id": "REQ-S1-05",
+            "sufficiency_check": "Quality data provides release timing, but it must be combined with production and shipping data for a full assessment."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "S1 requires combining shipping arrangements. Shipping capacity and schedules are necessary to evaluate specific or earliest candidate shipping dates.",
+            "outcome_independence_check": "Shipping data may reveal capacity constraints. Data readiness is maintained by accurately reflecting these constraints.",
+            "rationale": "Provides shipping capacity and scheduling data to evaluate feasible shipping dates.",
+            "requirement_id": "REQ-S1-06",
+            "sufficiency_check": "Shipping data provides capacity and timing, completing the evaluation alongside production and quality data."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "RULE-CONTRACT defines specific batch rules (max 2 batches, first batch >= 40%, independent dates for remainder). These rules are necessary to structure the delivery evaluation.",
+            "outcome_independence_check": "Contract rules may restrict immediate full delivery. Data readiness allows describing this restricted outcome accurately.",
+            "rationale": "Applies RULE-CONTRACT to structure delivery batches, ensuring compliance with first batch minimums and remainder date independence.",
+            "requirement_id": "REQ-S1-07",
+            "sufficiency_check": "The contract rules provide the structural constraints for delivery batches, which are then applied to the available stock and schedule data."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "RULE-TIME establishes a fixed point in time (2026-10-20T08:00:00Z) for the current slice. This baseline is necessary to validate data freshness and calculate relative dates.",
+            "outcome_independence_check": "The time point itself does not guarantee favorable business outcomes, but ensures temporal consistency in data evaluation.",
+            "rationale": "Establishes the fixed time baseline as per RULE-TIME to ensure consistent evaluation of all time-dependent records.",
+            "requirement_id": "REQ-S1-08",
+            "sufficiency_check": "The fixed time point provides the temporal baseline, ensuring all time-dependent data is evaluated consistently."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "A9 identified an unsupported assumption about data availability. Verifying interface connectivity and read permissions is necessary to ensure production, quality, and shipping data can actually be retrieved.",
+            "outcome_independence_check": "Interfaces might be connected but return empty or delayed data. Data readiness is maintained by confirming access, regardless of the data content.",
+            "rationale": "Validates the availability and accessibility of external data sources for production, quality, and shipping arrangements.",
+            "requirement_id": "REQ-S1-09",
+            "sufficiency_check": "Confirming connectivity and permissions ensures the data sources are accessible, which is a prerequisite for retrieving the data described in REQ-S1-04, 05, 06."
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570"
+            ],
+            "necessity_check": "S1 explicitly states that shipping is different from customer receipt and transit time must not be added to pre-shipping waiting. This exclusion rule is necessary to correctly calculate the shipping date.",
+            "outcome_independence_check": "Excluding transit time might result in a later customer receipt date, but the data readiness for calculating the shipping date remains intact.",
+            "rationale": "Ensures the shipping date calculation logic explicitly excludes transit time, separating shipping from customer receipt as per S1.",
+            "requirement_id": "REQ-S1-10",
+            "sufficiency_check": "Excluding transit time ensures the calculated date is strictly the shipping date, aligning with the specification's definition of shipping."
+          }
+        ],
+        "semantic_acceptance": false
+      }
+    },
+    {
+      "event_id": "daa4e28cb26548f08d6a236b06aa48a0",
+      "kind": "execution",
+      "payload": {
+        "action_id": "1136721ad69447d2a4b661d7a160721a",
+        "gate_id": "454b6e311d2c409d87c1dd8e5ed9cabc",
+        "success": true,
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "dcb45aa2379d47eb90eb1457f1e2ca77",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "daa4e28cb26548f08d6a236b06aa48a0",
+        "observation": {
+          "count": 14,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": true,
+          "drafted_clause_ids": null,
+          "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7"
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "c1ed378c5e84464f9d28a8c587fa286d",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "ab43b505bb15478794950cd930366570",
+          "dcb45aa2379d47eb90eb1457f1e2ca77"
+        ],
+        "origin": "model",
+        "parameters": {
+          "condition_reviews": [
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570",
+                "dcb45aa2379d47eb90eb1457f1e2ca77"
+              ],
+              "necessity_check": "区分可分配、待检、未放行及已占用库存必须依赖库存记录的状态枚举。若无状态字段，无法执行RULE-STOCK中关于released、reserved、preparing_outbound和awaiting_inspection的区分逻辑，该条件是执行库存分类计算的必要前提。",
+              "outcome_independence_check": "即使库存状态与数量数据完整准确，若物理库存存在未记录的损毁或质检系统延迟更新，仍会导致实际发货失败。数据就绪仅保证系统记录完整，不保证物理业务结果成功，符合独立性原则。",
+              "rationale": "保留原定义。该需求准确捕获了RULE-STOCK要求的库存状态枚举及时间基准，alternative中保留了对其他未知状态的未确认说明，符合不编造业务规则的原则。",
+              "requirement_id": "REQ-S2-01",
+              "sufficiency_check": "具备状态枚举、数量及批次标识后，结合产品主数据键可计算可分配量。但计算首批40%阈值还需订单总数量（REQ-S2-03）及合同规则（REQ-S2-04），当前需求作为独立数据获取条件已充分覆盖其职责范围内的输入依赖。"
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570",
+                "dcb45aa2379d47eb90eb1457f1e2ca77"
+              ],
+              "necessity_check": "规则明确指出准备出库(preparing_outbound)表示已被其他订单分配。要验证此状态并排除被占用库存，必须获取批次与原订单的关联关系。若无此关联，无法确认库存是否被其他订单占用，该条件为必要。",
+              "outcome_independence_check": "即使关联记录完整且状态准确，若原订单已在业务层面取消但系统未及时释放库存，会导致可分配量被低估。数据准确描述了系统状态，但不保证业务层面的实时释放结果，满足独立性。",
+              "rationale": "保留原定义。需求明确了批次与原订单的关联要求，alternative中保留了对跨系统追溯机制的未知说明，准确反映了当前证据下的数据边界。",
+              "requirement_id": "REQ-S2-02",
+              "sufficiency_check": "具备批次标识、关联订单标识及占用数量，结合状态枚举即可明确库存占用情况。当前定义已包含映射关系唯一性及时间基准约束，足以支持占用逻辑的判断，无缺失输入。"
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570",
+                "dcb45aa2379d47eb90eb1457f1e2ca77"
+              ],
+              "necessity_check": "合同规则(RULE-CONTRACT)要求首批数量至少为订单总量的40%。必须获取订单总数量作为计算基准，否则无法确定首批最小发货量及判断是否允许分批，该条件是应用合同规则的绝对必要输入。",
+              "outcome_independence_check": "即使订单总数量记录准确，若客户后续修改订单或产品单位换算存在业务争议，仍会导致实际发货数量不符。数据就绪不保证业务数量的一致性与最终交付成功。",
+              "rationale": "保留原定义。需求准确捕获了计算分批比例所需的总数量输入，alternative中保留了对历史版本追溯的未知说明，未引入未经证实的业务规则。",
+              "requirement_id": "REQ-S2-03",
+              "sufficiency_check": "具备订单总数量及标识，结合合同条款即可计算比例阈值。当前定义明确了单位一致性要求及时间基准，足以支持数量计算，无缺失依赖。"
+            },
+            {
+              "evidence_ids": [
+                "ab43b505bb15478794950cd930366570",
+                "dcb45aa2379d47eb90eb1457f1e2ca77"
+              ],
+              "necessity_check": "S2条款规定整单或分批遵循合同，不默认允许分批。必须获取并应用合同关于分批的具体约束（如最大批次数、首批比例），否则无法决定发货策略，该条件是执行发货决策的必要前提。",
+              "outcome_independence_check": "即使合同条款明确且数据准确，若物流能力无法支持分批或客户拒绝接收，仍会导致交付失败。数据就绪仅证明合同规则可被读取，不保证业务执行层面的可行性。",
+              "rationale": "保留原定义。需求完整覆盖了RULE-CONTRACT的合同约束输入，alternative中明确保留了未确认降级处理规则的未知状态，严格遵守了不发明业务规则的约束。",
+              "requirement_id": "REQ-S2-04",
+              "sufficiency_check": "具备分批标志、最大批次数及首批最小比例，可执行RULE-CONTRACT的基础判断。但对于合同未明确覆盖的特定场景，当前定义在alternative中正确标记为unknown，未编造降级规则，符合充分性边界。"
+            }
+          ],
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "检查库存记录存在且可访问",
+                "验证状态字段值属于{released, reserved, preparing_outbound, awaiting_inspection}"
+              ],
+              "alternative": "unknown: 未确认是否存在其他库存状态需要纳入区分逻辑",
+              "capability": "获取库存记录及其状态枚举",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-08"
+              ],
+              "description": "依据RULE-STOCK，获取成品库存记录，需明确区分released、reserved、preparing_outbound和awaiting_inspection状态，以计算可分配量并识别被占用或未放行的库存。",
+              "entities": [
+                "成品库存记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S2-01",
+              "information": [
+                "库存状态枚举",
+                "库存数量",
+                "批次标识"
+              ],
+              "relationships": [
+                "库存批次关联到产品主数据完整键"
+              ],
+              "source_conditions": [
+                "库存记录更新时间不晚于固定时点",
+                "状态字段严格匹配RULE-STOCK定义的状态枚举"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查批次与订单关联记录存在",
+                "验证preparing_outbound状态的批次均有明确的原订单占用标识"
+              ],
+              "alternative": "unknown: 未确认是否存在跨系统或历史订单的批次占用追溯机制",
+              "capability": "获取库存批次与原订单的关联关系",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S2-01"
+              ],
+              "description": "依据RULE-STOCK，获取库存批次与原订单的关联信息，以确认preparing_outbound状态下的库存是否已被其他订单分配占用，保留所有原批次信息。",
+              "entities": [
+                "库存批次记录",
+                "原订单记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S2-02",
+              "information": [
+                "批次标识",
+                "关联订单标识",
+                "占用数量"
+              ],
+              "relationships": [
+                "库存批次通过占用关系链接到具体原订单"
+              ],
+              "source_conditions": [
+                "关联记录在固定时点前已创建",
+                "批次与订单的映射关系明确且唯一"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查销售订单记录存在",
+                "验证订单总数量字段包含有效正数值"
+              ],
+              "alternative": "unknown: 未确认是否有订单数量变更的历史版本追溯需求",
+              "capability": "获取当前销售订单的总数量",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S1-01",
+                "REQ-S1-08"
+              ],
+              "description": "获取销售订单的总需求数量，作为判断整单发货或计算分批比例（如首批至少40%）的基准输入。",
+              "entities": [
+                "销售订单记录"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S2-03",
+              "information": [
+                "订单总数量",
+                "订单标识"
+              ],
+              "relationships": [
+                "订单记录关联到销售需求"
+              ],
+              "source_conditions": [
+                "订单记录在固定时点前已确认",
+                "总数量字段非空且单位与产品主数据一致"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "检查合同条款记录存在",
+                "验证条款中关于分批的约束条件明确且无歧义"
+              ],
+              "alternative": "unknown: 未确认当合同条款未明确覆盖特定分批场景时的默认降级处理规则",
+              "capability": "应用合同关于整单或分批发货的规则",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "REQ-S2-03"
+              ],
+              "description": "依据RULE-CONTRACT，应用合同发货规则：不默认允许分批，整单或分批必须严格遵循合同条款（如最多两批，首批至少40%），需明确合同是否允许当前订单的分批场景。",
+              "entities": [
+                "合同条款"
+              ],
+              "freshness": "2026-10-20T08:00:00Z",
+              "id": "REQ-S2-04",
+              "information": [
+                "分批允许标志",
+                "最大批次数",
+                "首批最小比例"
+              ],
+              "relationships": [
+                "合同条款关联到具体销售订单"
+              ],
+              "source_conditions": [
+                "合同条款版本为v1且已确认",
+                "条款明确覆盖当前订单的分批或整单场景"
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A11",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 0,
+                  "requirement_id": "REQ-S2-01"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A12",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 1,
+                  "requirement_id": "REQ-S2-02"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A13",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 0,
+                  "requirement_id": "REQ-S2-04"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A14",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 0,
+                  "requirement_id": "REQ-S2-03"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A15",
+              "targets": [
+                {
+                  "field": "freshness",
+                  "index": null,
+                  "requirement_id": "REQ-S2-01"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A16",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 1,
+                  "requirement_id": "REQ-S2-01"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A17",
+              "targets": [
+                {
+                  "field": "alternative",
+                  "index": null,
+                  "requirement_id": "REQ-S2-04"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "审查S2条款的数据条件。需验证库存状态枚举、批次占用关联、订单总量及合同分批规则的必要性与充分性，确保不遗漏区分可分配与已占用库存的依赖，同时保留合同未覆盖场景的未知状态，避免编造降级规则。",
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "09182750711d4d01b6aa5442c80b102d",
+      "kind": "gate",
+      "payload": {
+        "action_id": "c1ed378c5e84464f9d28a8c587fa286d",
+        "allowed": true,
+        "reason": "complete_draft_review_required"
+      }
+    },
+    {
+      "event_id": "237f84df30a2491f882b1a09c3c0dcad",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "dd8f9c70ffdbada828ff9ba64ded6b8a951f77dfcac0f514a982129d19a62b83",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品规格标识",
+                  "需求数量"
+                ],
+                "requirement_id": "REQ-S1-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "namespace",
+                  "code",
+                  "spec",
+                  "unit",
+                  "version"
+                ],
+                "requirement_id": "REQ-S1-02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "库存记录更新时间不晚于固定时点",
+                  "状态字段明确标识为released"
+                ],
+                "requirement_id": "REQ-S1-03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品标识",
+                  "计划产出数量",
+                  "预计产出时间"
+                ],
+                "requirement_id": "REQ-S1-04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "产品标识",
+                  "放行状态",
+                  "预计放行时间"
+                ],
+                "requirement_id": "REQ-S1-05"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "发运能力",
+                  "发运时间安排"
+                ],
+                "requirement_id": "REQ-S1-06"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "合同条款版本为v1且已确认",
+                  "规则参数明确且无歧义"
+                ],
+                "requirement_id": "REQ-S1-07"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "固定时点时间戳"
+                ],
+                "requirement_id": "REQ-S1-08"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": null,
+                "quote": [
+                  "检查生产、质检、发运接口连通",
+                  "验证具备读取权限"
+                ],
+                "requirement_id": "REQ-S1-09"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "计算逻辑配置中明确排除运输耗时",
+                  "规格说明已确认此规则"
+                ],
+                "requirement_id": "REQ-S1-10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "库存状态枚举",
+                "requirement_id": "REQ-S2-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "关联订单标识",
+                "requirement_id": "REQ-S2-02"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "分批允许标志",
+                "requirement_id": "REQ-S2-04"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "information",
+                "index": 0,
+                "quote": "订单总数量",
+                "requirement_id": "REQ-S2-03"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A15",
+            "targets": [
+              {
+                "field": "freshness",
+                "index": null,
+                "quote": "2026-10-20T08:00:00Z",
+                "requirement_id": "REQ-S2-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A16",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": 1,
+                "quote": "状态字段严格匹配RULE-STOCK定义的状态枚举",
+                "requirement_id": "REQ-S2-01"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A17",
+            "targets": [
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: 未确认当合同条款未明确覆盖特定分批场景时的默认降级处理规则",
+                "requirement_id": "REQ-S2-04"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "33f23e7d4f2441a6aff8a407e0b57fac",
+      "kind": "condition_review",
+      "payload": {
+        "candidate_self_review": true,
+        "previous_versions": {
+          "REQ-S2-01": "e90fb707d338dc2b5ae130cf1da996ab133ffa0c4d3327799df80f7d3cf9b9a9",
+          "REQ-S2-02": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8",
+          "REQ-S2-03": "27100833a316620652867da1f3c84f019a5bc0c78eb14ce9e3b41ab14f698bf1",
+          "REQ-S2-04": "9d03b6deb10f2da9fd3bf95c83751365351ab5a86cb1687753363fa865d1d391"
+        },
+        "reviewed_versions": {
+          "REQ-S2-01": "e90fb707d338dc2b5ae130cf1da996ab133ffa0c4d3327799df80f7d3cf9b9a9",
+          "REQ-S2-02": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8",
+          "REQ-S2-03": "27100833a316620652867da1f3c84f019a5bc0c78eb14ce9e3b41ab14f698bf1",
+          "REQ-S2-04": "9d03b6deb10f2da9fd3bf95c83751365351ab5a86cb1687753363fa865d1d391"
+        },
+        "reviews": [
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570",
+              "dcb45aa2379d47eb90eb1457f1e2ca77"
+            ],
+            "necessity_check": "区分可分配、待检、未放行及已占用库存必须依赖库存记录的状态枚举。若无状态字段，无法执行RULE-STOCK中关于released、reserved、preparing_outbound和awaiting_inspection的区分逻辑，该条件是执行库存分类计算的必要前提。",
+            "outcome_independence_check": "即使库存状态与数量数据完整准确，若物理库存存在未记录的损毁或质检系统延迟更新，仍会导致实际发货失败。数据就绪仅保证系统记录完整，不保证物理业务结果成功，符合独立性原则。",
+            "rationale": "保留原定义。该需求准确捕获了RULE-STOCK要求的库存状态枚举及时间基准，alternative中保留了对其他未知状态的未确认说明，符合不编造业务规则的原则。",
+            "requirement_id": "REQ-S2-01",
+            "sufficiency_check": "具备状态枚举、数量及批次标识后，结合产品主数据键可计算可分配量。但计算首批40%阈值还需订单总数量（REQ-S2-03）及合同规则（REQ-S2-04），当前需求作为独立数据获取条件已充分覆盖其职责范围内的输入依赖。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570",
+              "dcb45aa2379d47eb90eb1457f1e2ca77"
+            ],
+            "necessity_check": "规则明确指出准备出库(preparing_outbound)表示已被其他订单分配。要验证此状态并排除被占用库存，必须获取批次与原订单的关联关系。若无此关联，无法确认库存是否被其他订单占用，该条件为必要。",
+            "outcome_independence_check": "即使关联记录完整且状态准确，若原订单已在业务层面取消但系统未及时释放库存，会导致可分配量被低估。数据准确描述了系统状态，但不保证业务层面的实时释放结果，满足独立性。",
+            "rationale": "保留原定义。需求明确了批次与原订单的关联要求，alternative中保留了对跨系统追溯机制的未知说明，准确反映了当前证据下的数据边界。",
+            "requirement_id": "REQ-S2-02",
+            "sufficiency_check": "具备批次标识、关联订单标识及占用数量，结合状态枚举即可明确库存占用情况。当前定义已包含映射关系唯一性及时间基准约束，足以支持占用逻辑的判断，无缺失输入。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570",
+              "dcb45aa2379d47eb90eb1457f1e2ca77"
+            ],
+            "necessity_check": "合同规则(RULE-CONTRACT)要求首批数量至少为订单总量的40%。必须获取订单总数量作为计算基准，否则无法确定首批最小发货量及判断是否允许分批，该条件是应用合同规则的绝对必要输入。",
+            "outcome_independence_check": "即使订单总数量记录准确，若客户后续修改订单或产品单位换算存在业务争议，仍会导致实际发货数量不符。数据就绪不保证业务数量的一致性与最终交付成功。",
+            "rationale": "保留原定义。需求准确捕获了计算分批比例所需的总数量输入，alternative中保留了对历史版本追溯的未知说明，未引入未经证实的业务规则。",
+            "requirement_id": "REQ-S2-03",
+            "sufficiency_check": "具备订单总数量及标识，结合合同条款即可计算比例阈值。当前定义明确了单位一致性要求及时间基准，足以支持数量计算，无缺失依赖。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "ab43b505bb15478794950cd930366570",
+              "dcb45aa2379d47eb90eb1457f1e2ca77"
+            ],
+            "necessity_check": "S2条款规定整单或分批遵循合同，不默认允许分批。必须获取并应用合同关于分批的具体约束（如最大批次数、首批比例），否则无法决定发货策略，该条件是执行发货决策的必要前提。",
+            "outcome_independence_check": "即使合同条款明确且数据准确，若物流能力无法支持分批或客户拒绝接收，仍会导致交付失败。数据就绪仅证明合同规则可被读取，不保证业务执行层面的可行性。",
+            "rationale": "保留原定义。需求完整覆盖了RULE-CONTRACT的合同约束输入，alternative中明确保留了未确认降级处理规则的未知状态，严格遵守了不发明业务规则的约束。",
+            "requirement_id": "REQ-S2-04",
+            "sufficiency_check": "具备分批标志、最大批次数及首批最小比例，可执行RULE-CONTRACT的基础判断。但对于合同未明确覆盖的特定场景，当前定义在alternative中正确标记为unknown，未编造降级规则，符合充分性边界。"
+          }
+        ],
+        "semantic_acceptance": false
+      }
+    },
+    {
+      "event_id": "9d5c8a5e1d7449feb190af93902d6db8",
+      "kind": "execution",
+      "payload": {
+        "action_id": "c1ed378c5e84464f9d28a8c587fa286d",
+        "gate_id": "09182750711d4d01b6aa5442c80b102d",
+        "success": true,
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "a522c998b51446cd9e5c7a691c546f86",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "9d5c8a5e1d7449feb190af93902d6db8",
+        "observation": {
+          "count": 14,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": true,
+          "drafted_clause_ids": null,
+          "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7"
+        },
+        "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+        "tool": "review_requirements"
+      }
+    }
+  ]
+}

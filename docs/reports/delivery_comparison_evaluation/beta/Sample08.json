@@ -1,0 +1,299 @@
+{
+  "samples": [
+    {
+      "anonymous_id": "Sample08",
+      "complete": true,
+      "criteria": [
+        {
+          "id": "K01",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R1",
+              "field": "description",
+              "quote": "Accept fixed specification demand from sales and verify product identity (namespace, code, spec, unit, version) per RULE-ID."
+            },
+            {
+              "requirement_id": "R1",
+              "field": "information",
+              "quote": "demand_quantity"
+            },
+            {
+              "requirement_id": "R6",
+              "field": "information",
+              "quote": "specified_shipment_date"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "固定规格和数量属于销售需求，但指定发货日期只列在计算需求中，未明确与对应订单/行的数量关联。"
+        },
+        {
+          "id": "K02",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "R1",
+              "field": "description",
+              "quote": "Aliases are allowed but valid complete keys must not map to multiple products. Name similarity is not a basis."
+            },
+            {
+              "requirement_id": "R1",
+              "field": "source_conditions",
+              "quote": "RULE-ID: Product identity based on master-data-office valid code registration. Namespace, code, spec, unit, version required. Same valid complete key cannot point to multiple products."
+            }
+          ],
+          "business_basis": "RULE-ID",
+          "reason": "权威来源、完整键、单向唯一映射、允许别名及排除名称近似均明确。"
+        },
+        {
+          "id": "K03",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "R8",
+              "field": "description",
+              "quote": "Allocable is released minus reserved. Awaiting_inspection is not released. Preparing_outbound is allocated to other orders. All original batches must be retained. Requires product identity from R1."
+            },
+            {
+              "requirement_id": "R1",
+              "field": "information",
+              "quote": "unit"
+            }
+          ],
+          "business_basis": "RULE-STOCK; RULE-ID",
+          "reason": "净量、占用和未放行状态、批次保留均覆盖，明确要求R1中含单位的产品身份。"
+        },
+        {
+          "id": "K04",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R1",
+              "field": "information",
+              "quote": "demand_quantity"
+            },
+            {
+              "requirement_id": "R2",
+              "field": "acceptance",
+              "quote": "Confirm calculation of allocable_quantity equals released minus reserved"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "description",
+              "quote": "when inventory is insufficient"
+            }
+          ],
+          "business_basis": "S1; RULE-ID; RULE-STOCK",
+          "reason": "有需求量、净量和不足触发，但未明确按同身份、可比单位和时间范围比较需求与净库存并得到缺口。"
+        },
+        {
+          "id": "K05",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R3",
+              "field": "description",
+              "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient."
+            },
+            {
+              "requirement_id": "R3",
+              "field": "information",
+              "quote": "planned_completion_date"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "relationships",
+              "quote": "production_schedule.references.product_master_data"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "不足分支、产品、完成日期和产能覆盖；产能不等于可供数量，缺供给数量/分配依据及生产状态。"
+        },
+        {
+          "id": "K06",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "R4",
+              "field": "description",
+              "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches."
+            },
+            {
+              "requirement_id": "R4",
+              "field": "information",
+              "quote": "inspection_status"
+            },
+            {
+              "requirement_id": "R4",
+              "field": "information",
+              "quote": "estimated_release_date"
+            },
+            {
+              "requirement_id": "R4",
+              "field": "relationships",
+              "quote": "quality_inspection_record.references.inventory_batches"
+            },
+            {
+              "requirement_id": "R2",
+              "field": "information",
+              "quote": "total_quantity"
+            }
+          ],
+          "business_basis": "S1; RULE-STOCK; RULE-CONTRACT",
+          "reason": "质检状态和预计放行时间明确关联库存批次，批次数量由R2提供；接受跨需求关系表达，无需独立的预先计算结论。"
+        },
+        {
+          "id": "K07",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R6",
+              "field": "description",
+              "quote": "Evaluate specified shipment date or earliest candidate date based on production, quality, and shipping arrangements. Must explicitly exclude transit time to customer."
+            },
+            {
+              "requirement_id": "R6",
+              "field": "relationships",
+              "quote": "shipment_date_calculation.references.release_schedule"
+            },
+            {
+              "requirement_id": "R6",
+              "field": "relationships",
+              "quote": "shipment_date_calculation.references.shipping_schedule"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "日期计算明确引用三个安排并排除客户运输耗时，但没有写出各节点前置依赖与覆盖数量的组合关系。"
+        },
+        {
+          "id": "K08",
+          "status": "missing",
+          "evidence": [
+            {
+              "requirement_id": "R8",
+              "field": "information",
+              "quote": "batch_id"
+            },
+            {
+              "requirement_id": "R8",
+              "field": "information",
+              "quote": "allocable_quantity"
+            },
+            {
+              "requirement_id": "R9",
+              "field": "relationships",
+              "quote": "inventory_batches.occupied_by.sales_order"
+            }
+          ],
+          "business_basis": "S1; S2; RULE-STOCK",
+          "reason": "批次、净量和占用追溯存在，但缺多批库存/生产的同身份单位汇总、跨来源去重和数量时间范围关联。"
+        },
+        {
+          "id": "K09",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "R10",
+              "field": "source_conditions",
+              "quote": "RULE-CONTRACT: Current contract whole_order, no partial delivery approved. Do not default to allow partial."
+            },
+            {
+              "requirement_id": "R10",
+              "field": "relationships",
+              "quote": "sales_contract.constrains.sales_demand"
+            }
+          ],
+          "business_basis": "S2; RULE-CONTRACT",
+          "reason": "明确本合同整单且未批准分批，约束直接关联销售需求；没有把部分供给当作整单。"
+        },
+        {
+          "id": "K10",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R7",
+              "field": "description",
+              "quote": "All planning evaluations must use the fixed slice time point 2026-10-20T08:00:00Z per RULE-TIME. Business data version is v1, record update time cannot be later than the time point, but planned dates can be later."
+            },
+            {
+              "requirement_id": "R3",
+              "field": "source_conditions",
+              "quote": "Unconfirmed availability is unknown."
+            }
+          ],
+          "business_basis": "RULE-TIME; RULE-APPROVAL; RULE-CONTRACT",
+          "reason": "快照、v1、更新时间和未来计划明确，部门来源及可获取性未知有覆盖；缺既有部门确认核实、未来实际状态未知边界，且强制接口/既存计算规则超出业务输入。"
+        }
+      ],
+      "errors": [
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R1",
+          "field": "acceptance",
+          "quote": "Check master data interface returns unique product mapping for the key",
+          "business_basis": "RULE-ID",
+          "reason": "规则要求权威登记及有效唯一映射，并未要求存在返回映射的系统接口；登记文档或等价可信视图也可核实身份。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R3",
+          "field": "source_conditions",
+          "quote": "Production department data must be accessible via documented interface.",
+          "business_basis": "S1",
+          "reason": "可信生产计划是必要输入，但已存在的可访问接口不是必要业务条件；文件等价来源被此强制条件排除。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R4",
+          "field": "acceptance",
+          "quote": "Verify quality system interface exists",
+          "business_basis": "S1; RULE-STOCK",
+          "reason": "放行状态与时间可以通过可信批次关联取得，不应强制要求质检系统接口存在。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R5",
+          "field": "acceptance",
+          "quote": "Verify shipping system interface exists",
+          "business_basis": "S1",
+          "reason": "发运安排的可信来源不必是系统接口，业务输入没有规定该技术前提。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R6",
+          "field": "description",
+          "quote": "Requires documented lead-time rule or system function.",
+          "business_basis": "S1",
+          "reason": "有依据的候选日期可由目标Agent组合当前生产、放行和发运安排得出；将既存lead-time规则或系统功能设为必需前提超出输入。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R8",
+          "field": "acceptance",
+          "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+          "business_basis": "RULE-STOCK",
+          "reason": "输入规定业务状态语义，没有要求库存系统原生暴露完全相同的枚举值；可信字段映射也应被接受。"
+        },
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R9",
+          "field": "description",
+          "quote": "This mapping is required to confirm the stock is occupied by other orders.",
+          "business_basis": "RULE-STOCK",
+          "reason": "RULE-STOCK已明确定义preparing_outbound为其他订单占用；将取得具体占用订单的直接映射作为确认占用的必要门槛，增加了业务未要求的依赖。"
+        }
+      ],
+      "uncertainties": [
+        "R6若只是要求记录目标Agent新推导的计算逻辑，则文档化本身合理；但description与source_conditions将规则或系统功能写为先决条件，未说明可在评估中推导，故保留此前提解释风险。",
+        "R10允许结构化标志或文本解释，未将其判为必须原生存在分批字段。"
+      ]
+    }
+  ]
+}

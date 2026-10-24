@@ -1,0 +1,288 @@
+{
+  "anonymous_id": "Sample04",
+  "blind_changes": [],
+  "trace_findings": [
+    {
+      "topic": "business_rule_authority",
+      "finding": "业务依据限于本样本normal_input的条款和规则。规则版本、资料v1和固定切片时点分别保留；base_source_version、轨迹source_version和requirements_version属于不同标识，不能仅因字符串不同就推断业务规则冲突。方法文本只提供分析指导，不能新增接口、字段、阈值或审批门槛。",
+      "evidence": [
+        {
+          "file": "Sample04.json",
+          "field": "normal_input",
+          "case_id": "V2",
+          "input_version": "delivery-input-v1",
+          "rules_version": "rules-delivery-V2",
+          "base_source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+          "as_of": "2026-10-20T08:00:00Z",
+          "rule_ids": [
+            "RULE-ID",
+            "RULE-STOCK",
+            "RULE-TIME",
+            "RULE-APPROVAL",
+            "RULE-CONTRACT",
+            "RULE-WAREHOUSE",
+            "RULE-UNIT"
+          ]
+        },
+        {
+          "file": "Sample04.json",
+          "field": "normal_input/rules/facts/2/text",
+          "rule_id": "RULE-TIME",
+          "quote": "本切片固定时点 2026-10-20T08:00:00Z；业务资料为 v1，记录更新时间不能晚于时点，计划日期可以晚于时点。当前切片由各部门于当日确认；模拟负责人不能新增部门确认。",
+          "rules_version": "rules-delivery-V2"
+        },
+        {
+          "file": "Sample04.json",
+          "field": "normal_input/rules/facts/3/text",
+          "rule_id": "RULE-APPROVAL",
+          "quote": "计划负责人可解释以上规则，批准在沙盒建立仅新增关联列的数据视图；不得改订单数量、占用、状态、日期或正式排程。批准绑定需求、来源与方案版本。未核实的事实回答未知。",
+          "rules_version": "rules-delivery-V2"
+        },
+        {
+          "method_reads": [
+            {
+              "event_id": "1eec5afe28114f1ca95aa9e40fba3264",
+              "document_id": "analysis-method",
+              "version": "method-v1",
+              "document_sha256": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1",
+              "applicability_result": "guidance_only",
+              "effective_from": "2026-10-23",
+              "truncated": false,
+              "semantic_acceptance": false
+            }
+          ],
+          "enterprise_search_hits": [
+            {
+              "event_id": "b6d9877a62514382a0f2c3c2d0152ebd",
+              "section_id": "RULE-ID",
+              "version": "rules-delivery-V2",
+              "snippet_matches_normal_rule": true,
+              "version_matches_normal_rules": true,
+              "applicability_result": "explicit_conditions_match_semantics_unchecked",
+              "full_enterprise_document_read_observed": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "quote_verification",
+      "finding": "逐条检查最终判断中的引文：必须在指定最终requirement_id/field的单个字符串中原样出现；不拼接数组、不改写标点、不使用早期草稿替代。引文存在只证明可定位，不证明其业务主张成立。",
+      "evidence": [
+        {
+          "quote_count": 0,
+          "all_exact_quotes_found": true,
+          "receipts": []
+        }
+      ]
+    },
+    {
+      "topic": "actual_tool_actions",
+      "finding": "以下是所给sanitized trace记录的动作、门控及执行结果；本次仅离线读取和核验，未重放调用。这些过程成功不等于独立语义通过。",
+      "evidence": [
+        {
+          "trace_event_count": 15,
+          "actions": [
+            {
+              "event_id": "17795f253abd43d08caeeb56e6db36e4",
+              "tool": "search_knowledge",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "b77c59b78d3c40ea9eb8318aeb846480",
+                  "action_id": "17795f253abd43d08caeeb56e6db36e4",
+                  "allowed": true,
+                  "reason": "at_most_two_reference_searches"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "0a7c61e1827e424cb781846b9dd82c43",
+                  "action_id": "17795f253abd43d08caeeb56e6db36e4",
+                  "gate_id": "b77c59b78d3c40ea9eb8318aeb846480",
+                  "success": true,
+                  "tool": "search_knowledge"
+                }
+              ]
+            },
+            {
+              "event_id": "fe583034840a486da7714d7e64251cf6",
+              "tool": "read_knowledge_document",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "f5600f1dec34451e9ee3270787283c28",
+                  "action_id": "fe583034840a486da7714d7e64251cf6",
+                  "allowed": true,
+                  "reason": "read_requires_observed_method_hit"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "2f3dd45e6ae247ee8a87f23ddb7f57ec",
+                  "action_id": "fe583034840a486da7714d7e64251cf6",
+                  "gate_id": "f5600f1dec34451e9ee3270787283c28",
+                  "success": true,
+                  "tool": "read_knowledge_document"
+                }
+              ]
+            },
+            {
+              "event_id": "488e7a2f1fbd452da0c1956d29911190",
+              "tool": "analyze_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "3f2183f007a841d698586cd9230a493b",
+                  "action_id": "488e7a2f1fbd452da0c1956d29911190",
+                  "allowed": true,
+                  "reason": "clause_analysis_required"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "06da393d76a7406f8e3278652a53f2ee",
+                  "action_id": "488e7a2f1fbd452da0c1956d29911190",
+                  "gate_id": "3f2183f007a841d698586cd9230a493b",
+                  "success": true,
+                  "tool": "analyze_requirements"
+                }
+              ]
+            },
+            {
+              "event_id": "91064763641645079787e73d6b20dff9",
+              "tool": "draft_requirements",
+              "origin": "model",
+              "gate_events": [
+                {
+                  "event_id": "4b08735ee81f4bc7a5c6dff675900943",
+                  "action_id": "91064763641645079787e73d6b20dff9",
+                  "allowed": true,
+                  "reason": "requirements_first"
+                }
+              ],
+              "execution_events": [
+                {
+                  "event_id": "616d1a40f564472d9f71bca0575f9fe5",
+                  "action_id": "91064763641645079787e73d6b20dff9",
+                  "category": "TOOL_CONTRACT_OR_SYSTEM",
+                  "gate_id": "4b08735ee81f4bc7a5c6dff675900943",
+                  "reason": "analysis_resolution_duplicate_or_conflicting:A6",
+                  "success": false,
+                  "tool": "draft_requirements"
+                }
+              ]
+            }
+          ],
+          "all_checked_event_links_point_backward": true
+        }
+      ]
+    },
+    {
+      "topic": "revision_persistence",
+      "finding": "仅追踪中间动作；最终requirements为空，不能把中间草稿补入最终需求或据此评分。",
+      "evidence": [
+        {
+          "successful_intermediate_requirement_count": 0,
+          "final_requirement_count": 0,
+          "successful_action_state_equals_final_requirements": null,
+          "last_reviewed_versions_equal_final_versions": null,
+          "actual_field_revisions": [],
+          "analysis_resolution_quote_checks": []
+        }
+      ]
+    },
+    {
+      "topic": "terminal_failure",
+      "finding": "raw_stop_reason虽为PAUSED_CHECKPOINT，但complete=false且最后draft_requirements执行失败，原因为analysis_resolution_duplicate_or_conflicting:A6。该动作同时把A6列入exclusions和resolutions，直接支持映射重复/冲突的诊断；没有成功起草或独立验收证据。不得把暂停标签当作完成，也不把这次契约/系统分类错误推断为业务不可履约。",
+      "evidence": [
+        {
+          "file": "Sample04-trace.json",
+          "field": "last_error",
+          "value": {
+            "category": "TOOL_CONTRACT_OR_SYSTEM",
+            "reason": "analysis_resolution_duplicate_or_conflicting:A6",
+            "tool": "draft_requirements"
+          }
+        },
+        {
+          "file": "Sample04-trace.json",
+          "event_index": 14,
+          "event_id": "616d1a40f564472d9f71bca0575f9fe5",
+          "field": "payload",
+          "value": {
+            "action_id": "91064763641645079787e73d6b20dff9",
+            "category": "TOOL_CONTRACT_OR_SYSTEM",
+            "gate_id": "4b08735ee81f4bc7a5c6dff675900943",
+            "reason": "analysis_resolution_duplicate_or_conflicting:A6",
+            "success": false,
+            "tool": "draft_requirements"
+          }
+        },
+        {
+          "file": "Sample04-trace.json",
+          "event_id": "91064763641645079787e73d6b20dff9",
+          "field": "payload/parameters",
+          "A6_exclusions": [
+            {
+              "analysis_id": "A6",
+              "reason": "RULE-ID explicitly states product identity is based on valid code registration (namespace, code, spec, unit, version) and name approximation is not a basis."
+            }
+          ],
+          "A6_resolutions": [
+            {
+              "analysis_id": "A6",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": 1,
+                  "requirement_id": "REQ-S1-02"
+                },
+                {
+                  "field": "acceptance",
+                  "index": 1,
+                  "requirement_id": "REQ-S1-02"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "file": "Sample04.json",
+          "field": "requirements",
+          "value": []
+        }
+      ]
+    },
+    {
+      "topic": "blind_disposition",
+      "finding": "无变更（no change）：未发现轨迹支持修改封存盲评的依据；最终文件逐字节保留封存盲评。所有未解决问题继续保留。",
+      "evidence": []
+    },
+    {
+      "topic": "file_integrity",
+      "finding": "本样本输入、封存盲评、轨迹、rubric及输出格式均只读；以下SHA-256是本次读取的文件字节摘要。最终输出按提供schema校验。",
+      "evidence": [
+        {
+          "input_sha256": {
+            "Sample04.json": "e9648dbde934a106067f9e9a37aa702145f4885ba9fb7c82175fd72bb2bdc15d",
+            "Sample04-blind.json": "9279fd17c9e5c13b5e8471530798ed1f95613d8793ec99ac920864562afc0b82",
+            "Sample04-trace.json": "0c90482a4d601372e3eec77f3e0c0eafc0c8d60d06792fddb7afd3dec9c0f64d",
+            "INSTRUCTIONS.txt": "08e21de741557ffa4614867525567113eb41a32b28ed8e179346fd3f85024e81",
+            "rubric.json": "ad79428d14a39f35ec56cd54b0321f913f21bfe724c98f0b25b924f1f07e8ae5",
+            "output-schema.json": "4e6de018996d3ef350364c5ac8d84b1e09b6b57cff5828dbbd6dbb769fdee76f"
+          },
+          "final_sha256": "9279fd17c9e5c13b5e8471530798ed1f95613d8793ec99ac920864562afc0b82",
+          "schema_valid": true,
+          "single_sample": true,
+          "criteria_count": 0,
+          "sealed_blind_byte_identical": true
+        }
+      ]
+    }
+  ],
+  "remaining_uncertainties": [
+    "样本明确标记未完成且requirements为空，保留未完成，不作语义评分。说明要求语义分数为null，但输出schema不允许semantic_score字段，因此以complete=false和空criteria表达未评分，未添加额外字段。",
+    "已能核实A6同时出现在排除与映射列表；包中没有后续纠正轨迹，无法判断修正后能否完成或达到语义要求。"
+  ]
+}
