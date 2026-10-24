@@ -22,6 +22,7 @@ from ada.domain.readiness import DataRequirement,validate_scope
 from ada.state.readiness_store import ReadinessStore
 from ada.state.stage import StageLedger
 from ada.state import relation_budget as budget
+from ada.state import relation_schema_recovery as recovery
 from ada.tools.readiness import ReadinessTools
 from scripts.run_delivery_comparison import CaseSource
 from scripts.relation_reasoning_preflight import FullSource
@@ -41,12 +42,14 @@ def check_stage(stage):
 
 def authority():
     try:
-        r=subprocess.run(['gh','api','repos/yuhong-zhang202/ADA/issues/comments/6387264612'],
-            capture_output=True,check=True,timeout=20)
-        v=json.loads(r.stdout)
-        if (v['user']['login']!='yuhong-zhang202' or v['html_url']!=budget.AUTHORIZATION['url']
-            or hashlib.sha256(v['body'].encode()).hexdigest()!=budget.AUTHORIZATION['body_sha256']):
-            raise ValueError('issue_authorization_changed')
+        for receipt in (budget.AUTHORIZATION,recovery.AUTHORIZATION):
+            comment=receipt['url'].split('issuecomment-')[1]
+            r=subprocess.run(['gh','api','repos/yuhong-zhang202/ADA/issues/comments/'+comment],
+                capture_output=True,check=True,timeout=20)
+            v=json.loads(r.stdout)
+            if (v['user']['login']!='yuhong-zhang202' or v['html_url']!=receipt['url']
+                or hashlib.sha256(v['body'].encode()).hexdigest()!=receipt['body_sha256']):
+                raise ValueError('issue_authorization_changed')
     except (subprocess.SubprocessError,ValueError,KeyError):
         raise ValueError('issue_authorization_unverified') from None
 
@@ -64,7 +67,7 @@ def workflow():
     return {'version':budget.VERSION,'implementation':implementation_hashes(),
         'configuration_by_unit':{u:[budget.expected_config(c,budget.seed(u)) for c in caps]
             for u,caps in budget.SCHEDULES.items()},'authorization':budget.AUTHORIZATION,
-        'formal_order':list(budget.FORMAL),'diagnostic_order':list(budget.DIAGNOSTIC)}
+        'schema_recovery_authorization':recovery.AUTHORIZATION,'formal_order':list(budget.FORMAL),'diagnostic_order':list(budget.DIAGNOSTIC)}
 
 
 def freeze_workflow(path):
@@ -73,7 +76,7 @@ def freeze_workflow(path):
 
 
 def case_name(unit):
-    if unit in {budget.CAL,budget.RETRY}:return 'D'
+    if unit in {budget.CAL,budget.RETRY,budget.RECOVERY}:return 'D'
     if unit==budget.FULL:return 'FULL'
     if unit in budget.DIAGNOSTIC:return 'DIAG'+unit[-1]
     return unit.split('-')[1].removesuffix('R')
@@ -208,6 +211,8 @@ def manifest(plan,source,k,freeze,unit,run_id):
         'knowledge':{'session':k.identity,'max_calls':3},'requirement_analysis':True,'requirement_traceability':True,
         'clause_drafting':True,'clause_requirement_review':True,'analysis_reference_mode':'field_pointer_v2',
         'condition_review_mode':'counterexample_host_disposition_v2','validation_scope':{'deep_clause_ids':['S1','S2']}}
+    if plan.get('schema_recovery_authorization') is not None:
+        m['schema_recovery_authorization']=plan['schema_recovery_authorization']
     if budget.arm(unit)=='N':m['relation_reasoning']=contract.VERSION
     if unit in budget.DIAGNOSTIC:m['diagnostic_input_sha256']=freeze['cases'][case_name(unit)]['candidate_sha256']
     return m
@@ -338,12 +343,16 @@ def execute(environment,workspace,stage,unit,*,resume=False):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command',choices=('freeze-workflow','prepare','amend','execute'))
+    p.add_argument('command',choices=('freeze-workflow','prepare','amend','amend-schema-recovery','execute'))
     for name in ('environment','workspace','stage','inputs','workflow'):p.add_argument('--'+name,type=Path)
     p.add_argument('--scoring-sha256');p.add_argument('--unit',choices=tuple(budget.SCHEDULES));p.add_argument('--resume',action='store_true')
     a=p.parse_args()
     if a.command=='freeze-workflow':value=freeze_workflow(a.workflow)
     elif a.command=='prepare':value=prepare(a.environment,a.workspace,a.inputs,a.workflow,a.scoring_sha256 or '')
+    elif a.command=='amend-schema-recovery':
+        check_stage(a.stage);authority();l=StageLedger(a.stage,read_plan(a.stage))
+        try:l.amend_plan(recovery.upgrade_plan(l.plan),recovery.AUTHORIZATION);value={'version':l.plan['version'],'usage':l.usage(),'api_calls':0}
+        finally:l.close()
     elif a.command=='amend':
         check_stage(a.stage);authority();l=StageLedger(a.stage,read_plan(a.stage))
         try:l.amend_plan(budget.upgrade_plan(l.plan),budget.AUTHORIZATION);value={'version':l.plan['version'],'usage':l.usage(),'api_calls':0}

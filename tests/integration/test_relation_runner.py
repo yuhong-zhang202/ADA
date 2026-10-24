@@ -170,3 +170,18 @@ def test_diagnostic_metadata_does_not_claim_manufacturing(setup):
     assert source.specification['title']=='数据需求核查任务'
     assert source.specification['version']=='diagnostic-normal-spec-v1'
     source.check_unchanged()
+
+
+def test_schema_recovery_runs_real_graph_then_replays_without_requests(setup,monkeypatch):
+    from tests.unit.test_relation_schema_recovery import failed_history
+    from ada.state import relation_schema_recovery as recovery
+    from ada.state.stage import StageLedger
+    env,w,stage=setup
+    l=StageLedger(stage,live.read_plan(stage));failed_history(l)
+    l.amend_plan(recovery.upgrade_plan(l.plan),recovery.AUTHORIZATION);l.close()
+    captures=fake(monkeypatch)
+    result=live.execute(env,w,stage,b.RECOVERY)
+    assert result['complete'] and [c[0] for c in captures]==list(b.CAPS)
+    replay=live.execute(env,w,stage,b.RECOVERY,resume=True)
+    assert replay['api_calls']==0 and len(captures)==5
+    assert live.execute(env,w,stage,b.FORMAL[0])['complete']
