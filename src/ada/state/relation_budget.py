@@ -23,6 +23,7 @@ CAPS = (20000, 100000, 120000, 100000, 160000)
 CAL = 'relation-calibration'
 RETRY = 'relation-calibration-retry'
 RECOVERY = 'relation-schema-recovery'
+V2_CAL = 'relation-v2-calibration'
 FULL = 'relation-full-eight'
 FORMAL = tuple('relation-'+s for s in ('U1-O','U1-N','U2-N','U2-O','U1R-N','U1R-O'))
 DIAGNOSTIC = tuple(f'relation-diagnostic-{i}' for i in range(1,5))
@@ -30,6 +31,7 @@ SCHEDULES = {CAL:CAPS, RETRY:CAPS, **{u:CAPS for u in FORMAL},
     **{u:(100000,) for u in DIAGNOSTIC}, FULL:(20000,)+(120000,)*8+(100000,160000)}
 LEGACY_SCHEDULES = dict(SCHEDULES)
 SCHEDULES[RECOVERY] = CAPS
+SCHEDULES[V2_CAL] = CAPS
 PROTECTED = FORMAL+DIAGNOSTIC
 FORMAT_CAP = 190000
 FUTURE_BUFFER = 11338592
@@ -95,6 +97,9 @@ def upgrade_plan(previous):
 
 
 def amend(ledger,new_plan,evidence):
+    if new_plan.get('relation_v2_authorization') is not None:
+        from ada.state.relation_v2_window import amend as amend_v2
+        return amend_v2(ledger,new_plan,evidence)
     if new_plan.get("schema_recovery_authorization") is not None:
         from ada.state.relation_schema_recovery import amend as recover
         return recover(ledger,new_plan,evidence)
@@ -124,6 +129,12 @@ def run_model(ledger,manifest):
     enabled=ledger.plan.get('schema_recovery_authorization')==recovery_authority
     if (unit==RECOVERY and not enabled) or manifest.get('schema_recovery_authorization')!=(recovery_authority if enabled else None):
         raise ValueError('relation_schema_recovery_not_authorized')
+    from ada.state.relation_v2_window import AUTHORIZATION as v2_authority, UNITS as v2_units
+    v2=ledger.plan.get('relation_v2_authorization')==v2_authority
+    if (ledger.plan.get('relation_v2_authorization') not in (None,v2_authority)
+        or manifest.get('relation_v2_authorization')!=(v2_authority if v2 else None)
+        or unit==V2_CAL and not v2 or v2 and unit not in v2_units):
+        raise ValueError('relation_v2_window_not_authorized')
     p=copy.deepcopy(ledger.plan);p['max_proposals_per_run']=len(SCHEDULES[unit])
     scope=['S'+str(i) for i in range(1,9)] if unit==FULL else ['S1','S2']
     if (normalize(manifest.get('plan'))!=normalize(p)
@@ -132,7 +143,7 @@ def run_model(ledger,manifest):
         or manifest.get('relation_arm')!=arm(unit)
         or manifest.get('reference_delivery',{}).get('arm')!='B'
         or manifest.get('reference_delivery',{}).get('version')!='reference-delivery-v1'
-        or manifest.get('relation_reasoning')!=('relation-reasoning-v1' if arm(unit)=='N' else None)
+        or manifest.get('relation_reasoning')!=(('relation-reasoning-v2' if v2 else 'relation-reasoning-v1') if arm(unit)=='N' else None)
         or manifest.get('validation_scope')!={'deep_clause_ids':['S1','S2']}
         or manifest.get('relation_clause_ids')!=scope
         or not is_sha(manifest.get('relation_workflow_freeze'))
@@ -182,6 +193,9 @@ def register(ledger,manifest):
     previous=[json.loads(r[0]) for r in ledger.db.execute('SELECT manifest FROM runs')]
     if any(m.get('budget_window')==unit for m in previous):raise ValueError('relation_unit_already_registered')
     results={r[0]:r[1:] for r in ledger.db.execute('SELECT * FROM relation_results')}
+    if unit==V2_CAL:
+        from ada.state.relation_v2_window import check_registration
+        check_registration(ledger,manifest,previous)
     if unit==RECOVERY:
         from ada.state.relation_schema_recovery import check_registration
         check_registration(ledger,manifest,previous,results)
@@ -199,10 +213,13 @@ def register(ledger,manifest):
             raise ValueError('relation_retry_requires_reviewed_mechanism_fix')
         if ledger.usage()[3]+remaining_protected(ledger)+cost(RETRY)>40000000:
             raise ValueError('relation_retry_window_unfunded')
-    if unit in PROTECTED:
-        good={results[u][0] for u in (CAL,RETRY,RECOVERY) if u in results and results[u][1]}
+    v2=ledger.plan.get('relation_v2_authorization') is not None
+    if unit in PROTECTED or v2 and unit==FULL:
+        calibrations=(V2_CAL,) if v2 else (CAL,RETRY,RECOVERY)
+        good={results[u][0] for u in calibrations if u in results and results[u][1]}
         if not any(m.get('relation_run_id') in good and m.get('relation_workflow_freeze')==manifest['relation_workflow_freeze'] for m in previous):
             raise ValueError('relation_calibration_required')
+    if unit in PROTECTED:
         if not set(PROTECTED[:PROTECTED.index(unit)])<=set(results):raise ValueError('relation_experiment_order')
         if any(m.get('budget_window') in PROTECTED and
             (m['relation_workflow_freeze'],m['relation_experiment_freeze'])!=
@@ -248,7 +265,7 @@ def pricing(ledger,run_id,manifest,request_id,role,reservation):
             for rid,error,_ in rows):raise ValueError('relation_failed_request_no_retry')
     protected=remaining_protected(ledger)-(reservation.cost_micros if unit in PROTECTED else 0)
     # Also retain all remaining slots of a conditional retry/full run once entered.
-    own=sum(amount(c).cost_micros for c in SCHEDULES[unit][index+1:]) if unit in {RETRY,RECOVERY,FULL} else 0
+    own=sum(amount(c).cost_micros for c in SCHEDULES[unit][index+1:]) if unit in {RETRY,RECOVERY,V2_CAL,FULL} else 0
     buffer=FUTURE_BUFFER if unit==FULL else 0
     if ledger.usage()[3]+reservation.cost_micros+protected+own+buffer>40000000:
         raise ValueError('relation_future_reserve_unfunded')

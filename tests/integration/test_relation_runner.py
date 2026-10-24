@@ -48,6 +48,7 @@ def fake(monkeypatch,*,malformed=False,pressure=False):
                 return {'model':cfg.model_id,'usage':{'prompt_tokens':1,'completion_tokens':1},
                     'choices':[{'message':{'content':json.dumps(raw)},'finish_reason':'stop'}]}
             if s.get('relation_reasoning'):
+                self.contract_version=s['relation_reasoning']
                 self.spec=self.envelope['specification'];self.plan=fixture_plan(self.spec)
                 self.reqs=requirements(self.spec,40 if pressure else 8);self.pressure=pressure
                 result=FixtureModel.post(self,cfg,payload)

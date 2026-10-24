@@ -23,6 +23,7 @@ from ada.state.readiness_store import ReadinessStore
 from ada.state.stage import StageLedger
 from ada.state import relation_budget as budget
 from ada.state import relation_schema_recovery as recovery
+from ada.state import relation_v2_window as v2_window
 from ada.tools.readiness import ReadinessTools
 from scripts.run_delivery_comparison import CaseSource
 from scripts.relation_reasoning_preflight import FullSource
@@ -42,7 +43,7 @@ def check_stage(stage):
 
 def authority():
     try:
-        for receipt in (budget.AUTHORIZATION,recovery.AUTHORIZATION):
+        for receipt in (budget.AUTHORIZATION,recovery.AUTHORIZATION,v2_window.AUTHORIZATION):
             comment=receipt['url'].split('issuecomment-')[1]
             r=subprocess.run(['gh','api','repos/yuhong-zhang202/ADA/issues/comments/'+comment],
                 capture_output=True,check=True,timeout=20)
@@ -67,7 +68,8 @@ def workflow():
     return {'version':budget.VERSION,'implementation':implementation_hashes(),
         'configuration_by_unit':{u:[budget.expected_config(c,budget.seed(u)) for c in caps]
             for u,caps in budget.SCHEDULES.items()},'authorization':budget.AUTHORIZATION,
-        'schema_recovery_authorization':recovery.AUTHORIZATION,'formal_order':list(budget.FORMAL),'diagnostic_order':list(budget.DIAGNOSTIC)}
+        'schema_recovery_authorization':recovery.AUTHORIZATION,'relation_v2_authorization':v2_window.AUTHORIZATION,
+        'formal_order':list(budget.FORMAL),'diagnostic_order':list(budget.DIAGNOSTIC)}
 
 
 def freeze_workflow(path):
@@ -76,7 +78,7 @@ def freeze_workflow(path):
 
 
 def case_name(unit):
-    if unit in {budget.CAL,budget.RETRY,budget.RECOVERY}:return 'D'
+    if unit in {budget.CAL,budget.RETRY,budget.RECOVERY,budget.V2_CAL}:return 'D'
     if unit==budget.FULL:return 'FULL'
     if unit in budget.DIAGNOSTIC:return 'DIAG'+unit[-1]
     return unit.split('-')[1].removesuffix('R')
@@ -160,8 +162,9 @@ def load(environment,workspace,unit):
 
 
 class RelationModel(ReadinessModel):
-    def __init__(self,source,k,unit,run_id,transport):
+    def __init__(self,source,k,unit,run_id,transport,*,contract_version=contract.VERSION):
         super().__init__(budget.configuration(budget.SCHEDULES[unit][0],budget.seed(unit)),transport)
+        self.contract_version=contract_version
         self.source=source;self.bind_knowledge(k);self.unit=unit;self.run_id=run_id
         self.allow_format_repair=unit==budget.CAL;self.projections=[];self.index=None
 
@@ -213,7 +216,10 @@ def manifest(plan,source,k,freeze,unit,run_id):
         'condition_review_mode':'counterexample_host_disposition_v2','validation_scope':{'deep_clause_ids':['S1','S2']}}
     if plan.get('schema_recovery_authorization') is not None:
         m['schema_recovery_authorization']=plan['schema_recovery_authorization']
-    if budget.arm(unit)=='N':m['relation_reasoning']=contract.VERSION
+    if plan.get('relation_v2_authorization') is not None:
+        m['relation_v2_authorization']=plan['relation_v2_authorization']
+    if budget.arm(unit)=='N':
+        m['relation_reasoning']='relation-reasoning-v2' if plan.get('relation_v2_authorization') else contract.VERSION
     if unit in budget.DIAGNOSTIC:m['diagnostic_input_sha256']=freeze['cases'][case_name(unit)]['candidate_sha256']
     return m
 
@@ -246,24 +252,36 @@ def export_initial_draft(source,store,target):
 
 
 def diagnostic(source,k,model,target,workspace,unit):
+    version=model.model.contract_version
     candidate=json.loads((Path(workspace)/case_name(unit)/'candidate.json').read_bytes())
     reqs=[DataRequirement.parse(r,{'S1','S2'}).record() for r in candidate['requirements']]
     envelope={'role':'ada','specification':dict(source.specification,
         method_reference_design_convention=k.read_document('analysis-method',digest(k.documents['analysis-method']),audience='cloud')['document']),
-        'state':{'phase':'relation_critique','relation_reasoning':contract.VERSION,
+        'state':{'phase':'relation_critique','relation_reasoning':version,
             'validation_scope':{'deep_clause_ids':['S1','S2']},'requirements':reqs,'requirements_sha256':digest(reqs),
             'known_evidence':[],'knowledge':{'session':k.identity,'max_calls':3},'calls_remaining':1},
         'observations':[],'documents':{}}
     raw,usage=model.propose(envelope,model.run_id+':ada:0','diagnostic')
     action=json.loads(raw)
-    from ada.adapters.relation_reasoning import schema
-    contract.shape(action,schema(envelope)['json_schema']['schema'])
+    from ada.adapters.relation_reasoning import schema,requirement_shape
+    if version=='relation-reasoning-v2':
+        from ada.domain import relation_contract_v2 as validator
+        # Native anyOf helps generation; host shape and semantic pointer checks
+        # use the base contract, never the v1 shape walker on a v2 native schema.
+        shape=validator.obj(reason=validator.txt(600),evidence_ids=validator.arr(validator.txt(),0),
+            tool={'enum':['critique_relations']},
+            parameters=validator.parameters_schema('critique_relations',requirement_shape()))
+    else:
+        validator=contract;shape=schema(envelope)['json_schema']['schema']
+    validator.shape(action,shape)
     if action['tool']!='critique_relations':raise ValueError('relation_diagnostic_tool')
     p=action['parameters']
     if p['requirements_sha256']!=digest(reqs):raise ValueError('relation_stale_critique')
-    contract.validate_critique(p['critique'],reqs,source.specification)
-    return {'complete':True,'stop_reason':'DIAGNOSTIC_COMPLETE_NOT_ACCEPTED',
+    receipt=validator.validate_critique(p['critique'],reqs,source.specification)
+    result={'complete':True,'stop_reason':'DIAGNOSTIC_COMPLETE_NOT_ACCEPTED',
         'supplied_candidate':True,'requirements':reqs,'critique':p['critique'],'model_usage':usage}
+    if version=='relation-reasoning-v2':result['critique_receipt']=receipt
+    return result
 
 
 def execute(environment,workspace,stage,unit,*,resume=False):
@@ -308,7 +326,8 @@ def execute(environment,workspace,stage,unit,*,resume=False):
             budget.record_terminal(ledger,store.run_id,report['complete'],digest(report))
             return dict(unit=unit,complete=report['complete'],api_calls=0,replayed_terminal=True)
         budget.check_unknowns(ledger)
-        adapter=RelationModel(source,k,unit,store.run_id,HTTPSJSONTransport())
+        adapter=RelationModel(source,k,unit,store.run_id,HTTPSJSONTransport(),
+            contract_version=m.get('relation_reasoning',contract.VERSION))
         model=StageAccountedModel(adapter,ledger,store.run_id,authority)
         if unit in budget.DIAGNOSTIC:
             try:report=diagnostic(source,k,model,target,workspace,unit)
@@ -343,12 +362,16 @@ def execute(environment,workspace,stage,unit,*,resume=False):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('command',choices=('freeze-workflow','prepare','amend','amend-schema-recovery','execute'))
+    p.add_argument('command',choices=('freeze-workflow','prepare','amend','amend-schema-recovery','amend-v2-window','execute'))
     for name in ('environment','workspace','stage','inputs','workflow'):p.add_argument('--'+name,type=Path)
     p.add_argument('--scoring-sha256');p.add_argument('--unit',choices=tuple(budget.SCHEDULES));p.add_argument('--resume',action='store_true')
     a=p.parse_args()
     if a.command=='freeze-workflow':value=freeze_workflow(a.workflow)
     elif a.command=='prepare':value=prepare(a.environment,a.workspace,a.inputs,a.workflow,a.scoring_sha256 or '')
+    elif a.command=='amend-v2-window':
+        check_stage(a.stage);authority();l=StageLedger(a.stage,read_plan(a.stage))
+        try:l.amend_plan(v2_window.upgrade_plan(l.plan),v2_window.AUTHORIZATION);value={'version':l.plan['version'],'usage':l.usage(),'api_calls':0}
+        finally:l.close()
     elif a.command=='amend-schema-recovery':
         check_stage(a.stage);authority();l=StageLedger(a.stage,read_plan(a.stage))
         try:l.amend_plan(recovery.upgrade_plan(l.plan),recovery.AUTHORIZATION);value={'version':l.plan['version'],'usage':l.usage(),'api_calls':0}
