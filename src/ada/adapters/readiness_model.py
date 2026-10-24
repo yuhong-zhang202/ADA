@@ -127,7 +127,10 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 raise ModelCallError('owner_context_isolation')
             system=OWNER_SYSTEM
             if envelope['state'].get('requested_scope')=='clarify_documented_rules':
-                system += ' This request is clarification only: use decision clarified, unknown or deny; never approve. Select existing document IDs, do not invent facts. The host returns only exact cited document facts.'
+                system=system.replace(
+                    'document_ids is a nonempty list of relevant supplied document ids. decision is approve, unknown or deny according to those documents; no decision is prescribed.',
+                    'decision is clarified, unknown or deny. For clarified, document_ids must cite relevant supplied facts; unknown or deny may use an empty list when no fact applies.')
+                system += ' This request is clarification only; never approve. Do not invent facts. The host returns only exact cited document facts.'
         else:
             if envelope['documents']:
                 raise ModelCallError('unexpected_document_projection')

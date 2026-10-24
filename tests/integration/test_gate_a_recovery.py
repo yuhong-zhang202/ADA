@@ -265,3 +265,18 @@ def test_clarification_can_honestly_return_unknown_without_citation(waiting):
     tools.owner_model=Owner()
     obs=tools.clarify(['An undocumented future confirmation?'],'scripted:unknown')
     assert obs['decision']=='unknown' and obs['facts']==[] and obs['approval'] is False
+
+
+def test_clarification_prompt_and_native_schema_have_no_approval_conflict(waiting):
+    from ada.adapters.readiness_model import ReadinessModel
+    from tests.unit.test_gate_a import config
+    source,_,_,_,_,_=waiting
+    payload=ReadinessModel(config(),None).project({'role':'planning_owner','specification':{},'observations':[],
+        'state':{'questions':['An undocumented fact?'],'requested_scope':'clarify_documented_rules'},
+        'documents':{'facts':source.rules['facts'],'actor':source.rules['actor'],'version':source.rules['version']}})
+    system=payload['messages'][0]['content']
+    assert 'decision is approve' not in system and 'nonempty list' not in system
+    assert 'decision is clarified, unknown or deny' in system
+    schema=payload['response_format']['json_schema']['schema']['properties']['parameters']['properties']
+    assert schema['decision']['enum']==['clarified','unknown','deny']
+    assert schema['document_ids']['minItems']==0
