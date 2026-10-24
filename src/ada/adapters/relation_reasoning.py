@@ -13,16 +13,57 @@ INSTRUCTIONS = {
 }
 
 
-def requirement_shape():
+def requirement_shape(envelope=None):
     from ada.adapters.readiness_schema import requirement_schema
-    return requirement_schema({'state': {}})
+    shape=requirement_schema({'state': {}})
+    if envelope is None:return shape
+    s=envelope['state'];fields=shape['properties']
+    ids=[c['id'] for c in envelope['specification']['clauses']]
+    if s['phase']=='relation_draft':
+        current=s['current_clause']['id']
+        if current not in ids:raise ModelCallError('relation_current_clause_unknown')
+        fields['specification_refs']=contract.arr({'enum':[current]},1,1)
+        deep=(s.get('validation_scope') or {}).get('deep_clause_ids',ids)
+        fields['coverage']={'enum':['deep' if current in deep else 'not_evaluated']}
+    else:
+        fields['specification_refs']=contract.arr({'enum':ids},20,1)
+    return shape
 
 
 def schema(envelope):
-    tool = contract.PHASE_TO_TOOL[envelope['state']['phase']]
+    s=envelope['state'];tool = contract.PHASE_TO_TOOL[s['phase']]
+    parameters=contract.parameters_schema(tool, requirement_shape(envelope))
+    # Declare existing host-owned identifiers in the provider contract. These
+    # values come from normal input/current state, never evaluator answers.
+    spec=envelope['specification']
+    basis_ids=[c['id'] for c in spec['clauses']]
+    basis_ids += [f['id'] for f in spec.get('confirmed_business_reference',{}).get('facts',[])]
+    def bind_basis(value):
+        if not isinstance(value,dict):return
+        if value.get('properties',{}).keys()=={'clause_id','quote'}:
+            value['properties']['clause_id']={'enum':basis_ids}
+        for child in value.values():
+            if isinstance(child,dict):bind_basis(child)
+            elif isinstance(child,list):
+                for item in child:bind_basis(item)
+    # Contract constants are shared by schema builders. Detach before binding
+    # so one request cannot change another case's allowed identifiers.
+    import copy
+    parameters=copy.deepcopy(parameters);bind_basis(parameters)
+    for key in ('requirements_sha256','plan_sha256','critique_sha256'):
+        if key in parameters['properties']:
+            parameters['properties'][key]={'enum':[s[key]]}
+    if 'mappings' in parameters['properties'] and s['phase']=='relation_draft':
+        plan=s['relation_plan'];ids=[x['id'] for x in plan['operations']+plan['relations']]
+        parameters['properties']['mappings']['items']['properties']['item_id']={'enum':ids}
+    if s['phase']=='relation_repair':
+        findings=s['relation_critique']['findings'];dispositions=parameters['properties']['dispositions']
+        dispositions['minItems']=dispositions['maxItems']=len(findings)
+        if findings:
+            dispositions['items']['properties']['issue_id']={'enum':[f['id'] for f in findings]}
     return {'type': 'json_schema', 'json_schema': {'name': 'ada_relation_action', 'strict': True,
         'schema': contract.obj(reason=contract.txt(600), evidence_ids=contract.arr(contract.txt(), 0),
-            tool={'enum': [tool]}, parameters=contract.parameters_schema(tool, requirement_shape()))}}
+            tool={'enum': [tool]}, parameters=parameters)}}
 
 
 def build_payload(config, envelope):
