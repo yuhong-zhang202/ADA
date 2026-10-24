@@ -1,0 +1,20 @@
+{
+  "authorization": {
+    "body_sha256": "7e30ddf7c2d3218871bc2e113c9300a9d79780d7de574116193e2928a36dd1ac",
+    "url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6388582986"
+  },
+  "plan_sha256": "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+  "baseline_occupied_micros": 22057202,
+  "baseline_requests": 391,
+  "historical_tables_unchanged": {
+    "runs": true,
+    "requests": true,
+    "request_pricing": true,
+    "relation_results": true
+  },
+  "max_runs": 59,
+  "max_requests": 441,
+  "max_cost_micros": 40000000,
+  "ledger_reset": false,
+  "calibration_started": true
+}
