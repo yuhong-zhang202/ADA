@@ -27,11 +27,12 @@
       "id": "GA-AC-03",
       "status": "not_met",
       "points": 0,
-      "basis": "run28 Max completed 8/8 clause reviews and evidence-based refinement, but independent final-requirement diagnosis found 4 P1 and 5 P2 semantic gaps. Valid structural traces are not semantic acceptance. Later S1 diagnostic completed both requirement prefixes after a capacity fix, but independent final review retained 7/10 control and 5/10 enhanced critical incomplete units; no retrieval calls occurred. Neither establishes full semantic acceptance.",
+      "basis": "run28 Max completed 8/8 clause reviews and evidence-based refinement, but independent final-requirement diagnosis found 4 P1 and 5 P2 semantic gaps. Valid structural traces are not semantic acceptance. Later S1 diagnostic completed both requirement prefixes after a capacity fix, but independent final review retained 7/10 control and 5/10 enhanced critical incomplete units; no retrieval calls occurred. Neither establishes full semantic acceptance. Run33 final 34 definitions independently diagnosed NOT_MET (5 P1/7 P2); 8 self-reviews and valid traces do not establish adequacy.",
       "evidence": [
         "docs/reports/gate_a_run28.json",
         "docs/reports/gate_a_local_review_run28.json",
-        "docs/reports/rag_pilot_v25_semantic_review.md"
+        "docs/reports/rag_pilot_v25_semantic_review.md",
+        "docs/reports/gate_a_run33_independent_diagnostic.json"
       ]
     },
     {
@@ -86,20 +87,23 @@
       "id": "GA-AC-09",
       "status": "evidenced",
       "points": 10,
-      "basis": "Original shared ledger retains 316 requests in 32 runs, two historical UNKNOWN reservations and no PENDING. Owner-approved cumulative cap CNY22 and v25 finite continuation enforced; six actual pilot requests did not reset history. Estimates are not provider bills.",
+      "basis": "Original shared ledger retains 330 requests in 33 runs, 328 SETTLED and two original UNKNOWN reserves, no PENDING. Cap CNY22, frozen v26 one-run/16-total with 14 ADA and 2 owner enforced. Occupied CNY19.693170 includes UNKNOWN0.303264; estimates are not provider bills.",
       "evidence": [
         "docs/reports/gate_a_run28.json",
-        "docs/reports/rag_pilot_v25_results.json"
+        "docs/reports/rag_pilot_v25_results.json",
+        "docs/reports/gate_a_run33.json"
       ]
     },
     {
       "id": "GA-AC-10",
       "status": "partial",
       "points": 5,
-      "basis": "Draft PR, commands, historical reviews and evidence exist; semantic defects and final delivery/review closure remain incomplete.",
+      "basis": "PR36 recovery implementation has 1162 passing tests and dedicated review/fix/review closure. Real-run failure and independent NOT_MET diagnostic preserved. Whole-stage handoff and acceptance remain incomplete.",
       "evidence": [
         "docs/reports/gate_a_local_review_run24.json",
-        "docs/reports/gate_a_issue30.md"
+        "docs/reports/gate_a_issue30.md",
+        "docs/reports/gate_a_recovery_code_review.json",
+        "docs/reports/gate_a_run33.json"
       ]
     }
   ],
@@ -114,36 +118,35 @@
     "status": "superseded because component scores could not be recomputed"
   },
   "budget": {
-    "plan_version": "gate-a-stage-plan-v25-rag-pilot",
-    "runs": 32,
-    "requests": 316,
-    "input_tokens_occupied": 1779315,
-    "output_tokens_occupied": 887427,
+    "plan_version": "gate-a-stage-plan-v26-recovery",
+    "runs": 33,
+    "requests": 330,
+    "input_tokens_occupied": 1911849,
+    "output_tokens_occupied": 935181,
     "statuses": {
-      "SETTLED": 314,
+      "SETTLED": 328,
       "UNKNOWN": 2
     },
-    "settled_estimate_cny": "16.080354",
+    "settled_estimate_cny": "19.389906",
     "unknown_full_reserve_cny": "0.303264",
-    "occupied_cny": "16.383618",
-    "remaining_cny": "5.616382",
+    "occupied_cny": "19.693170",
+    "remaining_cny": "2.306830",
     "cap_cny": "22.00",
-    "new_v25_requests": 2,
-    "new_v25_cost_cny": "0.979152",
-    "whole_pilot_requests": 6,
-    "whole_pilot_cost_cny": "1.706868",
+    "new_v26_requests": 14,
+    "new_v26_cost_cny": "3.309552",
     "provider_invoice": false,
     "pending": 0
   },
   "gate_a_complete": false,
   "latest_run": {
-    "run_id": "fdd1212ade2541fdaacec4a59701a7be",
-    "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
-    "independent_review": "NOT_MET: 4 P1 and 5 P2",
+    "run_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0",
+    "stop_reason": "INCOMPLETE_CALL_LIMIT",
+    "independent_review": "NOT_MET: 5 P1 and 7 P2",
     "progress_change": 0,
-    "reason": "Complete clause reviews and investigation, but two align_plan contract errors stopped before approval, sandbox and formal acceptance."
+    "reason": "14 ADA sublimit consumed by 8 clause reviews, 1 refinement and 5 relationship investigations. Two owner slots unused. No plan, approval, sandbox or acceptance.",
+    "report": "docs/reports/gate_a_run33.json"
   },
-  "latest_diagnostic": {
+  "previous_diagnostic": {
     "report": "docs/reports/rag_pilot_v25_results.json",
     "scope": "S1 requirements prefix, not full Gate A",
     "both_prefixes_complete": true,
@@ -156,5 +159,12 @@
       "denominator": 10
     },
     "independent_review": "docs/reports/rag_pilot_v25_semantic_review.md"
+  },
+  "latest_diagnostic": {
+    "report": "docs/reports/gate_a_run33_independent_diagnostic.json",
+    "scope": "All 34 final requirement definitions; S1/S2 deep, S3-S8 not_evaluated",
+    "semantic_quality": "NOT_MET",
+    "formal_acceptance": false,
+    "progress_change": 0
   }
 }
