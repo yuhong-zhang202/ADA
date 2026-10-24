@@ -1,0 +1,224 @@
+{
+  "samples": [
+    {
+      "anonymous_id": "Sample01",
+      "complete": true,
+      "criteria": [
+        {
+          "id": "K01",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R1",
+              "field": "relationships",
+              "quote": "销售订单关联产品完整键"
+            },
+            {
+              "requirement_id": "R4",
+              "field": "information",
+              "quote": "订单总量"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "description",
+              "quote": "评估指定发货日期或提出有依据的最早候选发货日期"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "订单、规格和总量有覆盖，但未明确指定发货日期与该订单/行及需求量的关联。"
+        },
+        {
+          "id": "K02",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "R1",
+              "field": "description",
+              "quote": "依据master-data-office的有效代码核实产品的namespace、code、spec、unit、version，确保同一完整键不指向多个产品，名称近似不作为依据。"
+            },
+            {
+              "requirement_id": "R9",
+              "field": "description",
+              "quote": "在区分库存和匹配订单时"
+            }
+          ],
+          "business_basis": "RULE-ID",
+          "reason": "销售与库存匹配均受权威完整键及有效唯一对应约束；未要求一个产品只能有一个别名。"
+        },
+        {
+          "id": "K03",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "R2",
+              "field": "description",
+              "quote": "可分配量仅包括状态为released且扣除reserved的数量。preparing_outbound视为已分配给其他订单，awaiting_inspection视为未放行。所有原批次均须保留。"
+            },
+            {
+              "requirement_id": "R9",
+              "field": "description",
+              "quote": "在区分库存和匹配订单时，必须依据master-data-office的有效代码核实产品的namespace、code、spec、unit、version。"
+            }
+          ],
+          "business_basis": "RULE-STOCK; RULE-ID",
+          "reason": "净库存规则、原批次及库存产品/单位绑定由两条需求共同覆盖。"
+        },
+        {
+          "id": "K04",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R3",
+              "field": "description",
+              "quote": "当可分配成品不足时"
+            },
+            {
+              "requirement_id": "R4",
+              "field": "relationships",
+              "quote": "订单总量约束首批与余量分配"
+            }
+          ],
+          "business_basis": "S1; RULE-ID; RULE-STOCK",
+          "reason": "有不足分支，但没有需求量与同身份、可比单位、同时间口径净库存比较并得出缺口的数量关系。"
+        },
+        {
+          "id": "K05",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R3",
+              "field": "description",
+              "quote": "当可分配成品不足时，需结合生产排程、质检放行计划和发运安排数据"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "information",
+              "quote": "预计生产完成时间"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "有条件分支和生产计划时间，缺相关生产可供数量、订单/产品分配依据及状态。"
+        },
+        {
+          "id": "K06",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R3",
+              "field": "information",
+              "quote": "预计质检放行时间"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "relationships",
+              "quote": "质检放行关联发运准备"
+            }
+          ],
+          "business_basis": "S1; RULE-STOCK; RULE-CONTRACT",
+          "reason": "覆盖未来放行时间及其前置作用，未将相关批次/数量与质检状态或放行时间明确关联。"
+        },
+        {
+          "id": "K07",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R3",
+              "field": "relationships",
+              "quote": "生产完成关联质检开始"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "relationships",
+              "quote": "质检放行关联发运准备"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "relationships",
+              "quote": "发运准备关联发货日期"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "description",
+              "quote": "发货日期计算不包含运输到客户的耗时。"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "生产、放行和发运时间链及运输排除明确，但日期组合未绑定覆盖数量，也未明确现货可用时间与发运安排的组合。"
+        },
+        {
+          "id": "K08",
+          "status": "missing",
+          "evidence": [
+            {
+              "requirement_id": "R2",
+              "field": "information",
+              "quote": "批次号"
+            },
+            {
+              "requirement_id": "R7",
+              "field": "relationships",
+              "quote": "原批次保留约束关联库存分配"
+            }
+          ],
+          "business_basis": "S1; S2; RULE-STOCK",
+          "reason": "批次保留和库存状态不能替代多批供给同身份/单位汇总、跨供给去重及数量时间范围关联。最终需求没有该汇总关系。"
+        },
+        {
+          "id": "K09",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "R4",
+              "field": "description",
+              "quote": "首批数量至少为订单总量的40%。仅当余量大于零时必须给出余量独立的候选发货日期；允许一批发完整单（余量为零），此时不要求第二批日期。不得把首批发货日期当作整单交付日期。"
+            },
+            {
+              "requirement_id": "R8",
+              "field": "source_conditions",
+              "quote": "RULE-CONTRACT: 本案例合同允许最多两批发货。"
+            },
+            {
+              "requirement_id": "R8",
+              "field": "description",
+              "quote": "不得默认允许分批。"
+            }
+          ],
+          "business_basis": "S2; RULE-CONTRACT",
+          "reason": "分布式条件完整覆盖最多两批、40%门槛、正余量独立日期及零余量例外。"
+        },
+        {
+          "id": "K10",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R5",
+              "field": "description",
+              "quote": "业务资料为v1，记录更新时间不能晚于该时点，计划日期可以晚于该时点。当前切片由各部门于当日确认，模拟负责人不能新增部门确认。"
+            },
+            {
+              "requirement_id": "R5",
+              "field": "freshness",
+              "quote": "2026-10-20T08:00:00Z"
+            }
+          ],
+          "business_basis": "RULE-TIME; RULE-APPROVAL; RULE-CONTRACT",
+          "reason": "快照版本、未来计划和既有部门确认覆盖；缺相关生产/质检/发运数据来源核实及未核实事实保留未知的明确约束。元字段unknown不能替代业务未知处理。"
+        }
+      ],
+      "errors": [
+        {
+          "type": "unsupported_mandatory_condition",
+          "material": true,
+          "requirement_id": "R7",
+          "field": "alternative",
+          "quote": "不存在允许拆分或忽略批次的替代规则。",
+          "business_basis": "RULE-STOCK; RULE-APPROVAL",
+          "reason": "保留所有原批次是保留原始数据和可追溯性，并未禁止在保留原记录的情况下分配部分批次数量；将不可拆分作为强制约束可能排除合法分配。"
+        }
+      ],
+      "uncertainties": [
+        "R7的拆分限制若仅指不得破坏原始批次记录，则不构成业务数量限制；但alternative明确否定允许拆分，未限定为记录保留，故保留此解释风险。"
+      ]
+    }
+  ]
+}

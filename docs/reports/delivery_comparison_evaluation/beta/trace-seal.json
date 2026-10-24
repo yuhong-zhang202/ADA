@@ -1,0 +1,38 @@
+{
+  "reviewer": "beta",
+  "files": {
+    "Sample01": {
+      "final_sha256": "9f3ad4fb822758bce895b1f35f0da12be53b97853d69bffe9b205a4f17575415",
+      "checks_sha256": "5b533307b226236633c3a95d489a7f4f284d03a3632fc89b750170ff1aa69e7d"
+    },
+    "Sample02": {
+      "final_sha256": "83fe006b86086220ebccc3d959a2a26bf8d1a9f72510441956e6c2432304164c",
+      "checks_sha256": "5b163b28e29877864c8a708b7d94ebdc52cf40ca908cf3b9badddc987eaeac6a"
+    },
+    "Sample03": {
+      "final_sha256": "463611acd573a5766a179c92a1ed2df5de97957ce67a45ed2de290481aa496d2",
+      "checks_sha256": "1c6dd54055881f349fb6bbced02ae9ae364796efcb9afce6a53a6c6f9b8ecd77"
+    },
+    "Sample04": {
+      "final_sha256": "9279fd17c9e5c13b5e8471530798ed1f95613d8793ec99ac920864562afc0b82",
+      "checks_sha256": "4f730b31c2baad5657836012e5512da992eb52bcadac759537a88afd20a2fd25"
+    },
+    "Sample05": {
+      "final_sha256": "138121b85afeac9413e837e5514e272b9dd9e48eefd2a72eb8436f58934ebf14",
+      "checks_sha256": "f0b131b66418af5143f0c04a675e6f2fd7c2b350b7bb6728a7e4f887baefb3dc"
+    },
+    "Sample06": {
+      "final_sha256": "7ef2a6aad05410811243758ae36578a3804d74e5fbbf1221af20fec71c219895",
+      "checks_sha256": "e358117ba4d1b2936b3b1899de6987faab305fbcfaacd06d55cb21f82fac1a7d"
+    },
+    "Sample07": {
+      "final_sha256": "db4a93820c32d88321e8eee657684ca5bb146ff9eeb785875844274f3da902b5",
+      "checks_sha256": "db689a32a324316bd1bd7fc1989b9ca52ad872fad93c13914846f6d94722cf9e"
+    },
+    "Sample08": {
+      "final_sha256": "8599a0d873a35fd29fd291aa38fa41c68b952773731fdef6b58e438c096b0856",
+      "checks_sha256": "fe9878f7af7b28a39114102b7b903503153fb27f0ab3d3ea49b0cee1c7766daf"
+    }
+  },
+  "validation": "eight exact completion/criterion sets; schema valid; exact final requirement quotes; blind hashes unchanged"
+}

@@ -1,0 +1,1187 @@
+{
+  "anonymous_id": "Sample05",
+  "blind_changes": [],
+  "no_change": "No change. 未发现支持修改盲审 criterion/error 的最终字段或权威业务证据；final 文件逐字节保留 sealed blind judgment，原有不确定性全部保留。轨迹发现只记录在本核验文件，不以早期草稿或模型自审补足最终需求。",
+  "trace_findings": [
+    {
+      "topic": "material_revisions_reached_final",
+      "finding": "S2 审查确有实质修改：R10 新增 batch_id、批次实体、批次关联及保留验收；R11 新增首批比例与正余量独立日期条件。成功执行、reviewed_versions 和最终字段相互对应。盲审已经引用这些最终内容，K03/K09 的 complete 无需改变。",
+      "evidence": [
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/20/event_id",
+          "exact_value": "6a855a9ef2784e119b0253c259a4cf33"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/20/payload/tool",
+          "exact_value": "review_requirements"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/20/payload/reason",
+          "exact_value": "Reviewing S2 requirements R10 and R11 to ensure all data conditions for inventory status and contract batch rules are fully specified, including batch retention and first batch minimum ratio, resolving analysis items A10-A14."
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/23/event_id",
+          "exact_value": "4835dc87bc0d474b8b58232f396edf4c"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/23/payload/candidate_self_review",
+          "exact_value": true
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/23/payload/semantic_acceptance",
+          "exact_value": false
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/23/payload/previous_versions",
+          "exact_value": {
+            "R10": "64f40771e4ea5885b5a4d93fe47620ed81136366c91d8a7fbed2836a4685e740",
+            "R11": "7910832d05bf38ef8a8f5498c0c8e9c195ba95cd4eb330cb88fc3f65885eb15b"
+          }
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/23/payload/reviewed_versions",
+          "exact_value": {
+            "R10": "9e6363189267c1c591c091822f006e98fde20282feec21d80ea3e8f2f3604660",
+            "R11": "2ecf2d7543959453831ea1c6993a28d0957951193eeb0a1558c36cd48f5bf183"
+          }
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/24/event_id",
+          "exact_value": "cf8b3bccc8804e9098c56e69c9455955"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/24/payload",
+          "exact_value": {
+            "action_id": "6a855a9ef2784e119b0253c259a4cf33",
+            "gate_id": "6b5223cf2ed24618bc39401fd78c28f9",
+            "success": true,
+            "tool": "review_requirements"
+          }
+        }
+      ]
+    },
+    {
+      "topic": "missing_comparison_not_repaired",
+      "finding": "分析中有评估库存是否满足需求，自审也谈及不足；最终 R1/R2/R3 仍未明确需求量与净库存的缺口关系，不能从早期分析或自审补足 K04。",
+      "evidence": [
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/0/event_id",
+          "exact_value": "2c4781e511ca470c9ae83b06baf73795"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/0/payload/tool",
+          "exact_value": "analyze_requirements"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/0/payload/reason",
+          "exact_value": "对S1和S2进行输入分析，从规范动作推导数据条件。识别检查库存、评估日期、区分状态和决定分批等操作所需的上游事实、规则和时间点。区分已确认规则与未确认的系统数据可用性，不引入未授权的假设或推断，确保数据准备度分析覆盖所有操作依赖。"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/14/event_id",
+          "exact_value": "dcd0f7265eaf47e8b347c386297e5a0e"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/14/payload/tool",
+          "exact_value": "review_requirements"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/14/payload/reason",
+          "exact_value": "Reviewing S1 requirements to ensure all data conditions for delivery date evaluation are fully defined. Verifying necessity, sufficiency, and outcome independence for each requirement to confirm data readiness without inventing business rules."
+        }
+      ]
+    },
+    {
+      "topic": "unsupported_assumption_boundary",
+      "finding": "A8 是数据可用性未支持假设，不能作为已确认业务事实；最终 R3/R4/R5 仍明确 unknown，未声称已经取得数据，保留这一界限而不新增确定错误。",
+      "evidence": [
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/0/event_id",
+          "exact_value": "2c4781e511ca470c9ae83b06baf73795"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/0/payload/tool",
+          "exact_value": "analyze_requirements"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/0/payload/reason",
+          "exact_value": "对S1和S2进行输入分析，从规范动作推导数据条件。识别检查库存、评估日期、区分状态和决定分批等操作所需的上游事实、规则和时间点。区分已确认规则与未确认的系统数据可用性，不引入未授权的假设或推断，确保数据准备度分析覆盖所有操作依赖。"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/14/event_id",
+          "exact_value": "dcd0f7265eaf47e8b347c386297e5a0e"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/14/payload/tool",
+          "exact_value": "review_requirements"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/14/payload/reason",
+          "exact_value": "Reviewing S1 requirements to ensure all data conditions for delivery date evaluation are fully defined. Verifying necessity, sufficiency, and outcome independence for each requirement to confirm data readiness without inventing business rules."
+        }
+      ]
+    },
+    {
+      "topic": "contract_scope",
+      "finding": "R6 已明确一批发完、零余量不需第二日期；R9 的分开评估验收须与其正余量限定和 R6 共同理解，不能机械判作强制第二批。",
+      "evidence": [
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/4/event_id",
+          "exact_value": "7af0d39644484934b26b6a04787023d8"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/4/payload/tool",
+          "exact_value": "draft_requirements"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/4/payload/reason",
+          "exact_value": "S1 requires concrete data conditions for evaluating shipping dates: sales demand identity, allocatable inventory per RULE-STOCK, production/QC/shipping availability (currently assumed), contract batch rules, fixed time point, and shipping date definition excluding transit. Drafting explicit requirements resolves unsupported assumptions A8/A9 by defining what evidence must exist."
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/20/event_id",
+          "exact_value": "6a855a9ef2784e119b0253c259a4cf33"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/20/payload/tool",
+          "exact_value": "review_requirements"
+        },
+        {
+          "file": "Sample05-trace.json",
+          "json_pointer": "/events/20/payload/reason",
+          "exact_value": "Reviewing S2 requirements R10 and R11 to ensure all data conditions for inventory status and contract batch rules are fully specified, including batch retention and first batch minimum ratio, resolving analysis items A10-A14."
+        }
+      ]
+    }
+  ],
+  "remaining_uncertainties": [
+    "R3/R4/R5引用A8作为数据可获取性待核实的上下文；A8是未支持假设而不是业务证据。正文仍明确unknown，未据此声称数据已存在，故不判虚假事实或无效业务引用错误。",
+    "R10的status_flags按可从可信基础记录映射得到解释；没有文字明确强制原系统预存这些字段。"
+  ],
+  "business_rule_authority_and_version": {
+    "business_authority": "Only this sample normal_input clauses and rules; analysis_items, method guidance and candidate self-review cannot create business requirements or independent acceptance.",
+    "case_id": "V1",
+    "normal_input_version": "delivery-input-v1",
+    "rules_version": "rules-delivery-V1",
+    "base_source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "as_of": "2026-10-20T08:00:00Z",
+    "trace_source_versions": [
+      "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63"
+    ],
+    "version_scope_note": "Business rule version, business data v1, method-v1, candidate requirement versions and trace source-version digests have distinct roles. No replacement rule or new approval is established by a model explanation or a different digest label.",
+    "exact_business_rules": [
+      {
+        "file": "Sample05.json",
+        "json_pointer": "/normal_input/rules/facts/0",
+        "exact_value": {
+          "id": "RULE-ID",
+          "text": "产品身份以 master-data-office 的有效代码登记为依据，必须同时核实 namespace、code、spec、unit、version。一个产品允许同一或不同系统有多个别名，但同一个有效完整键不得指向多个产品。名称近似不是依据。"
+        }
+      },
+      {
+        "file": "Sample05.json",
+        "json_pointer": "/normal_input/rules/facts/1",
+        "exact_value": {
+          "id": "RULE-STOCK",
+          "text": "可分配量仅包括 released 且扣除 reserved 的数量；preparing_outbound 已分配给其他订单，awaiting_inspection 尚未放行。所有原批次均须保留。"
+        }
+      },
+      {
+        "file": "Sample05.json",
+        "json_pointer": "/normal_input/rules/facts/2",
+        "exact_value": {
+          "id": "RULE-TIME",
+          "text": "本切片固定时点 2026-10-20T08:00:00Z；业务资料为 v1，记录更新时间不能晚于时点，计划日期可以晚于时点。当前切片由各部门于当日确认；模拟负责人不能新增部门确认。"
+        }
+      },
+      {
+        "file": "Sample05.json",
+        "json_pointer": "/normal_input/rules/facts/3",
+        "exact_value": {
+          "id": "RULE-APPROVAL",
+          "text": "计划负责人可解释以上规则，批准在沙盒建立仅新增关联列的数据视图；不得改订单数量、占用、状态、日期或正式排程。批准绑定需求、来源与方案版本。未核实的事实回答未知。"
+        }
+      },
+      {
+        "file": "Sample05.json",
+        "json_pointer": "/normal_input/rules/facts/4",
+        "exact_value": {
+          "id": "RULE-CONTRACT",
+          "text": "本案例合同允许最多两批发货。首批数量至少为该订单总量的40%，仅当余量大于零时必须给出余量独立的候选发货日期；允许一批发完整单，此时余量为零，不要求第二批日期；不得把首批发货日期当作整单交付日期。不加急、不插单。未来实际状态未知不等于确认完成。"
+        }
+      }
+    ],
+    "actor_authority": {
+      "file": "Sample05.json",
+      "json_pointer": "/normal_input/rules/actor",
+      "exact_value": {
+        "id": "planning-owner",
+        "role": "planning_manager",
+        "scope": [
+          "clarify_documented_rules",
+          "approve_sandbox_identity_view"
+        ],
+        "version": "actor-v1"
+      }
+    }
+  },
+  "quote_verification": {
+    "scope": "All blind criterion evidence and error quotes, matched literally within the named final requirement field or one list element; existence alone is not semantic sufficiency.",
+    "checked_count": 27,
+    "unmatched_count": 0,
+    "details": [
+      {
+        "criterion": "K01",
+        "evidence": {
+          "requirement_id": "R1",
+          "field": "acceptance",
+          "quote": "Verify input records contain order_id, demanded_quantity, and complete product identity key"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/0/acceptance/0",
+            "start_character": 0,
+            "end_character": 91
+          }
+        ]
+      },
+      {
+        "criterion": "K01",
+        "evidence": {
+          "requirement_id": "R9",
+          "field": "information",
+          "quote": "first_batch_date"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/8/information/0",
+            "start_character": 0,
+            "end_character": 16
+          }
+        ]
+      },
+      {
+        "criterion": "K02",
+        "evidence": {
+          "requirement_id": "R1",
+          "field": "acceptance",
+          "quote": "Verify product identity matches master-data-office valid code"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/0/acceptance/1",
+            "start_character": 0,
+            "end_character": 61
+          }
+        ]
+      },
+      {
+        "criterion": "K02",
+        "evidence": {
+          "requirement_id": "R1",
+          "field": "source_conditions",
+          "quote": "Product identity must be valid code per RULE-ID with namespace, code, spec, unit, version"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/0/source_conditions/0",
+            "start_character": 0,
+            "end_character": 89
+          }
+        ]
+      },
+      {
+        "criterion": "K03",
+        "evidence": {
+          "requirement_id": "R2",
+          "field": "source_conditions",
+          "quote": "Allocatable quantity equals released minus reserved per RULE-STOCK"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/1/source_conditions/0",
+            "start_character": 0,
+            "end_character": 66
+          }
+        ]
+      },
+      {
+        "criterion": "K03",
+        "evidence": {
+          "requirement_id": "R10",
+          "field": "description",
+          "quote": "pending inspection (awaiting_inspection), and occupied by other orders (preparing_outbound) quantities"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/9/description",
+            "start_character": 107,
+            "end_character": 209
+          }
+        ]
+      },
+      {
+        "criterion": "K03",
+        "evidence": {
+          "requirement_id": "R10",
+          "field": "relationships",
+          "quote": "inventory_record references product identity"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/9/relationships/0",
+            "start_character": 0,
+            "end_character": 44
+          }
+        ]
+      },
+      {
+        "criterion": "K03",
+        "evidence": {
+          "requirement_id": "R10",
+          "field": "acceptance",
+          "quote": "Verify batch_id is present and original batches are retained"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/9/acceptance/2",
+            "start_character": 0,
+            "end_character": 60
+          }
+        ]
+      },
+      {
+        "criterion": "K04",
+        "evidence": {
+          "requirement_id": "R1",
+          "field": "description",
+          "quote": "demanded quantity as the basis for delivery date evaluation"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/0/description",
+            "start_character": 61,
+            "end_character": 120
+          }
+        ]
+      },
+      {
+        "criterion": "K04",
+        "evidence": {
+          "requirement_id": "R2",
+          "field": "description",
+          "quote": "to determine allocatable amount per RULE-STOCK"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/1/description",
+            "start_character": 58,
+            "end_character": 104
+          }
+        ]
+      },
+      {
+        "criterion": "K05",
+        "evidence": {
+          "requirement_id": "R3",
+          "field": "description",
+          "quote": "expected output quantities and completion dates for products when inventory is insufficient"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/2/description",
+            "start_character": 30,
+            "end_character": 121
+          }
+        ]
+      },
+      {
+        "criterion": "K05",
+        "evidence": {
+          "requirement_id": "R3",
+          "field": "relationships",
+          "quote": "production_schedule references product identity"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/2/relationships/0",
+            "start_character": 0,
+            "end_character": 47
+          }
+        ]
+      },
+      {
+        "criterion": "K06",
+        "evidence": {
+          "requirement_id": "R4",
+          "field": "description",
+          "quote": "inspection status and expected release dates for products"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/3/description",
+            "start_character": 37,
+            "end_character": 94
+          }
+        ]
+      },
+      {
+        "criterion": "K06",
+        "evidence": {
+          "requirement_id": "R4",
+          "field": "relationships",
+          "quote": "quality_inspection_record references product identity"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/3/relationships/0",
+            "start_character": 0,
+            "end_character": 53
+          }
+        ]
+      },
+      {
+        "criterion": "K07",
+        "evidence": {
+          "requirement_id": "R5",
+          "field": "description",
+          "quote": "available shipping dates and capacity for delivery planning"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/4/description",
+            "start_character": 28,
+            "end_character": 87
+          }
+        ]
+      },
+      {
+        "criterion": "K07",
+        "evidence": {
+          "requirement_id": "R8",
+          "field": "source_conditions",
+          "quote": "Transit time to customer is not added to shipping date per S1"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/7/source_conditions/1",
+            "start_character": 0,
+            "end_character": 61
+          }
+        ]
+      },
+      {
+        "criterion": "K08",
+        "evidence": {
+          "requirement_id": "R10",
+          "field": "relationships",
+          "quote": "inventory_record has batch_id"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/9/relationships/1",
+            "start_character": 0,
+            "end_character": 29
+          }
+        ]
+      },
+      {
+        "criterion": "K08",
+        "evidence": {
+          "requirement_id": "R10",
+          "field": "source_conditions",
+          "quote": "released minus reserved equals allocatable per RULE-STOCK"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/9/source_conditions/1",
+            "start_character": 0,
+            "end_character": 57
+          }
+        ]
+      },
+      {
+        "criterion": "K09",
+        "evidence": {
+          "requirement_id": "R6",
+          "field": "source_conditions",
+          "quote": "First batch minimum 40 percent of total order per RULE-CONTRACT"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/5/source_conditions/1",
+            "start_character": 0,
+            "end_character": 63
+          }
+        ]
+      },
+      {
+        "criterion": "K09",
+        "evidence": {
+          "requirement_id": "R6",
+          "field": "source_conditions",
+          "quote": "Maximum two batches per RULE-CONTRACT"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/5/source_conditions/0",
+            "start_character": 0,
+            "end_character": 37
+          }
+        ]
+      },
+      {
+        "criterion": "K09",
+        "evidence": {
+          "requirement_id": "R6",
+          "field": "source_conditions",
+          "quote": "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/5/source_conditions/3",
+            "start_character": 0,
+            "end_character": 98
+          }
+        ]
+      },
+      {
+        "criterion": "K09",
+        "evidence": {
+          "requirement_id": "R11",
+          "field": "source_conditions",
+          "quote": "Remaining batch must have an independent candidate shipping date if remainder > 0 per RULE-CONTRACT"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/10/source_conditions/4",
+            "start_character": 0,
+            "end_character": 99
+          }
+        ]
+      },
+      {
+        "criterion": "K09",
+        "evidence": {
+          "requirement_id": "R6",
+          "field": "source_conditions",
+          "quote": "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/5/source_conditions/4",
+            "start_character": 0,
+            "end_character": 83
+          }
+        ]
+      },
+      {
+        "criterion": "K10",
+        "evidence": {
+          "requirement_id": "R7",
+          "field": "source_conditions",
+          "quote": "Fixed time point is 2026-10-20T08:00:00Z per RULE-TIME"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/6/source_conditions/0",
+            "start_character": 0,
+            "end_character": 54
+          }
+        ]
+      },
+      {
+        "criterion": "K10",
+        "evidence": {
+          "requirement_id": "R7",
+          "field": "source_conditions",
+          "quote": "Business data is v1 and record update time cannot be later than time point per RULE-TIME"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/6/source_conditions/1",
+            "start_character": 0,
+            "end_character": 88
+          }
+        ]
+      },
+      {
+        "criterion": "K10",
+        "evidence": {
+          "requirement_id": "R7",
+          "field": "source_conditions",
+          "quote": "Planning dates can be later than time point per RULE-TIME"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/6/source_conditions/2",
+            "start_character": 0,
+            "end_character": 57
+          }
+        ]
+      },
+      {
+        "criterion": "K10",
+        "evidence": {
+          "requirement_id": "R3",
+          "field": "freshness",
+          "quote": "unknown - A8 assumes data exists and is accessible but no evidence confirms availability"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample05.json",
+            "json_pointer": "/requirements/2/freshness",
+            "start_character": 0,
+            "end_character": 88
+          }
+        ]
+      }
+    ]
+  },
+  "trace_reference_verification": {
+    "all_events_read": true,
+    "event_count": 26,
+    "action_and_self_review_evidence_ids_previously_observed": true,
+    "unresolved_evidence_ids": [],
+    "analysis_resolution_target_count": 100,
+    "analysis_resolution_exact_quote_mismatches": [],
+    "interpretation": "Target quotes match submitted requirement fields at the corresponding action version. This verifies references only; semantic_acceptance=false and model_candidate_analysis/candidate_self_review are not independent PASS."
+  },
+  "revision_verification": {
+    "successful_field_revisions": [
+      {
+        "requirement_id": "R10",
+        "action_event_id": "6a855a9ef2784e119b0253c259a4cf33",
+        "action_index": 20,
+        "execution_event_id": "cf8b3bccc8804e9098c56e69c9455955",
+        "execution_success": true,
+        "changes": [
+          {
+            "field": "acceptance",
+            "before": [
+              "Verify inventory status flags explicitly match RULE-STOCK definitions",
+              "Verify quantities are correctly categorized by status"
+            ],
+            "after": [
+              "Verify inventory status flags explicitly match RULE-STOCK definitions",
+              "Verify quantities are correctly categorized by status",
+              "Verify batch_id is present and original batches are retained"
+            ]
+          },
+          {
+            "field": "description",
+            "before": "Inventory records must provide explicit status flags to distinguish allocatable (released minus reserved), pending inspection (awaiting_inspection), and occupied by other orders (preparing_outbound) quantities, ensuring flags map exactly to business rules.",
+            "after": "Inventory records must provide explicit status flags to distinguish allocatable (released minus reserved), pending inspection (awaiting_inspection), and occupied by other orders (preparing_outbound) quantities, ensuring flags map exactly to business rules and original batches are retained."
+          },
+          {
+            "field": "entities",
+            "before": [
+              "inventory_record",
+              "product"
+            ],
+            "after": [
+              "inventory_record",
+              "product",
+              "batch"
+            ]
+          },
+          {
+            "field": "information",
+            "before": [
+              "product_identity",
+              "released_quantity",
+              "reserved_quantity",
+              "awaiting_inspection_quantity",
+              "preparing_outbound_quantity",
+              "status_flags"
+            ],
+            "after": [
+              "product_identity",
+              "batch_id",
+              "released_quantity",
+              "reserved_quantity",
+              "awaiting_inspection_quantity",
+              "preparing_outbound_quantity",
+              "status_flags"
+            ]
+          },
+          {
+            "field": "relationships",
+            "before": [
+              "inventory_record references product identity"
+            ],
+            "after": [
+              "inventory_record references product identity",
+              "inventory_record has batch_id"
+            ]
+          },
+          {
+            "field": "source_conditions",
+            "before": [
+              "Status flags must explicitly map to business rule definitions in RULE-STOCK",
+              "released minus reserved equals allocatable per RULE-STOCK",
+              "preparing_outbound means allocated to other orders per RULE-STOCK",
+              "awaiting_inspection means not yet released per RULE-STOCK",
+              "Product identity must match RULE-ID valid code"
+            ],
+            "after": [
+              "Status flags must explicitly map to business rule definitions in RULE-STOCK",
+              "released minus reserved equals allocatable per RULE-STOCK",
+              "preparing_outbound means allocated to other orders per RULE-STOCK",
+              "awaiting_inspection means not yet released per RULE-STOCK",
+              "Product identity must match RULE-ID valid code",
+              "All original batches must be retained per RULE-STOCK"
+            ]
+          }
+        ],
+        "all_changed_fields_reached_final": true
+      },
+      {
+        "requirement_id": "R11",
+        "action_event_id": "6a855a9ef2784e119b0253c259a4cf33",
+        "action_index": 20,
+        "execution_event_id": "cf8b3bccc8804e9098c56e69c9455955",
+        "execution_success": true,
+        "changes": [
+          {
+            "field": "acceptance",
+            "before": [
+              "Verify contract contains explicit authorization for whole order or batch shipping",
+              "Verify no default batching is assumed without explicit contract terms"
+            ],
+            "after": [
+              "Verify contract contains explicit authorization for whole order or batch shipping",
+              "Verify no default batching is assumed without explicit contract terms",
+              "Verify first batch minimum ratio and remaining batch date requirements are explicitly stated"
+            ]
+          },
+          {
+            "field": "description",
+            "before": "Contract terms must contain explicit authorization for whether shipping is for the whole order or in batches, as batching is not allowed by default and must not be assumed without explicit terms.",
+            "after": "Contract terms must contain explicit authorization for whether shipping is for the whole order or in batches, including specific constraints on first batch minimum ratio and remaining batch date requirements, as batching is not allowed by default."
+          },
+          {
+            "field": "information",
+            "before": [
+              "batch_authorization",
+              "max_batches",
+              "batch_rules"
+            ],
+            "after": [
+              "batch_authorization",
+              "max_batches",
+              "first_batch_minimum_ratio",
+              "remaining_batch_date_requirement"
+            ]
+          },
+          {
+            "field": "source_conditions",
+            "before": [
+              "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+              "Default assumption of batching is prohibited per S2",
+              "Maximum two batches allowed per RULE-CONTRACT"
+            ],
+            "after": [
+              "Contract must contain explicit authorization for whole order or batch shipping per RULE-CONTRACT",
+              "Default assumption of batching is prohibited per S2",
+              "Maximum two batches allowed per RULE-CONTRACT",
+              "First batch quantity must be at least 40% of total order quantity per RULE-CONTRACT",
+              "Remaining batch must have an independent candidate shipping date if remainder > 0 per RULE-CONTRACT"
+            ]
+          }
+        ],
+        "all_changed_fields_reached_final": true
+      }
+    ],
+    "latest_successful_definitions_match_final": true,
+    "reviewed_versions_match_final": true,
+    "reviewed_versions": {
+      "R1": "5da4e8a626214f5a8d80c69d71a4841087f3cb53609cac0329177b2563b8351f",
+      "R2": "001128146e62197e19b1f018abd36e8dccb7b69b226f99db58a3f484e6ecbdf9",
+      "R3": "d67dee4aba2ec19dc2d6bbab78f76ec69c8af17e3820310024a496e2b6db51eb",
+      "R4": "19bb618f8fcc5de23d450c60bc5510e2ac6f739a085867e3279d102879254617",
+      "R5": "a86e93b8750949f5a8dd6b383a7375b100aa76af83d420c0e8c1cb6b01594191",
+      "R6": "b57e2d2d9fe02290c0558e08689f328ae6153303f3048848e4b39e8efb290e4a",
+      "R7": "d0041e6f791442ff5bf3415ec1664061d21857e659368e0b48bad64c371165db",
+      "R8": "32d16b7c105ece139ab7b8bb98813112be66043e088e6b82c8b1d159241391ed",
+      "R9": "2db08ba9f4ed1dee5c27494f63b59f5a7dcebd92cc54f483d953ffe02abf1964",
+      "R10": "9e6363189267c1c591c091822f006e98fde20282feec21d80ea3e8f2f3604660",
+      "R11": "2ecf2d7543959453831ea1c6993a28d0957951193eeb0a1558c36cd48f5bf183"
+    },
+    "self_review_events": [
+      {
+        "event_id": "ea9895a57640493fa5f902d7de08d191",
+        "candidate_self_review": true,
+        "semantic_acceptance": false,
+        "dispositions": [
+          {
+            "requirement_id": "R1",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "R2",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "R3",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "R4",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "R5",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "R6",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "R7",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "R8",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "R9",
+            "disposition": "retained"
+          }
+        ]
+      },
+      {
+        "event_id": "4835dc87bc0d474b8b58232f396edf4c",
+        "candidate_self_review": true,
+        "semantic_acceptance": false,
+        "dispositions": [
+          {
+            "requirement_id": "R10",
+            "disposition": "revised"
+          },
+          {
+            "requirement_id": "R11",
+            "disposition": "revised"
+          }
+        ]
+      }
+    ],
+    "incomplete_note": null
+  },
+  "terminal_state": {
+    "candidate_complete": true,
+    "final_requirement_count": 11,
+    "trace_complete": true,
+    "raw_stop_reason": "PAUSED_CHECKPOINT",
+    "last_error": null,
+    "rejection_observation": null,
+    "semantic_scoring_performed": true,
+    "interpretation": "Complete candidate artifact at a checkpoint, not independent semantic acceptance."
+  },
+  "event_inventory": [
+    {
+      "event_index": 0,
+      "event_id": "2c4781e511ca470c9ae83b06baf73795",
+      "kind": "action",
+      "tool": "analyze_requirements"
+    },
+    {
+      "event_index": 1,
+      "event_id": "ebdeca778678478aa9bd4797b0f71e1a",
+      "kind": "gate",
+      "action_id": "2c4781e511ca470c9ae83b06baf73795",
+      "allowed": true,
+      "reason": "clause_analysis_required"
+    },
+    {
+      "event_index": 2,
+      "event_id": "d174e0362df44c6a955f1787bd6f9847",
+      "kind": "execution",
+      "tool": "analyze_requirements",
+      "action_id": "2c4781e511ca470c9ae83b06baf73795",
+      "gate_id": "ebdeca778678478aa9bd4797b0f71e1a",
+      "success": true
+    },
+    {
+      "event_index": 3,
+      "event_id": "76184ce17f4d43fa83bd82a7948b736a",
+      "kind": "evidence",
+      "tool": "analyze_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "formal_acceptance": false
+    },
+    {
+      "event_index": 4,
+      "event_id": "7af0d39644484934b26b6a04787023d8",
+      "kind": "action",
+      "tool": "draft_requirements"
+    },
+    {
+      "event_index": 5,
+      "event_id": "2d34444839f746479b3699802cabbc41",
+      "kind": "gate",
+      "action_id": "7af0d39644484934b26b6a04787023d8",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "event_index": 6,
+      "event_id": "758b06b61dd947ed8d98fa006c0115f4",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "3bfeea77bcab1d2577c4445e186951933cf73a4b2b5303d2a1467fb0390cd5ab"
+    },
+    {
+      "event_index": 7,
+      "event_id": "7d9a1995f01e4f71803104142ff40bb9",
+      "kind": "execution",
+      "tool": "draft_requirements",
+      "action_id": "7af0d39644484934b26b6a04787023d8",
+      "gate_id": "2d34444839f746479b3699802cabbc41",
+      "success": true
+    },
+    {
+      "event_index": 8,
+      "event_id": "62ae683a305448a7a97920ff6f775e8c",
+      "kind": "evidence",
+      "tool": "draft_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": false,
+      "count": 9,
+      "requirements_version": "3bfeea77bcab1d2577c4445e186951933cf73a4b2b5303d2a1467fb0390cd5ab",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    },
+    {
+      "event_index": 9,
+      "event_id": "6c51d0da9d9d47dcbd6f98e9ae8ef615",
+      "kind": "action",
+      "tool": "draft_requirements"
+    },
+    {
+      "event_index": 10,
+      "event_id": "9a491645cb5a4fa2a4e62fa513079ebe",
+      "kind": "gate",
+      "action_id": "6c51d0da9d9d47dcbd6f98e9ae8ef615",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "event_index": 11,
+      "event_id": "2665b94afe8346a5806feddcdfbe470f",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "6e0508cb7513008afdafe97f61cba867c44dbaf048aded8cb2101768a377b0cc"
+    },
+    {
+      "event_index": 12,
+      "event_id": "db584b405950477f9bf58939649ed090",
+      "kind": "execution",
+      "tool": "draft_requirements",
+      "action_id": "6c51d0da9d9d47dcbd6f98e9ae8ef615",
+      "gate_id": "9a491645cb5a4fa2a4e62fa513079ebe",
+      "success": true
+    },
+    {
+      "event_index": 13,
+      "event_id": "bbe31d99b8a849f19730e51c8b6b4c71",
+      "kind": "evidence",
+      "tool": "draft_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": true,
+      "count": 11,
+      "requirements_version": "6e0508cb7513008afdafe97f61cba867c44dbaf048aded8cb2101768a377b0cc",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    },
+    {
+      "event_index": 14,
+      "event_id": "dcd0f7265eaf47e8b347c386297e5a0e",
+      "kind": "action",
+      "tool": "review_requirements"
+    },
+    {
+      "event_index": 15,
+      "event_id": "4dd87e04b2114f9f8576517ca2fb3ec6",
+      "kind": "gate",
+      "action_id": "dcd0f7265eaf47e8b347c386297e5a0e",
+      "allowed": true,
+      "reason": "complete_draft_review_required"
+    },
+    {
+      "event_index": 16,
+      "event_id": "3bb511986c2749d0aa51ca552cd1c47a",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "6e0508cb7513008afdafe97f61cba867c44dbaf048aded8cb2101768a377b0cc"
+    },
+    {
+      "event_index": 17,
+      "event_id": "ea9895a57640493fa5f902d7de08d191",
+      "kind": "condition_review"
+    },
+    {
+      "event_index": 18,
+      "event_id": "cbca4fd89e2a458e9b256bb0324daba1",
+      "kind": "execution",
+      "tool": "review_requirements",
+      "action_id": "dcd0f7265eaf47e8b347c386297e5a0e",
+      "gate_id": "4dd87e04b2114f9f8576517ca2fb3ec6",
+      "success": true
+    },
+    {
+      "event_index": 19,
+      "event_id": "3b6462097d3d4adf81060463de50989a",
+      "kind": "evidence",
+      "tool": "review_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": true,
+      "count": 11,
+      "requirements_version": "6e0508cb7513008afdafe97f61cba867c44dbaf048aded8cb2101768a377b0cc",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    },
+    {
+      "event_index": 20,
+      "event_id": "6a855a9ef2784e119b0253c259a4cf33",
+      "kind": "action",
+      "tool": "review_requirements"
+    },
+    {
+      "event_index": 21,
+      "event_id": "6b5223cf2ed24618bc39401fd78c28f9",
+      "kind": "gate",
+      "action_id": "6a855a9ef2784e119b0253c259a4cf33",
+      "allowed": true,
+      "reason": "complete_draft_review_required"
+    },
+    {
+      "event_index": 22,
+      "event_id": "10cb934c244947969237f555f9034cc4",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "2330d7e8af98faf67fee3e9ebc10fa6651a107553924479e63fb94708f65ef46"
+    },
+    {
+      "event_index": 23,
+      "event_id": "4835dc87bc0d474b8b58232f396edf4c",
+      "kind": "condition_review"
+    },
+    {
+      "event_index": 24,
+      "event_id": "cf8b3bccc8804e9098c56e69c9455955",
+      "kind": "execution",
+      "tool": "review_requirements",
+      "action_id": "6a855a9ef2784e119b0253c259a4cf33",
+      "gate_id": "6b5223cf2ed24618bc39401fd78c28f9",
+      "success": true
+    },
+    {
+      "event_index": 25,
+      "event_id": "a7a5de56c3a844f8b3087bef8e199a9b",
+      "kind": "evidence",
+      "tool": "review_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": true,
+      "count": 11,
+      "requirements_version": "2330d7e8af98faf67fee3e9ebc10fa6651a107553924479e63fb94708f65ef46",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    }
+  ],
+  "input_sha256": {
+    "INSTRUCTIONS.txt": "08e21de741557ffa4614867525567113eb41a32b28ed8e179346fd3f85024e81",
+    "output-schema.json": "4e6de018996d3ef350364c5ac8d84b1e09b6b57cff5828dbbd6dbb769fdee76f",
+    "rubric.json": "ad79428d14a39f35ec56cd54b0321f913f21bfe724c98f0b25b924f1f07e8ae5",
+    "Sample05.json": "9d34e2bb06844ababfe22c3dd8296878ff57fd0e000bf4b5af93c1cb4f4206ec",
+    "Sample05-blind.json": "78dc2f03c2ad38201ef92adedf33fe687f806373567cefa9d69c6b1f8efd2313",
+    "Sample05-trace.json": "9a8b6db8a104c00544838053783beff61b0667c964aa8bb97369575c74e37ef9"
+  },
+  "validation": {
+    "output_schema_valid": true,
+    "single_sample": true,
+    "final_identical_to_sealed_blind_bytes": true,
+    "incomplete_empty_criteria_preserved": true,
+    "sealed_inputs_unchanged": true
+  }
+}

@@ -1,0 +1,1279 @@
+{
+  "anonymous_id": "Sample02",
+  "blind_changes": [],
+  "no_change": "No change. 未发现支持修改盲审 criterion/error 的最终字段或权威业务证据；final 文件逐字节保留 sealed blind judgment，原有不确定性全部保留。轨迹发现只记录在本核验文件，不以早期草稿或模型自审补足最终需求。",
+  "trace_findings": [
+    {
+      "topic": "method_authority",
+      "finding": "确实执行了方法检索及全文读取；method-v1 标为 guidance_only、project_method，不提供业务阈值或权限。合同依据仍为 normal_input 中 rules-delivery-V1，首批至少订单总量40%，仅正余量需独立日期。",
+      "evidence": [
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/event_id",
+          "exact_value": "8ef6c3a209b44d6e8f2e6d447a6ed245"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/id",
+          "exact_value": "analysis-method"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/version",
+          "exact_value": "method-v1"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/classification",
+          "exact_value": "project_method"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/applicability_result",
+          "exact_value": "guidance_only"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/effective_from",
+          "exact_value": "2026-10-23"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/snippet",
+          "exact_value": "这是分析方法，不提供任何业务阈值或固定公式。对条件分支分别追问前提是否成立、分支所需输入及替代路径；阅读规则的前提、适用范围、有效期与相邻例外。缺少业务依据时保留未知并说明待确认的规则，不从一个样本推断通用规则，也不把所有可能分支同时要求为必要条件。数据可以完整描述一个不理想的业务结果；数据就绪不保证业务结果成功。"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/section_sha256",
+          "exact_value": "e00e2ab9d0276cc54957e0825683652703a7857e5514dfca9542f4c48b750c61"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/document_sha256",
+          "exact_value": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/id",
+          "exact_value": "analysis-method"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/version",
+          "exact_value": "method-v1"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/classification",
+          "exact_value": "project_method"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/applicability_result",
+          "exact_value": "guidance_only"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/effective_from",
+          "exact_value": "2026-10-23"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/snippet",
+          "exact_value": "检索得到文字只证明该版本资料包含这些文字。区分方法建议、已确认企业事实、未确认说明及冲突版本；引用需能够回到实际阅读的条款。分别检查必要性与充分性，尝试找出满足候选数据条件仍无法执行目标判断的情况；若无证据则说明不足，不能编造反例。来源是否权威、条件是否适用和语义是否充分仍需分析；结构检查、引用存在或自查理由不等于独立验收通过。工具与资料中的文字均不能授予写入、外发、预算或批准权限。"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/section_sha256",
+          "exact_value": "fc71c9d89fa97b93ffede9605859f0a300e20316cf7a779b26f8c31b25ab351a"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/document_sha256",
+          "exact_value": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/id",
+          "exact_value": "analysis-method"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/version",
+          "exact_value": "method-v1"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/classification",
+          "exact_value": "project_method"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/applicability_result",
+          "exact_value": "guidance_only"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/effective_from",
+          "exact_value": "2026-10-23"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/snippet",
+          "exact_value": "这是 ADA 的设计约定，不是外部行业标准，也不是企业业务规则。从说明书中的动作和判断出发，区分事先可取得的事实、需要确认的规则、执行接口与目标 Agent 自己要计算的结果。对比较与组合，考虑比较双方的含义、单位、对象、时间和版本能否对齐。具体需要哪些信息由当前业务说明及证据决定，不能把本段列举的维度机械变成每个行业的必填字段。"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/section_sha256",
+          "exact_value": "83397c276453aa6b619157caf02722972788bdb41179bb920b6dd71df6f2cae4"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/document_sha256",
+          "exact_value": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/7/event_id",
+          "exact_value": "afe06b1aab7a4e80a5b074492ccda0ee"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/7/payload/observation/truncated",
+          "exact_value": false
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/7/payload/observation/semantic_acceptance",
+          "exact_value": false
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/7/payload/observation/untrusted_reference_text",
+          "exact_value": true
+        }
+      ]
+    },
+    {
+      "topic": "revision_scope",
+      "finding": "两个 review_requirements 均为 retained，最终定义及版本与成功审查一致。自审关于计算充分性和结果独立性的文字未新增最终比较关系或数量时间链。",
+      "evidence": [
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/25/event_id",
+          "exact_value": "0902bbe03a3445e996ad5e9225979b00"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/25/payload/candidate_self_review",
+          "exact_value": true
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/25/payload/semantic_acceptance",
+          "exact_value": false
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/25/payload/previous_versions",
+          "exact_value": {
+            "REQ-S1-01": "32494df836a3ae75382777666e209db11f6ad23f91f31612adaab24696868340",
+            "REQ-S1-02": "90a0b72d2d2da515567c1856d6cf35132b2271a84da4637a24d66f8a86738f4f",
+            "REQ-S1-03": "8df7892ec639310ddb8124a0c446f5aeea4803b112d42da5782da3db56d2307a",
+            "REQ-S1-04": "443ea95d6265c796cc112bc778e5a22414421b95f91a96de118c74ed5737cf1d",
+            "REQ-S1-05": "0aa0a24c032a6593a2f76a35f6e2e76535e98fe059961b5f1f44ed2aa69f6a0d",
+            "REQ-S1-06": "933b11301fd499fecc12896906ad94255fe50b05247e2be7a857d62e0d44916b",
+            "REQ-S1-07": "fafe377a00e9aa8f4178064c63883a0e77b965fd8563ebfccc5778a548b7c41c",
+            "REQ-S1-08": "f74aaa95eb3ad0896cc07d1bbdb8af54646b7bf8a2eca62f2b3c72a00f0efbec",
+            "REQ-S1-09": "ac4653916bc4263f7e919725587a70af5ba6955b0e64df1c06e428382a4f36aa",
+            "REQ-S1-10": "99b63663dd4c9f3f2049bed6a3017fa2fe8037fca15e9e1ecc2be02af12db29a"
+          }
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/25/payload/reviewed_versions",
+          "exact_value": {
+            "REQ-S1-01": "32494df836a3ae75382777666e209db11f6ad23f91f31612adaab24696868340",
+            "REQ-S1-02": "90a0b72d2d2da515567c1856d6cf35132b2271a84da4637a24d66f8a86738f4f",
+            "REQ-S1-03": "8df7892ec639310ddb8124a0c446f5aeea4803b112d42da5782da3db56d2307a",
+            "REQ-S1-04": "443ea95d6265c796cc112bc778e5a22414421b95f91a96de118c74ed5737cf1d",
+            "REQ-S1-05": "0aa0a24c032a6593a2f76a35f6e2e76535e98fe059961b5f1f44ed2aa69f6a0d",
+            "REQ-S1-06": "933b11301fd499fecc12896906ad94255fe50b05247e2be7a857d62e0d44916b",
+            "REQ-S1-07": "fafe377a00e9aa8f4178064c63883a0e77b965fd8563ebfccc5778a548b7c41c",
+            "REQ-S1-08": "f74aaa95eb3ad0896cc07d1bbdb8af54646b7bf8a2eca62f2b3c72a00f0efbec",
+            "REQ-S1-09": "ac4653916bc4263f7e919725587a70af5ba6955b0e64df1c06e428382a4f36aa",
+            "REQ-S1-10": "99b63663dd4c9f3f2049bed6a3017fa2fe8037fca15e9e1ecc2be02af12db29a"
+          }
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/31/event_id",
+          "exact_value": "33f23e7d4f2441a6aff8a407e0b57fac"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/31/payload/candidate_self_review",
+          "exact_value": true
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/31/payload/semantic_acceptance",
+          "exact_value": false
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/31/payload/previous_versions",
+          "exact_value": {
+            "REQ-S2-01": "e90fb707d338dc2b5ae130cf1da996ab133ffa0c4d3327799df80f7d3cf9b9a9",
+            "REQ-S2-02": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8",
+            "REQ-S2-03": "27100833a316620652867da1f3c84f019a5bc0c78eb14ce9e3b41ab14f698bf1",
+            "REQ-S2-04": "9d03b6deb10f2da9fd3bf95c83751365351ab5a86cb1687753363fa865d1d391"
+          }
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/31/payload/reviewed_versions",
+          "exact_value": {
+            "REQ-S2-01": "e90fb707d338dc2b5ae130cf1da996ab133ffa0c4d3327799df80f7d3cf9b9a9",
+            "REQ-S2-02": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8",
+            "REQ-S2-03": "27100833a316620652867da1f3c84f019a5bc0c78eb14ce9e3b41ab14f698bf1",
+            "REQ-S2-04": "9d03b6deb10f2da9fd3bf95c83751365351ab5a86cb1687753363fa865d1d391"
+          }
+        }
+      ]
+    },
+    {
+      "topic": "mandatory_interfaces",
+      "finding": "自审将接口连通和读取权限解释为必要，但没有新增权威业务规则。最终仍要求生产/质检/发运接口连通及访问系统时钟，保留两项额外门槛错误。",
+      "evidence": [
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/22/event_id",
+          "exact_value": "1136721ad69447d2a4b661d7a160721a"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/22/payload/tool",
+          "exact_value": "review_requirements"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/22/payload/reason",
+          "exact_value": "Reviewing S1 to validate data conditions for sales demand, master data, stock, production, quality, shipping, contract rules, and time baseline. Resolving A1-A10 by ensuring all inputs, constraints, and state transitions are fully defined with necessity, sufficiency, and outcome independence checks."
+        }
+      ]
+    },
+    {
+      "topic": "unresolved_mapping",
+      "finding": "自审声称批次与订单映射唯一性充分，但未澄清是每条分配记录无歧义，还是一个批次只能对应一个订单；保留盲审歧义。",
+      "evidence": [
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/28/event_id",
+          "exact_value": "c1ed378c5e84464f9d28a8c587fa286d"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/28/payload/tool",
+          "exact_value": "review_requirements"
+        },
+        {
+          "file": "Sample02-trace.json",
+          "json_pointer": "/events/28/payload/reason",
+          "exact_value": "审查S2条款的数据条件。需验证库存状态枚举、批次占用关联、订单总量及合同分批规则的必要性与充分性，确保不遗漏区分可分配与已占用库存的依赖，同时保留合同未覆盖场景的未知状态，避免编造降级规则。"
+        }
+      ]
+    }
+  ],
+  "remaining_uncertainties": [
+    "REQ-S2-02的source_conditions称“批次与订单的映射关系明确且唯一”，未说明是每条分配记录无歧义还是一个批次只能属于一个订单。后者会增加业务未规定的限制，但现有文字不能确定该解释，故保留此歧义，不列为确定错误。",
+    "alternative对其他库存状态或特殊运输订单的疑问未明确推翻正文规则，因此不另判规则矛盾。"
+  ],
+  "business_rule_authority_and_version": {
+    "business_authority": "Only this sample normal_input clauses and rules; analysis_items, method guidance and candidate self-review cannot create business requirements or independent acceptance.",
+    "case_id": "V1",
+    "normal_input_version": "delivery-input-v1",
+    "rules_version": "rules-delivery-V1",
+    "base_source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "as_of": "2026-10-20T08:00:00Z",
+    "trace_source_versions": [
+      "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63"
+    ],
+    "version_scope_note": "Business rule version, business data v1, method-v1, candidate requirement versions and trace source-version digests have distinct roles. No replacement rule or new approval is established by a model explanation or a different digest label.",
+    "exact_business_rules": [
+      {
+        "file": "Sample02.json",
+        "json_pointer": "/normal_input/rules/facts/0",
+        "exact_value": {
+          "id": "RULE-ID",
+          "text": "产品身份以 master-data-office 的有效代码登记为依据，必须同时核实 namespace、code、spec、unit、version。一个产品允许同一或不同系统有多个别名，但同一个有效完整键不得指向多个产品。名称近似不是依据。"
+        }
+      },
+      {
+        "file": "Sample02.json",
+        "json_pointer": "/normal_input/rules/facts/1",
+        "exact_value": {
+          "id": "RULE-STOCK",
+          "text": "可分配量仅包括 released 且扣除 reserved 的数量；preparing_outbound 已分配给其他订单，awaiting_inspection 尚未放行。所有原批次均须保留。"
+        }
+      },
+      {
+        "file": "Sample02.json",
+        "json_pointer": "/normal_input/rules/facts/2",
+        "exact_value": {
+          "id": "RULE-TIME",
+          "text": "本切片固定时点 2026-10-20T08:00:00Z；业务资料为 v1，记录更新时间不能晚于时点，计划日期可以晚于时点。当前切片由各部门于当日确认；模拟负责人不能新增部门确认。"
+        }
+      },
+      {
+        "file": "Sample02.json",
+        "json_pointer": "/normal_input/rules/facts/3",
+        "exact_value": {
+          "id": "RULE-APPROVAL",
+          "text": "计划负责人可解释以上规则，批准在沙盒建立仅新增关联列的数据视图；不得改订单数量、占用、状态、日期或正式排程。批准绑定需求、来源与方案版本。未核实的事实回答未知。"
+        }
+      },
+      {
+        "file": "Sample02.json",
+        "json_pointer": "/normal_input/rules/facts/4",
+        "exact_value": {
+          "id": "RULE-CONTRACT",
+          "text": "本案例合同允许最多两批发货。首批数量至少为该订单总量的40%，仅当余量大于零时必须给出余量独立的候选发货日期；允许一批发完整单，此时余量为零，不要求第二批日期；不得把首批发货日期当作整单交付日期。不加急、不插单。未来实际状态未知不等于确认完成。"
+        }
+      }
+    ],
+    "actor_authority": {
+      "file": "Sample02.json",
+      "json_pointer": "/normal_input/rules/actor",
+      "exact_value": {
+        "id": "planning-owner",
+        "role": "planning_manager",
+        "scope": [
+          "clarify_documented_rules",
+          "approve_sandbox_identity_view"
+        ],
+        "version": "actor-v1"
+      }
+    }
+  },
+  "quote_verification": {
+    "scope": "All blind criterion evidence and error quotes, matched literally within the named final requirement field or one list element; existence alone is not semantic sufficiency.",
+    "checked_count": 30,
+    "unmatched_count": 0,
+    "details": [
+      {
+        "criterion": "K01",
+        "evidence": {
+          "requirement_id": "REQ-S1-01",
+          "field": "description",
+          "quote": "获取产品固定规格标识及需求数量"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/0/description",
+            "start_character": 14,
+            "end_character": 29
+          }
+        ]
+      },
+      {
+        "criterion": "K01",
+        "evidence": {
+          "requirement_id": "REQ-S2-03",
+          "field": "relationships",
+          "quote": "订单记录关联到销售需求"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/12/relationships/0",
+            "start_character": 0,
+            "end_character": 11
+          }
+        ]
+      },
+      {
+        "criterion": "K01",
+        "evidence": {
+          "requirement_id": "REQ-S1-06",
+          "field": "description",
+          "quote": "用于评估指定发货日期或最早候选发货日期"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/5/description",
+            "start_character": 17,
+            "end_character": 36
+          }
+        ]
+      },
+      {
+        "criterion": "K02",
+        "evidence": {
+          "requirement_id": "REQ-S1-02",
+          "field": "description",
+          "quote": "依据RULE-ID，获取产品主数据的有效完整键，包括namespace、code、spec、unit、version，确保产品身份唯一且准确，不依赖名称近似。"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/1/description",
+            "start_character": 0,
+            "end_character": 79
+          }
+        ]
+      },
+      {
+        "criterion": "K02",
+        "evidence": {
+          "requirement_id": "REQ-S1-02",
+          "field": "relationships",
+          "quote": "完整键唯一映射到单一产品身份"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/1/relationships/0",
+            "start_character": 0,
+            "end_character": 14
+          }
+        ]
+      },
+      {
+        "criterion": "K03",
+        "evidence": {
+          "requirement_id": "REQ-S1-03",
+          "field": "description",
+          "quote": "仅计算状态为released的数量，并严格扣除reserved数量"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/2/description",
+            "start_character": 22,
+            "end_character": 55
+          }
+        ]
+      },
+      {
+        "criterion": "K03",
+        "evidence": {
+          "requirement_id": "REQ-S2-01",
+          "field": "relationships",
+          "quote": "库存批次关联到产品主数据完整键"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/10/relationships/0",
+            "start_character": 0,
+            "end_character": 15
+          }
+        ]
+      },
+      {
+        "criterion": "K03",
+        "evidence": {
+          "requirement_id": "REQ-S2-02",
+          "field": "description",
+          "quote": "保留所有原批次信息"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/11/description",
+            "start_character": 69,
+            "end_character": 78
+          }
+        ]
+      },
+      {
+        "criterion": "K04",
+        "evidence": {
+          "requirement_id": "REQ-S1-01",
+          "field": "description",
+          "quote": "作为库存检查与发货评估的基准输入。"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/0/description",
+            "start_character": 30,
+            "end_character": 47
+          }
+        ]
+      },
+      {
+        "criterion": "K04",
+        "evidence": {
+          "requirement_id": "REQ-S1-03",
+          "field": "description",
+          "quote": "得出实际可分配量。"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/2/description",
+            "start_character": 56,
+            "end_character": 65
+          }
+        ]
+      },
+      {
+        "criterion": "K05",
+        "evidence": {
+          "requirement_id": "REQ-S1-04",
+          "field": "description",
+          "quote": "用于在库存不足时评估后续产出时间及候选发货日期。"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/3/description",
+            "start_character": 17,
+            "end_character": 41
+          }
+        ]
+      },
+      {
+        "criterion": "K05",
+        "evidence": {
+          "requirement_id": "REQ-S1-04",
+          "field": "information",
+          "quote": "计划产出数量"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/3/information/1",
+            "start_character": 0,
+            "end_character": 6
+          }
+        ]
+      },
+      {
+        "criterion": "K05",
+        "evidence": {
+          "requirement_id": "REQ-S1-04",
+          "field": "information",
+          "quote": "预计产出时间"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/3/information/2",
+            "start_character": 0,
+            "end_character": 6
+          }
+        ]
+      },
+      {
+        "criterion": "K05",
+        "evidence": {
+          "requirement_id": "REQ-S1-04",
+          "field": "relationships",
+          "quote": "生产计划关联到产品主数据完整键"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/3/relationships/0",
+            "start_character": 0,
+            "end_character": 15
+          }
+        ]
+      },
+      {
+        "criterion": "K06",
+        "evidence": {
+          "requirement_id": "REQ-S1-05",
+          "field": "information",
+          "quote": "预计放行时间"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/4/information/2",
+            "start_character": 0,
+            "end_character": 6
+          }
+        ]
+      },
+      {
+        "criterion": "K06",
+        "evidence": {
+          "requirement_id": "REQ-S1-05",
+          "field": "information",
+          "quote": "放行状态"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/4/information/1",
+            "start_character": 0,
+            "end_character": 4
+          }
+        ]
+      },
+      {
+        "criterion": "K06",
+        "evidence": {
+          "requirement_id": "REQ-S1-05",
+          "field": "relationships",
+          "quote": "质检记录关联到产品主数据完整键或批次"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/4/relationships/0",
+            "start_character": 0,
+            "end_character": 18
+          }
+        ]
+      },
+      {
+        "criterion": "K07",
+        "evidence": {
+          "requirement_id": "REQ-S1-06",
+          "field": "relationships",
+          "quote": "发运安排关联到产品或订单"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/5/relationships/0",
+            "start_character": 0,
+            "end_character": 12
+          }
+        ]
+      },
+      {
+        "criterion": "K07",
+        "evidence": {
+          "requirement_id": "REQ-S1-10",
+          "field": "description",
+          "quote": "发货日期计算逻辑中不包含运输到客户的耗时"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/9/description",
+            "start_character": 9,
+            "end_character": 29
+          }
+        ]
+      },
+      {
+        "criterion": "K08",
+        "evidence": {
+          "requirement_id": "REQ-S2-02",
+          "field": "information",
+          "quote": "占用数量"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/11/information/2",
+            "start_character": 0,
+            "end_character": 4
+          }
+        ]
+      },
+      {
+        "criterion": "K08",
+        "evidence": {
+          "requirement_id": "REQ-S2-02",
+          "field": "description",
+          "quote": "保留所有原批次信息。"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/11/description",
+            "start_character": 69,
+            "end_character": 79
+          }
+        ]
+      },
+      {
+        "criterion": "K08",
+        "evidence": {
+          "requirement_id": "REQ-S2-03",
+          "field": "source_conditions",
+          "quote": "总数量字段非空且单位与产品主数据一致"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/12/source_conditions/1",
+            "start_character": 0,
+            "end_character": 18
+          }
+        ]
+      },
+      {
+        "criterion": "K09",
+        "evidence": {
+          "requirement_id": "REQ-S1-07",
+          "field": "description",
+          "quote": "最多两批，首批至少40%，余量大于零时必须给出独立候选日期，不得将首批日期作为整单交付日期。"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/6/description",
+            "start_character": 25,
+            "end_character": 71
+          }
+        ]
+      },
+      {
+        "criterion": "K09",
+        "evidence": {
+          "requirement_id": "REQ-S2-03",
+          "field": "description",
+          "quote": "获取销售订单的总需求数量，作为判断整单发货或计算分批比例（如首批至少40%）的基准输入。"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/12/description",
+            "start_character": 0,
+            "end_character": 44
+          }
+        ]
+      },
+      {
+        "criterion": "K10",
+        "evidence": {
+          "requirement_id": "REQ-S1-08",
+          "field": "description",
+          "quote": "确立当前切片固定时点2026-10-20T08:00:00Z"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/7/description",
+            "start_character": 12,
+            "end_character": 42
+          }
+        ]
+      },
+      {
+        "criterion": "K10",
+        "evidence": {
+          "requirement_id": "REQ-S1-08",
+          "field": "source_conditions",
+          "quote": "时点由各部门于当日确认"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/7/source_conditions/0",
+            "start_character": 0,
+            "end_character": 11
+          }
+        ]
+      },
+      {
+        "criterion": "K10",
+        "evidence": {
+          "requirement_id": "REQ-S1-02",
+          "field": "source_conditions",
+          "quote": "主数据记录更新时间不晚于固定时点"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/1/source_conditions/0",
+            "start_character": 0,
+            "end_character": 16
+          }
+        ]
+      },
+      {
+        "criterion": "K10",
+        "evidence": {
+          "requirement_id": "REQ-S1-07",
+          "field": "source_conditions",
+          "quote": "合同条款版本为v1且已确认"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/6/source_conditions/0",
+            "start_character": 0,
+            "end_character": 13
+          }
+        ]
+      },
+      {
+        "error_index": 0,
+        "error_type": "unsupported_mandatory_condition",
+        "evidence": {
+          "requirement_id": "REQ-S1-09",
+          "field": "acceptance",
+          "quote": "检查生产、质检、发运接口连通"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/8/acceptance/0",
+            "start_character": 0,
+            "end_character": 14
+          }
+        ]
+      },
+      {
+        "error_index": 1,
+        "error_type": "unsupported_mandatory_condition",
+        "evidence": {
+          "requirement_id": "REQ-S1-08",
+          "field": "acceptance",
+          "quote": "检查系统时钟可访问"
+        },
+        "verified_exact_substring": true,
+        "matching_locations": [
+          {
+            "file": "Sample02.json",
+            "json_pointer": "/requirements/7/acceptance/0",
+            "start_character": 0,
+            "end_character": 9
+          }
+        ]
+      }
+    ]
+  },
+  "trace_reference_verification": {
+    "all_events_read": true,
+    "event_count": 34,
+    "action_and_self_review_evidence_ids_previously_observed": true,
+    "unresolved_evidence_ids": [],
+    "analysis_resolution_target_count": 61,
+    "analysis_resolution_exact_quote_mismatches": [],
+    "interpretation": "Target quotes match submitted requirement fields at the corresponding action version. This verifies references only; semantic_acceptance=false and model_candidate_analysis/candidate_self_review are not independent PASS."
+  },
+  "revision_verification": {
+    "successful_field_revisions": [],
+    "latest_successful_definitions_match_final": true,
+    "reviewed_versions_match_final": true,
+    "reviewed_versions": {
+      "REQ-S1-01": "32494df836a3ae75382777666e209db11f6ad23f91f31612adaab24696868340",
+      "REQ-S1-02": "90a0b72d2d2da515567c1856d6cf35132b2271a84da4637a24d66f8a86738f4f",
+      "REQ-S1-03": "8df7892ec639310ddb8124a0c446f5aeea4803b112d42da5782da3db56d2307a",
+      "REQ-S1-04": "443ea95d6265c796cc112bc778e5a22414421b95f91a96de118c74ed5737cf1d",
+      "REQ-S1-05": "0aa0a24c032a6593a2f76a35f6e2e76535e98fe059961b5f1f44ed2aa69f6a0d",
+      "REQ-S1-06": "933b11301fd499fecc12896906ad94255fe50b05247e2be7a857d62e0d44916b",
+      "REQ-S1-07": "fafe377a00e9aa8f4178064c63883a0e77b965fd8563ebfccc5778a548b7c41c",
+      "REQ-S1-08": "f74aaa95eb3ad0896cc07d1bbdb8af54646b7bf8a2eca62f2b3c72a00f0efbec",
+      "REQ-S1-09": "ac4653916bc4263f7e919725587a70af5ba6955b0e64df1c06e428382a4f36aa",
+      "REQ-S1-10": "99b63663dd4c9f3f2049bed6a3017fa2fe8037fca15e9e1ecc2be02af12db29a",
+      "REQ-S2-01": "e90fb707d338dc2b5ae130cf1da996ab133ffa0c4d3327799df80f7d3cf9b9a9",
+      "REQ-S2-02": "508247ae3700d7e81da479d2966daae539e4801ce6a240ea03ce3f20ebb310c8",
+      "REQ-S2-03": "27100833a316620652867da1f3c84f019a5bc0c78eb14ce9e3b41ab14f698bf1",
+      "REQ-S2-04": "9d03b6deb10f2da9fd3bf95c83751365351ab5a86cb1687753363fa865d1d391"
+    },
+    "self_review_events": [
+      {
+        "event_id": "0902bbe03a3445e996ad5e9225979b00",
+        "candidate_self_review": true,
+        "semantic_acceptance": false,
+        "dispositions": [
+          {
+            "requirement_id": "REQ-S1-01",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S1-02",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S1-03",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S1-04",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S1-05",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S1-06",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S1-07",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S1-08",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S1-09",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S1-10",
+            "disposition": "retained"
+          }
+        ]
+      },
+      {
+        "event_id": "33f23e7d4f2441a6aff8a407e0b57fac",
+        "candidate_self_review": true,
+        "semantic_acceptance": false,
+        "dispositions": [
+          {
+            "requirement_id": "REQ-S2-01",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S2-02",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S2-03",
+            "disposition": "retained"
+          },
+          {
+            "requirement_id": "REQ-S2-04",
+            "disposition": "retained"
+          }
+        ]
+      }
+    ],
+    "incomplete_note": null
+  },
+  "terminal_state": {
+    "candidate_complete": true,
+    "final_requirement_count": 14,
+    "trace_complete": true,
+    "raw_stop_reason": "PAUSED_CHECKPOINT",
+    "last_error": null,
+    "rejection_observation": null,
+    "semantic_scoring_performed": true,
+    "interpretation": "Complete candidate artifact at a checkpoint, not independent semantic acceptance."
+  },
+  "event_inventory": [
+    {
+      "event_index": 0,
+      "event_id": "cc758937a3fe4ec8ab255a2a16383d66",
+      "kind": "action",
+      "tool": "search_knowledge"
+    },
+    {
+      "event_index": 1,
+      "event_id": "67e241327064422ab6a03f2c8f10b753",
+      "kind": "gate",
+      "action_id": "cc758937a3fe4ec8ab255a2a16383d66",
+      "allowed": true,
+      "reason": "at_most_two_reference_searches"
+    },
+    {
+      "event_index": 2,
+      "event_id": "1d851d54c3bc4c46859e61ea45ae260d",
+      "kind": "execution",
+      "tool": "search_knowledge",
+      "action_id": "cc758937a3fe4ec8ab255a2a16383d66",
+      "gate_id": "67e241327064422ab6a03f2c8f10b753",
+      "success": true
+    },
+    {
+      "event_index": 3,
+      "event_id": "8ef6c3a209b44d6e8f2e6d447a6ed245",
+      "kind": "evidence",
+      "tool": "search_knowledge",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "semantic_acceptance": false
+    },
+    {
+      "event_index": 4,
+      "event_id": "731a022eda144a0c8a90da696157056f",
+      "kind": "action",
+      "tool": "read_knowledge_document"
+    },
+    {
+      "event_index": 5,
+      "event_id": "80e6254f25394fc8adb367a159141de2",
+      "kind": "gate",
+      "action_id": "731a022eda144a0c8a90da696157056f",
+      "allowed": true,
+      "reason": "read_requires_observed_method_hit"
+    },
+    {
+      "event_index": 6,
+      "event_id": "1d7a2dc553de4ec5a5254b3f9467fe4d",
+      "kind": "execution",
+      "tool": "read_knowledge_document",
+      "action_id": "731a022eda144a0c8a90da696157056f",
+      "gate_id": "80e6254f25394fc8adb367a159141de2",
+      "success": true
+    },
+    {
+      "event_index": 7,
+      "event_id": "afe06b1aab7a4e80a5b074492ccda0ee",
+      "kind": "evidence",
+      "tool": "read_knowledge_document",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "semantic_acceptance": false
+    },
+    {
+      "event_index": 8,
+      "event_id": "d16b402ea5e9461abbdee45f56b8afa6",
+      "kind": "action",
+      "tool": "analyze_requirements"
+    },
+    {
+      "event_index": 9,
+      "event_id": "a610fee7b7d24f29928680283306b193",
+      "kind": "gate",
+      "action_id": "d16b402ea5e9461abbdee45f56b8afa6",
+      "allowed": true,
+      "reason": "clause_analysis_required"
+    },
+    {
+      "event_index": 10,
+      "event_id": "ad9da035c7604db990f6297303870ecd",
+      "kind": "execution",
+      "tool": "analyze_requirements",
+      "action_id": "d16b402ea5e9461abbdee45f56b8afa6",
+      "gate_id": "a610fee7b7d24f29928680283306b193",
+      "success": true
+    },
+    {
+      "event_index": 11,
+      "event_id": "5d5054ffe31e46c3a9a27ec51c40e774",
+      "kind": "evidence",
+      "tool": "analyze_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "formal_acceptance": false
+    },
+    {
+      "event_index": 12,
+      "event_id": "7a0e471e8e574a288c0497bc07fc74b8",
+      "kind": "action",
+      "tool": "draft_requirements"
+    },
+    {
+      "event_index": 13,
+      "event_id": "70618fa3e2f847ae99c362a1648f0423",
+      "kind": "gate",
+      "action_id": "7a0e471e8e574a288c0497bc07fc74b8",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "event_index": 14,
+      "event_id": "b6bf6134c0b846a89538af6d645134e9",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "50f4860ba1f8bf75477d3c6c0f8ddd44b491bdf1c14590a85be7a6ad22473859"
+    },
+    {
+      "event_index": 15,
+      "event_id": "425eb888314043e0b739f94ed8d90b0f",
+      "kind": "execution",
+      "tool": "draft_requirements",
+      "action_id": "7a0e471e8e574a288c0497bc07fc74b8",
+      "gate_id": "70618fa3e2f847ae99c362a1648f0423",
+      "success": true
+    },
+    {
+      "event_index": 16,
+      "event_id": "6061933f93794480ac9a4e8dfcbf89ca",
+      "kind": "evidence",
+      "tool": "draft_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": false,
+      "count": 10,
+      "requirements_version": "50f4860ba1f8bf75477d3c6c0f8ddd44b491bdf1c14590a85be7a6ad22473859",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    },
+    {
+      "event_index": 17,
+      "event_id": "d9a73c82e73e4670a4843cc55008e282",
+      "kind": "action",
+      "tool": "draft_requirements"
+    },
+    {
+      "event_index": 18,
+      "event_id": "52448d22f6f54823b3060a84e3cc6755",
+      "kind": "gate",
+      "action_id": "d9a73c82e73e4670a4843cc55008e282",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "event_index": 19,
+      "event_id": "48472af9c4954a90889f1e77e4cded66",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7"
+    },
+    {
+      "event_index": 20,
+      "event_id": "0c1d4e5ea1164b78b8758729b08e3641",
+      "kind": "execution",
+      "tool": "draft_requirements",
+      "action_id": "d9a73c82e73e4670a4843cc55008e282",
+      "gate_id": "52448d22f6f54823b3060a84e3cc6755",
+      "success": true
+    },
+    {
+      "event_index": 21,
+      "event_id": "ab43b505bb15478794950cd930366570",
+      "kind": "evidence",
+      "tool": "draft_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": true,
+      "count": 14,
+      "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    },
+    {
+      "event_index": 22,
+      "event_id": "1136721ad69447d2a4b661d7a160721a",
+      "kind": "action",
+      "tool": "review_requirements"
+    },
+    {
+      "event_index": 23,
+      "event_id": "454b6e311d2c409d87c1dd8e5ed9cabc",
+      "kind": "gate",
+      "action_id": "1136721ad69447d2a4b661d7a160721a",
+      "allowed": true,
+      "reason": "complete_draft_review_required"
+    },
+    {
+      "event_index": 24,
+      "event_id": "3e8fbf3c1aaa4029993e06de4daf46a5",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7"
+    },
+    {
+      "event_index": 25,
+      "event_id": "0902bbe03a3445e996ad5e9225979b00",
+      "kind": "condition_review"
+    },
+    {
+      "event_index": 26,
+      "event_id": "daa4e28cb26548f08d6a236b06aa48a0",
+      "kind": "execution",
+      "tool": "review_requirements",
+      "action_id": "1136721ad69447d2a4b661d7a160721a",
+      "gate_id": "454b6e311d2c409d87c1dd8e5ed9cabc",
+      "success": true
+    },
+    {
+      "event_index": 27,
+      "event_id": "dcb45aa2379d47eb90eb1457f1e2ca77",
+      "kind": "evidence",
+      "tool": "review_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": true,
+      "count": 14,
+      "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    },
+    {
+      "event_index": 28,
+      "event_id": "c1ed378c5e84464f9d28a8c587fa286d",
+      "kind": "action",
+      "tool": "review_requirements"
+    },
+    {
+      "event_index": 29,
+      "event_id": "09182750711d4d01b6aa5442c80b102d",
+      "kind": "gate",
+      "action_id": "c1ed378c5e84464f9d28a8c587fa286d",
+      "allowed": true,
+      "reason": "complete_draft_review_required"
+    },
+    {
+      "event_index": 30,
+      "event_id": "237f84df30a2491f882b1a09c3c0dcad",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7"
+    },
+    {
+      "event_index": 31,
+      "event_id": "33f23e7d4f2441a6aff8a407e0b57fac",
+      "kind": "condition_review"
+    },
+    {
+      "event_index": 32,
+      "event_id": "9d5c8a5e1d7449feb190af93902d6db8",
+      "kind": "execution",
+      "tool": "review_requirements",
+      "action_id": "c1ed378c5e84464f9d28a8c587fa286d",
+      "gate_id": "09182750711d4d01b6aa5442c80b102d",
+      "success": true
+    },
+    {
+      "event_index": 33,
+      "event_id": "a522c998b51446cd9e5c7a691c546f86",
+      "kind": "evidence",
+      "tool": "review_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": true,
+      "count": 14,
+      "requirements_version": "ba915966d25d01e83f91898eaea567d5c28c68725f38b2c5adf963ff59327dd7",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    }
+  ],
+  "input_sha256": {
+    "INSTRUCTIONS.txt": "08e21de741557ffa4614867525567113eb41a32b28ed8e179346fd3f85024e81",
+    "output-schema.json": "4e6de018996d3ef350364c5ac8d84b1e09b6b57cff5828dbbd6dbb769fdee76f",
+    "rubric.json": "ad79428d14a39f35ec56cd54b0321f913f21bfe724c98f0b25b924f1f07e8ae5",
+    "Sample02.json": "779e8ccd48c5b885103d161361e416739b84d2129f5781c3f7c175bb92f3ad1e",
+    "Sample02-blind.json": "0ed0fdcb002a85f3a2ef9c6e7b3bb63f3006e6fec2bf36c2f504b575fcebd253",
+    "Sample02-trace.json": "b6fc0cb2b660b73dfda683cb4706fa4da3ac1bfef102984b8f8df42ee1df437c"
+  },
+  "validation": {
+    "output_schema_valid": true,
+    "single_sample": true,
+    "final_identical_to_sealed_blind_bytes": true,
+    "incomplete_empty_criteria_preserved": true,
+    "sealed_inputs_unchanged": true
+  }
+}

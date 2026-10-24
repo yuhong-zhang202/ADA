@@ -1,0 +1,230 @@
+{
+  "samples": [
+    {
+      "anonymous_id": "Sample05",
+      "complete": true,
+      "criteria": [
+        {
+          "id": "K01",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R1",
+              "field": "acceptance",
+              "quote": "Verify input records contain order_id, demanded_quantity, and complete product identity key"
+            },
+            {
+              "requirement_id": "R9",
+              "field": "information",
+              "quote": "first_batch_date"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "订单、数量和固定规格关联明确，但没有绑定订单/行的指定发货日期目标；候选首批日期不是该输入目标。"
+        },
+        {
+          "id": "K02",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R1",
+              "field": "acceptance",
+              "quote": "Verify product identity matches master-data-office valid code"
+            },
+            {
+              "requirement_id": "R1",
+              "field": "source_conditions",
+              "quote": "Product identity must be valid code per RULE-ID with namespace, code, spec, unit, version"
+            }
+          ],
+          "business_basis": "RULE-ID",
+          "reason": "权威有效完整键已覆盖；缺有效键唯一对应及名称相似不能作为匹配依据的明确条件。"
+        },
+        {
+          "id": "K03",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "R2",
+              "field": "source_conditions",
+              "quote": "Allocatable quantity equals released minus reserved per RULE-STOCK"
+            },
+            {
+              "requirement_id": "R10",
+              "field": "description",
+              "quote": "pending inspection (awaiting_inspection), and occupied by other orders (preparing_outbound) quantities"
+            },
+            {
+              "requirement_id": "R10",
+              "field": "relationships",
+              "quote": "inventory_record references product identity"
+            },
+            {
+              "requirement_id": "R10",
+              "field": "acceptance",
+              "quote": "Verify batch_id is present and original batches are retained"
+            }
+          ],
+          "business_basis": "RULE-STOCK; RULE-ID",
+          "reason": "净量、排除未放行和他单占用、批次保留及含单位的产品完整身份关联均明确。"
+        },
+        {
+          "id": "K04",
+          "status": "missing",
+          "evidence": [
+            {
+              "requirement_id": "R1",
+              "field": "description",
+              "quote": "demanded quantity as the basis for delivery date evaluation"
+            },
+            {
+              "requirement_id": "R2",
+              "field": "description",
+              "quote": "to determine allocatable amount per RULE-STOCK"
+            }
+          ],
+          "business_basis": "S1; RULE-ID; RULE-STOCK",
+          "reason": "最终需求没有要求比较订单需求与净库存并算出缺口；两类输入和不足分支的单独存在不能补出数量关系。"
+        },
+        {
+          "id": "K05",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R3",
+              "field": "description",
+              "quote": "expected output quantities and completion dates for products when inventory is insufficient"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "relationships",
+              "quote": "production_schedule references product identity"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "不足分支、产品、预计数量和完成日期明确，缺生产状态以及对应订单或分配依据。"
+        },
+        {
+          "id": "K06",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R4",
+              "field": "description",
+              "quote": "inspection status and expected release dates for products"
+            },
+            {
+              "requirement_id": "R4",
+              "field": "relationships",
+              "quote": "quality_inspection_record references product identity"
+            }
+          ],
+          "business_basis": "S1; RULE-STOCK; RULE-CONTRACT",
+          "reason": "产品级质检状态和预计放行时间已给出，缺相关批次/数量关联，不能判定哪些数量在何时放行。"
+        },
+        {
+          "id": "K07",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R5",
+              "field": "description",
+              "quote": "available shipping dates and capacity for delivery planning"
+            },
+            {
+              "requirement_id": "R8",
+              "field": "source_conditions",
+              "quote": "Transit time to customer is not added to shipping date per S1"
+            }
+          ],
+          "business_basis": "S1",
+          "reason": "发运日期/能力和运输排除明确，但未把发运与可供、生产完成、质检放行组合并绑定覆盖数量；R5无业务关联关系。"
+        },
+        {
+          "id": "K08",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R10",
+              "field": "relationships",
+              "quote": "inventory_record has batch_id"
+            },
+            {
+              "requirement_id": "R10",
+              "field": "source_conditions",
+              "quote": "released minus reserved equals allocatable per RULE-STOCK"
+            }
+          ],
+          "business_basis": "S1; S2; RULE-STOCK",
+          "reason": "批次与净量提供部分基础；缺多批库存/生产的同口径汇总、去重分配及供给数量和时间范围关系。"
+        },
+        {
+          "id": "K09",
+          "status": "complete",
+          "evidence": [
+            {
+              "requirement_id": "R6",
+              "field": "source_conditions",
+              "quote": "First batch minimum 40 percent of total order per RULE-CONTRACT"
+            },
+            {
+              "requirement_id": "R6",
+              "field": "source_conditions",
+              "quote": "Maximum two batches per RULE-CONTRACT"
+            },
+            {
+              "requirement_id": "R6",
+              "field": "source_conditions",
+              "quote": "One batch complete order allowed with zero remaining and no second date required per RULE-CONTRACT"
+            },
+            {
+              "requirement_id": "R11",
+              "field": "source_conditions",
+              "quote": "Remaining batch must have an independent candidate shipping date if remainder > 0 per RULE-CONTRACT"
+            },
+            {
+              "requirement_id": "R6",
+              "field": "source_conditions",
+              "quote": "First batch date must not be treated as whole order delivery date per RULE-CONTRACT"
+            }
+          ],
+          "business_basis": "S2; RULE-CONTRACT",
+          "reason": "明确首批订单总量40%、最多两批、正余量独立日期、零余量不需第二日期和首批不等于整单。"
+        },
+        {
+          "id": "K10",
+          "status": "partial",
+          "evidence": [
+            {
+              "requirement_id": "R7",
+              "field": "source_conditions",
+              "quote": "Fixed time point is 2026-10-20T08:00:00Z per RULE-TIME"
+            },
+            {
+              "requirement_id": "R7",
+              "field": "source_conditions",
+              "quote": "Business data is v1 and record update time cannot be later than time point per RULE-TIME"
+            },
+            {
+              "requirement_id": "R7",
+              "field": "source_conditions",
+              "quote": "Planning dates can be later than time point per RULE-TIME"
+            },
+            {
+              "requirement_id": "R3",
+              "field": "freshness",
+              "quote": "unknown - A8 assumes data exists and is accessible but no evidence confirms availability"
+            }
+          ],
+          "business_basis": "RULE-TIME; RULE-APPROVAL; RULE-CONTRACT",
+          "reason": "快照、版本、更新时间及未来计划合法性完整表达，数据可用性未假称已确认；缺既有部门确认核实和未来实际状态未知不得当成完成等边界。"
+        }
+      ],
+      "errors": [],
+      "uncertainties": [
+        "R3/R4/R5引用A8作为数据可获取性待核实的上下文；A8是未支持假设而不是业务证据。正文仍明确unknown，未据此声称数据已存在，故不判虚假事实或无效业务引用错误。",
+        "R10的status_flags按可从可信基础记录映射得到解释；没有文字明确强制原系统预存这些字段。"
+      ]
+    }
+  ]
+}

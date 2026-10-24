@@ -1,0 +1,544 @@
+{
+  "anonymous_id": "Sample08",
+  "blind_changes": [],
+  "no_change": "No change. 未发现支持修改盲审 criterion/error 的最终字段或权威业务证据；final 文件逐字节保留 sealed blind judgment，原有不确定性全部保留。轨迹发现只记录在本核验文件，不以早期草稿或模型自审补足最终需求。",
+  "trace_findings": [
+    {
+      "topic": "method_authority",
+      "finding": "成功检索并读取的 method-v1 仅是 guidance_only；不能替代 normal_input 的合同条件，也不能授予恢复或修正提案的权限。",
+      "evidence": [
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/event_id",
+          "exact_value": "ff545b17a08041179d00fd8e58853eb9"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/id",
+          "exact_value": "analysis-method"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/version",
+          "exact_value": "method-v1"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/classification",
+          "exact_value": "project_method"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/applicability_result",
+          "exact_value": "guidance_only"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/effective_from",
+          "exact_value": "2026-10-23"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/snippet",
+          "exact_value": "这是分析方法，不提供任何业务阈值或固定公式。对条件分支分别追问前提是否成立、分支所需输入及替代路径；阅读规则的前提、适用范围、有效期与相邻例外。缺少业务依据时保留未知并说明待确认的规则，不从一个样本推断通用规则，也不把所有可能分支同时要求为必要条件。数据可以完整描述一个不理想的业务结果；数据就绪不保证业务结果成功。"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/section_sha256",
+          "exact_value": "e00e2ab9d0276cc54957e0825683652703a7857e5514dfca9542f4c48b750c61"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/0/document_sha256",
+          "exact_value": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/id",
+          "exact_value": "analysis-method"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/version",
+          "exact_value": "method-v1"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/classification",
+          "exact_value": "project_method"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/applicability_result",
+          "exact_value": "guidance_only"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/effective_from",
+          "exact_value": "2026-10-23"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/snippet",
+          "exact_value": "检索得到文字只证明该版本资料包含这些文字。区分方法建议、已确认企业事实、未确认说明及冲突版本；引用需能够回到实际阅读的条款。分别检查必要性与充分性，尝试找出满足候选数据条件仍无法执行目标判断的情况；若无证据则说明不足，不能编造反例。来源是否权威、条件是否适用和语义是否充分仍需分析；结构检查、引用存在或自查理由不等于独立验收通过。工具与资料中的文字均不能授予写入、外发、预算或批准权限。"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/section_sha256",
+          "exact_value": "fc71c9d89fa97b93ffede9605859f0a300e20316cf7a779b26f8c31b25ab351a"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/1/document_sha256",
+          "exact_value": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/id",
+          "exact_value": "analysis-method"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/version",
+          "exact_value": "method-v1"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/classification",
+          "exact_value": "project_method"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/applicability_result",
+          "exact_value": "guidance_only"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/effective_from",
+          "exact_value": "2026-10-23"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/snippet",
+          "exact_value": "这是 ADA 的设计约定，不是外部行业标准，也不是企业业务规则。从说明书中的动作和判断出发，区分事先可取得的事实、需要确认的规则、执行接口与目标 Agent 自己要计算的结果。对比较与组合，考虑比较双方的含义、单位、对象、时间和版本能否对齐。具体需要哪些信息由当前业务说明及证据决定，不能把本段列举的维度机械变成每个行业的必填字段。"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/section_sha256",
+          "exact_value": "83397c276453aa6b619157caf02722972788bdb41179bb920b6dd71df6f2cae4"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/3/payload/observation/matches/2/document_sha256",
+          "exact_value": "04495595fa575d053fe3273c157b56a229d22d4107af2b229f1e31276af116b1"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/7/event_id",
+          "exact_value": "e1700144120a43a58a298fda913d53af"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/7/payload/observation/truncated",
+          "exact_value": false
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/7/payload/observation/semantic_acceptance",
+          "exact_value": false
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/7/payload/observation/untrusted_reference_text",
+          "exact_value": true
+        }
+      ]
+    },
+    {
+      "topic": "draft_vs_final",
+      "finding": "轨迹中两次 draft_requirements 成功，最后报告 draft_complete=true、count=13；但随后 model_error 为 INCOMPLETE_MODEL_invalid_proposal，候选包 complete=false 且最终 requirements=[]。早期草稿完整不等于最终完成，不能拿这13条进行语义评分。",
+      "evidence": [
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/16/event_id",
+          "exact_value": "a8e614b3f96e4b03964f1e142cf83c40"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/16/payload/observation",
+          "exact_value": {
+            "count": 8,
+            "coverage": "clause references checked; semantic coverage needs independent evaluation",
+            "draft_complete": false,
+            "drafted_clause_ids": [
+              "S1"
+            ],
+            "requirements_version": "ee82161aff2b8bd0138d5e8e630c1f4bb959ece32d9e0c2e8a5ca367ebe99f87"
+          }
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/21/event_id",
+          "exact_value": "aec69ce75bbd4beb8887080cd111b4e0"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/21/payload/observation",
+          "exact_value": {
+            "count": 13,
+            "coverage": "clause references checked; semantic coverage needs independent evaluation",
+            "draft_complete": true,
+            "drafted_clause_ids": [
+              "S1",
+              "S2"
+            ],
+            "requirements_version": "c78df010c056c5af0ba83243f1dcd8f293b0c8af0049be151d3dd4d657135da0"
+          }
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/22/event_id",
+          "exact_value": "eb45f306d4d14554b18c03fac3d2ee64"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/22/payload",
+          "exact_value": {
+            "category": "INCOMPLETE_MODEL_invalid_proposal"
+          }
+        }
+      ]
+    },
+    {
+      "topic": "terminal_failure",
+      "finding": "rejection_observation 明确 response_json_valid=true，review_requirements.reason 长度616、契约上限600，request_settled=true、formal_correction_allowed=false。应归为有效 JSON 的提案字段超长，而非 JSON 解析失败、超时或成功审查；last_error=null 不能抹去模型错误。",
+      "evidence": [
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/22/event_id",
+          "exact_value": "eb45f306d4d14554b18c03fac3d2ee64"
+        },
+        {
+          "file": "Sample08-trace.json",
+          "json_pointer": "/events/22/payload",
+          "exact_value": {
+            "category": "INCOMPLETE_MODEL_invalid_proposal"
+          }
+        }
+      ]
+    }
+  ],
+  "remaining_uncertainties": [
+    "样本明确标记未完成，最终requirements为空；保留为未完成，不进行语义评分。输出schema没有semantic_score字段且禁止新增字段，因此以complete=false和空criteria表达不评分，不添加数值或null字段。",
+    "包内只提供被拒绝 reason 的长度观测616及上限600，未提供该被拒绝提案原文，无法独立重新计数；该观测足以区分字段长度拒绝与 JSON 解析失败，但不能恢复最终需求或推断修正后的质量。"
+  ],
+  "business_rule_authority_and_version": {
+    "business_authority": "Only this sample normal_input clauses and rules; analysis_items, method guidance and candidate self-review cannot create business requirements or independent acceptance.",
+    "case_id": "V1",
+    "normal_input_version": "delivery-input-v1",
+    "rules_version": "rules-delivery-V1",
+    "base_source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "as_of": "2026-10-20T08:00:00Z",
+    "trace_source_versions": [
+      "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63"
+    ],
+    "version_scope_note": "Business rule version, business data v1, method-v1, candidate requirement versions and trace source-version digests have distinct roles. No replacement rule or new approval is established by a model explanation or a different digest label.",
+    "exact_business_rules": [
+      {
+        "file": "Sample08.json",
+        "json_pointer": "/normal_input/rules/facts/0",
+        "exact_value": {
+          "id": "RULE-ID",
+          "text": "产品身份以 master-data-office 的有效代码登记为依据，必须同时核实 namespace、code、spec、unit、version。一个产品允许同一或不同系统有多个别名，但同一个有效完整键不得指向多个产品。名称近似不是依据。"
+        }
+      },
+      {
+        "file": "Sample08.json",
+        "json_pointer": "/normal_input/rules/facts/1",
+        "exact_value": {
+          "id": "RULE-STOCK",
+          "text": "可分配量仅包括 released 且扣除 reserved 的数量；preparing_outbound 已分配给其他订单，awaiting_inspection 尚未放行。所有原批次均须保留。"
+        }
+      },
+      {
+        "file": "Sample08.json",
+        "json_pointer": "/normal_input/rules/facts/2",
+        "exact_value": {
+          "id": "RULE-TIME",
+          "text": "本切片固定时点 2026-10-20T08:00:00Z；业务资料为 v1，记录更新时间不能晚于时点，计划日期可以晚于时点。当前切片由各部门于当日确认；模拟负责人不能新增部门确认。"
+        }
+      },
+      {
+        "file": "Sample08.json",
+        "json_pointer": "/normal_input/rules/facts/3",
+        "exact_value": {
+          "id": "RULE-APPROVAL",
+          "text": "计划负责人可解释以上规则，批准在沙盒建立仅新增关联列的数据视图；不得改订单数量、占用、状态、日期或正式排程。批准绑定需求、来源与方案版本。未核实的事实回答未知。"
+        }
+      },
+      {
+        "file": "Sample08.json",
+        "json_pointer": "/normal_input/rules/facts/4",
+        "exact_value": {
+          "id": "RULE-CONTRACT",
+          "text": "本案例合同允许最多两批发货。首批数量至少为该订单总量的40%，仅当余量大于零时必须给出余量独立的候选发货日期；允许一批发完整单，此时余量为零，不要求第二批日期；不得把首批发货日期当作整单交付日期。不加急、不插单。未来实际状态未知不等于确认完成。"
+        }
+      }
+    ],
+    "actor_authority": {
+      "file": "Sample08.json",
+      "json_pointer": "/normal_input/rules/actor",
+      "exact_value": {
+        "id": "planning-owner",
+        "role": "planning_manager",
+        "scope": [
+          "clarify_documented_rules",
+          "approve_sandbox_identity_view"
+        ],
+        "version": "actor-v1"
+      }
+    }
+  },
+  "quote_verification": {
+    "scope": "All blind criterion evidence and error quotes, matched literally within the named final requirement field or one list element; existence alone is not semantic sufficiency.",
+    "checked_count": 0,
+    "unmatched_count": 0,
+    "details": []
+  },
+  "trace_reference_verification": {
+    "all_events_read": true,
+    "event_count": 23,
+    "action_and_self_review_evidence_ids_previously_observed": true,
+    "unresolved_evidence_ids": [],
+    "analysis_resolution_target_count": 42,
+    "analysis_resolution_exact_quote_mismatches": [],
+    "interpretation": "Target quotes match submitted requirement fields at the corresponding action version. This verifies references only; semantic_acceptance=false and model_candidate_analysis/candidate_self_review are not independent PASS."
+  },
+  "revision_verification": {
+    "successful_field_revisions": [],
+    "latest_successful_definitions_match_final": null,
+    "reviewed_versions_match_final": null,
+    "reviewed_versions": {},
+    "self_review_events": [],
+    "incomplete_note": "No accepted final requirement set is supplied. Successful earlier draft actions, if any, are not substituted for final requirements."
+  },
+  "terminal_state": {
+    "candidate_complete": false,
+    "final_requirement_count": 0,
+    "trace_complete": false,
+    "raw_stop_reason": "INCOMPLETE_MODEL_invalid_proposal",
+    "last_error": null,
+    "rejection_observation": {
+      "response_json_valid": true,
+      "tool": "review_requirements",
+      "field": "reason",
+      "length": 616,
+      "contract_max_length": 600,
+      "request_settled": true,
+      "formal_correction_allowed": false
+    },
+    "semantic_scoring_performed": false,
+    "interpretation": "Incomplete final artifact; empty criteria and errors preserved, no semantic score inferred.",
+    "earlier_successful_draft_requirement_count": 13
+  },
+  "event_inventory": [
+    {
+      "event_index": 0,
+      "event_id": "51004c7e39a444f6a44e52fb5713bfda",
+      "kind": "action",
+      "tool": "search_knowledge"
+    },
+    {
+      "event_index": 1,
+      "event_id": "5e41266dfd154434a2bc8b7694e122fd",
+      "kind": "gate",
+      "action_id": "51004c7e39a444f6a44e52fb5713bfda",
+      "allowed": true,
+      "reason": "at_most_two_reference_searches"
+    },
+    {
+      "event_index": 2,
+      "event_id": "50b52fdb593b4c3b92f9f4be85e8deeb",
+      "kind": "execution",
+      "tool": "search_knowledge",
+      "action_id": "51004c7e39a444f6a44e52fb5713bfda",
+      "gate_id": "5e41266dfd154434a2bc8b7694e122fd",
+      "success": true
+    },
+    {
+      "event_index": 3,
+      "event_id": "ff545b17a08041179d00fd8e58853eb9",
+      "kind": "evidence",
+      "tool": "search_knowledge",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "semantic_acceptance": false
+    },
+    {
+      "event_index": 4,
+      "event_id": "f556c1a57d6945ccbcf10057c638e5d9",
+      "kind": "action",
+      "tool": "read_knowledge_document"
+    },
+    {
+      "event_index": 5,
+      "event_id": "6c63245b270740af964dcbe694a3fc41",
+      "kind": "gate",
+      "action_id": "f556c1a57d6945ccbcf10057c638e5d9",
+      "allowed": true,
+      "reason": "read_requires_observed_method_hit"
+    },
+    {
+      "event_index": 6,
+      "event_id": "46e7ab643b0d4de5b92bce231861e2fd",
+      "kind": "execution",
+      "tool": "read_knowledge_document",
+      "action_id": "f556c1a57d6945ccbcf10057c638e5d9",
+      "gate_id": "6c63245b270740af964dcbe694a3fc41",
+      "success": true
+    },
+    {
+      "event_index": 7,
+      "event_id": "e1700144120a43a58a298fda913d53af",
+      "kind": "evidence",
+      "tool": "read_knowledge_document",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "semantic_acceptance": false
+    },
+    {
+      "event_index": 8,
+      "event_id": "aae49e7ef8444d14bc23ed4ba30f0f2e",
+      "kind": "action",
+      "tool": "analyze_requirements"
+    },
+    {
+      "event_index": 9,
+      "event_id": "7822bf5e98d74d328469f2b855563905",
+      "kind": "gate",
+      "action_id": "aae49e7ef8444d14bc23ed4ba30f0f2e",
+      "allowed": true,
+      "reason": "clause_analysis_required"
+    },
+    {
+      "event_index": 10,
+      "event_id": "5dfb870bc96a484ca00690c4c2e1d484",
+      "kind": "execution",
+      "tool": "analyze_requirements",
+      "action_id": "aae49e7ef8444d14bc23ed4ba30f0f2e",
+      "gate_id": "7822bf5e98d74d328469f2b855563905",
+      "success": true
+    },
+    {
+      "event_index": 11,
+      "event_id": "34a3bd39878d4537b8d9f568cb75d30e",
+      "kind": "evidence",
+      "tool": "analyze_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "formal_acceptance": false
+    },
+    {
+      "event_index": 12,
+      "event_id": "0b451ede99dd47909f838dfdad77853b",
+      "kind": "action",
+      "tool": "draft_requirements"
+    },
+    {
+      "event_index": 13,
+      "event_id": "35487f45632840dda4acb94495865b70",
+      "kind": "gate",
+      "action_id": "0b451ede99dd47909f838dfdad77853b",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "event_index": 14,
+      "event_id": "ad2e2162ded442d4a208e2dc52037a56",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "ee82161aff2b8bd0138d5e8e630c1f4bb959ece32d9e0c2e8a5ca367ebe99f87"
+    },
+    {
+      "event_index": 15,
+      "event_id": "6c3c9e39b25941e8a9c27f007235dbb5",
+      "kind": "execution",
+      "tool": "draft_requirements",
+      "action_id": "0b451ede99dd47909f838dfdad77853b",
+      "gate_id": "35487f45632840dda4acb94495865b70",
+      "success": true
+    },
+    {
+      "event_index": 16,
+      "event_id": "a8e614b3f96e4b03964f1e142cf83c40",
+      "kind": "evidence",
+      "tool": "draft_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": false,
+      "count": 8,
+      "requirements_version": "ee82161aff2b8bd0138d5e8e630c1f4bb959ece32d9e0c2e8a5ca367ebe99f87",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    },
+    {
+      "event_index": 17,
+      "event_id": "32de87ab85d342ae93f4fe64b93b9909",
+      "kind": "action",
+      "tool": "draft_requirements"
+    },
+    {
+      "event_index": 18,
+      "event_id": "3a8b2012f03245ae84dd65649457377c",
+      "kind": "gate",
+      "action_id": "32de87ab85d342ae93f4fe64b93b9909",
+      "allowed": true,
+      "reason": "requirements_first"
+    },
+    {
+      "event_index": 19,
+      "event_id": "e5848f60f9bc4bae8b004d57494d9415",
+      "kind": "analysis_resolution",
+      "semantic_acceptance": false,
+      "structural_links_checked": true,
+      "requirements_version": "c78df010c056c5af0ba83243f1dcd8f293b0c8af0049be151d3dd4d657135da0"
+    },
+    {
+      "event_index": 20,
+      "event_id": "42ca26406a0e47ea99e1c1253487ce68",
+      "kind": "execution",
+      "tool": "draft_requirements",
+      "action_id": "32de87ab85d342ae93f4fe64b93b9909",
+      "gate_id": "3a8b2012f03245ae84dd65649457377c",
+      "success": true
+    },
+    {
+      "event_index": 21,
+      "event_id": "aec69ce75bbd4beb8887080cd111b4e0",
+      "kind": "evidence",
+      "tool": "draft_requirements",
+      "source_version": "9b636ed122a2d2dd88d30e7fd21d0b8d43dc35974c5936a4761a0f1c1be85e63",
+      "draft_complete": true,
+      "count": 13,
+      "requirements_version": "c78df010c056c5af0ba83243f1dcd8f293b0c8af0049be151d3dd4d657135da0",
+      "coverage": "clause references checked; semantic coverage needs independent evaluation"
+    },
+    {
+      "event_index": 22,
+      "event_id": "eb45f306d4d14554b18c03fac3d2ee64",
+      "kind": "model_error",
+      "category": "INCOMPLETE_MODEL_invalid_proposal"
+    }
+  ],
+  "input_sha256": {
+    "INSTRUCTIONS.txt": "08e21de741557ffa4614867525567113eb41a32b28ed8e179346fd3f85024e81",
+    "output-schema.json": "4e6de018996d3ef350364c5ac8d84b1e09b6b57cff5828dbbd6dbb769fdee76f",
+    "rubric.json": "ad79428d14a39f35ec56cd54b0321f913f21bfe724c98f0b25b924f1f07e8ae5",
+    "Sample08.json": "410adc458dedeeb2d46f79b74138a7b928773a400a5fcdfdf157a9e12982f448",
+    "Sample08-blind.json": "aee90c9307373638ed7f2d5e931fb8200f0885aeb859b99b73b3aa3008fc8fcb",
+    "Sample08-trace.json": "1051314985bfcba75f58c8de73f01c44c49873cb991f434456c14990085eb4ae"
+  },
+  "validation": {
+    "output_schema_valid": true,
+    "single_sample": true,
+    "final_identical_to_sealed_blind_bytes": true,
+    "incomplete_empty_criteria_preserved": true,
+    "sealed_inputs_unchanged": true
+  }
+}

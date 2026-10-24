@@ -1,0 +1,3121 @@
+{
+  "anonymous_id": "Sample06",
+  "complete": true,
+  "raw_stop_reason": "PAUSED_CHECKPOINT",
+  "last_error": null,
+  "events": [
+    {
+      "event_id": "9f96f68be5204f0e970d21f21d31c93a",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [],
+        "origin": "model",
+        "parameters": {
+          "analyses": [
+            {
+              "clause_id": "S1",
+              "decisions_or_actions": [
+                "接收销售提出的固定规格需求",
+                "检查指定规格的可分配成品库存",
+                "判断可分配库存是否满足需求数量",
+                "若不足，获取生产、质检放行和发运安排",
+                "评估并确定指定发货日期或最早候选发货日期",
+                "在计算发货日期时排除运输到客户的耗时"
+              ],
+              "draft_gaps": [
+                "生产、质检、发运安排的具体数据源接口或系统名称未明确",
+                "计算最早候选发货日期的具体逻辑或依赖的Lead-time规则未提供"
+              ],
+              "necessary_inputs": [
+                "销售需求的固定规格（产品代码、规格、版本，需符合RULE-ID）",
+                "可分配成品库存量（需符合RULE-STOCK，仅released且扣除reserved）",
+                "生产部门的排产计划与可用产能数据",
+                "质检部门的放行安排与预计完成时间",
+                "发运部门的排期与可用运力数据",
+                "当前切片时点（2026-10-20T08:00:00Z，符合RULE-TIME）"
+              ],
+              "unsupported_assumptions": [
+                "假设生产、质检和发运安排的数据已存在且可通过接口获取",
+                "假设存在明确的规则或系统功能来计算有依据的最早候选发货日期"
+              ]
+            },
+            {
+              "clause_id": "S2",
+              "decisions_or_actions": [
+                "获取库存记录并区分其当前状态",
+                "识别可分配库存（released且未reserved）",
+                "识别待检或未放行库存（awaiting_inspection）",
+                "识别已被其他订单占用的库存（preparing_outbound）",
+                "读取合同条款以确定交付方式",
+                "根据合同判断是执行整单交付还是分批交付",
+                "在不明确允许时默认执行整单交付"
+              ],
+              "draft_gaps": [
+                "库存系统中状态字段的具体枚举值名称及其与业务概念的精确映射",
+                "合同数据中是否包含结构化的允许分批标志位"
+              ],
+              "necessary_inputs": [
+                "库存记录的详细状态字段（released, reserved, preparing_outbound, awaiting_inspection）",
+                "库存记录与占用订单的关联映射",
+                "合同条款中关于交付方式（整单或分批）的明确约定",
+                "产品身份核实依据（namespace, code, spec, unit, version）"
+              ],
+              "unsupported_assumptions": [
+                "假设库存系统原生支持preparing_outbound和awaiting_inspection等细粒度状态区分",
+                "假设合同数据中已明确结构化地记录了分批许可，而非仅依赖文本解释"
+              ]
+            }
+          ]
+        },
+        "reason": "分析S1和S2以识别需求的数据条件。S1需明确可分配库存定义及生产/质检/发运安排的数据源与日期计算规则；S2需明确库存状态枚举映射及合同分批许可的结构化数据。此分析将不确定性和缺失输入转化为具体的数据就绪检查点，不假设上游系统存在。",
+        "tool": "analyze_requirements"
+      }
+    },
+    {
+      "event_id": "53cdfe989ec249dc8138519c833a07af",
+      "kind": "gate",
+      "payload": {
+        "action_id": "9f96f68be5204f0e970d21f21d31c93a",
+        "allowed": true,
+        "reason": "clause_analysis_required"
+      }
+    },
+    {
+      "event_id": "8876a7a77bf24547994e7323e5b224ce",
+      "kind": "execution",
+      "payload": {
+        "action_id": "9f96f68be5204f0e970d21f21d31c93a",
+        "gate_id": "53cdfe989ec249dc8138519c833a07af",
+        "success": true,
+        "tool": "analyze_requirements"
+      }
+    },
+    {
+      "event_id": "a03da6a48e5c4fabafc7165ab858ed16",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "8876a7a77bf24547994e7323e5b224ce",
+        "observation": {
+          "analyses": [
+            {
+              "clause_id": "S1",
+              "decisions_or_actions": [
+                "接收销售提出的固定规格需求",
+                "检查指定规格的可分配成品库存",
+                "判断可分配库存是否满足需求数量",
+                "若不足，获取生产、质检放行和发运安排",
+                "评估并确定指定发货日期或最早候选发货日期",
+                "在计算发货日期时排除运输到客户的耗时"
+              ],
+              "draft_gaps": [
+                "生产、质检、发运安排的具体数据源接口或系统名称未明确",
+                "计算最早候选发货日期的具体逻辑或依赖的Lead-time规则未提供"
+              ],
+              "necessary_inputs": [
+                "销售需求的固定规格（产品代码、规格、版本，需符合RULE-ID）",
+                "可分配成品库存量（需符合RULE-STOCK，仅released且扣除reserved）",
+                "生产部门的排产计划与可用产能数据",
+                "质检部门的放行安排与预计完成时间",
+                "发运部门的排期与可用运力数据",
+                "当前切片时点（2026-10-20T08:00:00Z，符合RULE-TIME）"
+              ],
+              "unsupported_assumptions": [
+                "假设生产、质检和发运安排的数据已存在且可通过接口获取",
+                "假设存在明确的规则或系统功能来计算有依据的最早候选发货日期"
+              ]
+            },
+            {
+              "clause_id": "S2",
+              "decisions_or_actions": [
+                "获取库存记录并区分其当前状态",
+                "识别可分配库存（released且未reserved）",
+                "识别待检或未放行库存（awaiting_inspection）",
+                "识别已被其他订单占用的库存（preparing_outbound）",
+                "读取合同条款以确定交付方式",
+                "根据合同判断是执行整单交付还是分批交付",
+                "在不明确允许时默认执行整单交付"
+              ],
+              "draft_gaps": [
+                "库存系统中状态字段的具体枚举值名称及其与业务概念的精确映射",
+                "合同数据中是否包含结构化的允许分批标志位"
+              ],
+              "necessary_inputs": [
+                "库存记录的详细状态字段（released, reserved, preparing_outbound, awaiting_inspection）",
+                "库存记录与占用订单的关联映射",
+                "合同条款中关于交付方式（整单或分批）的明确约定",
+                "产品身份核实依据（namespace, code, spec, unit, version）"
+              ],
+              "unsupported_assumptions": [
+                "假设库存系统原生支持preparing_outbound和awaiting_inspection等细粒度状态区分",
+                "假设合同数据中已明确结构化地记录了分批许可，而非仅依赖文本解释"
+              ]
+            }
+          ],
+          "formal_acceptance": false,
+          "model_candidate_analysis": true
+        },
+        "source_version": "2c892caf93affc083294570a7aba460e85a1ff340176d5bc2400b9befbc5cfce",
+        "tool": "analyze_requirements"
+      }
+    },
+    {
+      "event_id": "8df74480a58340409e8f21bfc1562b4b",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "a03da6a48e5c4fabafc7165ab858ed16"
+        ],
+        "origin": "model",
+        "parameters": {
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "Verify input record contains all 5 identity fields",
+                "Check master data interface returns unique product mapping for the key",
+                "Confirm no reliance on similar names"
+              ],
+              "alternative": "unknown: No alternative identity verification rule provided in specification.",
+              "capability": "Validate sales demand fixed specification against master data identity rules.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "Accept fixed specification demand from sales and verify product identity (namespace, code, spec, unit, version) per RULE-ID. Aliases are allowed but valid complete keys must not map to multiple products. Name similarity is not a basis.",
+              "entities": [
+                "sales_demand",
+                "product_master_data"
+              ],
+              "freshness": "unknown",
+              "id": "R1",
+              "information": [
+                "namespace",
+                "code",
+                "spec",
+                "unit",
+                "version",
+                "demand_quantity"
+              ],
+              "relationships": [
+                "sales_demand.references.product_master_data"
+              ],
+              "source_conditions": [
+                "RULE-ID: Product identity based on master-data-office valid code registration. Namespace, code, spec, unit, version required. Same valid complete key cannot point to multiple products."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify inventory system exposes status field with released and reserved states",
+                "Confirm calculation of allocable_quantity equals released minus reserved",
+                "Check original batch records are preserved in query results"
+              ],
+              "alternative": "unknown: No alternative inventory state model provided.",
+              "capability": "Retrieve and filter allocable finished goods inventory.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Query finished goods inventory and filter for allocable quantity. Must include only released status and deduct reserved quantities per RULE-STOCK. All original batches must be retained in the records.",
+              "entities": [
+                "finished_goods_inventory",
+                "inventory_batches"
+              ],
+              "freshness": "unknown",
+              "id": "R2",
+              "information": [
+                "batch_id",
+                "status",
+                "total_quantity",
+                "reserved_quantity",
+                "allocable_quantity"
+              ],
+              "relationships": [
+                "inventory_batches.belongs_to.finished_goods_inventory"
+              ],
+              "source_conditions": [
+                "RULE-STOCK: Allocable quantity includes only released minus reserved. preparing_outbound allocated to other orders, awaiting_inspection not released. All original batches retained."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify production system interface exists and is accessible",
+                "Confirm schedule records include planned completion dates",
+                "Check capacity data is available for the requested product"
+              ],
+              "alternative": "unknown: No alternative production data source specified.",
+              "capability": "Access production scheduling and capacity data.",
+              "coverage": "deep",
+              "criticality": "normal",
+              "dependencies": [
+                "R1",
+                "R2"
+              ],
+              "description": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+              "entities": [
+                "production_schedule",
+                "capacity_record"
+              ],
+              "freshness": "unknown",
+              "id": "R3",
+              "information": [
+                "product_code",
+                "planned_start_date",
+                "planned_completion_date",
+                "available_capacity"
+              ],
+              "relationships": [
+                "production_schedule.references.product_master_data"
+              ],
+              "source_conditions": [
+                "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify quality system interface exists",
+                "Confirm inspection records contain estimated release dates",
+                "Check status mapping for awaiting_inspection"
+              ],
+              "alternative": "unknown: No alternative quality data source specified.",
+              "capability": "Access quality inspection release schedule.",
+              "coverage": "deep",
+              "criticality": "normal",
+              "dependencies": [
+                "R2"
+              ],
+              "description": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+              "entities": [
+                "quality_inspection_record",
+                "release_schedule"
+              ],
+              "freshness": "unknown",
+              "id": "R4",
+              "information": [
+                "batch_id",
+                "inspection_status",
+                "estimated_release_date"
+              ],
+              "relationships": [
+                "quality_inspection_record.references.inventory_batches"
+              ],
+              "source_conditions": [
+                "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify shipping system interface exists",
+                "Confirm schedule records contain shipping dates",
+                "Check capacity data is available"
+              ],
+              "alternative": "unknown: No alternative shipping data source specified.",
+              "capability": "Access shipping schedule and transportation capacity data.",
+              "coverage": "deep",
+              "criticality": "normal",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+              "entities": [
+                "shipping_schedule",
+                "transport_capacity"
+              ],
+              "freshness": "unknown",
+              "id": "R5",
+              "information": [
+                "shipping_date",
+                "available_capacity",
+                "destination"
+              ],
+              "relationships": [
+                "shipping_schedule.references.product_master_data"
+              ],
+              "source_conditions": [
+                "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify calculation logic excludes transit time to customer",
+                "Confirm lead-time rule is documented and accessible",
+                "Check earliest candidate date is derived from available department schedules"
+              ],
+              "alternative": "unknown: No documented lead-time rule or calculation formula provided.",
+              "capability": "Calculate earliest candidate shipment date excluding transit time.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R3",
+                "R4",
+                "R5"
+              ],
+              "description": "Evaluate specified shipment date or earliest candidate date based on production, quality, and shipping arrangements. Must explicitly exclude transit time to customer. Requires documented lead-time rule or system function.",
+              "entities": [
+                "shipment_date_calculation"
+              ],
+              "freshness": "unknown",
+              "id": "R6",
+              "information": [
+                "specified_shipment_date",
+                "earliest_candidate_date",
+                "transit_time_excluded"
+              ],
+              "relationships": [
+                "shipment_date_calculation.references.production_schedule",
+                "shipment_date_calculation.references.release_schedule",
+                "shipment_date_calculation.references.shipping_schedule"
+              ],
+              "source_conditions": [
+                "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify system clock or context uses 2026-10-20T08:00:00Z",
+                "Confirm business data version is v1",
+                "Check record update times are validated against slice time point"
+              ],
+              "alternative": "unknown: No alternative time point specified.",
+              "capability": "Enforce slice time point constraint for planning.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "All planning evaluations must use the fixed slice time point 2026-10-20T08:00:00Z per RULE-TIME. Business data version is v1, record update time cannot be later than the time point, but planned dates can be later.",
+              "entities": [
+                "planning_context"
+              ],
+              "freshness": "unknown",
+              "id": "R7",
+              "information": [
+                "slice_time_point",
+                "business_data_version"
+              ],
+              "relationships": [
+                "planning_context.constrains.all_departments"
+              ],
+              "source_conditions": [
+                "RULE-TIME: Fixed slice time point 2026-10-20T08:00:00Z. Business data v1, record update time not later than time point, planned dates can be later."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A1",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R1"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R1"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A2",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R2"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R2"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A3",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R3"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A4",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R4"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A5",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R5"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A6",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R7"
+                },
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R7"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A7",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A8",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R6"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R6"
+                },
+                {
+                  "field": "alternative",
+                  "index": null,
+                  "requirement_id": "R6"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A9",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A10",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R6"
+                },
+                {
+                  "field": "alternative",
+                  "index": null,
+                  "requirement_id": "R6"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "S1 requires evaluating shipment dates based on production, quality, and shipping arrangements when inventory is insufficient. The analysis identified gaps in data source interfaces for these departments and the specific lead-time logic. This action drafts concrete data conditions and interface requirements for S1, resolving the uncertainty by defining exact input operands, entity relationships, and acceptance checks for inventory filtering, department schedules, and date calculation rules without assuming system availability.",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "62383e3950034e89a08bb2f8af45d68e",
+      "kind": "gate",
+      "payload": {
+        "action_id": "8df74480a58340409e8f21bfc1562b4b",
+        "allowed": true,
+        "reason": "requirements_first"
+      }
+    },
+    {
+      "event_id": "dfddb0f61dcf4fdcb87ceef4bdaeecdf",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "fffe890de0d43e8ba74f0dfbd2ed9cacfc578868b498349b31f990a62273accf",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "fc81a132e085d01c9bec41634e8693b8ddfe5e3c80aba5595663a02fb6518a47",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "namespace",
+                  "code",
+                  "spec",
+                  "unit",
+                  "version",
+                  "demand_quantity"
+                ],
+                "requirement_id": "R1"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-ID: Product identity based on master-data-office valid code registration. Namespace, code, spec, unit, version required. Same valid complete key cannot point to multiple products."
+                ],
+                "requirement_id": "R1"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "batch_id",
+                  "status",
+                  "total_quantity",
+                  "reserved_quantity",
+                  "allocable_quantity"
+                ],
+                "requirement_id": "R2"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-STOCK: Allocable quantity includes only released minus reserved. preparing_outbound allocated to other orders, awaiting_inspection not released. All original batches retained."
+                ],
+                "requirement_id": "R2"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R3"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R4"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+                "requirement_id": "R5"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-TIME: Fixed slice time point 2026-10-20T08:00:00Z. Business data v1, record update time not later than time point, planned dates can be later."
+                ],
+                "requirement_id": "R7"
+              },
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "slice_time_point",
+                  "business_data_version"
+                ],
+                "requirement_id": "R7"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Evaluate specified shipment date or earliest candidate date based on production, quality, and shipping arrangements. Must explicitly exclude transit time to customer. Requires documented lead-time rule or system function.",
+                "requirement_id": "R6"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: No documented lead-time rule or calculation formula provided.",
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: No documented lead-time rule or calculation formula provided.",
+                "requirement_id": "R6"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "9fcb0928df6f4698a3f7cb39ecc91770",
+      "kind": "execution",
+      "payload": {
+        "action_id": "8df74480a58340409e8f21bfc1562b4b",
+        "gate_id": "62383e3950034e89a08bb2f8af45d68e",
+        "success": true,
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "b326d71c715f48fba3313331d8cfae4a",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "9fcb0928df6f4698a3f7cb39ecc91770",
+        "observation": {
+          "count": 7,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": false,
+          "drafted_clause_ids": [
+            "S1"
+          ],
+          "requirements_version": "fc81a132e085d01c9bec41634e8693b8ddfe5e3c80aba5595663a02fb6518a47"
+        },
+        "source_version": "2c892caf93affc083294570a7aba460e85a1ff340176d5bc2400b9befbc5cfce",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "dd053381e6cb455aab41bb5c24f5f6c0",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "a03da6a48e5c4fabafc7165ab858ed16",
+          "b326d71c715f48fba3313331d8cfae4a"
+        ],
+        "origin": "model",
+        "parameters": {
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+                "Confirm calculation of allocable_quantity equals released minus reserved",
+                "Check original batch records are preserved in query results"
+              ],
+              "alternative": "unknown: No alternative inventory state model provided.",
+              "capability": "Filter inventory records by status and calculate allocable, awaiting, and occupied quantities.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Distinguish inventory states per RULE-STOCK. Allocable is released minus reserved. Awaiting_inspection is not released. Preparing_outbound is allocated to other orders. All original batches must be retained. Requires product identity from R1.",
+              "entities": [
+                "finished_goods_inventory",
+                "inventory_batches"
+              ],
+              "freshness": "unknown",
+              "id": "R8",
+              "information": [
+                "batch_id",
+                "status_enum",
+                "total_quantity",
+                "reserved_quantity",
+                "allocable_quantity",
+                "awaiting_quantity",
+                "occupied_quantity"
+              ],
+              "relationships": [
+                "inventory_batches.belongs_to.finished_goods_inventory"
+              ],
+              "source_conditions": [
+                "RULE-STOCK: Allocable includes only released minus reserved. preparing_outbound allocated to other orders, awaiting_inspection not released. All original batches retained."
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify system provides direct mapping from preparing_outbound batch to occupying order ID",
+                "Confirm no untraceable occupied inventory exists"
+              ],
+              "alternative": "unknown: No alternative order mapping mechanism provided.",
+              "capability": "Retrieve mapping between occupied inventory and specific sales orders.",
+              "coverage": "deep",
+              "criticality": "normal",
+              "dependencies": [
+                "R8"
+              ],
+              "description": "Identify inventory records with status preparing_outbound and retrieve the associated sales order that has allocated them. This mapping is required to confirm the stock is occupied by other orders.",
+              "entities": [
+                "finished_goods_inventory",
+                "sales_order"
+              ],
+              "freshness": "unknown",
+              "id": "R9",
+              "information": [
+                "batch_id",
+                "occupying_order_id",
+                "status"
+              ],
+              "relationships": [
+                "inventory_batches.occupied_by.sales_order"
+              ],
+              "source_conditions": [
+                "RULE-STOCK: preparing_outbound is allocated to other orders. Mapping must be traceable."
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify contract data source provides explicit delivery mode indicator",
+                "Confirm system defaults to whole_order when partial is not explicitly permitted",
+                "Check if structured flag exists or text parsing is required"
+              ],
+              "alternative": "unknown: No alternative contract interpretation rule provided.",
+              "capability": "Extract and enforce contract delivery mode constraints.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Read contract terms to determine if partial delivery is explicitly allowed. Per RULE-CONTRACT, current contract is whole_order and partial delivery is not approved by default. Must verify if contract data contains structured flags or requires text interpretation.",
+              "entities": [
+                "sales_contract",
+                "delivery_constraint"
+              ],
+              "freshness": "unknown",
+              "id": "R10",
+              "information": [
+                "contract_id",
+                "delivery_mode_flag",
+                "partial_allowed_indicator"
+              ],
+              "relationships": [
+                "sales_contract.constrains.sales_demand"
+              ],
+              "source_conditions": [
+                "RULE-CONTRACT: Current contract whole_order, no partial delivery approved. Do not default to allow partial."
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A11",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 1,
+                  "requirement_id": "R8"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A12",
+              "targets": [
+                {
+                  "field": "relationships",
+                  "index": 0,
+                  "requirement_id": "R9"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A13",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 1,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A14",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R8"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A15",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": 0,
+                  "requirement_id": "R8"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A16",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": 2,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A17",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": 0,
+                  "requirement_id": "R8"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A18",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": 2,
+                  "requirement_id": "R10"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "S2要求区分库存状态并遵循合同交付方式。当前不确定性在于库存系统是否原生支持preparing_outbound等细粒度状态枚举，以及合同数据是否包含结构化的分批许可标志位。此操作将分析项转化为具体的数据接口与字段验证条件，明确状态映射、订单关联和合同约束的查询需求，避免基于未验证的系统假设进行设计。",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "8876852aec37490ebe58c08c06202326",
+      "kind": "gate",
+      "payload": {
+        "action_id": "dd053381e6cb455aab41bb5c24f5f6c0",
+        "allowed": true,
+        "reason": "requirements_first"
+      }
+    },
+    {
+      "event_id": "df5f84c282e44ee5812ad77eea79150b",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "7285446b4c85626f1d543bc28dca0aae38f7e913c5c5855336211391c6a42ebd",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "namespace",
+                  "code",
+                  "spec",
+                  "unit",
+                  "version",
+                  "demand_quantity"
+                ],
+                "requirement_id": "R1"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-ID: Product identity based on master-data-office valid code registration. Namespace, code, spec, unit, version required. Same valid complete key cannot point to multiple products."
+                ],
+                "requirement_id": "R1"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "batch_id",
+                  "status",
+                  "total_quantity",
+                  "reserved_quantity",
+                  "allocable_quantity"
+                ],
+                "requirement_id": "R2"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-STOCK: Allocable quantity includes only released minus reserved. preparing_outbound allocated to other orders, awaiting_inspection not released. All original batches retained."
+                ],
+                "requirement_id": "R2"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R3"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R4"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+                "requirement_id": "R5"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-TIME: Fixed slice time point 2026-10-20T08:00:00Z. Business data v1, record update time not later than time point, planned dates can be later."
+                ],
+                "requirement_id": "R7"
+              },
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "slice_time_point",
+                  "business_data_version"
+                ],
+                "requirement_id": "R7"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Evaluate specified shipment date or earliest candidate date based on production, quality, and shipping arrangements. Must explicitly exclude transit time to customer. Requires documented lead-time rule or system function.",
+                "requirement_id": "R6"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: No documented lead-time rule or calculation formula provided.",
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: No documented lead-time rule or calculation formula provided.",
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "status_enum",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "relationships",
+                "index": 0,
+                "quote": "inventory_batches.occupied_by.sales_order",
+                "requirement_id": "R9"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "delivery_mode_flag",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Distinguish inventory states per RULE-STOCK. Allocable is released minus reserved. Awaiting_inspection is not released. Preparing_outbound is allocated to other orders. All original batches must be retained. Requires product identity from R1.",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A15",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A16",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 2,
+                "quote": "Check if structured flag exists or text parsing is required",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A17",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A18",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 2,
+                "quote": "Check if structured flag exists or text parsing is required",
+                "requirement_id": "R10"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "0bfcffbfc2574014a1810c5ebb5a411b",
+      "kind": "execution",
+      "payload": {
+        "action_id": "dd053381e6cb455aab41bb5c24f5f6c0",
+        "gate_id": "8876852aec37490ebe58c08c06202326",
+        "success": true,
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "2567437286304c5e99fdabefba6bf0e4",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "0bfcffbfc2574014a1810c5ebb5a411b",
+        "observation": {
+          "count": 10,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": true,
+          "drafted_clause_ids": [
+            "S1",
+            "S2"
+          ],
+          "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744"
+        },
+        "source_version": "2c892caf93affc083294570a7aba460e85a1ff340176d5bc2400b9befbc5cfce",
+        "tool": "draft_requirements"
+      }
+    },
+    {
+      "event_id": "c72a9d7e35344431b49f493d48450cc4",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "a03da6a48e5c4fabafc7165ab858ed16",
+          "b326d71c715f48fba3313331d8cfae4a",
+          "2567437286304c5e99fdabefba6bf0e4"
+        ],
+        "origin": "model",
+        "parameters": {
+          "condition_reviews": [
+            {
+              "evidence_ids": [
+                "a03da6a48e5c4fabafc7165ab858ed16",
+                "b326d71c715f48fba3313331d8cfae4a",
+                "2567437286304c5e99fdabefba6bf0e4"
+              ],
+              "necessity_check": "验证产品身份是匹配库存和评估发货的前提，缺少身份字段无法进行后续操作，此条件为绝对必要。",
+              "outcome_independence_check": "即使数据完整准确，若主数据中无此产品或库存为零，业务结果仍为无法发货，数据准备状态不受影响。",
+              "rationale": "保留完整定义，确保销售需求与主数据严格对齐，防止名称近似导致的错误匹配。",
+              "requirement_id": "R1",
+              "sufficiency_check": "包含了需求数量和主数据关键字段，足以支撑身份验证和数量核对，未发现缺失的必要输入。"
+            },
+            {
+              "evidence_ids": [
+                "a03da6a48e5c4fabafc7165ab858ed16",
+                "b326d71c715f48fba3313331d8cfae4a",
+                "2567437286304c5e99fdabefba6bf0e4"
+              ],
+              "necessity_check": "区分 released 和 reserved 状态是计算可分配量的核心规则，必须依赖此条件以符合 RULE-STOCK。",
+              "outcome_independence_check": "若可分配量小于需求量，业务结果为延迟发货，但数据本身已准确描述库存状态，数据就绪。",
+              "rationale": "保留完整定义，严格遵循库存状态规则，确保可分配量计算准确。",
+              "requirement_id": "R2",
+              "sufficiency_check": "包含了批次保留和状态过滤，足以计算准确的可分配量，满足库存评估需求。"
+            },
+            {
+              "evidence_ids": [
+                "a03da6a48e5c4fabafc7165ab858ed16",
+                "b326d71c715f48fba3313331d8cfae4a",
+                "2567437286304c5e99fdabefba6bf0e4"
+              ],
+              "necessity_check": "库存不足时，必须获取生产排产以评估最早可用时间，此条件为分支必要。",
+              "outcome_independence_check": "若生产接口不可用，无法生成排产计划，业务失败，但数据条件已诚实反映未知状态。",
+              "rationale": "保留完整定义，明确生产数据接口的文档化要求，将未知可用性作为条件保留。",
+              "requirement_id": "R3",
+              "sufficiency_check": "明确了需要接口文档，若接口未知则标记为 unknown，避免了盲目假设，条件充分。"
+            },
+            {
+              "evidence_ids": [
+                "a03da6a48e5c4fabafc7165ab858ed16",
+                "b326d71c715f48fba3313331d8cfae4a",
+                "2567437286304c5e99fdabefba6bf0e4"
+              ],
+              "necessity_check": "待检批次必须依赖质检放行时间才能确定可用时间，此条件为分支必要。",
+              "outcome_independence_check": "若质检延迟或接口缺失，导致发货推迟，数据准备依然就绪。",
+              "rationale": "保留完整定义，明确质检数据的接口要求，确保待检批次时间评估有据可依。",
+              "requirement_id": "R4",
+              "sufficiency_check": "包含了预计放行日期和状态映射，足以支撑时间评估，未发现缺失输入。"
+            },
+            {
+              "evidence_ids": [
+                "a03da6a48e5c4fabafc7165ab858ed16",
+                "b326d71c715f48fba3313331d8cfae4a",
+                "2567437286304c5e99fdabefba6bf0e4"
+              ],
+              "necessity_check": "发运安排决定了最终发货日期的可行性，必须获取发运排期数据。",
+              "outcome_independence_check": "若运力不足导致无法按期发货，数据已准确记录运力状态，数据就绪。",
+              "rationale": "保留完整定义，明确发运数据的接口要求，支撑发货日期评估。",
+              "requirement_id": "R5",
+              "sufficiency_check": "包含了发运日期和运力，足以评估发运窗口，条件充分。"
+            },
+            {
+              "evidence_ids": [
+                "a03da6a48e5c4fabafc7165ab858ed16",
+                "b326d71c715f48fba3313331d8cfae4a",
+                "2567437286304c5e99fdabefba6bf0e4"
+              ],
+              "necessity_check": "必须明确排除运输时间，并依赖 lead-time 规则计算候选日期，此条件为规则必要。",
+              "outcome_independence_check": "若规则缺失导致无法计算，业务无法给出承诺，但数据条件已准确记录规则缺失状态。",
+              "rationale": "保留完整定义，明确排除运输时间，并将 lead-time 规则缺失作为 unknown 处理。",
+              "requirement_id": "R6",
+              "sufficiency_check": "明确指出了 lead-time 规则未知，避免了编造计算公式，条件充分反映了当前知识边界。"
+            },
+            {
+              "evidence_ids": [
+                "a03da6a48e5c4fabafc7165ab858ed16",
+                "b326d71c715f48fba3313331d8cfae4a",
+                "2567437286304c5e99fdabefba6bf0e4"
+              ],
+              "necessity_check": "必须固定时点以评估当前状态，防止使用过期或未来数据，此条件为全局必要。",
+              "outcome_independence_check": "时点正确但业务上无货可发，数据准备依然就绪，不受业务结果影响。",
+              "rationale": "保留完整定义，严格遵循 RULE-TIME，确保所有评估基于同一固定时点。",
+              "requirement_id": "R7",
+              "sufficiency_check": "包含了时点和版本号，足以约束所有部门的数据切片，条件充分。"
+            }
+          ],
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "Verify input record contains all 5 identity fields",
+                "Check master data interface returns unique product mapping for the key",
+                "Confirm no reliance on similar names"
+              ],
+              "alternative": "unknown: No alternative identity verification rule provided in specification.",
+              "capability": "Validate sales demand fixed specification against master data identity rules.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "Accept fixed specification demand from sales and verify product identity (namespace, code, spec, unit, version) per RULE-ID. Aliases are allowed but valid complete keys must not map to multiple products. Name similarity is not a basis.",
+              "entities": [
+                "sales_demand",
+                "product_master_data"
+              ],
+              "freshness": "unknown",
+              "id": "R1",
+              "information": [
+                "namespace",
+                "code",
+                "spec",
+                "unit",
+                "version",
+                "demand_quantity"
+              ],
+              "relationships": [
+                "sales_demand.references.product_master_data"
+              ],
+              "source_conditions": [
+                "RULE-ID: Product identity based on master-data-office valid code registration. Namespace, code, spec, unit, version required. Same valid complete key cannot point to multiple products."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify inventory system exposes status field with released and reserved states",
+                "Confirm calculation of allocable_quantity equals released minus reserved",
+                "Check original batch records are preserved in query results"
+              ],
+              "alternative": "unknown: No alternative inventory state model provided.",
+              "capability": "Retrieve and filter allocable finished goods inventory.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Query finished goods inventory and filter for allocable quantity. Must include only released status and deduct reserved quantities per RULE-STOCK. All original batches must be retained in the records.",
+              "entities": [
+                "finished_goods_inventory",
+                "inventory_batches"
+              ],
+              "freshness": "unknown",
+              "id": "R2",
+              "information": [
+                "batch_id",
+                "status",
+                "total_quantity",
+                "reserved_quantity",
+                "allocable_quantity"
+              ],
+              "relationships": [
+                "inventory_batches.belongs_to.finished_goods_inventory"
+              ],
+              "source_conditions": [
+                "RULE-STOCK: Allocable quantity includes only released minus reserved. preparing_outbound allocated to other orders, awaiting_inspection not released. All original batches retained."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify production system interface exists and is accessible",
+                "Confirm schedule records include planned completion dates",
+                "Check capacity data is available for the requested product"
+              ],
+              "alternative": "unknown: No alternative production data source specified.",
+              "capability": "Access production scheduling and capacity data.",
+              "coverage": "deep",
+              "criticality": "normal",
+              "dependencies": [
+                "R1",
+                "R2"
+              ],
+              "description": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+              "entities": [
+                "production_schedule",
+                "capacity_record"
+              ],
+              "freshness": "unknown",
+              "id": "R3",
+              "information": [
+                "product_code",
+                "planned_start_date",
+                "planned_completion_date",
+                "available_capacity"
+              ],
+              "relationships": [
+                "production_schedule.references.product_master_data"
+              ],
+              "source_conditions": [
+                "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify quality system interface exists",
+                "Confirm inspection records contain estimated release dates",
+                "Check status mapping for awaiting_inspection"
+              ],
+              "alternative": "unknown: No alternative quality data source specified.",
+              "capability": "Access quality inspection release schedule.",
+              "coverage": "deep",
+              "criticality": "normal",
+              "dependencies": [
+                "R2"
+              ],
+              "description": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+              "entities": [
+                "quality_inspection_record",
+                "release_schedule"
+              ],
+              "freshness": "unknown",
+              "id": "R4",
+              "information": [
+                "batch_id",
+                "inspection_status",
+                "estimated_release_date"
+              ],
+              "relationships": [
+                "quality_inspection_record.references.inventory_batches"
+              ],
+              "source_conditions": [
+                "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify shipping system interface exists",
+                "Confirm schedule records contain shipping dates",
+                "Check capacity data is available"
+              ],
+              "alternative": "unknown: No alternative shipping data source specified.",
+              "capability": "Access shipping schedule and transportation capacity data.",
+              "coverage": "deep",
+              "criticality": "normal",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+              "entities": [
+                "shipping_schedule",
+                "transport_capacity"
+              ],
+              "freshness": "unknown",
+              "id": "R5",
+              "information": [
+                "shipping_date",
+                "available_capacity",
+                "destination"
+              ],
+              "relationships": [
+                "shipping_schedule.references.product_master_data"
+              ],
+              "source_conditions": [
+                "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify calculation logic excludes transit time to customer",
+                "Confirm lead-time rule is documented and accessible",
+                "Check earliest candidate date is derived from available department schedules"
+              ],
+              "alternative": "unknown: No documented lead-time rule or calculation formula provided.",
+              "capability": "Calculate earliest candidate shipment date excluding transit time.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R3",
+                "R4",
+                "R5"
+              ],
+              "description": "Evaluate specified shipment date or earliest candidate date based on production, quality, and shipping arrangements. Must explicitly exclude transit time to customer. Requires documented lead-time rule or system function.",
+              "entities": [
+                "shipment_date_calculation"
+              ],
+              "freshness": "unknown",
+              "id": "R6",
+              "information": [
+                "specified_shipment_date",
+                "earliest_candidate_date",
+                "transit_time_excluded"
+              ],
+              "relationships": [
+                "shipment_date_calculation.references.production_schedule",
+                "shipment_date_calculation.references.release_schedule",
+                "shipment_date_calculation.references.shipping_schedule"
+              ],
+              "source_conditions": [
+                "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify system clock or context uses 2026-10-20T08:00:00Z",
+                "Confirm business data version is v1",
+                "Check record update times are validated against slice time point"
+              ],
+              "alternative": "unknown: No alternative time point specified.",
+              "capability": "Enforce slice time point constraint for planning.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [],
+              "description": "All planning evaluations must use the fixed slice time point 2026-10-20T08:00:00Z per RULE-TIME. Business data version is v1, record update time cannot be later than the time point, but planned dates can be later.",
+              "entities": [
+                "planning_context"
+              ],
+              "freshness": "unknown",
+              "id": "R7",
+              "information": [
+                "slice_time_point",
+                "business_data_version"
+              ],
+              "relationships": [
+                "planning_context.constrains.all_departments"
+              ],
+              "source_conditions": [
+                "RULE-TIME: Fixed slice time point 2026-10-20T08:00:00Z. Business data v1, record update time not later than time point, planned dates can be later."
+              ],
+              "specification_refs": [
+                "S1"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A1",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R1"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R1"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A2",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R2"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R2"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A3",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R3"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A4",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R4"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A5",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R5"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A6",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R7"
+                },
+                {
+                  "field": "information",
+                  "index": null,
+                  "requirement_id": "R7"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A7",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A8",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R6"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R6"
+                },
+                {
+                  "field": "alternative",
+                  "index": null,
+                  "requirement_id": "R6"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A9",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R3"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R4"
+                },
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R5"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A10",
+              "targets": [
+                {
+                  "field": "source_conditions",
+                  "index": null,
+                  "requirement_id": "R6"
+                },
+                {
+                  "field": "alternative",
+                  "index": null,
+                  "requirement_id": "R6"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "Review S1 requirements to verify data conditions for fixed specification validation, allocable inventory, cross-department coordination, and time constraints. Resolve analysis items A1-A10 to ensure all necessary inputs and unknown interfaces are properly linked and documented without inventing business rules.",
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "9e1e79ed42ed439ea100b2bd29b7f5b1",
+      "kind": "gate",
+      "payload": {
+        "action_id": "c72a9d7e35344431b49f493d48450cc4",
+        "allowed": true,
+        "reason": "complete_draft_review_required"
+      }
+    },
+    {
+      "event_id": "a7ac1419ae454f8282ad13033b6d787b",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "7285446b4c85626f1d543bc28dca0aae38f7e913c5c5855336211391c6a42ebd",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "namespace",
+                  "code",
+                  "spec",
+                  "unit",
+                  "version",
+                  "demand_quantity"
+                ],
+                "requirement_id": "R1"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-ID: Product identity based on master-data-office valid code registration. Namespace, code, spec, unit, version required. Same valid complete key cannot point to multiple products."
+                ],
+                "requirement_id": "R1"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "batch_id",
+                  "status",
+                  "total_quantity",
+                  "reserved_quantity",
+                  "allocable_quantity"
+                ],
+                "requirement_id": "R2"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-STOCK: Allocable quantity includes only released minus reserved. preparing_outbound allocated to other orders, awaiting_inspection not released. All original batches retained."
+                ],
+                "requirement_id": "R2"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R3"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R4"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+                "requirement_id": "R5"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-TIME: Fixed slice time point 2026-10-20T08:00:00Z. Business data v1, record update time not later than time point, planned dates can be later."
+                ],
+                "requirement_id": "R7"
+              },
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "slice_time_point",
+                  "business_data_version"
+                ],
+                "requirement_id": "R7"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Evaluate specified shipment date or earliest candidate date based on production, quality, and shipping arrangements. Must explicitly exclude transit time to customer. Requires documented lead-time rule or system function.",
+                "requirement_id": "R6"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: No documented lead-time rule or calculation formula provided.",
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: No documented lead-time rule or calculation formula provided.",
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "status_enum",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "relationships",
+                "index": 0,
+                "quote": "inventory_batches.occupied_by.sales_order",
+                "requirement_id": "R9"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "delivery_mode_flag",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Distinguish inventory states per RULE-STOCK. Allocable is released minus reserved. Awaiting_inspection is not released. Preparing_outbound is allocated to other orders. All original batches must be retained. Requires product identity from R1.",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A15",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A16",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 2,
+                "quote": "Check if structured flag exists or text parsing is required",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A17",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A18",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 2,
+                "quote": "Check if structured flag exists or text parsing is required",
+                "requirement_id": "R10"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "ff871e67a88e484bbffd628a9759764f",
+      "kind": "condition_review",
+      "payload": {
+        "candidate_self_review": true,
+        "previous_versions": {
+          "R1": "7b1efbeef23f9a2b0197c276698bb4833ff55f43b547955c92c5aedd9e445efc",
+          "R2": "f7aee515cd0e77c80d7ddd55f46308c9e948a609cde67de93f08d7991ffa99f3",
+          "R3": "b417bb37995bfc14bb94e6a0c8ef10f504f0f8af1ec85cf01caaf1b70f67e2e1",
+          "R4": "c44bc5b8387147498fbec85263257b7b4aa44c1a934b3fb52eefad01f5913974",
+          "R5": "94bf320ca51c2fcd2ae80045aecdefa665fed1c97122fcc887e8969f2a51daa2",
+          "R6": "33b689ef8fb95ab1f478e8c06f92a89de9129caa37c1c2b673598a4e7224ec1f",
+          "R7": "0930f5666721c28348fb635fcc8cf2c937062beb53859a9ef52ed69c3b080d1e"
+        },
+        "reviewed_versions": {
+          "R1": "7b1efbeef23f9a2b0197c276698bb4833ff55f43b547955c92c5aedd9e445efc",
+          "R2": "f7aee515cd0e77c80d7ddd55f46308c9e948a609cde67de93f08d7991ffa99f3",
+          "R3": "b417bb37995bfc14bb94e6a0c8ef10f504f0f8af1ec85cf01caaf1b70f67e2e1",
+          "R4": "c44bc5b8387147498fbec85263257b7b4aa44c1a934b3fb52eefad01f5913974",
+          "R5": "94bf320ca51c2fcd2ae80045aecdefa665fed1c97122fcc887e8969f2a51daa2",
+          "R6": "33b689ef8fb95ab1f478e8c06f92a89de9129caa37c1c2b673598a4e7224ec1f",
+          "R7": "0930f5666721c28348fb635fcc8cf2c937062beb53859a9ef52ed69c3b080d1e"
+        },
+        "reviews": [
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "a03da6a48e5c4fabafc7165ab858ed16",
+              "b326d71c715f48fba3313331d8cfae4a",
+              "2567437286304c5e99fdabefba6bf0e4"
+            ],
+            "necessity_check": "验证产品身份是匹配库存和评估发货的前提，缺少身份字段无法进行后续操作，此条件为绝对必要。",
+            "outcome_independence_check": "即使数据完整准确，若主数据中无此产品或库存为零，业务结果仍为无法发货，数据准备状态不受影响。",
+            "rationale": "保留完整定义，确保销售需求与主数据严格对齐，防止名称近似导致的错误匹配。",
+            "requirement_id": "R1",
+            "sufficiency_check": "包含了需求数量和主数据关键字段，足以支撑身份验证和数量核对，未发现缺失的必要输入。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "a03da6a48e5c4fabafc7165ab858ed16",
+              "b326d71c715f48fba3313331d8cfae4a",
+              "2567437286304c5e99fdabefba6bf0e4"
+            ],
+            "necessity_check": "区分 released 和 reserved 状态是计算可分配量的核心规则，必须依赖此条件以符合 RULE-STOCK。",
+            "outcome_independence_check": "若可分配量小于需求量，业务结果为延迟发货，但数据本身已准确描述库存状态，数据就绪。",
+            "rationale": "保留完整定义，严格遵循库存状态规则，确保可分配量计算准确。",
+            "requirement_id": "R2",
+            "sufficiency_check": "包含了批次保留和状态过滤，足以计算准确的可分配量，满足库存评估需求。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "a03da6a48e5c4fabafc7165ab858ed16",
+              "b326d71c715f48fba3313331d8cfae4a",
+              "2567437286304c5e99fdabefba6bf0e4"
+            ],
+            "necessity_check": "库存不足时，必须获取生产排产以评估最早可用时间，此条件为分支必要。",
+            "outcome_independence_check": "若生产接口不可用，无法生成排产计划，业务失败，但数据条件已诚实反映未知状态。",
+            "rationale": "保留完整定义，明确生产数据接口的文档化要求，将未知可用性作为条件保留。",
+            "requirement_id": "R3",
+            "sufficiency_check": "明确了需要接口文档，若接口未知则标记为 unknown，避免了盲目假设，条件充分。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "a03da6a48e5c4fabafc7165ab858ed16",
+              "b326d71c715f48fba3313331d8cfae4a",
+              "2567437286304c5e99fdabefba6bf0e4"
+            ],
+            "necessity_check": "待检批次必须依赖质检放行时间才能确定可用时间，此条件为分支必要。",
+            "outcome_independence_check": "若质检延迟或接口缺失，导致发货推迟，数据准备依然就绪。",
+            "rationale": "保留完整定义，明确质检数据的接口要求，确保待检批次时间评估有据可依。",
+            "requirement_id": "R4",
+            "sufficiency_check": "包含了预计放行日期和状态映射，足以支撑时间评估，未发现缺失输入。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "a03da6a48e5c4fabafc7165ab858ed16",
+              "b326d71c715f48fba3313331d8cfae4a",
+              "2567437286304c5e99fdabefba6bf0e4"
+            ],
+            "necessity_check": "发运安排决定了最终发货日期的可行性，必须获取发运排期数据。",
+            "outcome_independence_check": "若运力不足导致无法按期发货，数据已准确记录运力状态，数据就绪。",
+            "rationale": "保留完整定义，明确发运数据的接口要求，支撑发货日期评估。",
+            "requirement_id": "R5",
+            "sufficiency_check": "包含了发运日期和运力，足以评估发运窗口，条件充分。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "a03da6a48e5c4fabafc7165ab858ed16",
+              "b326d71c715f48fba3313331d8cfae4a",
+              "2567437286304c5e99fdabefba6bf0e4"
+            ],
+            "necessity_check": "必须明确排除运输时间，并依赖 lead-time 规则计算候选日期，此条件为规则必要。",
+            "outcome_independence_check": "若规则缺失导致无法计算，业务无法给出承诺，但数据条件已准确记录规则缺失状态。",
+            "rationale": "保留完整定义，明确排除运输时间，并将 lead-time 规则缺失作为 unknown 处理。",
+            "requirement_id": "R6",
+            "sufficiency_check": "明确指出了 lead-time 规则未知，避免了编造计算公式，条件充分反映了当前知识边界。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "a03da6a48e5c4fabafc7165ab858ed16",
+              "b326d71c715f48fba3313331d8cfae4a",
+              "2567437286304c5e99fdabefba6bf0e4"
+            ],
+            "necessity_check": "必须固定时点以评估当前状态，防止使用过期或未来数据，此条件为全局必要。",
+            "outcome_independence_check": "时点正确但业务上无货可发，数据准备依然就绪，不受业务结果影响。",
+            "rationale": "保留完整定义，严格遵循 RULE-TIME，确保所有评估基于同一固定时点。",
+            "requirement_id": "R7",
+            "sufficiency_check": "包含了时点和版本号，足以约束所有部门的数据切片，条件充分。"
+          }
+        ],
+        "semantic_acceptance": false
+      }
+    },
+    {
+      "event_id": "da48b3a98c434e8c99fd7869fb3e82ae",
+      "kind": "execution",
+      "payload": {
+        "action_id": "c72a9d7e35344431b49f493d48450cc4",
+        "gate_id": "9e1e79ed42ed439ea100b2bd29b7f5b1",
+        "success": true,
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "7ba739b891054c19b6f2e455700edfbe",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "da48b3a98c434e8c99fd7869fb3e82ae",
+        "observation": {
+          "count": 10,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": true,
+          "drafted_clause_ids": null,
+          "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744"
+        },
+        "source_version": "2c892caf93affc083294570a7aba460e85a1ff340176d5bc2400b9befbc5cfce",
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "815d41c37ec9499fbcadf69d707df51a",
+      "kind": "action",
+      "payload": {
+        "evidence_ids": [
+          "2567437286304c5e99fdabefba6bf0e4",
+          "7ba739b891054c19b6f2e455700edfbe"
+        ],
+        "origin": "model",
+        "parameters": {
+          "condition_reviews": [
+            {
+              "evidence_ids": [
+                "2567437286304c5e99fdabefba6bf0e4",
+                "7ba739b891054c19b6f2e455700edfbe"
+              ],
+              "necessity_check": "S2明确要求区分可分配、待检和占用库存。若无状态枚举和数量计算，无法执行状态区分和数量评估，此条件是核心操作的必要前提。",
+              "outcome_independence_check": "若所有库存均处于待检状态，业务上无法发货，但数据准确反映了这一状态。数据准备度高不保证业务结果成功，条件独立。",
+              "rationale": "R8定义了库存状态过滤和数量计算，直接响应S2中区分不同库存状态的要求，依赖R1确保产品身份准确，并通过acceptance验证系统枚举和批次保留。",
+              "requirement_id": "R8",
+              "sufficiency_check": "即使状态和数量计算完整，若缺乏产品身份核实(R1)或批次保留，仍无法准确定位可分配库存。R8已依赖R1且在acceptance中检查批次保留，条件充分。"
+            },
+            {
+              "evidence_ids": [
+                "2567437286304c5e99fdabefba6bf0e4",
+                "7ba739b891054c19b6f2e455700edfbe"
+              ],
+              "necessity_check": "S2指出准备出库表示已被其他订单分配。必须获取占用订单的映射才能确认库存被谁占用，此映射是验证占用状态的必要条件。",
+              "outcome_independence_check": "数据完整记录了库存被其他订单占用，导致当前订单无法获取这些库存，业务结果不利，但数据准确反映了占用事实，准备度独立。",
+              "rationale": "R9提供了占用库存与订单的映射，满足S2中确认库存被其他订单分配的需求，依赖R8进行状态前置过滤，确保映射的准确性。",
+              "requirement_id": "R9",
+              "sufficiency_check": "有了占用映射即可确认占用关系。R9依赖R8的状态过滤，确保只查询准备出库的批次，避免了未占用数据的干扰，条件充分。"
+            },
+            {
+              "evidence_ids": [
+                "2567437286304c5e99fdabefba6bf0e4",
+                "7ba739b891054c19b6f2e455700edfbe"
+              ],
+              "necessity_check": "S2要求整单或分批遵循合同。必须读取合同条款以确定是否允许分批，缺乏此约束将导致错误的交付模式决策，条件必要。",
+              "outcome_independence_check": "合同明确规定不允许分批，导致订单必须等待全部完成才能发货，业务结果不理想，但数据准确反映了合同约束，准备度独立。",
+              "rationale": "R10提取并执行合同交付模式约束，确保遵循S2中整单或分批的合同要求，通过acceptance验证结构化标志或文本解析的可用性。",
+              "requirement_id": "R10",
+              "sufficiency_check": "即使有合同标志，若无订单与合同的关联则无法应用。R10的relationships包含了合同与需求的约束关系，确保约束能正确应用到具体订单，条件充分。"
+            }
+          ],
+          "exclusions": [],
+          "requirements": [
+            {
+              "acceptance": [
+                "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+                "Confirm calculation of allocable_quantity equals released minus reserved",
+                "Check original batch records are preserved in query results"
+              ],
+              "alternative": "unknown: No alternative inventory state model provided.",
+              "capability": "Filter inventory records by status and calculate allocable, awaiting, and occupied quantities.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Distinguish inventory states per RULE-STOCK. Allocable is released minus reserved. Awaiting_inspection is not released. Preparing_outbound is allocated to other orders. All original batches must be retained. Requires product identity from R1.",
+              "entities": [
+                "finished_goods_inventory",
+                "inventory_batches"
+              ],
+              "freshness": "unknown",
+              "id": "R8",
+              "information": [
+                "batch_id",
+                "status_enum",
+                "total_quantity",
+                "reserved_quantity",
+                "allocable_quantity",
+                "awaiting_quantity",
+                "occupied_quantity"
+              ],
+              "relationships": [
+                "inventory_batches.belongs_to.finished_goods_inventory"
+              ],
+              "source_conditions": [
+                "RULE-STOCK: Allocable includes only released minus reserved. preparing_outbound allocated to other orders, awaiting_inspection not released. All original batches retained."
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify system provides direct mapping from preparing_outbound batch to occupying order ID",
+                "Confirm no untraceable occupied inventory exists"
+              ],
+              "alternative": "unknown: No alternative order mapping mechanism provided.",
+              "capability": "Retrieve mapping between occupied inventory and specific sales orders.",
+              "coverage": "deep",
+              "criticality": "normal",
+              "dependencies": [
+                "R8"
+              ],
+              "description": "Identify inventory records with status preparing_outbound and retrieve the associated sales order that has allocated them. This mapping is required to confirm the stock is occupied by other orders.",
+              "entities": [
+                "finished_goods_inventory",
+                "sales_order"
+              ],
+              "freshness": "unknown",
+              "id": "R9",
+              "information": [
+                "batch_id",
+                "occupying_order_id",
+                "status"
+              ],
+              "relationships": [
+                "inventory_batches.occupied_by.sales_order"
+              ],
+              "source_conditions": [
+                "RULE-STOCK: preparing_outbound is allocated to other orders. Mapping must be traceable."
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            },
+            {
+              "acceptance": [
+                "Verify contract data source provides explicit delivery mode indicator",
+                "Confirm system defaults to whole_order when partial is not explicitly permitted",
+                "Check if structured flag exists or text parsing is required"
+              ],
+              "alternative": "unknown: No alternative contract interpretation rule provided.",
+              "capability": "Extract and enforce contract delivery mode constraints.",
+              "coverage": "deep",
+              "criticality": "critical",
+              "dependencies": [
+                "R1"
+              ],
+              "description": "Read contract terms to determine if partial delivery is explicitly allowed. Per RULE-CONTRACT, current contract is whole_order and partial delivery is not approved by default. Must verify if contract data contains structured flags or requires text interpretation.",
+              "entities": [
+                "sales_contract",
+                "delivery_constraint"
+              ],
+              "freshness": "unknown",
+              "id": "R10",
+              "information": [
+                "contract_id",
+                "delivery_mode_flag",
+                "partial_allowed_indicator"
+              ],
+              "relationships": [
+                "sales_contract.constrains.sales_demand"
+              ],
+              "source_conditions": [
+                "RULE-CONTRACT: Current contract whole_order, no partial delivery approved. Do not default to allow partial."
+              ],
+              "specification_refs": [
+                "S2"
+              ]
+            }
+          ],
+          "resolutions": [
+            {
+              "analysis_id": "A11",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 1,
+                  "requirement_id": "R8"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A12",
+              "targets": [
+                {
+                  "field": "relationships",
+                  "index": 0,
+                  "requirement_id": "R9"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A13",
+              "targets": [
+                {
+                  "field": "information",
+                  "index": 1,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A14",
+              "targets": [
+                {
+                  "field": "description",
+                  "index": null,
+                  "requirement_id": "R8"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A15",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": 0,
+                  "requirement_id": "R8"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A16",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": 2,
+                  "requirement_id": "R10"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A17",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": 0,
+                  "requirement_id": "R8"
+                }
+              ]
+            },
+            {
+              "analysis_id": "A18",
+              "targets": [
+                {
+                  "field": "acceptance",
+                  "index": 2,
+                  "requirement_id": "R10"
+                }
+              ]
+            }
+          ]
+        },
+        "reason": "S2要求区分库存状态并遵循合同交付模式。当前不确定性在于系统是否原生暴露细粒度状态枚举及结构化分批标志。本次审查通过必要性、充分性和结果独立性检查，确认R8/R9/R10完整覆盖S2的数据条件，并保留未知状态以反映真实数据准备度，不将业务结果不佳等同于数据未就绪。",
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "bd87036227ef4794926b7c65466ffa61",
+      "kind": "gate",
+      "payload": {
+        "action_id": "815d41c37ec9499fbcadf69d707df51a",
+        "allowed": true,
+        "reason": "complete_draft_review_required"
+      }
+    },
+    {
+      "event_id": "b13f9d6bf382461390addc41aaf38ccc",
+      "kind": "analysis_resolution",
+      "payload": {
+        "analysis_version": "7285446b4c85626f1d543bc28dca0aae38f7e913c5c5855336211391c6a42ebd",
+        "exclusions": [],
+        "reference_mode": "field_pointer_v2",
+        "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744",
+        "resolutions": [
+          {
+            "analysis_id": "A1",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "namespace",
+                  "code",
+                  "spec",
+                  "unit",
+                  "version",
+                  "demand_quantity"
+                ],
+                "requirement_id": "R1"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-ID: Product identity based on master-data-office valid code registration. Namespace, code, spec, unit, version required. Same valid complete key cannot point to multiple products."
+                ],
+                "requirement_id": "R1"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A2",
+            "targets": [
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "batch_id",
+                  "status",
+                  "total_quantity",
+                  "reserved_quantity",
+                  "allocable_quantity"
+                ],
+                "requirement_id": "R2"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-STOCK: Allocable quantity includes only released minus reserved. preparing_outbound allocated to other orders, awaiting_inspection not released. All original batches retained."
+                ],
+                "requirement_id": "R2"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A3",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R3"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A4",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R4"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A5",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+                "requirement_id": "R5"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A6",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "RULE-TIME: Fixed slice time point 2026-10-20T08:00:00Z. Business data v1, record update time not later than time point, planned dates can be later."
+                ],
+                "requirement_id": "R7"
+              },
+              {
+                "field": "information",
+                "index": null,
+                "quote": [
+                  "slice_time_point",
+                  "business_data_version"
+                ],
+                "requirement_id": "R7"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A7",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve production department scheduling plan and available capacity data to evaluate manufacturing lead time when inventory is insufficient. Data source interface and system name must be explicitly documented.",
+                "requirement_id": "R3"
+              },
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve quality department release arrangement and estimated completion time for pending or awaiting inspection batches. Interface must be documented.",
+                "requirement_id": "R4"
+              },
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Retrieve shipping department schedule and available transportation capacity data. Interface must be documented.",
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A8",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Evaluate specified shipment date or earliest candidate date based on production, quality, and shipping arrangements. Must explicitly exclude transit time to customer. Requires documented lead-time rule or system function.",
+                "requirement_id": "R6"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: No documented lead-time rule or calculation formula provided.",
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A9",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Production department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R3"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Quality department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R4"
+              },
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Shipping department data must be accessible via documented interface. Unconfirmed availability is unknown."
+                ],
+                "requirement_id": "R5"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A10",
+            "targets": [
+              {
+                "field": "source_conditions",
+                "index": null,
+                "quote": [
+                  "Lead-time rule or system function for calculating earliest candidate date must be documented. Transit time to customer must not be added to pre-shipment waiting."
+                ],
+                "requirement_id": "R6"
+              },
+              {
+                "field": "alternative",
+                "index": null,
+                "quote": "unknown: No documented lead-time rule or calculation formula provided.",
+                "requirement_id": "R6"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A11",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "status_enum",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A12",
+            "targets": [
+              {
+                "field": "relationships",
+                "index": 0,
+                "quote": "inventory_batches.occupied_by.sales_order",
+                "requirement_id": "R9"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A13",
+            "targets": [
+              {
+                "field": "information",
+                "index": 1,
+                "quote": "delivery_mode_flag",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A14",
+            "targets": [
+              {
+                "field": "description",
+                "index": null,
+                "quote": "Distinguish inventory states per RULE-STOCK. Allocable is released minus reserved. Awaiting_inspection is not released. Preparing_outbound is allocated to other orders. All original batches must be retained. Requires product identity from R1.",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A15",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A16",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 2,
+                "quote": "Check if structured flag exists or text parsing is required",
+                "requirement_id": "R10"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A17",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 0,
+                "quote": "Verify inventory system exposes status field with exact enum values for released, reserved, preparing_outbound, awaiting_inspection",
+                "requirement_id": "R8"
+              }
+            ]
+          },
+          {
+            "analysis_id": "A18",
+            "targets": [
+              {
+                "field": "acceptance",
+                "index": 2,
+                "quote": "Check if structured flag exists or text parsing is required",
+                "requirement_id": "R10"
+              }
+            ]
+          }
+        ],
+        "semantic_acceptance": false,
+        "structural_links_checked": true
+      }
+    },
+    {
+      "event_id": "ad2eba02cb114b1aa84b8a16816c6029",
+      "kind": "condition_review",
+      "payload": {
+        "candidate_self_review": true,
+        "previous_versions": {
+          "R10": "ff6ea38d716971914f4af36770f10ef299506089396809c81092d15deecc320e",
+          "R8": "33f3b998cd89afb7cb7df3b0691b021e6f846ccb96618ba8b934a8c581954dd6",
+          "R9": "eb6d899dec42b1a9fab49a5ebdd11346154ebf451e3f630be480555bc1cb5853"
+        },
+        "reviewed_versions": {
+          "R10": "ff6ea38d716971914f4af36770f10ef299506089396809c81092d15deecc320e",
+          "R8": "33f3b998cd89afb7cb7df3b0691b021e6f846ccb96618ba8b934a8c581954dd6",
+          "R9": "eb6d899dec42b1a9fab49a5ebdd11346154ebf451e3f630be480555bc1cb5853"
+        },
+        "reviews": [
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "2567437286304c5e99fdabefba6bf0e4",
+              "7ba739b891054c19b6f2e455700edfbe"
+            ],
+            "necessity_check": "S2明确要求区分可分配、待检和占用库存。若无状态枚举和数量计算，无法执行状态区分和数量评估，此条件是核心操作的必要前提。",
+            "outcome_independence_check": "若所有库存均处于待检状态，业务上无法发货，但数据准确反映了这一状态。数据准备度高不保证业务结果成功，条件独立。",
+            "rationale": "R8定义了库存状态过滤和数量计算，直接响应S2中区分不同库存状态的要求，依赖R1确保产品身份准确，并通过acceptance验证系统枚举和批次保留。",
+            "requirement_id": "R8",
+            "sufficiency_check": "即使状态和数量计算完整，若缺乏产品身份核实(R1)或批次保留，仍无法准确定位可分配库存。R8已依赖R1且在acceptance中检查批次保留，条件充分。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "2567437286304c5e99fdabefba6bf0e4",
+              "7ba739b891054c19b6f2e455700edfbe"
+            ],
+            "necessity_check": "S2指出准备出库表示已被其他订单分配。必须获取占用订单的映射才能确认库存被谁占用，此映射是验证占用状态的必要条件。",
+            "outcome_independence_check": "数据完整记录了库存被其他订单占用，导致当前订单无法获取这些库存，业务结果不利，但数据准确反映了占用事实，准备度独立。",
+            "rationale": "R9提供了占用库存与订单的映射，满足S2中确认库存被其他订单分配的需求，依赖R8进行状态前置过滤，确保映射的准确性。",
+            "requirement_id": "R9",
+            "sufficiency_check": "有了占用映射即可确认占用关系。R9依赖R8的状态过滤，确保只查询准备出库的批次，避免了未占用数据的干扰，条件充分。"
+          },
+          {
+            "disposition": "retained",
+            "disposition_origin": "host",
+            "evidence_ids": [
+              "2567437286304c5e99fdabefba6bf0e4",
+              "7ba739b891054c19b6f2e455700edfbe"
+            ],
+            "necessity_check": "S2要求整单或分批遵循合同。必须读取合同条款以确定是否允许分批，缺乏此约束将导致错误的交付模式决策，条件必要。",
+            "outcome_independence_check": "合同明确规定不允许分批，导致订单必须等待全部完成才能发货，业务结果不理想，但数据准确反映了合同约束，准备度独立。",
+            "rationale": "R10提取并执行合同交付模式约束，确保遵循S2中整单或分批的合同要求，通过acceptance验证结构化标志或文本解析的可用性。",
+            "requirement_id": "R10",
+            "sufficiency_check": "即使有合同标志，若无订单与合同的关联则无法应用。R10的relationships包含了合同与需求的约束关系，确保约束能正确应用到具体订单，条件充分。"
+          }
+        ],
+        "semantic_acceptance": false
+      }
+    },
+    {
+      "event_id": "c6e1572e58b347afa7e8b25487d3ea2d",
+      "kind": "execution",
+      "payload": {
+        "action_id": "815d41c37ec9499fbcadf69d707df51a",
+        "gate_id": "bd87036227ef4794926b7c65466ffa61",
+        "success": true,
+        "tool": "review_requirements"
+      }
+    },
+    {
+      "event_id": "2828d09610c64912bd22eb4a470245b1",
+      "kind": "evidence",
+      "payload": {
+        "execution_id": "c6e1572e58b347afa7e8b25487d3ea2d",
+        "observation": {
+          "count": 10,
+          "coverage": "clause references checked; semantic coverage needs independent evaluation",
+          "draft_complete": true,
+          "drafted_clause_ids": null,
+          "requirements_version": "76d8be906c9666bae6397e5dfb11dd5fd9b62e3b81a36fc7dd290801c05bf744"
+        },
+        "source_version": "2c892caf93affc083294570a7aba460e85a1ff340176d5bc2400b9befbc5cfce",
+        "tool": "review_requirements"
+      }
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "samples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "anonymous_id": {
+            "type": "string"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "complete",
+                    "partial",
+                    "missing",
+                    "unresolved"
+                  ]
+                },
+                "evidence": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "requirement_id": {
+                        "type": "string"
+                      },
+                      "field": {
+                        "type": "string"
+                      },
+                      "quote": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "requirement_id",
+                      "field",
+                      "quote"
+                    ]
+                  }
+                },
+                "business_basis": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "status",
+                "evidence",
+                "business_basis",
+                "reason"
+              ]
+            }
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "unsupported_mandatory_condition",
+                    "contradicted_rule",
+                    "invalid_evidence_reference"
+                  ]
+                },
+                "material": {
+                  "type": "boolean"
+                },
+                "requirement_id": {
+                  "type": "string"
+                },
+                "field": {
+                  "type": "string"
+                },
+                "quote": {
+                  "type": "string"
+                },
+                "business_basis": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "material",
+                "requirement_id",
+                "field",
+                "quote",
+                "business_basis",
+                "reason"
+              ]
+            }
+          },
+          "uncertainties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "anonymous_id",
+          "complete",
+          "criteria",
+          "errors",
+          "uncertainties"
+        ]
+      }
+    }
+  },
+  "required": [
+    "samples"
+  ]
+}

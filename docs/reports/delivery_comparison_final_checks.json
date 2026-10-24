@@ -1,0 +1,12 @@
+{
+  "json_files": 71,
+  "trace_json_pointers_verified": 332,
+  "final_reviews": 16,
+  "blind_reviews": 16,
+  "aggregate_recomputed": true,
+  "blind_hashes_unchanged": true,
+  "artifact_sensitive_marker_scan": "passed",
+  "semantic_acceptance": "not established by these program checks",
+  "frozen_runtime_and_method_files_unchanged": 75,
+  "frozen_rubric_unchanged": true
+}

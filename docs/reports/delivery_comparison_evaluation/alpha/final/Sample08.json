@@ -1,0 +1,13 @@
+{
+  "samples": [
+    {
+      "anonymous_id": "Sample08",
+      "complete": false,
+      "criteria": [],
+      "errors": [],
+      "uncertainties": [
+        "样本明确标记未完成，最终requirements为空；保留为未完成，不进行语义评分。输出schema没有semantic_score字段且禁止新增字段，因此以complete=false和空criteria表达不评分，不添加数值或null字段。"
+      ]
+    }
+  ]
+}
