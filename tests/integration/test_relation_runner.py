@@ -30,7 +30,7 @@ def setup(tmp_path,monkeypatch):
                 'requirements':requirements({'clauses':value['clauses']},8)}))
     w=tmp_path/'workflow.json';live.freeze_workflow(w);workspace=tmp_path/'experiment'
     live.prepare(env,workspace,inputs,w,'a'*64)
-    stage=tmp_path/'ledger';l=amended(stage);l.close()
+    stage=tmp_path/'ledger';l=amended(stage);l.close();monkeypatch.setattr(live,'ORIGINAL_STAGE',stage)
     return env,workspace,stage
 
 
@@ -117,3 +117,48 @@ def test_actual_runtime_pressure_both_arms_admitted(setup,monkeypatch):
         assert result['complete'],result
         assert [x[0] for x in c]==list(b.CAPS)
         c.clear()
+
+
+def test_cloned_stage_path_is_not_a_paid_entry_point(setup,monkeypatch,tmp_path):
+    import shutil
+    env,w,stage=setup;c=fake(monkeypatch);clone=tmp_path/'cloned';shutil.copytree(stage,clone)
+    with pytest.raises(ValueError,match='original_stage_required'):live.execute(env,w,clone,b.CAL)
+    assert not c
+
+
+def test_diagnostic_missing_native_fields_is_saved_incomplete_without_retry(setup,monkeypatch):
+    env,w,stage=setup;fake(monkeypatch)
+    live.execute(env,w,stage,b.CAL)
+    for unit in b.FORMAL:live.execute(env,w,stage,unit)
+    class MissingField:
+        def post(self,cfg,payload):
+            action={'tool':'critique_relations','reason':'Synthetic invalid diagnostic.','evidence_ids':[],
+                'parameters':{'critique':{'findings':[],'coverage_note':'Missing required hash.'}}}
+            return {'model':cfg.model_id,'usage':{'prompt_tokens':1,'completion_tokens':1},
+                'choices':[{'message':{'content':json.dumps(action)},'finish_reason':'stop'}]}
+    monkeypatch.setattr(live,'HTTPSJSONTransport',MissingField)
+    result=live.execute(env,w,stage,b.DIAGNOSTIC[0])
+    assert not result['complete'] and result['run_usage'][0]==1
+    replay=live.execute(env,w,stage,b.DIAGNOSTIC[0],resume=True)
+    assert not replay['complete'] and replay['api_calls']==0
+
+
+@pytest.mark.parametrize('unit',[b.CAL,b.FORMAL[0]])
+def test_resume_exports_initial_after_checkpoint_before_fourth_call(setup,monkeypatch,unit):
+    env,w,stage=setup;c=fake(monkeypatch)
+    if unit!=b.CAL:live.execute(env,w,stage,b.CAL);c.clear()
+    original=live.export_initial_draft
+    def interrupt(source,store,target):
+        state=store.load()
+        if state and state.get('drafted_clause_ids')==['S1','S2']:raise KeyboardInterrupt()
+        return original(source,store,target)
+    monkeypatch.setattr(live,'export_initial_draft',interrupt)
+    with pytest.raises(KeyboardInterrupt):live.execute(env,w,stage,unit)
+    assert len(c)==3 and not (w/'runs'/unit/'initial_draft.json').exists()
+    monkeypatch.setattr(live,'export_initial_draft',original)
+    result=live.execute(env,w,stage,unit,resume=True)
+    assert result['complete'] and len(c)==5
+    initial=json.loads((w/'runs'/unit/'initial_draft.json').read_bytes())
+    assert len(initial['requirements'])== (8 if unit==b.CAL else 16)
+    report=json.loads((w/'runs'/unit/'result.json').read_bytes())
+    assert report['initial_draft_sha256']==live.digest(initial)

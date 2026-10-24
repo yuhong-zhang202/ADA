@@ -28,6 +28,16 @@ from scripts.relation_reasoning_preflight import FullSource
 from scripts.build_requirement_knowledge import build_from_source
 from scripts.run_rag_pilot import read_plan,save_new
 
+# The paid entry point is bound to the one existing stage, not an arbitrary
+# cloned ledger with matching history. Offline tests explicitly replace this.
+ORIGINAL_STAGE=Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.local/gate-a-stage-issue30')
+
+
+def check_stage(stage):
+    if Path(stage).resolve()!=ORIGINAL_STAGE.resolve():
+        raise ValueError('relation_original_stage_required')
+
+
 
 def authority():
     try:
@@ -201,6 +211,28 @@ def complete_state(state,unit):
     return state.get('phase')=='discovery' and state.get('reviewed_clause_ids')==['S1','S2']
 
 
+
+def export_initial_draft(source,store,target):
+    """Persist the completed draft before any review step, including on resume."""
+    state=store.load()
+    if not state:return
+    ids=[c['id'] for c in source.specification['clauses']]
+    if state.get('drafted_clause_ids')!=ids:return
+    path=target/'initial_draft.json'
+    if path.exists():return
+    # An interrupted proposal may already increment model_calls while its action
+    # has not executed. Clause completion, not the counter alone, proves draft.
+    if state.get('relation_initial_draft') is not None:
+        requirements=state['relation_initial_draft']
+    elif not state.get('reviewed_clause_ids'):
+        requirements=state['requirements']
+    else:raise ValueError('relation_initial_draft_missing_after_review')
+    value={'requirements':requirements,'source_version':source.version,
+        'classification':'actual_model_draft','formal_acceptance':False}
+    temporary=target/'initial_draft.pending.json'
+    temporary.write_bytes(canonical(value));temporary.replace(path)
+
+
 def diagnostic(source,k,model,target,workspace,unit):
     candidate=json.loads((Path(workspace)/case_name(unit)/'candidate.json').read_bytes())
     reqs=[DataRequirement.parse(r,{'S1','S2'}).record() for r in candidate['requirements']]
@@ -212,6 +244,8 @@ def diagnostic(source,k,model,target,workspace,unit):
         'observations':[],'documents':{}}
     raw,usage=model.propose(envelope,model.run_id+':ada:0','diagnostic')
     action=json.loads(raw)
+    from ada.adapters.relation_reasoning import schema
+    contract.shape(action,schema(envelope)['json_schema']['schema'])
     if action['tool']!='critique_relations':raise ValueError('relation_diagnostic_tool')
     p=action['parameters']
     if p['requirements_sha256']!=digest(reqs):raise ValueError('relation_stale_critique')
@@ -222,6 +256,7 @@ def diagnostic(source,k,model,target,workspace,unit):
 
 def execute(environment,workspace,stage,unit,*,resume=False):
     if unit not in budget.SCHEDULES:raise ValueError('relation_unit_required')
+    check_stage(stage)
     source,k,freeze=load(environment,workspace,unit);authority();plan=read_plan(stage)
     if plan['version']!=budget.VERSION:raise ValueError('relation_amendment_required')
     ledger=StageLedger(stage,plan);store=None;start=time.monotonic()
@@ -248,12 +283,16 @@ def execute(environment,workspace,stage,unit,*,resume=False):
         if (m['relation_experiment_freeze']!=digest(freeze) or m['source_version']!=source.version
             or m['relation_workflow_freeze']!=freeze['workflow_sha256'] or m['budget_window']!=unit):
             raise ValueError('relation_resume_identity_changed')
+        if unit not in budget.DIAGNOSTIC:export_initial_draft(source,store,target)
         if resume and (target/'result.json').exists():
             report=json.loads((target/'result.json').read_bytes())
             if (report['run_id']!=store.run_id or report['unit']!=unit or report['run_usage']!=list(ledger.usage('run',store.run_id))):
                 raise ValueError('relation_terminal_receipt_changed')
-            if unit not in budget.DIAGNOSTIC and report['complete']!=complete_state(store.load(),unit):
-                raise ValueError('relation_terminal_state_changed')
+            if unit not in budget.DIAGNOSTIC:
+                if report['complete']!=complete_state(store.load(),unit):raise ValueError('relation_terminal_state_changed')
+                path=target/'initial_draft.json'
+                actual=digest(json.loads(path.read_bytes())) if path.exists() else None
+                if report.get('initial_draft_sha256')!=actual:raise ValueError('relation_initial_draft_changed')
             budget.record_terminal(ledger,store.run_id,report['complete'],digest(report))
             return dict(unit=unit,complete=report['complete'],api_calls=0,replayed_terminal=True)
         budget.check_unknowns(ledger)
@@ -268,14 +307,15 @@ def execute(environment,workspace,stage,unit,*,resume=False):
             for _ in range(len(budget.SCHEDULES[unit])+1):
                 result=run(source,model,ReadinessTools(source,None,knowledge=k),store,m,offline_owner=True,pause_after=1)
                 state=store.load();complete=complete_state(state,unit)
-                if state['model_calls']==len(source.specification['clauses'])+1 and not (target/'initial_draft.json').exists():
-                    save_new(target/'initial_draft.json',{'requirements':state['requirements'],'source_version':source.version,
-                        'classification':'actual_model_draft','formal_acceptance':False})
+                export_initial_draft(source,store,target)
                 print(json.dumps({'unit':unit,'phase':state['phase'],'model_calls':state['model_calls'],
                     'complete':complete,'stop_reason':result['stop_reason'],'stage_occupied_micros':ledger.usage()[3]}),flush=True)
                 if complete or result['stop_reason']!='PAUSED_CHECKPOINT' or state.get('last_error'):break
             report={'complete':complete,'stop_reason':result['stop_reason'],'last_error':state.get('last_error'),
                 'requirements':state['requirements'],'analysis_items':state.get('analysis_items',[]),'events':store.events()}
+        initial=target/'initial_draft.json'
+        if unit not in budget.DIAGNOSTIC:
+            report['initial_draft_sha256']=digest(json.loads(initial.read_bytes())) if initial.exists() else None
         report.update(unit=unit,run_id=store.run_id,projections=adapter.projections,
             run_usage=ledger.usage('run',store.run_id),stage_usage=ledger.usage(),
             elapsed_segment_seconds=round(time.monotonic()-start,3),resumed=resume,
@@ -298,7 +338,7 @@ def main():
     if a.command=='freeze-workflow':value=freeze_workflow(a.workflow)
     elif a.command=='prepare':value=prepare(a.environment,a.workspace,a.inputs,a.workflow,a.scoring_sha256 or '')
     elif a.command=='amend':
-        authority();l=StageLedger(a.stage,read_plan(a.stage))
+        check_stage(a.stage);authority();l=StageLedger(a.stage,read_plan(a.stage))
         try:l.amend_plan(budget.upgrade_plan(l.plan),budget.AUTHORIZATION);value={'version':l.plan['version'],'usage':l.usage(),'api_calls':0}
         finally:l.close()
     else:

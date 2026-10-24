@@ -203,12 +203,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--historical-checkpoint', type=Path)
+    parser.add_argument('--approved-v29',action='store_true',help='Offline only: inspect approved per-step CloudConfig ceilings')
     args = parser.parse_args()
     reports = []
     with tempfile.TemporaryDirectory(prefix='ada-relation-preflight-') as d:
         for i, (full, count, pressure) in enumerate(((False,8,False),(False,40,True),(True,40,True))):
             root = Path(d)/str(i); root.mkdir()
-            result, _, _ = probe(root, full=full, count=count, pressure=pressure)
+            result, _, _ = probe(root, full=full, count=count, pressure=pressure,approved_capacity=args.approved_v29)
             reports.append(result)
     if args.historical_checkpoint:
         import sqlite3
@@ -217,13 +218,20 @@ def main():
         values=[{k:v for k,v in r.items() if k!='version'} for r in candidate['requirements']]
         if len(values)!=34: raise ValueError('historical_pressure_requires_34_actual_requirements')
         with tempfile.TemporaryDirectory(prefix='ada-relation-history-') as h:
-            historic,_,_=probe(Path(h),full=True,count=34,pressure=True,historical=values)
+            historic,_,_=probe(Path(h),full=True,count=34,pressure=True,historical=values,approved_capacity=args.approved_v29)
             historic['historical_candidate_sha256']=digest(candidate['requirements'])
             historic['historical_candidate_not_runtime_seed']=True
             reports.append(historic)
     result = {'version': contract.VERSION, 'api_calls': 0, 'admitted': all(x['admitted'] for x in reports),
               'limits': {'wire_bytes': 98304, 'conservative_tokens': 100000, 'margin_percent': 10},
               'reports': reports, 'measurement_limits_are_not_runtime_authorization': True}
+    if args.approved_v29:
+        from ada.state.relation_budget import VERSION,CAPS,SCHEDULES,FULL
+        result.update(version=VERSION,limits={'wire_bytes':262144,'five_step_input_caps':list(CAPS),
+            'full_scope_input_caps':list(SCHEDULES[FULL]),'format_input_cap':190000,'margin_percent':10},
+            fresh_cases_pending=True,original_ledger_untouched=True)
+        result['admitted']=result['admitted'] and all(m.get('runtime_projection_error') is None
+            for r in reports for m in r['measurements'])
     with args.output.open('x') as out: json.dump(result, out, indent=2, ensure_ascii=False)
     print(json.dumps({'admitted': result['admitted'], 'api_calls': 0,
         'cases': [{'full': r['full_specification'], 'complete': r['mechanism_complete'], 'error': r['last_error'],

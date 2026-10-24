@@ -2,6 +2,31 @@
   "version": "gate-a-stage-plan-v29-relation-reasoning",
   "api_calls": 0,
   "admitted": true,
+  "limits": {
+    "wire_bytes": 262144,
+    "five_step_input_caps": [
+      20000,
+      100000,
+      120000,
+      100000,
+      160000
+    ],
+    "full_scope_input_caps": [
+      20000,
+      120000,
+      120000,
+      120000,
+      120000,
+      120000,
+      120000,
+      120000,
+      120000,
+      100000,
+      160000
+    ],
+    "format_input_cap": 190000,
+    "margin_percent": 10
+  },
   "reports": [
     {
       "full_specification": false,
@@ -88,7 +113,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -99,7 +125,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -110,7 +137,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_critique",
@@ -121,7 +149,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_repair",
@@ -132,7 +161,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         }
       ],
       "api_calls": 0,
@@ -223,7 +253,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -234,7 +265,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -245,7 +277,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_critique",
@@ -256,7 +289,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_repair",
@@ -267,7 +301,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         }
       ],
       "api_calls": 0,
@@ -436,7 +471,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -447,7 +483,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -458,7 +495,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -469,7 +507,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -480,7 +519,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -491,7 +531,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -502,7 +543,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -513,7 +555,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -524,7 +567,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_critique",
@@ -535,7 +579,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_repair",
@@ -546,7 +591,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         }
       ],
       "api_calls": 0,
@@ -715,7 +761,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -726,7 +773,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -737,7 +785,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -748,7 +797,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -759,7 +809,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -770,7 +821,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -781,7 +833,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -792,7 +845,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_draft",
@@ -803,7 +857,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_critique",
@@ -814,7 +869,8 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         },
         {
           "phase": "relation_repair",
@@ -825,14 +881,17 @@
           "api_sent": false,
           "input_cap": 190000,
           "wire_cap": 262144,
-          "ten_percent_margin": true
+          "ten_percent_margin": true,
+          "runtime_projection_error": null
         }
       ],
       "api_calls": 0,
-      "semantic_quality": "NOT_TESTED"
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_sha256": "87894db0f38d59d158692255b914a01f2683c1c2cfe1bc238de398d4bfe9c9a0",
+      "historical_candidate_not_runtime_seed": true
     }
   ],
-  "semantic_quality": "NOT_TESTED",
+  "measurement_limits_are_not_runtime_authorization": true,
   "fresh_cases_pending": true,
   "original_ledger_untouched": true
 }
