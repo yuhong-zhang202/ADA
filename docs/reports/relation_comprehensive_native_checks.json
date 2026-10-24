@@ -1,0 +1,182 @@
+{
+  "vectors": [
+    {
+      "name": "plan-valid",
+      "native_expected": true,
+      "host_expected": true
+    },
+    {
+      "name": "plan-blank",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "plan-unknown-source",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "plan-duplicate-id",
+      "native_expected": true,
+      "host_expected": false
+    },
+    {
+      "name": "plan-missing-clause",
+      "native_expected": true,
+      "host_expected": false
+    },
+    {
+      "name": "plan-unknown-operation",
+      "native_expected": true,
+      "host_expected": false
+    },
+    {
+      "name": "plan-duplicate-source",
+      "native_expected": true,
+      "host_expected": false
+    },
+    {
+      "name": "draft-TASK-A",
+      "native_expected": true,
+      "host_expected": true
+    },
+    {
+      "name": "draft-wrong-clause-TASK-A",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "draft-self-dependency-TASK-A",
+      "native_expected": true,
+      "host_expected": false
+    },
+    {
+      "name": "draft-empty-definition-TASK-A",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "draft-TASK-B",
+      "native_expected": true,
+      "host_expected": true
+    },
+    {
+      "name": "draft-wrong-clause-TASK-B",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "draft-self-dependency-TASK-B",
+      "native_expected": true,
+      "host_expected": false
+    },
+    {
+      "name": "draft-empty-definition-TASK-B",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "draft-existing-id",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "critique-valid",
+      "native_expected": true,
+      "host_expected": true
+    },
+    {
+      "name": "critique-index-null",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "critique-index-negative",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "critique-index-out-of-range",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "critique-index-boolean",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "critique-unknown-id",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "critique-required-target",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "critique-stale",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "critique-entirely-missing",
+      "native_expected": true,
+      "host_expected": true
+    },
+    {
+      "name": "repair-retain-unresolved",
+      "native_expected": true,
+      "host_expected": true
+    },
+    {
+      "name": "repair-actual-change",
+      "native_expected": true,
+      "host_expected": true
+    },
+    {
+      "name": "repair-immutable-coverage",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "repair-immutable-refs",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "repair-accept-no-target",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "repair-accept-no-change",
+      "native_expected": true,
+      "host_expected": false
+    },
+    {
+      "name": "repair-missing-mapping",
+      "native_expected": true,
+      "host_expected": false
+    },
+    {
+      "name": "repair-duplicate-target",
+      "native_expected": true,
+      "host_expected": false
+    },
+    {
+      "name": "repair-missing-disposition",
+      "native_expected": false,
+      "host_expected": false
+    },
+    {
+      "name": "repair-unknown-disposition",
+      "native_expected": false,
+      "host_expected": false
+    }
+  ],
+  "passed": 35,
+  "api_calls": 0,
+  "native_only_success_is_not_acceptance": true
+}
