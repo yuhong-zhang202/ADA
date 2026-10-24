@@ -112,3 +112,14 @@ def test_cli_reads_only_original_exact_v25_or_v26_plan(tmp_path):
     with pytest.raises(ValueError,match='recovery_plan_changed'):read_plan(tmp_path)
     with pytest.raises(ValueError,match='original_stage_ledger_required'):read_plan(tmp_path/'missing')
     ledger.close()
+
+
+@pytest.mark.parametrize('role,count',[('ada',14),('planning_owner',2)])
+def test_format_requests_count_against_the_role_cap(tmp_path,role,count):
+    ledger=amended(tmp_path)
+    for i in range(count):
+        ledger.reserve(f'call-{i}','recovery-test','R',role,'p',recovery.AMOUNT)
+        ledger.settle(f'call-{i}',{'input_tokens':0,'output_tokens':0,'error':'invalid_proposal'},0,'{}')
+    with pytest.raises(ValueError,match='recovery_role_limit'):
+        ledger.reserve(f'call-{count-1}:format:1','recovery-test','R',role,'fix',recovery.AMOUNT)
+    ledger.close()

@@ -280,3 +280,71 @@ def test_clarification_prompt_and_native_schema_have_no_approval_conflict(waitin
     schema=payload['response_format']['json_schema']['schema']['properties']['parameters']['properties']
     assert schema['decision']['enum']==['clarified','unknown','deny']
     assert schema['document_ids']['minItems']==0
+
+
+def test_owner_denial_cannot_be_used_to_clear_registered_holds(waiting):
+    source,runner,tools,store,model,manifest=waiting
+    register(source,store,review_record(source,store))
+    class Owner:
+        calls=0
+        def propose(self,*unused):
+            self.calls+=1
+            return json.dumps({'tool':'owner_response','parameters':{'actor':source.rules['actor']['id'],
+                'scope':'approve_sandbox_identity_view','document_ids':[source.rules['facts'][0]['id']],
+                'decision':'unknown','explanation':'A scripted nonapproval.'},'reason':'test','evidence_ids':[]}),{'offline':True}
+    owner=Owner();tools.owner_model=owner
+    original=copy.deepcopy(store.load()['recovery_request'])
+    def clear_holds(*unused):
+        model.calls+=1
+        a=copy.deepcopy(original);a['parameters']['unresolved']=[]
+        a['parameters']['bindings']['R3']=[c['id'] for c in source.conditions['checks']]
+        return json.dumps(a),{'offline':True}
+    model.propose=clear_holds
+    run(source,model,tools,store,manifest,acceptance_review=registered_acceptance_review)
+    state=store.load()
+    assert owner.calls==1 and runner.calls==0 and not state.get('approval')
+    assert state['plan']['recovery']['requirement_statuses']=={'R3':'BLOCKED'}
+    assert state['last_error']['reason']=='recovery_plan_proposal_changed'
+
+
+@pytest.mark.parametrize('changed_artifact',[False,True])
+def test_interrupted_partial_completion_resumes_without_model_or_effect(waiting,changed_artifact):
+    from pathlib import Path
+    source,runner,tools,store,model,manifest=waiting
+    advance(waiting,review_record(source,store))
+    state=store.load();state['done']=False;state['phase']='reporting'
+    store.save(state)
+    if changed_artifact:Path(state['artifact']['view_path']).unlink()
+    calls=model.calls
+    result=run(source,model,tools,store,manifest,offline_owner=True,acceptance_review=registered_acceptance_review)
+    assert model.calls==calls and runner.calls==1 and store.load()['done']
+    assert result['stop_reason']==('SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED' if changed_artifact
+                                   else 'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED')
+    if changed_artifact:assert result['requirements'][0]['outcome']!='FIXED'
+
+
+def test_format_repair_keeps_clarification_tool_authorized(tmp_path,monkeypatch):
+    from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+    from ada.state.stage import StageLedger
+    from ada.cli_gate_a import PLAN_V22
+    from tests.unit.test_gate_a import config
+    monkeypatch.setenv('DASHSCOPE_API_KEY','SYNTHETIC-TEST-NO-NETWORK')
+    class Transport:
+        calls=0
+        def post(self,c,p):
+            self.calls+=1
+            assert 'clarify_rules' in p['response_format']['json_schema']['schema']['properties']['tool']['enum']
+            action={'tool':'clarify_rules','parameters':{'questions':['Which documented rule applies?']}}
+            if self.calls==2:action.update(reason='Clarify existing facts only',evidence_ids=['E1'])
+            return {'model':c.model_id,'usage':{'prompt_tokens':100,'completion_tokens':50},
+                    'choices':[{'finish_reason':'stop','message':{'content':json.dumps(action)}}]}
+    ledger=StageLedger(tmp_path/'isolated',PLAN_V22);ledger.register_run('test',{})
+    transport=Transport();model=StageAccountedModel(ReadinessModel(config(),transport),ledger,'test',lambda:None)
+    envelope={'role':'ada','specification':{},'observations':[],'documents':{},
+        'state':{'phase':'investigation','requirements_review_required':False,'recovery_review':recovery.VERSION,
+                 'known_evidence':[{'id':'E1','tool':'inspect_source'}]}}
+    try:
+        raw,usage=model.propose(envelope,'test:ada:0','R')
+        assert json.loads(raw)['tool']=='clarify_rules' and transport.calls==2 and ledger.usage()[0]==2
+        assert usage['format_repair']['repair_request_id']=='test:ada:0:format:1'
+    finally:ledger.close()

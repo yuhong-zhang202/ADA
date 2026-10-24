@@ -79,12 +79,12 @@ def pricing(ledger,run_id,manifest,request_id,role,amount):
     config,window=run_model(ledger,manifest);check_unknowns(ledger)
     if amount!=AMOUNT or role not in {'ada','planning_owner'}:raise ValueError('recovery_request_reservation_mismatch')
     rows=ledger.db.execute('SELECT id,role,error FROM requests WHERE run_id=?',(run_id,)).fetchall()
+    if sum(r[1]==role for r in rows)>=(14 if role=='ada' else 2):
+        raise ValueError('recovery_role_limit')
     if ':format:' in request_id:
         if not request_id.endswith(':format:1') or any(':format:' in r[0] for r in rows):
             raise ValueError('recovery_format_limit')
         parent=ledger.request(request_id[:-9])
         if not parent or parent['run_id']!=run_id or parent['role']!=role or parent['status']!='SETTLED' or parent['error']!='invalid_proposal':
             raise ValueError('recovery_format_parent_required')
-    elif sum(r[1]==role and ':format:' not in r[0] for r in rows)>=(14 if role=='ada' else 2):
-        raise ValueError('recovery_role_limit')
     return request_id,json.dumps(config,sort_keys=True),window

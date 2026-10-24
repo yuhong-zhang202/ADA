@@ -294,7 +294,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             return report(state,store.run_id)
         pending_report=(state['manifest'].get('execute_approved_plan') and state.get('phase')=='reporting'
             and state.get('acceptance') and state.get('stop_reason') in {
-                'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING','ACCEPTANCE_NOT_SATISFIED','REQUIREMENT_ACCEPTANCE_COMPLETE'})
+                'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING','ACCEPTANCE_NOT_SATISFIED','REQUIREMENT_ACCEPTANCE_COMPLETE',
+                'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED'})
         if state.get('done') or pending_report:
             # A historic PASS is not evidence that today's artifact still exists.
             if state.get('acceptance'):
@@ -583,6 +584,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 observation=tools.clarify(p['questions'],f'{store.run_id}:owner:{d["alignments"]}',offline_owner)
                 d['alignments']+=1
             elif tool=='align_plan':
+                if d.get('recovery_request') and p!=d['recovery_request']['parameters']:
+                    raise ValueError('recovery_plan_proposal_changed')
                 limit=d['manifest'].get('plan',{}).get('max_owner_calls_per_run',2) if recovery.enabled(d) else 2
                 if d['alignments']>=limit: raise ValueError('alignment_limit')
                 pending=bool(p['unresolved']) and recovery.enabled(d)
