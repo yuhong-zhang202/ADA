@@ -51,8 +51,11 @@ def schema(envelope):
     sources=list(c.sources(envelope['specification']));clauses=[x['id'] for x in envelope['specification']['clauses']]
     def bind(node):
         if not isinstance(node,dict):return
-        if node.get('type')=='string' and 'pattern' not in node:
-            node['pattern']=r'\S'
+        # Do not add a search-style regexp for free text. Provider decoders may
+        # interpret pattern as a whole-string grammar (the live calibration
+        # returned one character for every field constrained by bare \S).
+        # Native length limits + explicit instructions remain; authoritative
+        # host shape rejects whitespace-only text without changing the answer.
         props=node.get('properties',{})
         if set(props)=={'requirement_id','field','index'}:
             # Express the existing host rule jointly, rather than allowing every

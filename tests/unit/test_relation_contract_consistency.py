@@ -29,7 +29,7 @@ def vectors():
             schema=schema(envelope)['json_schema']['schema'],host_expected=host,native_expected=native))
     p={'plan':plan()}
     add('plan-valid',copy.deepcopy(p))
-    add('plan-blank',copy.deepcopy(p),False,False,lambda p:p['plan']['operations'][0].update(action=' \t\n'))
+    add('plan-blank',copy.deepcopy(p),False,True,lambda p:p['plan']['operations'][0].update(action=' \t\n'))
     add('plan-unknown-source',copy.deepcopy(p),False,False,lambda p:p['plan']['operations'][0]['basis'].update(source_ids=['UNKNOWN']))
     add('plan-duplicate-id',copy.deepcopy(p),False,True,lambda p:p['plan']['operations'][1].update(id=p['plan']['operations'][0]['id']))
     add('plan-missing-clause',copy.deepcopy(p),False,True,lambda p:p['plan']['operations'][1].update(clause_refs=['TASK-A']))
@@ -95,3 +95,24 @@ def test_remaining_cross_output_constraints_are_disclosed():
 if __name__=='__main__':
     import sys
     with open(sys.argv[1],'w') as f:json.dump(vectors(),f)
+
+
+def test_no_search_style_patterns_or_silent_text_repair():
+    # Standard JSON Schema searches; constrained decoders may match the whole
+    # string. Every transmitted regex must accept representative valid strings
+    # under BOTH interpretations. Free text must retain native length bounds,
+    # never be reduced to a one-character grammar just to reject whitespace.
+    import re
+    for row in vectors():
+        def walk(node):
+            if isinstance(node,dict):
+                if 'pattern' in node:
+                    assert node['pattern'].startswith('^') and node['pattern'].endswith('$')
+                    for value in ('R','req-s1-03','OP_123'):
+                        assert re.search(node['pattern'],value) and re.fullmatch(node['pattern'],value)
+                if node.get('type')=='string' and 'pattern' not in node:
+                    assert node.get('minLength')==1 and node.get('maxLength',0)>1
+                for child in node.values():walk(child)
+            elif isinstance(node,list):
+                for child in node:walk(child)
+        walk(row['schema'])
