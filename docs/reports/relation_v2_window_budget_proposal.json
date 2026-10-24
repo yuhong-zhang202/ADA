@@ -1,0 +1,56 @@
+{
+  "checked_at": "2026-10-24T18:51:29.695643+00:00",
+  "status": "PROPOSED_NOT_AUTHORIZED",
+  "usage": [
+    387,
+    2144194,
+    1152935,
+    21899892
+  ],
+  "runs": 46,
+  "states": {
+    "SETTLED": 385,
+    "UNKNOWN": 2
+  },
+  "prior_plan_sha256": "643a31834a0820443690913af9e0904e20b7b7ef5465291d8570262a9d2253d8",
+  "calibration": {
+    "calls": 5,
+    "cost_micros": 1491920
+  },
+  "formal": {
+    "calls": 30,
+    "cost_micros": 8951520
+  },
+  "diagnostics": {
+    "calls": 4,
+    "cost_micros": 1193536
+  },
+  "base_requests": 39,
+  "base_cost_micros": 11636976,
+  "base_cumulative_micros": 33536868,
+  "conditional_full_cost_micros": 3562224,
+  "all_remaining_worst": {
+    "calls": 437,
+    "input_tokens": 7284194,
+    "output_tokens": 1767835,
+    "cost_micros": 37099092
+  },
+  "existing_limits": {
+    "calls": 439,
+    "cost_micros": 40000000,
+    "input_tokens": 7966700,
+    "output_tokens": 1824588
+  },
+  "proposed_max_runs": 58,
+  "full_future_buffer_micros": 11338592,
+  "max_occupied_before_full_micros": 25099184,
+  "max_actual_new_occupancy_before_full_micros": 3199292,
+  "new_paid_calls": 0,
+  "pricing_verified_date": "2026-10-24",
+  "official_price_url": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "official_output_limit_url": "https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions",
+  "input_cny_per_million": 2,
+  "output_cny_per_million": 8,
+  "max_completion_tokens_includes_thinking": true,
+  "output_accounting_variance_reserved": 10
+}
