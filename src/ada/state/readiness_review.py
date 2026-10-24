@@ -56,6 +56,7 @@ def review_packet(source,state):
         'analysis_items':state.get('analysis_items',[]),
         'analysis_resolution':state.get('analysis_resolution'),
         'execution_plan':state['plan'],
+        'recovery_dispositions':state['plan'].get('recovery'),
         'conditions':acceptance_conditions(state['requirements']),
         'limitation':'Independent requirement and check-coverage review only; no data PASS authority.'}
 

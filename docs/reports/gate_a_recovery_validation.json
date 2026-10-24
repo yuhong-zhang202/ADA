@@ -1,0 +1,66 @@
+{
+  "date": "2026-10-24",
+  "code_commit": "d2f338f",
+  "model_api_calls": 0,
+  "gate_a_progress_percent": 75,
+  "full_regression": {
+    "commit": "d2f338f",
+    "passed": 1162,
+    "failed": 0,
+    "seconds": 80.19,
+    "command": "PYTHONPATH=src:. python -m pytest -q"
+  },
+  "followup_review": "no actionable P1/P2 findings",
+  "preflight": {
+    "model_api_calls": 0,
+    "first_projection_bytes": 47208,
+    "revalidated_source_queries": 7,
+    "candidate_requirements": 34,
+    "stage_usage": [
+      316,
+      1779315,
+      887427,
+      16383618
+    ]
+  },
+  "docker_retest": {
+    "mode": "actual Docker and external actual-data validation; scripted ADA, owner and independent-review doubles",
+    "model_api_calls": 0,
+    "docker_attempts": 1,
+    "stop_reason": "PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED",
+    "deep_scope_ready": false,
+    "requirements": [
+      {
+        "id": "R1",
+        "coverage": "deep",
+        "outcome": "FIXED"
+      },
+      {
+        "id": "R2",
+        "coverage": "not_evaluated",
+        "outcome": null
+      },
+      {
+        "id": "R3",
+        "coverage": "deep",
+        "outcome": "BLOCKED"
+      }
+    ],
+    "source_unchanged": true,
+    "source_version": "c1d82d22f15bcc25fc86c2e8216815e55a06db65ce17850555f8704147a6d4c0",
+    "artifact_hashes": [
+      "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea"
+    ],
+    "run_id": "51c668aa48334e45ae6bf1bcaf5a2f98",
+    "semantic_acceptance": false
+  },
+  "external_checks": {
+    "before_passed": false,
+    "after_passed": true,
+    "check_count": 23,
+    "formal_outcome": "INCOMPLETE",
+    "records_conserved": true
+  },
+  "raw_docker_receipt_sha256": "50951c3050cddf84c1cc871311987c695b1c004e1b35874414775e5758bf777f",
+  "business_run_status": "not started; v26 amendment not applied"
+}

@@ -34,6 +34,14 @@ def report(state,run_id):
               'description':r['description'],'coverage':r['coverage'],
               'specification_refs':r['specification_refs'],'outcome':None,'lifecycle':'PENDING','holds':[],
               'data_check_outcome':None,'semantic_coverage':'UNVERIFIED'}
+        hold=(plan or {}).get('recovery',{}).get('requirement_statuses',{}).get(r['id'])
+        if hold:
+            item['outcome']=hold if hold in {'BLOCKED','DEFERRED'} else 'INCOMPLETE'
+            item['lifecycle']='TERMINAL' if hold in {'BLOCKED','DEFERRED'} else 'RESOLUTION'
+            item['holds']=[{'kind':hold,'review_registration':plan['recovery']['registration_event_id'],
+                           'reason':'Host-registered independent disposition; retained in the required scope, not data PASS.'}]
+            item['semantic_coverage']='UNVERIFIED'
+            results.append(item);continue
         if r['coverage']=='not_evaluated':
             item['holds']=[{'kind':'coverage','reason':'not evaluated in this run; not evidence of missing data'}]
         elif plan and after and not state.get('acceptance_invalidated'):

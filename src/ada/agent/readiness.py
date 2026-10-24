@@ -13,6 +13,7 @@ from ada.domain.requirement_review import review_clause,merge_clause_review,vali
 from ada.policies.readiness import check
 from ada.reporting.readiness import report
 from ada.adapters.knowledge import KNOWLEDGE_TOOLS,check_requirements
+from ada.state import readiness_recovery as recovery
 
 
 class GraphState(TypedDict):
@@ -146,6 +147,7 @@ def context(source,state):
                 for r in state['requirements']],
                      'validation_scope':state['manifest'].get('validation_scope'),
                      'knowledge':state['manifest'].get('knowledge'),
+                     'recovery_review':state['manifest'].get('recovery_review'),
                      'knowledge_calls_remaining':state['manifest'].get('knowledge',{}).get('max_calls',0)-state.get('knowledge_calls',0),
                      'requirement_traceability_required':bool(state['manifest'].get('requirement_traceability')),
                      'analysis_reference_mode':state['manifest'].get('analysis_reference_mode','quote'),
@@ -212,6 +214,9 @@ def validate_candidate_seed(seed,manifest,source):
 
 
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None,candidate_seed=None,acceptance_review=None):
+    if manifest.get('recovery_review') is not None and (
+            manifest['recovery_review']!=recovery.VERSION or not manifest.get('independent_acceptance_required')):
+        raise ValueError('recovery_requires_independent_acceptance')
     knowledge=getattr(tools,'knowledge',None)
     knowledge_config=manifest.get('knowledge')
     if knowledge_config is not None:
@@ -241,6 +246,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
     identity=RunIdentity()
 
     def accept_current(d,view_path=None):
+        recovery.verify_plan(source,d,store)
         if d['manifest'].get('independent_acceptance_required'):
             if not d.get('acceptance_plan'):
                 raise ValueError('independent_acceptance_plan_required')
@@ -282,12 +288,14 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         elif candidate_seed is not None:
             raise ValueError('candidate_seed_resume_missing_lineage')
         source.check_unchanged()
+        recovery.verify_plan(source,state,store)
         if state.get('pending_effect'):
             state['stop_reason']='SYSTEM_BLOCKED_UNKNOWN_EFFECT'; store.save(state)
             return report(state,store.run_id)
         pending_report=(state['manifest'].get('execute_approved_plan') and state.get('phase')=='reporting'
             and state.get('acceptance') and state.get('stop_reason') in {
-                'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING','ACCEPTANCE_NOT_SATISFIED','REQUIREMENT_ACCEPTANCE_COMPLETE'})
+                'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING','ACCEPTANCE_NOT_SATISFIED','REQUIREMENT_ACCEPTANCE_COMPLETE',
+                'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED'})
         if state.get('done') or pending_report:
             # A historic PASS is not evidence that today's artifact still exists.
             if state.get('acceptance'):
@@ -362,6 +370,22 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             store.append(identity,'model_error',details)
             return {'data':d,'stop':True}
 
+    def needs_recovery(d):
+        return recovery.enabled(d) and d.get('recovery_request') and not d.get('plan')
+
+    def recover_plan(s):
+        d=s['data']
+        receipt=recovery.registered(source,d,store)
+        if receipt is None:
+            d['stop_reason']=recovery.WAITING;store.save(d)
+            return {'data':d,'stop':True}
+        proposal=d['recovery_request']
+        action=Action('align_plan',copy.deepcopy(proposal['parameters']),proposal['reason'],proposal['evidence_ids'])
+        d['action']=vars(action);d['action_origin']='harness_recovery'
+        d['action_id']=store.append(identity,'action',dict(vars(action),call=None,origin='harness_recovery'))
+        d.pop('stop_reason',None);store.save(d)
+        return {'data':d,'stop':False}
+
     def needs_validation(d):
         return bool(d.get('artifact')) and not d.get('acceptance') and not d.get('pending_effect')
 
@@ -424,7 +448,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         return {'data':d,'stop':False}
 
     def next_work(d):
-        return ('review' if needs_independent_review(d) else 'validate' if needs_validation(d) else 'prepare' if needs_preparation(d)
+        return ('recovery' if needs_recovery(d) else 'review' if needs_independent_review(d) else 'validate' if needs_validation(d) else 'prepare' if needs_preparation(d)
                 else 'revalidate' if needs_revalidation(d) else 'propose')
 
     def validate_artifact(s):
@@ -553,19 +577,39 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 found=[e for e in d['evidence'] if e['id']==p['evidence_id']]
                 if len(found)!=1: raise ValueError('evidence_missing')
                 observation=found[0]['observation']
-            elif tool=='align_plan':
-                if d['alignments']>=2: raise ValueError('alignment_limit')
-                plan=tools.plan(p,d['requirements'],d['evidence'])
-                d['phase']='resolution'
+            elif tool=='clarify_rules':
+                if d['alignments']>=d['manifest'].get('plan',{}).get('max_owner_calls_per_run',2):
+                    raise ValueError('alignment_limit')
                 owner_requested=True
-                observation,approval=tools.align(p,plan,f'{store.run_id}:owner:{d["alignments"]}',offline_owner)
-                d['alignments']+=1; d['plan']=plan; d['approval']=approval
-                d['before']=tools.accept()
-                store.append(identity,'before_acceptance',d['before'])
-                store.append(identity,'plan',plan); store.append(identity,'approval',approval)
-                d['phase']='ready_for_sandbox' if approval else 'resolution'
-                observation=dict(observation,plan_id=plan['id'],approved=bool(approval),before=d['before'])
+                observation=tools.clarify(p['questions'],f'{store.run_id}:owner:{d["alignments"]}',offline_owner)
+                d['alignments']+=1
+            elif tool=='align_plan':
+                if d.get('recovery_request') and p!=d['recovery_request']['parameters']:
+                    raise ValueError('recovery_plan_proposal_changed')
+                limit=d['manifest'].get('plan',{}).get('max_owner_calls_per_run',2) if recovery.enabled(d) else 2
+                if d['alignments']>=limit: raise ValueError('alignment_limit')
+                pending=bool(p['unresolved']) and recovery.enabled(d)
+                if pending and not d.get('recovery_request'):
+                    # Keep the exact model proposal; neither owner nor sandbox is
+                    # called until an external review is registered by the host.
+                    d['recovery_request']=copy.deepcopy(d['action'])
+                    d['phase']='resolution';d['stop_reason']=recovery.WAITING;stop=True
+                    observation={'independent_recovery_review_required':True,
+                                 'uncertainties':p['unresolved'],'status':'INVESTIGATING','approval':False}
+                else:
+                    kwargs={'recovery_state':d,'recovery_store':store} if pending else {}
+                    plan=tools.plan(p,d['requirements'],d['evidence'],**kwargs)
+                    d['phase']='resolution'
+                    owner_requested=True
+                    observation,approval=tools.align(p,plan,f'{store.run_id}:owner:{d["alignments"]}',offline_owner)
+                    d['alignments']+=1; d['plan']=plan; d['approval']=approval
+                    d['before']=tools.accept()
+                    store.append(identity,'before_acceptance',d['before'])
+                    store.append(identity,'plan',plan); store.append(identity,'approval',approval)
+                    d['phase']='ready_for_sandbox' if approval else 'resolution'
+                    observation=dict(observation,plan_id=plan['id'],approved=bool(approval),before=d['before'])
             elif tool=='prepare_view':
+                recovery.verify_plan(source,d,store)
                 if d['manifest'].get('independent_acceptance_required'):
                     accept_current(d)  # Reject stale review before any side effect.
                 previous=d.pop('acceptance',None)
@@ -581,7 +625,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 store.append(identity,'acceptance',observation)
                 if d['manifest'].get('execute_approved_plan') and d.get('action_origin')=='harness':
                     d['stop_reason']=('REQUIREMENT_ACCEPTANCE_COMPLETE' if observation.get('formal_outcome')=='PASS'
-                        else 'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if observation['passed'] else 'ACCEPTANCE_NOT_SATISFIED')
+                        else 'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED' if d['plan'].get('recovery') and observation['passed'] else 'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING' if observation['passed'] else 'ACCEPTANCE_NOT_SATISFIED')
                     stop=True
             elif tool=='finish':
                 observation={'model_explanation':p['reason'],'formal_result':'external acceptance only'}
@@ -620,7 +664,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             d['last_error']={'category':category,'tool':tool,'reason':reason[:120]}
             d['rejected_proposal']=d['action']
             d['contract_errors']=d.get('contract_errors',0)+1
-            if (d['pending_effect'] or owner_requested or d.get('action_origin') in {'harness','parent_query_revalidation'}
+            if (d['pending_effect'] or owner_requested or d.get('action_origin') in {'harness','parent_query_revalidation','harness_recovery'}
                     or category=='ACCESS_BLOCKED' or d['contract_errors']>=2):
                 d['stop_reason']=category; stop=True
         d.pop('action',None); d.pop('action_origin',None); store.save(d)
@@ -630,15 +674,16 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
 
     def reporting(s):
         d=s['data']
-        if d.get('stop_reason') not in {'PAUSED_CHECKPOINT','WAITING_INDEPENDENT_ACCEPTANCE_REVIEW'}: d['done']=True
+        if d.get('stop_reason') not in {'PAUSED_CHECKPOINT','WAITING_INDEPENDENT_ACCEPTANCE_REVIEW',recovery.WAITING}: d['done']=True
         store.save(d); result=report(d,store.run_id)
         store.append(identity,'report',result)
         return {'data':d,'stop':True}
 
     graph=StateGraph(GraphState)
-    for name,node in [('review',independent_review),('propose',propose),('prepare',prepare_approved),('validate',validate_artifact),('revalidate',revalidate_query),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
+    for name,node in [('recovery',recover_plan),('review',independent_review),('propose',propose),('prepare',prepare_approved),('validate',validate_artifact),('revalidate',revalidate_query),('gate',gate),('execute',execute),('report',reporting)]: graph.add_node(name,node)
     graph.add_conditional_edges(START,lambda s:next_work(s['data']))
     graph.add_conditional_edges('review',lambda s:'report' if s['stop'] else next_work(s['data']))
+    graph.add_conditional_edges('recovery',lambda s:'report' if s['stop'] else 'gate')
     graph.add_edge('prepare','gate')
     graph.add_edge('validate','gate')
     graph.add_edge('revalidate','gate')

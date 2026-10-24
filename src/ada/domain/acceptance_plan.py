@@ -52,7 +52,7 @@ def validator_hashes():
     root = Path(__file__).resolve().parents[1]
     names = ('domain/acceptance_plan.py', 'domain/readiness.py',
              'adapters/catalog.py', 'tools/validation/readiness.py',
-             'state/readiness_review.py')
+             'state/readiness_review.py', 'state/readiness_recovery.py')
     return {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in names}
 
 
@@ -139,9 +139,18 @@ def _validate_review(review, candidate):
     _require(review['candidate_sha256'] == digest(candidate), 'acceptance_review_candidate_mismatch')
 
 
+def _validate_repair_coverage(execution_plan,candidate):
+    if execution_plan.get('recovery'):
+        selected=set(execution_plan['recovery']['repair_requirement_ids'])
+        entries=[e for e in candidate['conditions'] if e['requirement_id'] in selected]
+        _require(entries and {e['requirement_id'] for e in entries}==selected
+                 and all(e['check_ids'] for e in entries),'recovery_repair_acceptance_coverage_missing')
+
+
 def freeze_acceptance_plan(source, requirements, execution_plan, candidate, review: TrustedReview):
     _require(type(review) is TrustedReview, 'acceptance_trusted_review_required')
     _validate_candidate(source, requirements, execution_plan, candidate)
+    _validate_repair_coverage(execution_plan,candidate)
     receipt = asdict(review)
     _validate_review(receipt, candidate)
     payload = {'candidate': candidate, 'review': receipt}
@@ -159,3 +168,4 @@ def verify_acceptance_plan(source, requirements, execution_plan, frozen_plan):
              'acceptance_frozen_hash')
     _validate_candidate(source, requirements, execution_plan, frozen_plan['candidate'])
     _validate_review(frozen_plan['review'], frozen_plan['candidate'])
+    _validate_repair_coverage(execution_plan,frozen_plan['candidate'])

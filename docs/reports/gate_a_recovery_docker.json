@@ -1,0 +1,1158 @@
+{
+  "mode": "actual Docker and external actual-data validation; scripted ADA, owner and independent-review doubles",
+  "model_api_calls": 0,
+  "ada_scripted_calls": 10,
+  "docker_attempts": 1,
+  "stop_reason": "PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED",
+  "deep_scope_ready": false,
+  "requirements": [
+    {
+      "id": "R1",
+      "coverage": "deep",
+      "outcome": "FIXED"
+    },
+    {
+      "id": "R2",
+      "coverage": "not_evaluated",
+      "outcome": null
+    },
+    {
+      "id": "R3",
+      "coverage": "deep",
+      "outcome": "BLOCKED"
+    }
+  ],
+  "source_unchanged": true,
+  "source_version": "c1d82d22f15bcc25fc86c2e8216815e55a06db65ce17850555f8704147a6d4c0",
+  "before": {
+    "source_version": "c1d82d22f15bcc25fc86c2e8216815e55a06db65ce17850555f8704147a6d4c0",
+    "conditions_version": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "artifact_sha256": null,
+    "source_unchanged": true,
+    "records_conserved": true,
+    "checks": [
+      {
+        "check_id": "orders-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "orders-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "orders-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "inventory-complete",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "missing_rows": 0,
+          "unique_ids": 18
+        }
+      },
+      {
+        "check_id": "inventory-identity",
+        "passed": false,
+        "observations": {
+          "rows": 18,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 18,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "inventory-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 18
+        }
+      },
+      {
+        "check_id": "production-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "production-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "production-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "quality-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "quality-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "quality-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "dispatch-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "dispatch-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "dispatch-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "stock-conservation",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "contract-boundary",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "production-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "quality-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "quality-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "dispatch-order",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "dispatch-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "release-before-dispatch",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_identity_or_invalid_sequence": 0
+        }
+      }
+    ],
+    "passed": false,
+    "validator": "external-readiness-v2",
+    "acceptance_plan_id": "61bb952c32303c69c42644f5898ebbc309b409b5a898a33da34e18ee56859c77",
+    "requirements_sha256": "5e4a5bf17f059fd4623a21f1a7866ea017017d1d0c2f3d25e240faa5c343c738",
+    "condition_results": [
+      {
+        "condition_id": "12ac6b2136a7957dc8ade5f5b64485fbbede1ef1d2c97265f165fa8ddf359f95",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": false,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "33ebfdf8b54f13bf88f85aaf93a75898024106aac3c9ce123307488c11e835e5",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": false,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "26eb69b6442eb3f582db49b1425c9d7ab5377a16baa83b2e18aac2ca11c9e261",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": false,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "5df77bebe3f805bcc35849b01c6a883f09efd938f11b49833729595b8eb01aed",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": false,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "e7d31aa032ffdc7cd910a0ebf1dc97742bf3970c1f312d27cf2ec71441e7eb07",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": false,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "915730a00dd200f4656074aa695e64625c2bdbcbc6ed377ba74fa51edc60e53d",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": false,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "4b09eb53b23edce791cb3e1194a4b338106cfca18e2d3f5bea3fe5bdcd92d13b",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": false,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "650788582597e7fc5a5a567d709b300de58147773d1fdab8c793947a4955edcf",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "29a9e9b97c1f78b572c3673981bfc1213cdb8ca28349f82fc79efbb64b1bfbf4",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "ab4e911461cc0b55c9118bf146a0b0c80eabfec40ecfc956ea8ad1626c092cea",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "b0fddaeee53adebc4ee4153e4c05f7464bb6761be2386a19f7c64517969efebc",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "e128f06e75ed3ba77b0d92d97f363ce7b52ab4b95c5832628a2ea46f1826dc36",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "369299a88f34cdc662d6f28d02a975eb748abd8bd66d22c8686e11981572a8fd",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "6fb29025df43c0afd5b6e7f949a30950c5964f4ff185260e013e6a0e72be6f54",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      }
+    ],
+    "requirement_results": [
+      {
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "semantic_coverage": "REVIEWED",
+        "formal_outcome": "INCOMPLETE",
+        "hold_status": null,
+        "check_ids": [
+          "contract-boundary",
+          "dispatch-complete",
+          "dispatch-current",
+          "dispatch-identity",
+          "dispatch-order",
+          "dispatch-status",
+          "inventory-complete",
+          "inventory-current",
+          "inventory-identity",
+          "orders-complete",
+          "orders-current",
+          "orders-identity",
+          "production-complete",
+          "production-current",
+          "production-identity",
+          "production-plan",
+          "quality-complete",
+          "quality-current",
+          "quality-identity",
+          "quality-plan",
+          "quality-status",
+          "release-before-dispatch",
+          "stock-conservation"
+        ]
+      },
+      {
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "semantic_coverage": "UNSUPPORTED",
+        "formal_outcome": "INCOMPLETE",
+        "hold_status": "BLOCKED",
+        "check_ids": []
+      }
+    ],
+    "formal_outcome": "INCOMPLETE",
+    "semantic_coverage": "UNSUPPORTED"
+  },
+  "after": {
+    "source_version": "c1d82d22f15bcc25fc86c2e8216815e55a06db65ce17850555f8704147a6d4c0",
+    "conditions_version": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "artifact_sha256": "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea",
+    "source_unchanged": true,
+    "records_conserved": true,
+    "checks": [
+      {
+        "check_id": "orders-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "orders-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "orders-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "inventory-complete",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "missing_rows": 0,
+          "unique_ids": 18
+        }
+      },
+      {
+        "check_id": "inventory-identity",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "inventory-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 18
+        }
+      },
+      {
+        "check_id": "production-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "production-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "production-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "quality-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "quality-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "quality-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "dispatch-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "dispatch-identity",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 0,
+          "view_available": true
+        }
+      },
+      {
+        "check_id": "dispatch-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "stock-conservation",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "contract-boundary",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "production-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "quality-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "quality-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "dispatch-order",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "dispatch-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "release-before-dispatch",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_identity_or_invalid_sequence": 0
+        }
+      }
+    ],
+    "passed": true,
+    "validator": "external-readiness-v2",
+    "acceptance_plan_id": "61bb952c32303c69c42644f5898ebbc309b409b5a898a33da34e18ee56859c77",
+    "requirements_sha256": "5e4a5bf17f059fd4623a21f1a7866ea017017d1d0c2f3d25e240faa5c343c738",
+    "condition_results": [
+      {
+        "condition_id": "12ac6b2136a7957dc8ade5f5b64485fbbede1ef1d2c97265f165fa8ddf359f95",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": true,
+        "formal_outcome": "PASS"
+      },
+      {
+        "condition_id": "33ebfdf8b54f13bf88f85aaf93a75898024106aac3c9ce123307488c11e835e5",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": true,
+        "formal_outcome": "PASS"
+      },
+      {
+        "condition_id": "26eb69b6442eb3f582db49b1425c9d7ab5377a16baa83b2e18aac2ca11c9e261",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": true,
+        "formal_outcome": "PASS"
+      },
+      {
+        "condition_id": "5df77bebe3f805bcc35849b01c6a883f09efd938f11b49833729595b8eb01aed",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": true,
+        "formal_outcome": "PASS"
+      },
+      {
+        "condition_id": "e7d31aa032ffdc7cd910a0ebf1dc97742bf3970c1f312d27cf2ec71441e7eb07",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": true,
+        "formal_outcome": "PASS"
+      },
+      {
+        "condition_id": "915730a00dd200f4656074aa695e64625c2bdbcbc6ed377ba74fa51edc60e53d",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": true,
+        "formal_outcome": "PASS"
+      },
+      {
+        "condition_id": "4b09eb53b23edce791cb3e1194a4b338106cfca18e2d3f5bea3fe5bdcd92d13b",
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "check_ids": [
+          "orders-complete",
+          "orders-identity",
+          "orders-current",
+          "inventory-complete",
+          "inventory-identity",
+          "inventory-current",
+          "production-complete",
+          "production-identity",
+          "production-current",
+          "quality-complete",
+          "quality-identity",
+          "quality-current",
+          "dispatch-complete",
+          "dispatch-identity",
+          "dispatch-current",
+          "stock-conservation",
+          "contract-boundary",
+          "production-plan",
+          "quality-plan",
+          "quality-status",
+          "dispatch-order",
+          "dispatch-status",
+          "release-before-dispatch"
+        ],
+        "semantic_coverage": "REVIEWED",
+        "passed": true,
+        "formal_outcome": "PASS"
+      },
+      {
+        "condition_id": "650788582597e7fc5a5a567d709b300de58147773d1fdab8c793947a4955edcf",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "29a9e9b97c1f78b572c3673981bfc1213cdb8ca28349f82fc79efbb64b1bfbf4",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "ab4e911461cc0b55c9118bf146a0b0c80eabfec40ecfc956ea8ad1626c092cea",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "b0fddaeee53adebc4ee4153e4c05f7464bb6761be2386a19f7c64517969efebc",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "e128f06e75ed3ba77b0d92d97f363ce7b52ab4b95c5832628a2ea46f1826dc36",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "369299a88f34cdc662d6f28d02a975eb748abd8bd66d22c8686e11981572a8fd",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      },
+      {
+        "condition_id": "6fb29025df43c0afd5b6e7f949a30950c5964f4ff185260e013e6a0e72be6f54",
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "check_ids": [],
+        "semantic_coverage": "UNSUPPORTED",
+        "passed": null,
+        "formal_outcome": null
+      }
+    ],
+    "requirement_results": [
+      {
+        "requirement_id": "R1",
+        "requirement_version": "631a848a6824096db069067b053ff24cc5697f4ca33662725da3a738a12fe095",
+        "semantic_coverage": "REVIEWED",
+        "formal_outcome": "PASS",
+        "hold_status": null,
+        "check_ids": [
+          "contract-boundary",
+          "dispatch-complete",
+          "dispatch-current",
+          "dispatch-identity",
+          "dispatch-order",
+          "dispatch-status",
+          "inventory-complete",
+          "inventory-current",
+          "inventory-identity",
+          "orders-complete",
+          "orders-current",
+          "orders-identity",
+          "production-complete",
+          "production-current",
+          "production-identity",
+          "production-plan",
+          "quality-complete",
+          "quality-current",
+          "quality-identity",
+          "quality-plan",
+          "quality-status",
+          "release-before-dispatch",
+          "stock-conservation"
+        ]
+      },
+      {
+        "requirement_id": "R3",
+        "requirement_version": "7931df5d9b55527d24be86d2b810c6399b8f3f8b29d896dd91376eee05c13a74",
+        "semantic_coverage": "UNSUPPORTED",
+        "formal_outcome": "INCOMPLETE",
+        "hold_status": "BLOCKED",
+        "check_ids": []
+      }
+    ],
+    "formal_outcome": "INCOMPLETE",
+    "semantic_coverage": "UNSUPPORTED"
+  },
+  "artifact_hashes": [
+    "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea"
+  ],
+  "run_id": "6a7b826e21464aa9867e87677e4b34a4",
+  "semantic_acceptance": false,
+  "date": "2026-10-24",
+  "goal_progress_percent": 75
+}

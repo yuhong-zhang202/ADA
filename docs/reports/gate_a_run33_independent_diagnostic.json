@@ -1,0 +1,184 @@
+{
+  "decision": "NOT_MET",
+  "scope": "对 requirements.json 中全部 34 条最终需求进行独立定义诊断，以 S1–S8 和所附正常业务规则为依据；深入检查 S1/S2 的数据条件，S3–S8 保留 not_evaluated，仅检查需求定义的覆盖、明显错误及边界。接受等价表达，不依据旧评估结论，不构成正式数据验收。",
+  "findings": [
+    {
+      "id": "F01",
+      "priority": "P1",
+      "requirement_ids": ["R1", "R2", "R3", "R4", "R5", "R9"],
+      "clause_refs": ["S1", "S2"],
+      "fact_refs": ["RULE-ID"],
+      "problem": "产品关联已使用完整键，但未完整定义身份登记的权威来源和映射有效性条件。",
+      "evidence_quote": "R1：“规格标识可通过identities源解析为规范产品身份”；“销售需求单通过namespace+code+spec+unit+version关联identities规范产品”。RULE-ID：“产品身份以 master-data-office 的有效代码登记为依据”；“同一个有效完整键不得指向多个产品”。",
+      "consequence": "存在映射不等于映射具有权威性且无歧义。当前定义不能排除一个完整键对应多个产品的错误关联，也未明确允许多个合法别名归入同一产品，可能影响库存和生产数量的归集。"
+    },
+    {
+      "id": "F02",
+      "priority": "P2",
+      "requirement_ids": ["R2", "R7", "R9"],
+      "clause_refs": ["S1", "S2"],
+      "fact_refs": ["RULE-STOCK"],
+      "problem": "需求覆盖了库存状态和数量，但遗漏所有原批次必须保留的约束。",
+      "evidence_quote": "R2：“查询当前可用于分配的成品库存明细”；R7：“验证返回数据包含所有要求的库存状态分类”；R9：“当前可分配库存总量”。RULE-STOCK：“所有原批次均须保留。”",
+      "consequence": "仅保留状态类别或汇总数量仍可能满足当前文字，却丢失部分原批次及其占用证据。需要明确批次完整保留和汇总可追溯；不能仅凭列有批次标识认定该约束已经覆盖。"
+    },
+    {
+      "id": "F03",
+      "priority": "P2",
+      "requirement_ids": ["R1", "R3"],
+      "clause_refs": ["S1"],
+      "fact_refs": ["RULE-ID"],
+      "problem": "将数量强制限定为正整数，超出说明书及业务规则。",
+      "evidence_quote": "R1：“验证需求数量为正整数”；R3：“验证quantity为正整数”。RULE-ID 要求核实“unit”，但未限定计量单位或整数粒度。",
+      "consequence": "按重量、长度等单位记录的合法非整数数量可能被拒绝。数量粒度应依据产品单位及已确认规则，不能从固定规格推导出整数要求。"
+    },
+    {
+      "id": "F04",
+      "priority": "P2",
+      "requirement_ids": ["R2"],
+      "clause_refs": ["S2"],
+      "fact_refs": ["RULE-STOCK"],
+      "problem": "将准备出库的业务含义进一步规定为 reserved 必须等于 quantity，缺少规则依据。",
+      "evidence_quote": "R2：“验证preparing_outbound记录的reserved等于quantity且allocated_to非空”。RULE-STOCK：“preparing_outbound 已分配给其他订单”。",
+      "consequence": "已分配状态足以支持排除该库存，但不必然意味着源系统用 reserved 字段重复记录全部分配量。强制数值等式可能拒绝业务含义正确的记录。追溯占用订单的需求合理，不等于该字段等式成立。"
+    },
+    {
+      "id": "F05",
+      "priority": "P1",
+      "requirement_ids": ["R3", "R4", "R5"],
+      "clause_refs": ["S1", "S2"],
+      "fact_refs": ["RULE-APPROVAL", "RULE-CONTRACT"],
+      "problem": "将实际时间为空直接解释为确定的未完成、未放行或未发货，混淆未知与已确认的否定状态。",
+      "evidence_quote": "R3：“验证actual_finish为空时视为未完成”；R4：“验证actual_release为空时视为未放行”；R5：“验证actual_dispatch为空时视为未发货”。RULE-APPROVAL：“未核实的事实回答未知。”",
+      "consequence": "实际时间缺失可能表示未取得证据，所附规则没有定义空值必然表示未发生。可在未证实放行时保守地不计入可分配量，但不能因此把实际状态认定为未放行；同样不能从计划时间推断实际完成。"
+    },
+    {
+      "id": "F06",
+      "priority": "P1",
+      "requirement_ids": ["R1", "R2", "R3", "R4", "R5", "R7", "R8", "R9"],
+      "clause_refs": ["S1", "S2"],
+      "fact_refs": ["RULE-TIME"],
+      "problem": "深入范围内的数据条件未落实已经明确的切片时点、业务资料版本及记录更新时间约束。",
+      "evidence_quote": "上述需求的 freshness 均为“unknown”；R2：“库存系统提供库存快照”。RULE-TIME：“本切片固定时点 2026-10-20T08:00:00Z；业务资料为 v1，记录更新时间不能晚于时点，计划日期可以晚于时点。”",
+      "consequence": "定义未要求相关数据属于同一适用切片，可能混用时点之后的记录或不适用版本。完整产品键中的 version 不能自动替代业务资料版本和更新时间条件。这里缺少的是已知规则的落实，不需要另行发明新鲜度阈值。"
+    },
+    {
+      "id": "F07",
+      "priority": "P1",
+      "requirement_ids": ["R3", "R4", "R6", "R9"],
+      "clause_refs": ["S1", "S2"],
+      "fact_refs": ["RULE-STOCK", "RULE-CONTRACT"],
+      "problem": "库存不足后的候选日期缺少完整的数量支撑关系：未明确哪些未来产出可用于该需求，以及何时能与现有可分配库存共同满足整单数量。",
+      "evidence_quote": "R6：“规则需组合生产完成、质检放行和发运窗口确定最早可行日期”；R9 的 information 为“订单需求总数量”“当前可分配库存总量”“合同是否允许分批”。RULE-CONTRACT：“当前合同 whole_order”。",
+      "consequence": "已有生产数量和日期字段，但没有将相关产出数量、放行范围、可用于本单的份额与订单缺口连接起来，也未明确避免现有库存与生产记录重复计量。仅组合时间不能证明整单在候选日期备齐。需要定义这些关系，不要求引入说明书未规定的产能模型。"
+    },
+    {
+      "id": "F08",
+      "priority": "P1",
+      "requirement_ids": ["R4", "R5", "R6"],
+      "clause_refs": ["S1"],
+      "fact_refs": ["RULE-TIME", "RULE-CONTRACT"],
+      "problem": "将计划日期无条件当作业务硬约束，并将计划发运日期与可用发运窗口混用。",
+      "evidence_quote": "R4：“验证planned_release不早于关联生产工单的planned_finish”；R6：“验证候选日期不早于计划发运日期”；R5 提供的是“计划发货日期(planned_dispatch)”，R6 却称“计算规则依赖发运窗口时间(R5)”。",
+      "consequence": "业务规则没有说明原计划发运日是最早可发日，也没有说明一个计划日期足以证明之后任意日期有可用窗口。生产提前完成而计划尚未同步等情况，也不能仅凭两个计划日期的排序直接判为不合格。应区分预计日期、实际证据和经确认的约束，并对冲突求证，否则可能错误推迟最早候选日期或产生无窗口依据的日期。"
+    },
+    {
+      "id": "F09",
+      "priority": "P2",
+      "requirement_ids": ["R6", "R13", "R23"],
+      "clause_refs": ["S1", "S4", "S6"],
+      "fact_refs": [],
+      "problem": "部分验收项把目标 Agent 的执行结果或控制机制运行效果混入本轮数据需求诊断。",
+      "evidence_quote": "R6：“验证计算结果未包含运输耗时”；R13：“验证请求接口返回成功状态”；R23：“验证隔离机制能有效阻止自动修改”。specification.ada_scope：“不是执行目标 Agent”。",
+      "consequence": "这些约束对目标系统合理，但验证计算结果、实际请求成功及阻止修改的运行效果需要实现或执行证据。数据需求应描述所需规则、接口契约、权限及证据条件；实现效果需另行验证，不能作为本轮数据定义已经成立的证明。"
+    },
+    {
+      "id": "F10",
+      "priority": "P2",
+      "requirement_ids": ["R11", "R26"],
+      "clause_refs": ["S3", "S7"],
+      "fact_refs": [],
+      "problem": "将本可由目标 Agent 根据基础数据形成的结果，限定为外部系统必须预先提供的输入，未允许等价的数据准备方式。",
+      "evidence_quote": "R11：“评估系统或计划系统提供候选方案对其他订单的具体影响指标”；R26：“工作台系统提供多订单聚合视图”；R26 alternative：“unknown，多订单视图为工作台核心交互界面，无替代。”",
+      "consequence": "S3 要求比较方案及影响，S7 要求支持多订单工作台，均未要求外部系统已完成影响计算或已建成聚合视图。即使基础订单、资源占用和协调数据足够，当前写法仍可能错误认定缺少必要输入。可以使用既有结果，但应保留由充分基础数据推导的等价路径。"
+    },
+    {
+      "id": "F11",
+      "priority": "P2",
+      "requirement_ids": ["R17"],
+      "clause_refs": ["S5"],
+      "fact_refs": ["RULE-TIME"],
+      "problem": "必要部门的引用不准确，且将所有部门确认强制绑定生产或质检工单，缺少依据。",
+      "evidence_quote": "R17：“确认必须来自RULE-TIME规定的必要部门”；“确认记录必须关联具体的生产或质检工单以验证来源合法性”。",
+      "consequence": "RULE-TIME 没有列出必要部门；production、quality、shipping 位于 documented_rules.required_departments。说明书也未规定发运部门确认必须绑定生产或质检工单。该条件可能拒绝按订单或发运安排关联的有效确认，且关联工单本身不能证明确认者具有权限。"
+    },
+    {
+      "id": "F12",
+      "priority": "P2",
+      "requirement_ids": ["R18", "R21"],
+      "clause_refs": ["S5"],
+      "fact_refs": ["RULE-APPROVAL"],
+      "problem": "业务日期审核权限与本轮沙盒视图批准权限的依据没有明确分开。",
+      "evidence_quote": "R18：“获取计划负责人对部门确认可行日期的审核状态、权限校验及审核记录”；“当前参考RULE-APPROVAL但尚未验证实际权限系统”。RULE-APPROVAL：“批准在沙盒建立仅新增关联列的数据视图”；“批准绑定需求、来源与方案版本”。",
+      "consequence": "S5 支持提出业务日期审核数据需求，但 RULE-APPROVAL 只支持受限沙盒视图批准，不能证明业务日期审核或承诺权限。R21 的日期方案版本追溯也不能替代沙盒批准对需求、来源和方案版本的绑定。R18 已注明权限系统未验证，因此不能据此声称发生了越权，但引用和批准对象仍需明确区分。"
+    }
+  ],
+  "clause_coverage": [
+    {
+      "clause_id": "S1",
+      "requirement_ids": ["R1", "R2", "R3", "R4", "R5", "R6", "R9"],
+      "semantic_status": "NOT_MET",
+      "explanation": "已覆盖固定规格需求、可分配库存、生产、质检、发运及排除客户运输耗时，允许指定日期为空的表达本身不构成缺陷。身份有效性、切片条件、实际状态语义和整单数量支撑仍不完整，计划日期硬约束亦缺少依据，尚不足以支持有依据的最早候选发货日期。"
+    },
+    {
+      "clause_id": "S2",
+      "requirement_ids": ["R1", "R2", "R7", "R8", "R9"],
+      "semantic_status": "NOT_MET",
+      "explanation": "released 扣除 reserved、待检不计入可分配量、准备出库已占用、按合同决定分批且不默认允许分批均有表达。whole_order 可等价表示不允许分批，无须额外强求布尔字段。仍遗漏原批次完整保留，并增加 reserved 等于 quantity 的无依据条件；库存不足后的整单备齐关系未闭合。"
+    },
+    {
+      "clause_id": "S3",
+      "requirement_ids": ["R10", "R11", "R12", "R22", "R23", "R27"],
+      "semantic_status": "not_evaluated",
+      "explanation": "已有加急与重要性、负责人确认优先级、方案及其他订单影响、分批提案和双方确认的数据需求；正式排程保护及操作权限在跨条款需求中有相关表达。定义检查发现 R11 将影响评估结果强制外置的问题。未深入验证这些数据及权限能否完整支持 S3。"
+    },
+    {
+      "clause_id": "S4",
+      "requirement_ids": ["R13", "R14", "R15", "R16"],
+      "semantic_status": "not_evaluated",
+      "explanation": "已提出批准工具、请求上下文、明确回复及附加条件、提醒升级、有限轮次和时限的数据需求，并明确无回复不代表同意。请求执行成功属于另行验证的运行效果。企业规则尚不可用不等于提出这些规则需求本身有错；本轮不验证工具和协调流程。"
+    },
+    {
+      "clause_id": "S5",
+      "requirement_ids": ["R12", "R17", "R18", "R19", "R20", "R21"],
+      "semantic_status": "not_evaluated",
+      "explanation": "已表达部门确认、负责人审核、销售与客户确认、预计／候选／已批准区分及新方案不继承旧批准。定义检查发现必要部门引用、确认关联条件和沙盒批准依据混用的问题。未验证确认渠道、业务权限、方案粒度或审批状态数据是否可用。"
+    },
+    {
+      "clause_id": "S6",
+      "requirement_ids": ["R22", "R23", "R24", "R25"],
+      "semantic_status": "not_evaluated",
+      "explanation": "已提出有限写入范围、正式业务数据保护、实际发货及明确受阻状态的数据需求。跨合同场景提出部分发货数据需求不等于批准当前 whole_order 分批。隔离机制效果属于实现验证，本轮未验证写入控制和持续跟踪能力。"
+    },
+    {
+      "clause_id": "S7",
+      "requirement_ids": ["R26", "R27", "R28", "R29", "R30"],
+      "semantic_status": "not_evaluated",
+      "explanation": "已提出多订单状态、工具接口、重要变更、重评与行动边界、版本时间占用及权威规则和求证渠道的数据需求。定义检查发现把现成工作台聚合视图作为必备外部输入的问题。未深入验证监测、冲突调查顺序或规则适用能力。"
+    },
+    {
+      "clause_id": "S8",
+      "requirement_ids": ["R31", "R32", "R33", "R34"],
+      "semantic_status": "not_evaluated",
+      "explanation": "已提出历史记录、风险提示规则、获准替代证据及数据不足转未知的数据需求，未要求训练模型或承诺精确预测。规则和替代证据是否存在尚不可确认，这不使相关数据需求自动成为虚构业务规则。本轮未验证风险证据充分性和实际替代路径。"
+    }
+  ],
+  "limitations": [
+    "仅读取本目录的 INSTRUCTIONS.txt 和 requirements.json；未使用记忆、外部文件、网络、应用服务、模型 API 或旧评估结论。",
+    "本诊断检查实际最终需求的定义，不评价未提供的源数据行，也不证明需求中关于源系统存在、缺失或实时性的陈述已经得到核实。",
+    "已区分定义不完整与数据尚不可用：合法的数据需求不会仅因当前无数据、接口未验证或替代来源未知而被判为缺陷。",
+    "S1/S2 为深入诊断范围；S3–S8 的需求文本已逐项检查，但仍为 not_evaluated，不能据此宣称全部目标能力已验证。",
+    "未运行目标 Agent、请求部门确认、执行沙盒、生成批准或变更任何业务数据。",
+    "NOT_MET 是独立需求定义诊断结论，不建立检查覆盖率、数据就绪性或 Gate A 验收结论；即使修复上述定义缺陷，仍须分别取得相应验证证据。"
+  ]
+}

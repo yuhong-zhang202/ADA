@@ -21,6 +21,11 @@ def check(action,state):
         if state.get('knowledge_calls',0)>=config['max_calls']:
             return False,'knowledge_tool_budget_exhausted'
         return True,'authorized_readonly_knowledge'
+    if action.tool=='clarify_rules':
+        from ada.state.readiness_recovery import enabled
+        return (enabled(state) and state['phase'] in {'investigation','resolution'} and not state.get('plan')
+                and state.get('alignments',0)<state.get('manifest',{}).get('plan',{}).get('max_owner_calls_per_run',2),
+                'clarification_requires_authorized_investigation')
     if state['phase']=='requirements':
         return (action.tool=='draft_requirements','requirements_first')
     if state['phase']=='requirement_analysis':

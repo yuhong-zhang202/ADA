@@ -1,0 +1,49 @@
+{
+  "reviewed_code": "acad93a",
+  "reviewed_documentation": "8086f8f",
+  "base": "ea70135",
+  "method": "dedicated local Codex read-only actual diff review",
+  "review_task_id": "01a16d99-e4a0-7d53-8c32-afaf70e2c7cb",
+  "reviewer_ran_tests": false,
+  "raw_report": "基于快照中标记为 ea70135 的脱敏基线，静态审查发现上述权限状态、恢复和请求限制问题。按要求未运行测试或外部调用；本结论仅为代码审查，不代表 Gate A 验收。\n\nFull review comments:\n\n- [P1] 禁止用空 unresolved 清除已登记的受阻状态 — /tmp/ada-recovery-review-acad93a/src/ada/agent/readiness.py:597-602\n  当恢复审查已登记、首次负责人答复为 unknown 或 deny 时，代码仍保存 plan，随后允许模型再次提交 align_plan。若这次填入 unresolved=[]，这里便不传恢复状态，tools.plan 会生成不含 recovery 的替代方案，覆盖此前的 BLOCKED/DEFERRED 等状态；后续审查包和验收也不再保留这些限制。无需新增解决证据即可走到第二次批准，违反已批准方案要求保留未决项的边界及 [AGENTS.md:72](AGENTS.md#L72)。应根据持久化的 recovery_request 强制保留限制，解除限制须重新核实，不能仅信任本次模型参数。\n\n- [P2] 将局部修复完成状态纳入恢复时的终态处理 — /tmp/ada-recovery-review-acad93a/src/ada/agent/readiness.py:624-626\n  若进程在 execute 保存验收结果之后、reporting 写入 done=True 之前中断，新停止原因不会命中 run 中第295–297行的 pending_report 集合。恢复时已有 artifact 和 acceptance，因此直接进入 propose，产生额外付费请求，也跳过该分支原有的产物重新核验；即使产物已变化，仍可能保留旧验收结果。应将这个新停止原因同步加入终态恢复判断，恢复时只核验并输出已有结果。\n\n- [P2] 将格式纠正请求计入对应角色的次数上限 — /tmp/ada-recovery-review-acad93a/src/ada/state/gate_a_recovery_budget.py:88-89\n  格式纠正分支跳过角色上限判断，普通请求计数又明确排除了格式纠正。因此两次负责人调用加一次负责人格式纠正会实际发送3个负责人请求；ADA同样可以发送14个普通请求加1个纠正请求。即使共享16次和金额上限仍有效，也违反[固定窗口中的 ADA≤14、负责人≤2](docs/GATE_A_RECOVERY_EXECUTION.md#L21)。应对每次新请求统一检查包含格式纠正在内的角色计数，再额外检查共享纠正上限。\n\n- [P2] 在格式纠正上下文中保留恢复模式标志 — /tmp/ada-recovery-review-acad93a/src/ada/adapters/readiness_schema.py:120-121\n  当 clarify_rules 提议因顶层格式错误进入已有格式纠正流程时，StageAccountedModel.propose 的 state 白名单会删除 recovery_review，随后这里从严格输出 Schema 中移除 clarify_rules。但纠正流程又要求原 tool 和 parameters 完全不变，因此符合 Schema 的响应必然触发 format_repair_changed_action，消耗一次请求后终止本轮。应在纠正上下文中保留恢复模式标志，使原本获准的澄清动作仍可被原样修复。",
+  "raw_report_sha256": "52d98d94b5837a3d06145259a018f182ede1e8a3f339629703139b60e371dc00",
+  "findings": [
+    {
+      "priority": "P1",
+      "issue": "Empty unresolved could clear held state after owner nonapproval",
+      "status": "fixed; 205 affected tests passed"
+    },
+    {
+      "priority": "P2",
+      "issue": "Partial completion omitted from interrupted terminal recovery",
+      "status": "fixed; 205 affected tests passed"
+    },
+    {
+      "priority": "P2",
+      "issue": "Format calls excluded from role caps",
+      "status": "fixed; 205 affected tests passed"
+    },
+    {
+      "priority": "P2",
+      "issue": "Format context dropped recovery flag",
+      "status": "fixed; 205 affected tests passed"
+    }
+  ],
+  "followup": {
+    "reviewed_commit": "d2f338f",
+    "task_id": "01a16d9f-34a1-7b20-83bc-9cf2a953a837",
+    "raw_report": "限定范围内未发现仍未解决或新引入的实质 P1/P2 问题。已静态核对四项修复、澄清提示与 Schema 修正及相关回归测试源码；未执行测试或外部调用。结论仅针对所提供快照，不代表 Gate A 验收通过。",
+    "report_sha256": "3a04ce4491dd5663926e44a0fb6a7989be7f71fcb215c24aebe5b436a1da449a",
+    "actionable_findings": 0,
+    "reviewer_ran_tests": false
+  },
+  "gate_a_acceptance": false,
+  "affected_test_command": "PYTHONPATH=src:. python -m pytest -q tests/integration/test_gate_a_recovery.py tests/unit/test_gate_a_recovery_budget.py tests/unit/test_gate_a.py tests/integration/test_independent_review_checkpoint.py tests/unit/test_readiness_projection.py tests/unit/test_native_schema_compatibility.py",
+  "author_full_regression": {
+    "commit": "d2f338f",
+    "passed": 1162,
+    "failed": 0,
+    "seconds": 80.19,
+    "command": "PYTHONPATH=src:. python -m pytest -q"
+  }
+}

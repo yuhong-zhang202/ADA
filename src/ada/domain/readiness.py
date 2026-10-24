@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import re
 
-VERSION='readiness-action-v14'
+VERSION='readiness-action-v15'
 MAX_REQUIREMENTS=40
 HOST_DISPOSITION_REVIEW_MODE='counterexample_host_disposition_v1'
 HOST_DISPOSITION_REVIEW_MODE_V2='counterexample_host_disposition_v2'
@@ -27,11 +27,13 @@ TOOLS={
  'test_relationship': {'source':'catalog id','target':'catalog id','keys':'list of source fields','target_keys':'same-length target fields; exact tuple equality, not a semantic match'},
  'retrieve_evidence': {'evidence_id':'previous observation id'},
  'read_requirement': {'requirement_id':'existing requirement id; returns the complete persisted definition and version, read only'},
- 'align_plan': {'questions':'list of consolidated questions; this tool is for a complete executable plan, not early source discovery. Inspect every proposed data source and mapping source first; resolve factual uncertainties with authorized tools before requesting approval.','bindings':'object mapping every deep requirement id to nonempty list of discovered acceptance check ids. Cover all current scoped checks; not_evaluated requirements have no binding. A related check does not establish full semantic coverage.', 'mapping_source':'catalog id matching the sole authority_source in the discovered identity acceptance checks','data_sources':'list whose distinct catalog ids exactly equal the source values of all discovered acceptance checks with kind identity. The mapping authority is read as evidence, not included here unless it also occurs as an identity check source. Do not infer this set from all discovered tables.','unresolved':'list of unresolved uncertainties; use [] only if none. This executable-plan tool rejects nonempty unresolved before asking the owner. Preserve genuine unknowns rather than clearing them or assigning unrelated checks to force approval.'},
+ 'align_plan': {'questions':'list of consolidated questions; this tool is for a complete executable plan, not early source discovery. Inspect every proposed data source and mapping source first; resolve factual uncertainties with authorized tools before requesting approval.','bindings':'object mapping every deep requirement id to a list of discovered acceptance check ids. Nonempty by default; authorized recovery may retain an empty binding only for an independently reviewed held requirement, never for selected repair requirements. Cover all current scoped checks; not_evaluated requirements have no binding. A related check does not establish full semantic coverage.', 'mapping_source':'catalog id matching the sole authority_source in the discovered identity acceptance checks','data_sources':'list whose distinct catalog ids exactly equal the source values of all discovered acceptance checks with kind identity. The mapping authority is read as evidence, not included here unless it also occurs as an identity check source. Do not infer this set from all discovered tables.','unresolved':'list of unresolved uncertainties; use [] only if none. By default this executable-plan tool rejects nonempty unresolved before asking the owner. Authorized recovery mode instead pauses for an independent host review before any owner approval or sandbox call. Preserve genuine unknowns rather than clearing them or assigning unrelated checks to force approval.'},
  'prepare_view': {'plan_id':'exact approved plan id; the host automatically validates the resulting artifact'},
  'accept_requirements': {},
  'finish': {'reason':'evidence-based explanation of stopping; does not sign PASS/FIXED'},
 }
+
+TOOLS['clarify_rules']={'questions':'Consolidated questions about existing documented rules only. Host returns exact cited facts, never generated business rules or repair approval. Available only under an authorized recovery workflow.'}
 
 TOOLS['analyze_requirements']={'analyses':"One analysis per specification clause; all text lists contain at most 20 nonempty strings of at most 300 characters. Each exactly clause_id, decisions_or_actions (nonempty list of text), necessary_inputs (nonempty list of source facts, relationships, rules or authorized interfaces needed BEFORE those actions), draft_gaps (list of missing inputs in the current draft), unsupported_assumptions (list of claims lacking specification support). Derive inputs from the business actions, not by copying the draft. Do not substitute the target agent's computed results or decisions for its inputs unless the specification explicitly supplies them upstream. Do not invent installed systems or freshness thresholds. Empty gaps/assumptions allowed when justified. This is model candidate analysis, not facts or acceptance."}
 

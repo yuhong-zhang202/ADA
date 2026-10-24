@@ -1,0 +1,474 @@
+{
+  "date": "2026-10-24",
+  "run_number": 33,
+  "run_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0",
+  "manifest_commit": "4f574b58f90bfa542a98154eafac17f50b804265",
+  "code_commit": "d2f338f",
+  "main_verified": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7",
+  "model": "qwen3.8-max-0902",
+  "kind": "actual Harness plus LLM run; independent definition diagnostic is separate from actual-data acceptance",
+  "stop_reason": "INCOMPLETE_CALL_LIMIT",
+  "gate_a_complete": false,
+  "progress_percentage": 75,
+  "phase": "investigation",
+  "requirements": 34,
+  "deep_requirements": 9,
+  "reviewed_clauses": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8"
+  ],
+  "requirements_refined": true,
+  "last_error": null,
+  "model_calls": 14,
+  "tool_calls": 21,
+  "owner_calls": 0,
+  "align_plan_proposed": false,
+  "owner_approval": false,
+  "sandbox_executed": false,
+  "formal_acceptance_performed": false,
+  "source_unchanged_verified": true,
+  "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "requirements_sha256": "87894db0f38d59d158692255b914a01f2683c1c2cfe1bc238de398d4bfe9c9a0",
+  "event_snapshot_sha256": "392540555d34afd47263e7e8aded1f9834fba4d46ba050b537e782390040ad28",
+  "checkpoint_file_sha256": "515e44895e98165753b3ead9956579c8d5d697593f359081ddfb0635d894806d",
+  "program_report_sha256": "8be8df7ce4ce6734e3cb3fd8bd9c8745e64caf0e6af9c47c208c6d0a4c5d813f",
+  "manifest_sha256": "f32a48b2a17e9767da3f11de7cfec53bb333815ebbc90b0619122abc8c83082f",
+  "trajectory": [
+    {
+      "call": null,
+      "origin": "parent_query_revalidation",
+      "tool": "discover_sources"
+    },
+    {
+      "call": null,
+      "origin": "parent_query_revalidation",
+      "tool": "inspect_source"
+    },
+    {
+      "call": null,
+      "origin": "parent_query_revalidation",
+      "tool": "inspect_source"
+    },
+    {
+      "call": null,
+      "origin": "parent_query_revalidation",
+      "tool": "inspect_source"
+    },
+    {
+      "call": null,
+      "origin": "parent_query_revalidation",
+      "tool": "inspect_source"
+    },
+    {
+      "call": null,
+      "origin": "parent_query_revalidation",
+      "tool": "inspect_source"
+    },
+    {
+      "call": null,
+      "origin": "parent_query_revalidation",
+      "tool": "inspect_source"
+    },
+    {
+      "call": 1,
+      "origin": "model",
+      "tool": "review_requirements",
+      "submitted_requirement_ids": [
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6"
+      ],
+      "submitted_specification_refs": [
+        "S1"
+      ]
+    },
+    {
+      "call": 2,
+      "origin": "model",
+      "tool": "review_requirements",
+      "submitted_requirement_ids": [
+        "R7",
+        "R8",
+        "R9"
+      ],
+      "submitted_specification_refs": [
+        "S2"
+      ]
+    },
+    {
+      "call": 3,
+      "origin": "model",
+      "tool": "review_requirements",
+      "submitted_requirement_ids": [
+        "R10",
+        "R11",
+        "R12"
+      ],
+      "submitted_specification_refs": [
+        "S3"
+      ]
+    },
+    {
+      "call": 4,
+      "origin": "model",
+      "tool": "review_requirements",
+      "submitted_requirement_ids": [
+        "R13",
+        "R14",
+        "R15",
+        "R16"
+      ],
+      "submitted_specification_refs": [
+        "S4"
+      ]
+    },
+    {
+      "call": 5,
+      "origin": "model",
+      "tool": "review_requirements",
+      "submitted_requirement_ids": [
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "R21"
+      ],
+      "submitted_specification_refs": [
+        "S5"
+      ]
+    },
+    {
+      "call": 6,
+      "origin": "model",
+      "tool": "review_requirements",
+      "submitted_requirement_ids": [
+        "R22",
+        "R23",
+        "R24",
+        "R25"
+      ],
+      "submitted_specification_refs": [
+        "S6"
+      ]
+    },
+    {
+      "call": 7,
+      "origin": "model",
+      "tool": "review_requirements",
+      "submitted_requirement_ids": [
+        "R26",
+        "R27",
+        "R28",
+        "R29",
+        "R30"
+      ],
+      "submitted_specification_refs": [
+        "S7"
+      ]
+    },
+    {
+      "call": 8,
+      "origin": "model",
+      "tool": "review_requirements",
+      "submitted_requirement_ids": [
+        "R31",
+        "R32",
+        "R33",
+        "R34"
+      ],
+      "submitted_specification_refs": [
+        "S8"
+      ]
+    },
+    {
+      "call": 9,
+      "origin": "model",
+      "tool": "test_relationship",
+      "parameters": {
+        "keys": [
+          "work_order"
+        ],
+        "source": "quality",
+        "target": "production",
+        "target_keys": [
+          "id"
+        ]
+      }
+    },
+    {
+      "call": 10,
+      "origin": "model",
+      "tool": "refine_requirements"
+    },
+    {
+      "call": 11,
+      "origin": "model",
+      "tool": "test_relationship",
+      "parameters": {
+        "keys": [
+          "order"
+        ],
+        "source": "dispatch",
+        "target": "orders",
+        "target_keys": [
+          "id"
+        ]
+      }
+    },
+    {
+      "call": 12,
+      "origin": "model",
+      "tool": "test_relationship",
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "orders",
+        "target": "identities",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      }
+    },
+    {
+      "call": 13,
+      "origin": "model",
+      "tool": "test_relationship",
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "inventory",
+        "target": "identities",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      }
+    },
+    {
+      "call": 14,
+      "origin": "model",
+      "tool": "test_relationship",
+      "parameters": {
+        "keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ],
+        "source": "production",
+        "target": "identities",
+        "target_keys": [
+          "namespace",
+          "code",
+          "spec",
+          "unit",
+          "version"
+        ]
+      }
+    }
+  ],
+  "request_receipts": [
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:0",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 8936,
+      "output_tokens": 5928,
+      "estimated_cost_micro_cny": 320640
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:1",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 8283,
+      "output_tokens": 3711,
+      "estimated_cost_micro_cny": 232992
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:2",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 8596,
+      "output_tokens": 3912,
+      "estimated_cost_micro_cny": 243984
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:3",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 8874,
+      "output_tokens": 3740,
+      "estimated_cost_micro_cny": 241128
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:4",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 8915,
+      "output_tokens": 4930,
+      "estimated_cost_micro_cny": 284460
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:5",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 8984,
+      "output_tokens": 4486,
+      "estimated_cost_micro_cny": 269304
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:6",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 8856,
+      "output_tokens": 4554,
+      "estimated_cost_micro_cny": 270216
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:7",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 8422,
+      "output_tokens": 4044,
+      "estimated_cost_micro_cny": 246648
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:8",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 11012,
+      "output_tokens": 1310,
+      "estimated_cost_micro_cny": 179304
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:9",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 10982,
+      "output_tokens": 6715,
+      "estimated_cost_micro_cny": 373524
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:10",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 10098,
+      "output_tokens": 610,
+      "estimated_cost_micro_cny": 143136
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:11",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 10171,
+      "output_tokens": 1351,
+      "estimated_cost_micro_cny": 170688
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:12",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 10156,
+      "output_tokens": 1334,
+      "estimated_cost_micro_cny": 169896
+    },
+    {
+      "request_id": "6164c0ac15a1416cbf3d1b6e88a6dbb0:ada:13",
+      "role": "ada",
+      "status": "SETTLED",
+      "input_tokens": 10249,
+      "output_tokens": 1129,
+      "estimated_cost_micro_cny": 163632
+    }
+  ],
+  "budget": {
+    "plan_version": "gate-a-stage-plan-v26-recovery",
+    "runs": 33,
+    "requests": 330,
+    "input_tokens_occupied": 1911849,
+    "output_tokens_occupied": 935181,
+    "statuses": {
+      "SETTLED": 328,
+      "UNKNOWN": 2
+    },
+    "settled_estimate_cny": "19.389906",
+    "unknown_full_reserve_cny": "0.303264",
+    "occupied_cny": "19.693170",
+    "remaining_cny": "2.306830",
+    "cap_cny": "22.00",
+    "new_v26_requests": 14,
+    "new_v26_cost_cny": "3.309552",
+    "provider_invoice": false,
+    "pending": 0
+  },
+  "frozen_window": {
+    "new_runs": 1,
+    "total_requests": 16,
+    "ada_including_format": 14,
+    "owner_including_format": 2,
+    "ada_used": 14,
+    "owner_used": 0,
+    "unused_owner_slots": 2,
+    "terminal_run_not_reopened": true,
+    "authority": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6383389818"
+  },
+  "independent_diagnostic": {
+    "task_id": "01a16db4-e74a-7822-89ec-fa6824f7ff9a",
+    "reviewer_model": "gpt-6-astra",
+    "user_explicitly_authorized": true,
+    "packet": "gate_a_run33_requirements.json",
+    "packet_file_sha256": "92f883aec1c4ff0747753ea86a73c3daafa2a1799079ab1276c77e13bc3d3882",
+    "raw_result": "gate_a_run33_independent_diagnostic.json",
+    "raw_result_file_sha256": "f1e500be1f042480c6b748edb0df49322ebce43187ce998f20075f52dde8185c",
+    "instructions_sha256": "10557239c9413df1f6ec01929f3a734c1b33030b70fd53bc580c973220b77955",
+    "decision": "NOT_MET",
+    "finding_counts": {
+      "P1": 5,
+      "P2": 7
+    },
+    "formal_acceptance_registered": false,
+    "bailian_api_calls": 0,
+    "author_readback": "Checked referenced requirement fields and original documented rules. Findings retained unresolved; no model requirement was silently patched. F09 is an acceptance-scope concern, not evidence that checking an existing interface is itself forbidden. F12 is an unsupported authority reference, not proof of an actual unauthorized action."
+  },
+  "assessment": {
+    "observed": "8 clause self-reviews, 1 complete deep refinement, 5 model-selected relationship investigations; no contract error, no align proposal. Stop at ADA sublimit14, not total16 or insufficient funds. Independent final definition diagnosis NOT_MET.",
+    "implementation_responsibility": "The implementation owner froze the 14 ADA / 2 owner split; reserving owner slots did not ensure the investigation could finish in the ADA allocation.",
+    "inference": "Additional calls alone do not establish semantic adequacy. This run does not demonstrate that the approved recovery-review/partial-repair path works with a real LLM because it never reached that checkpoint.",
+    "limits": "Negative outcome for this model/config/workflow/window; not proof that all Qwen Max configurations or Gate A are impossible. No repeated-run reliability claim."
+  },
+  "offline_validation": {
+    "tests": 1162,
+    "failed": 0,
+    "seconds": 80.19,
+    "code_review": "gate_a_recovery_code_review.json",
+    "docker_and_preflight": "gate_a_recovery_validation.json"
+  },
+  "next_decision": "Do not repeat the current whole-run pattern or reassign terminal-run request slots. A future paid window needs explicit approval after a concrete semantic-quality and end-to-end call-allocation design; cap22 and existing ledger remain. No scope or acceptance relaxation."
+}

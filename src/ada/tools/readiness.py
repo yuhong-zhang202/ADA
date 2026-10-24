@@ -29,11 +29,22 @@ class ReadinessTools:
         self.source,self.runner,self.owner_model=source,runner,owner_model
         self.knowledge=knowledge
 
-    def plan(self,parameters,requirements,evidence):
+    def plan(self,parameters,requirements,evidence,*,recovery_state=None,recovery_store=None):
         source=self.source; source.check_unchanged()
+        recovery=None
+        if parameters['unresolved']:
+            from ada.state.readiness_recovery import registered
+            if recovery_state is None or recovery_store is None:
+                raise ValueError('unresolved_semantics_return_to_investigation')
+            if (recovery_state['requirements']!=requirements or recovery_state['evidence']!=evidence
+                    or recovery_state['recovery_request']['parameters']!=parameters):
+                raise ValueError('recovery_plan_proposal_changed')
+            recovery=registered(source,recovery_state,recovery_store)
+            if recovery is None:raise ValueError('independent_recovery_review_required')
+        held=set(recovery['requirement_statuses']) if recovery else set()
         deep={r['id'] for r in requirements if r['coverage']=='deep'}
         bindings=parameters['bindings']; checks={c['id'] for c in source.conditions['checks']}
-        if set(bindings)!=deep or any(not isinstance(v,list) or not v or not set(v)<=checks for v in bindings.values()):
+        if set(bindings)!=deep or any(not isinstance(v,list) or (not v and k not in held) or not set(v)<=checks for k,v in bindings.items()):
             raise ValueError('incomplete_requirement_bindings')
         if set(x for values in bindings.values() for x in values)!=checks:
             raise ValueError('scoped_acceptance_coverage_missing')
@@ -44,8 +55,6 @@ class ReadinessTools:
         inspected={e['observation'].get('source') for e in evidence if e['tool']=='inspect_source'}
         if not expected|authorities<=inspected:
             raise ValueError('investigation_not_completed')
-        if parameters['unresolved']:
-            raise ValueError('unresolved_semantics_return_to_investigation')
         authority=source.read(parameters['mapping_source'])
         idx=identity_index(authority['rows'],authority['owner'],source.manifest['as_of'])
         for name in expected:
@@ -58,6 +67,7 @@ class ReadinessTools:
               'conditions_version':digest(source.conditions),'rules_version':digest(source.rules),
               # Imported candidates explain lineage, not current data facts.
               'evidence_ids':[e['id'] for e in evidence if e['tool']!='candidate_import']}
+        if recovery:plan['recovery']=recovery
         return dict(plan,id=digest(plan))
 
     def align(self,parameters,plan,request_id,offline=False):
@@ -91,6 +101,39 @@ class ReadinessTools:
                       'scope':scope,'source_version':self.source.version,
                       'rules_version':digest(rules),'requirement_versions':plan['requirement_versions']}
         return observation,approval
+
+    def clarify(self,questions,request_id,offline=False):
+        """Only select existing authorized facts. Never use generated prose as fact."""
+        source=self.source;source.check_unchanged();rules=source.rules
+        actor=rules['actor'];scope='clarify_documented_rules';docs=rules['facts']
+        if (scope not in actor['scope'] or not isinstance(questions,list) or not 1<=len(questions)<=20
+                or any(not isinstance(x,str) or not 1<=len(x)<=800 for x in questions)):
+            raise ValueError('clarification_scope_or_questions')
+        context={'role':'planning_owner','specification':{},'observations':[],
+                 'state':{'questions':questions,'requested_scope':scope},
+                 'documents':{'facts':docs,'actor':actor,'version':rules['version']}}
+        if offline:
+            p={'actor':actor['id'],'scope':scope,'document_ids':[d['id'] for d in docs],
+               'decision':'clarified','explanation':'Explicit offline test double.'};usage={'offline':True}
+        else:
+            if self.owner_model is None:raise ValueError('owner_model_unavailable')
+            raw,usage=self.owner_model.propose(context,request_id,'clarification')
+            action=Action.parse(json.loads(raw))
+            if action.tool!='owner_response' or action.evidence_ids:raise ValueError('clarification_owner_contract')
+            p=action.parameters
+        ids={d['id'] for d in docs}
+        if (set(p)!={'actor','scope','document_ids','decision','explanation'}
+                or p['actor']!=actor['id'] or p['scope']!=scope
+                or p['decision'] not in {'clarified','unknown','deny'}
+                or not isinstance(p['document_ids'],list)
+                or (p['decision']=='clarified' and not p['document_ids'])
+                or any(not isinstance(x,str) or x not in ids for x in p['document_ids'])):
+            raise ValueError('clarification_owner_contract')
+        source.check_unchanged()
+        return {'actor':actor['id'],'scope':scope,'decision':p['decision'],
+                'document_ids':p['document_ids'],'facts':[d for d in docs if d['id'] in p['document_ids']],
+                'rules_version':digest(rules),'source_version':source.version,
+                'generated_explanation_omitted':True,'approval':False,'usage':usage}
 
     def prepare(self,plan,approval,directory):
         source=self.source; source.check_unchanged()

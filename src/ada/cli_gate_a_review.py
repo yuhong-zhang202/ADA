@@ -26,6 +26,20 @@ def _write(path,value):
         f.write('\n')
 
 
+def verify_registered_run(root,store,state):
+    from ada.cli_gate_a import shared_stage
+    db=shared_stage(root)/'gate-a-issue30.sqlite'
+    with sqlite3.connect(f'file:{db}?mode=ro',uri=True) as c:
+        row=c.execute('SELECT manifest FROM runs WHERE id=?',(store.run_id,)).fetchone()
+    if row is None or canonical(json.loads(row[0]))!=canonical(state['manifest']):
+        raise ValueError('review_run_not_registered')
+    # A changed runtime cannot attach a new review to an old formal run.
+    for relative,expected in state['manifest']['code'].items():
+        path=root/relative
+        if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
+            raise ValueError('review_code_changed')
+
+
 def main(argv):
     from ada.cli_gate_a import project_root,shared_stage,check_approved_environment
     p=argparse.ArgumentParser(description=__doc__)
@@ -46,16 +60,7 @@ def main(argv):
     try:
         state=store.load()
         if not state: raise ValueError('review_checkpoint_required')
-        db=shared_stage(root)/'gate-a-issue30.sqlite'
-        with sqlite3.connect(f'file:{db}?mode=ro',uri=True) as c:
-            row=c.execute('SELECT manifest FROM runs WHERE id=?',(store.run_id,)).fetchone()
-        if row is None or canonical(json.loads(row[0]))!=canonical(state['manifest']):
-            raise ValueError('review_run_not_registered')
-        # A changed runtime cannot attach a new review to an old formal run.
-        for relative,expected in state['manifest']['code'].items():
-            path=root/relative
-            if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:
-                raise ValueError('review_code_changed')
+        verify_registered_run(root,store,state)
         if args.operation=='export':
             if not args.output: p.error('export requires --output')
             _write(args.output,review_packet(source,state));result={'exported':str(args.output)}
