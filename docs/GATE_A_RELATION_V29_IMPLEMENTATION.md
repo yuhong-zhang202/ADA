@@ -43,3 +43,5 @@ PYTHONPATH=src:. python -m scripts.relation_reasoning_preflight --approved-v29 -
 
 
 最新两次失败及费用见[真实校准记录](GATE_A_RELATION_CALIBRATION.md)，离线补全与待决恢复见[恢复建议](GATE_A_RELATION_SCHEMA_RECOVERY.md)。失败原产物、旧版本及两批退役案例均保留，不混用正式结果。
+
+最新已批准的一次schema恢复也在首步未完成：原文省略引用及显式条款覆盖问题；不是容量超限。窗口已停止，详见[恢复结果](GATE_A_RELATION_SCHEMA_RECOVERY.md#已执行结果与明确停止)。累计占用¥21.899892，正式对照仍0/6。
