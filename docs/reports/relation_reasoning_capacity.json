@@ -1,0 +1,738 @@
+{
+  "version": "relation-reasoning-v1",
+  "api_calls": 0,
+  "admitted": false,
+  "limits": {
+    "wire_bytes": 98304,
+    "conservative_tokens": 100000,
+    "margin_percent": 10
+  },
+  "reports": [
+    {
+      "full_specification": false,
+      "pressure": false,
+      "requirements": 8,
+      "fixture_sha256": "7accc599e27ca04dd4e4cf2897712af1144585d2210e4a0f08a01a8c2bb7d2f8",
+      "plan_sha256": "cba3c1d52658c56ad13c33a5479303ed4bbe78e089bfa55ecf945d7ed74676db",
+      "mechanism_complete": true,
+      "admitted": true,
+      "stop_reason": "RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED",
+      "last_error": null,
+      "measurements": [
+        {
+          "phase": "relation_plan",
+          "category": "ordinary",
+          "wire_bytes": 12811,
+          "conservative_tokens": 10305,
+          "sha256": "ca87f48a4fd11f174eda0d10cbeacf7ecf8c09315e401139b96a6f293fca1ed2",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 19007,
+          "conservative_tokens": 15139,
+          "sha256": "44cc589ae645d4945aed1ceb99400be9d13d83e85530a3535973095f94b6ad02",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 23338,
+          "conservative_tokens": 19578,
+          "sha256": "eb17b17ed773f75152d50ec8950792096188773fdaa9fda1b6b608f89c11a0df",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_critique",
+          "category": "ordinary",
+          "wire_bytes": 21481,
+          "conservative_tokens": 18975,
+          "sha256": "eb997d87987c808ecd1ea4ff84728d0ee45a2f31b13795defa1a53a0fb0f5fb9",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_repair",
+          "category": "ordinary",
+          "wire_bytes": 31577,
+          "conservative_tokens": 27991,
+          "sha256": "9a1f8b199ea91d64bb3a851205722c81ab099b6f28715b798a8cd77c1c628c09",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_plan",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 19359,
+          "conservative_tokens": 15773,
+          "sha256": "c3b546d8cf547f124ae79f48dfbbeca3fc7de051d02d87f193196ef9d00d327e",
+          "api_sent": false,
+          "ten_percent_margin": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 24868,
+          "conservative_tokens": 21000,
+          "sha256": "ec74d1fd441e8a2e1d5cc33d230910936af90903d2cc2b1d83a066017680f10c",
+          "api_sent": false,
+          "ten_percent_margin": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 29199,
+          "conservative_tokens": 25439,
+          "sha256": "613c11ec866ab03dfc7cfc2cb1d4e7d5e935a14129e335d8e38dcdf537299980",
+          "api_sent": false,
+          "ten_percent_margin": true
+        },
+        {
+          "phase": "relation_critique",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 22051,
+          "conservative_tokens": 19545,
+          "sha256": "72f8f2ffa0b44cbe78ccdf4d10a3e4a19832c7258c9b04fc97372bd2880177fc",
+          "api_sent": false,
+          "ten_percent_margin": true
+        },
+        {
+          "phase": "relation_repair",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 33707,
+          "conservative_tokens": 30121,
+          "sha256": "e3b33601a11625b1da737d114106d48db0077b364994e3a23fd72357f2779150",
+          "api_sent": false,
+          "ten_percent_margin": true
+        }
+      ],
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED"
+    },
+    {
+      "full_specification": false,
+      "pressure": true,
+      "requirements": 40,
+      "fixture_sha256": "97bbeb5f1d53e68a307dbc412f4c8d34487f537c4833b97f78f38e8e4f413f4d",
+      "plan_sha256": "4c900aebfd780c5f59f83c0dc74e4a3775ca3fd48a8c27db806a467645b0a2c4",
+      "mechanism_complete": true,
+      "admitted": false,
+      "stop_reason": "RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED",
+      "last_error": null,
+      "measurements": [
+        {
+          "phase": "relation_plan",
+          "category": "ordinary",
+          "wire_bytes": 12811,
+          "conservative_tokens": 10305,
+          "sha256": "ca87f48a4fd11f174eda0d10cbeacf7ecf8c09315e401139b96a6f293fca1ed2",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 81992,
+          "conservative_tokens": 66244,
+          "sha256": "12c16626ccefe2753365dedbaf894338b65fd1bf8895ae45fd22f271ee65c487",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 97584,
+          "conservative_tokens": 81944,
+          "sha256": "868f9696dbdc7c092e4307573474d9ae3e9563eaa9f458cfd11922c5dd1f38c6",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_critique",
+          "category": "ordinary",
+          "wire_bytes": 43876,
+          "conservative_tokens": 41370,
+          "sha256": "d27c261ba10095dc6ce540f0ea511e1ee9d725b34e1d5b29e05090c30e20eb04",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_repair",
+          "category": "ordinary",
+          "wire_bytes": 145752,
+          "conservative_tokens": 124886,
+          "sha256": "0724623ecc9afad5e86df4ac79ea56cee21ae9538a49bb887b952b73eda200de",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_plan",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 90744,
+          "conservative_tokens": 75278,
+          "sha256": "fed9ee0b9fc49b83d81fb74f317f2d8e0a6b0bde225f34145d6864b5e4bcfbc1",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 136947,
+          "conservative_tokens": 121481,
+          "sha256": "4d22287d8f26cf702dc29a3b61fad9c42d626491e71f1ff0d51160dec55ce099",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 153121,
+          "conservative_tokens": 137481,
+          "sha256": "bd5f1193cfce96db8e705dd90527c1ca3f8fabec5abfda1a1d476083133d3fad",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_critique",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 77990,
+          "conservative_tokens": 70084,
+          "sha256": "5a96590a07f6f131b75d2f4795acad81acfd75f4fb0bd1f700e0b8124a80206c",
+          "api_sent": false,
+          "ten_percent_margin": true
+        },
+        {
+          "phase": "relation_repair",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 185204,
+          "conservative_tokens": 158938,
+          "sha256": "ce2dca0f660790bfcb529733ed0c9a079ee5613c9ce93bd004ba747f598d7fe1",
+          "api_sent": false,
+          "ten_percent_margin": false
+        }
+      ],
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED"
+    },
+    {
+      "full_specification": true,
+      "pressure": true,
+      "requirements": 40,
+      "fixture_sha256": "94731a0c1094b13fecb26127f9d47c4ca80e2912132ca8be28e4559c2024dbdc",
+      "plan_sha256": "2d5a48c62924f6a359e450971bc8dc690c7de7350f2c32887c8ef827889e45eb",
+      "mechanism_complete": true,
+      "admitted": false,
+      "stop_reason": "RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED",
+      "last_error": null,
+      "measurements": [
+        {
+          "phase": "relation_plan",
+          "category": "ordinary",
+          "wire_bytes": 15586,
+          "conservative_tokens": 11736,
+          "sha256": "d642800f651a84348601e369669e609ef3a307c0067b8e05f4e7f4fc226f12c3",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 84767,
+          "conservative_tokens": 67675,
+          "sha256": "312d80ff98320743a08cfb0a1de6e920e850c23c8bd52dbdb22b9a22b3363b22",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 88894,
+          "conservative_tokens": 71910,
+          "sha256": "326a5486045f7b6dbbf025e58dda0885e3d76ffb142bf88f2d088082603f09b9",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 92418,
+          "conservative_tokens": 75608,
+          "sha256": "005e9a6358111513a05d8b80661afa06f7c3084d9434ebb79f897e2fb9ca88e1",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 96296,
+          "conservative_tokens": 79486,
+          "sha256": "46d4546e152509a00e9fc6f40cab1d41f84262eb4ef0549cff7bb735276d58d3",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 100466,
+          "conservative_tokens": 83473,
+          "sha256": "2fe47d89ff257fc3a0fc313d7317376f8c220c78583be50787b8b442ddbffdf2",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 104332,
+          "conservative_tokens": 87345,
+          "sha256": "906b7e81c14a9c1553cfd9271f31b81106fbb9ea460f8be56f6dd9276d99dec9",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 107930,
+          "conservative_tokens": 91120,
+          "sha256": "2dfee77107d6dca658e7ec8f50faff13f54bbac162b9a8128c44f253e7dda69b",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 112010,
+          "conservative_tokens": 95062,
+          "sha256": "81e897eb11339fa0b3dd904771d7f69eb28b4a48e3860dbd4967d4a4935f133a",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_critique",
+          "category": "ordinary",
+          "wire_bytes": 46920,
+          "conservative_tokens": 43070,
+          "sha256": "72ab7f943191d25522c8d1c23bdee6533535ed4659fed81bdf99c97774eaa5d5",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_repair",
+          "category": "ordinary",
+          "wire_bytes": 148796,
+          "conservative_tokens": 126586,
+          "sha256": "f5e0ff08004183f05660e9458bae949f0ab99c9407a1f6b5070e8b101acd7c70",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_plan",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 93519,
+          "conservative_tokens": 76709,
+          "sha256": "e6e586fe93c3533dd2bae5576e57bf310d8a0d38f7d68a1e56f9fed194ce6791",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 98367,
+          "conservative_tokens": 81557,
+          "sha256": "0f82a45eb152f95afaa5b2f4d681fd9200bee4fa0dbd08673e31b2221bf8cc7b",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 103076,
+          "conservative_tokens": 86092,
+          "sha256": "206bf223b1cb4c86c7df78e23305beafa8e207122e47abc074d821f2d138839c",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 106645,
+          "conservative_tokens": 89835,
+          "sha256": "75194a2892af634e54c8f14ef54af578a198f8f623ea170829bb9cd9b5d96841",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 110523,
+          "conservative_tokens": 93713,
+          "sha256": "de571135181fe1946857bb22d42d30c0fb601a94fca2ec3bc2fedd5d17436325",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 114693,
+          "conservative_tokens": 97700,
+          "sha256": "773ab0767819106fc65fe776532a1dc568f5f809df460300cf8db7fd0d52c5b9",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 118559,
+          "conservative_tokens": 101572,
+          "sha256": "3a5289517c24a5c9acd7322a2273006373fa0d36377ca837e84eb02c2d2f7c41",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 122157,
+          "conservative_tokens": 105347,
+          "sha256": "929796bd42663429225ca6d2a3d195fc96629b2a14695a19a76879d7caf0af39",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 126237,
+          "conservative_tokens": 109289,
+          "sha256": "29f3f6569193474b031256ad2bcce5818a14983891424d6c803ede47f1a707e7",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_critique",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 81034,
+          "conservative_tokens": 71784,
+          "sha256": "eb1f955009b1d94a1e3668bac92cd9e64e78c08d9fdd0175c0a9abb9dd41a831",
+          "api_sent": false,
+          "ten_percent_margin": true
+        },
+        {
+          "phase": "relation_repair",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 188248,
+          "conservative_tokens": 160638,
+          "sha256": "d8d210210f88af0d9f45e3ba75aeff4d82909d09ff178ec314b3bc15f4be64c4",
+          "api_sent": false,
+          "ten_percent_margin": false
+        }
+      ],
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED"
+    },
+    {
+      "full_specification": true,
+      "pressure": true,
+      "requirements": 34,
+      "fixture_sha256": "9e1891cbbad2d2da9c03670b170d32276c062416ddb4886566de377a3ad0dc0c",
+      "plan_sha256": "2d5a48c62924f6a359e450971bc8dc690c7de7350f2c32887c8ef827889e45eb",
+      "mechanism_complete": true,
+      "admitted": false,
+      "stop_reason": "RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED",
+      "last_error": null,
+      "measurements": [
+        {
+          "phase": "relation_plan",
+          "category": "ordinary",
+          "wire_bytes": 15586,
+          "conservative_tokens": 11736,
+          "sha256": "d642800f651a84348601e369669e609ef3a307c0067b8e05f4e7f4fc226f12c3",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 84767,
+          "conservative_tokens": 67675,
+          "sha256": "312d80ff98320743a08cfb0a1de6e920e850c23c8bd52dbdb22b9a22b3363b22",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 98387,
+          "conservative_tokens": 76483,
+          "sha256": "0c25bdf52dc7063583fd515184f20f97264fe3e14c9a77760ad6bfb3647da46b",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 104019,
+          "conservative_tokens": 80048,
+          "sha256": "3b1ee47d8ddbcee660a96671423ee909aff48cb471eb29ac9babb6d7b8a2d01b",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 110261,
+          "conservative_tokens": 83881,
+          "sha256": "4c0b0314ce9dab4d30b0732db42b3d82ad6561b6dc174a9c792b5966d3913e04",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 118281,
+          "conservative_tokens": 88808,
+          "sha256": "32f7f6a1309feba797f409178df924e120d7160106a926db3d9a2019d5834c41",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 129766,
+          "conservative_tokens": 95784,
+          "sha256": "4e8dfdbf5a4afd904afd801f26639266890efd535adce9c711c9a223f6bb6a99",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 138056,
+          "conservative_tokens": 100909,
+          "sha256": "8a15c7baba46078ac0372f4e657cccf899b2845bb361883e7f2cdd498b77cfa4",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_draft",
+          "category": "ordinary",
+          "wire_bytes": 147981,
+          "conservative_tokens": 107042,
+          "sha256": "b101a0c2edce917240212ef00a2ece2cecc26aee278cbf6b328dde272129f87a",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_critique",
+          "category": "ordinary",
+          "wire_bytes": 84608,
+          "conservative_tokens": 54736,
+          "sha256": "01b498aeaf95536690aa219fd1b3663e8788a49be89612318cfed4c14fc51081",
+          "api_sent": false,
+          "ten_percent_margin": true,
+          "runtime_projection_error": null,
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_repair",
+          "category": "ordinary",
+          "wire_bytes": 183090,
+          "conservative_tokens": 135023,
+          "sha256": "7ee0f9461c5c69723a1c83acd68272aa0f122ca36231ace6159c9412d9203e59",
+          "api_sent": false,
+          "ten_percent_margin": false,
+          "runtime_projection_error": "input_projection_too_large",
+          "continued_for_offline_measurement_only": true
+        },
+        {
+          "phase": "relation_plan",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 93519,
+          "conservative_tokens": 76709,
+          "sha256": "e6e586fe93c3533dd2bae5576e57bf310d8a0d38f7d68a1e56f9fed194ce6791",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 101759,
+          "conservative_tokens": 79741,
+          "sha256": "0f83283c0f5d1481161cd5b403997b993270d037179b6c0fd0a3bae51c33a6a1",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 107213,
+          "conservative_tokens": 82888,
+          "sha256": "e50758855d48b6f95100863d42a1f819c69ebd8d806864c2b92535a17043d3bf",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 113101,
+          "conservative_tokens": 86577,
+          "sha256": "005b5bd83ef2aa82d63f686dc09de520d02564e0bbc9de1c29d123eeea11a053",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 120941,
+          "conservative_tokens": 91507,
+          "sha256": "6b20adb6b814d7880f270a50fe0e6dfd8339574c6aea70d9dbb8d1eef95053c5",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 132866,
+          "conservative_tokens": 98734,
+          "sha256": "2918242da6eb6968b585ea2f8006b8d65e15973d298cb5c9307cd64f9f65dc6b",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 141629,
+          "conservative_tokens": 103981,
+          "sha256": "d1c0c1d71c4a8ab00e384e151bc4fef8db47c81c84b25456fb75fdd3313e4fd0",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 150867,
+          "conservative_tokens": 109922,
+          "sha256": "1f448592f588ed4dc47309b8e7f6e979656835640179182cd1f9624eb923392a",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_draft",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 156829,
+          "conservative_tokens": 113643,
+          "sha256": "bfb652eb1c146d967d3dec95a34ab09d12a63fa80c4e85fd87d20591c86159b8",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_critique",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 114406,
+          "conservative_tokens": 79299,
+          "sha256": "6e3331991c0504e65b163fb169d80d32854ce8225bf01c3e1b167a93b2eacebf",
+          "api_sent": false,
+          "ten_percent_margin": false
+        },
+        {
+          "phase": "relation_repair",
+          "category": "calibration_format_feedback",
+          "wire_bytes": 220772,
+          "conservative_tokens": 166531,
+          "sha256": "bf62a84dd931e4a4936c18b38c6c0a04b79927a9dbc0bec45a547f5674346679",
+          "api_sent": false,
+          "ten_percent_margin": false
+        }
+      ],
+      "api_calls": 0,
+      "semantic_quality": "NOT_TESTED",
+      "historical_candidate_sha256": "87894db0f38d59d158692255b914a01f2683c1c2cfe1bc238de398d4bfe9c9a0",
+      "historical_candidate_not_runtime_seed": true
+    }
+  ],
+  "measurement_limits_are_not_runtime_authorization": true,
+  "original_ledger_unchanged": true,
+  "ledger_snapshot": {
+    "sha256": "31f0d770585d472bc49a428105fdfe9713e88c557a6d2a3927d90982d9292f28",
+    "runs": 43,
+    "requests": 383,
+    "by_status": [
+      [
+        "SETTLED",
+        381,
+        21445360,
+        108317640
+      ],
+      [
+        "UNKNOWN",
+        2,
+        null,
+        303264
+      ]
+    ],
+    "occupied_micros": 21748624,
+    "recorded_stage_cap_micros": 40000000,
+    "balance_micros": 18251376
+  }
+}

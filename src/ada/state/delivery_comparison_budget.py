@@ -74,6 +74,8 @@ def amend(ledger, new_plan, evidence):
 
 
 def run_model(ledger, manifest):
+    if manifest.get('relation_reasoning') is not None:
+        raise ValueError('comparison_relation_mode_not_authorized')
     unit = manifest.get('budget_window')
     if unit not in UNITS: raise ValueError('comparison_unit_required')
     arm = 'C' if unit.startswith('calibration') else unit[-1]

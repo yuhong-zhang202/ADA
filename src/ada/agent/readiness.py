@@ -15,6 +15,7 @@ from ada.reporting.readiness import report
 from ada.adapters.knowledge import KNOWLEDGE_TOOLS,check_requirements
 from ada.state import readiness_recovery as recovery
 from ada.state import reference_delivery as delivery
+from ada.state import relation_reasoning as relations
 
 
 class GraphState(TypedDict):
@@ -58,6 +59,8 @@ def resolve_references(action,state):
 
 
 def context(source,state):
+    related = relations.context(source,state)
+    if related is not None: return related
     state=delivery.projection_state(state)
     # Full evidence and original requirement versions remain in the checkpoint.
     aliases=evidence_aliases(state)
@@ -236,6 +239,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
     elif knowledge is not None:
         raise ValueError('knowledge_manifest_required')
     delivery.validate(manifest,knowledge)
+    relations.validate(manifest)
     if manifest.get('clause_requirement_review') and not manifest.get('clause_drafting'):
         raise ValueError('clause_review_requires_clause_drafting')
     if manifest.get('clause_drafting') and not (manifest.get('requirement_analysis') and manifest.get('requirement_traceability')):
@@ -329,6 +333,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                'evidence':[],'model_calls':0,'tool_calls':0,'discovered':False,'gate_denials':0,
                'alignments':0,'pending_effect':False,'done':False}
         delivery.initialize(state,knowledge)
+        relations.initialize(state)
         store.append(identity,'use_case',source.specification)
         store.append(identity,'manifest',manifest)
         if candidate_seed is not None:
@@ -492,7 +497,10 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         try:
             source.check_unchanged()
             if knowledge is not None: knowledge.check_current()
-            if tool in KNOWLEDGE_TOOLS:
+            if tool in relations.contract.TOOLS:
+                observation=relations.apply(d,action,source.specification)
+                if d.get("done"): stop=True
+            elif tool in KNOWLEDGE_TOOLS:
                 d['knowledge_calls']=d.get('knowledge_calls',0)+1
                 if tool=='search_knowledge':
                     if delivery.config(d):
@@ -682,7 +690,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
             d['rejected_proposal']=d['action']
             d['contract_errors']=d.get('contract_errors',0)+1
             if (d['pending_effect'] or owner_requested or d.get('action_origin') in {'harness','parent_query_revalidation','harness_recovery'}
-                    or category=='ACCESS_BLOCKED' or d['contract_errors']>=2):
+                    or category=='ACCESS_BLOCKED' or relations.enabled(d) or d['contract_errors']>=2):
                 d['stop_reason']=category; stop=True
         d.pop('action',None); d.pop('action_origin',None); store.save(d)
         if pause_after and d['tool_calls']>=pause_after and not stop:

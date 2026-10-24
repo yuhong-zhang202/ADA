@@ -7,6 +7,7 @@ from ada.domain.readiness import (TOOLS, VERSION, tool_contract, condition_revie
                                  COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODES,
                                  HOST_DISPOSITION_REVIEW_MODE_V2)
 from ada.state.control import Reservation
+from ada.domain.relation_reasoning import TOOLS as RELATION_TOOLS
 
 SYSTEM = (
  'You are ADA, a data-readiness investigator, not the target business agent. '
@@ -119,6 +120,10 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         if not isinstance(envelope,dict) or set(envelope)!={'role','specification','state','observations','documents'}:
             raise ModelCallError('readiness_projection_contract')
         self._check_knowledge(envelope)  # Before constructing any model payload.
+        from ada.domain.relation_reasoning import VERSION as RELATION_VERSION
+        if envelope['state'].get('relation_reasoning') == RELATION_VERSION:
+            from ada.adapters.relation_reasoning import project
+            return project(self.config,envelope)
         role=envelope['role']
         if role not in {'ada','planning_owner'}:
             raise ModelCallError('role_denied')
@@ -288,6 +293,10 @@ def format_repair_context(envelope, previous_response):
     """Exact bounded correction input; never a new business analysis request."""
     import copy
     repair=copy.deepcopy(envelope)
+    if envelope['state'].get('relation_reasoning'):
+        repair['state']['format_feedback']={'invalid_previous_response':previous_response,
+            'instruction':'Repair shape only; preserve original tool and parameters exactly. No semantic changes.'}
+        return repair
     fields={'phase','known_evidence','plan_id','requirements_review_required','requested_scope',
         'requirement_traceability_required','clause_drafting','current_clause','validation_scope',
         'current_clause_requirement_limit','analysis_reference_mode','condition_review_required',
@@ -318,7 +327,8 @@ class StageAccountedModel:
                 try: previous=json.loads(original['response'])
                 except (ValueError,TypeError): previous=None
                 if (not isinstance(previous,dict) or not isinstance(previous.get('tool'),str)
-                        or (previous['tool'] not in TOOLS and previous['tool']!='owner_response')
+                        or (previous['tool'] not in TOOLS and previous['tool']!='owner_response'
+                            and previous['tool'] not in RELATION_TOOLS)
                         or not isinstance(previous.get('parameters'),dict)):
                     raise ModelCallError('format_repair_unverifiable_action') from None
                 retry_id=request_id+':format:1'
