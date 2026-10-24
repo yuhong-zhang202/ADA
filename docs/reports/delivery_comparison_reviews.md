@@ -66,3 +66,23 @@ Full review comments:
 
 - [P2] 在转换或判断 complete 前强制检查布尔类型 — /tmp/ada-delivery-export-review-20261024/eval/delivery_comparison_export.py:29-29
   若回执中的 complete 是字符串 "0"，且账本 complete 为 0、摘要匹配，int() 校验会通过，但后续真值判断会将它视为已完成，导出 requirements 并设置 incomplete_not_semantically_scored=false。内存复现确认了这一矛盾，也违反了 [CONTRACT.txt:1](CONTRACT.txt#L1) 的 complete bool 要求。应像 aggregator 一样先要求 type(complete) is bool，再进行回执比较和输出分支判断。
+
+## 匿名导出修复复审与闭环
+
+首轮复审（d6f8195）原文：
+
+原第二项（可信账本绑定冻结版本）和第三项（转换前检查布尔类型）关闭；第一项的候选嵌套字段已修复，但 normal/rubric 过滤仍开放，另发现未完成运行导出回归。结论来自实际代码检查和内存合成复现；环境缺少 pytest，未独立复跑所称五项测试。未提供真实输出或答案，因此不确认实际内容无泄露、双评审隔离或轨迹延后开放。
+
+Full review comments:
+
+- [P1] 补齐 normal 和 rubric 中的执行顺序过滤 — /tmp/ada-delivery-export-rereview-20261024/eval/delivery_comparison_export.py:29-30
+  若 normal_input 或保留的 rubric 子树包含执行顺序字段 `sequence`，当前黑名单不会拒绝它，后续仍会原样导出；这里并不是完整的结构白名单。内存复现确认：哈希和可信账本校验均通过时，normal 中的 `sequence` 仍进入盲评包。因此原第一项仅部分关闭，应补齐执行元数据检查，满足 [CONTRACT.txt:1](CONTRACT.txt#L1) 明确要求隐藏 sequence 的约束。
+
+- [P2] 不要用完整候选结构阻断未完成运行的导出 — /tmp/ada-delivery-export-rereview-20261024/eval/delivery_comparison_export.py:66-66
+  当已核验回执的 `complete=false`，且候选字段缺失或仅有部分结构时，新增的无条件校验会使整个八样本导出失败，尽管这些字段随后本应被替换为 `[]`。内存对比确认：同一未完成回执在旧版正常保留，新版抛出 `KeyError` 或 `ValueError`。应只对实际导出的候选内容执行完整结构校验，同时保留所有回执检查，以遵守 [CONTRACT.txt:1](CONTRACT.txt#L1) 的未完成运行也必须保留要求。
+
+最终定向复审（21b1874）原文：
+
+对照 repair.diff 和当前源码，两项遗留问题均已关闭：normal 与投影后的 rubric 限制字段及嵌套结构，并拒绝 sequence；未完成回执导出空候选，不访问或校验缺失的候选字段。可信账本冻结绑定和严格布尔检查保留，限定范围内未发现具体回归。环境缺少 pytest，未独立复跑六项测试；本结论不包含真实答案或语义评分验证。
+
+全部可操作意见已修复并定向复审关闭；最终六项导出/汇总测试通过，并核对真实冻结正常输入、评分表和开发试跑候选结构可被白名单接受。未读取正式评分，也未改业务模型冻结代码。
