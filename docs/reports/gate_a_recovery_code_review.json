@@ -29,7 +29,21 @@
       "status": "fixed; 205 affected tests passed"
     }
   ],
-  "followup": "pending",
+  "followup": {
+    "reviewed_commit": "d2f338f",
+    "task_id": "01a16d9f-34a1-7b20-83bc-9cf2a953a837",
+    "raw_report": "限定范围内未发现仍未解决或新引入的实质 P1/P2 问题。已静态核对四项修复、澄清提示与 Schema 修正及相关回归测试源码；未执行测试或外部调用。结论仅针对所提供快照，不代表 Gate A 验收通过。",
+    "report_sha256": "3a04ce4491dd5663926e44a0fb6a7989be7f71fcb215c24aebe5b436a1da449a",
+    "actionable_findings": 0,
+    "reviewer_ran_tests": false
+  },
   "gate_a_acceptance": false,
-  "affected_test_command": "PYTHONPATH=src:. python -m pytest -q tests/integration/test_gate_a_recovery.py tests/unit/test_gate_a_recovery_budget.py tests/unit/test_gate_a.py tests/integration/test_independent_review_checkpoint.py tests/unit/test_readiness_projection.py tests/unit/test_native_schema_compatibility.py"
+  "affected_test_command": "PYTHONPATH=src:. python -m pytest -q tests/integration/test_gate_a_recovery.py tests/unit/test_gate_a_recovery_budget.py tests/unit/test_gate_a.py tests/integration/test_independent_review_checkpoint.py tests/unit/test_readiness_projection.py tests/unit/test_native_schema_compatibility.py",
+  "author_full_regression": {
+    "commit": "d2f338f",
+    "passed": 1162,
+    "failed": 0,
+    "seconds": 80.19,
+    "command": "PYTHONPATH=src:. python -m pytest -q"
+  }
 }
