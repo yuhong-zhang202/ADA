@@ -1087,7 +1087,7 @@
     "src/ada/reporting/readiness.py": "88ecb05ec381e9a521a22241749393d75670984d12a7700e6fb4ca820378b341",
     "src/ada/state/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/ada/state/control.py": "5a37c27c8c92cf8f74659428a147088ee9f920efa2e876f7aa429f424fa29ac2",
-    "src/ada/state/delivery_comparison_budget.py": "59f43840d4b58d029ed81059e53b58da4913ba1b1bdb2368aa6406d81b626e1d",
+    "src/ada/state/delivery_comparison_budget.py": "aea9cc36dbeaccf9e324abcea2c4fe32fcda2b7c83b1e48f546429f19ec550aa",
     "src/ada/state/gate_a_budget.py": "b036a5710ebaccc1d8753621dd9663d045d523762959c6e3cb459b1021b2bc55",
     "src/ada/state/gate_a_pilot_budget.py": "ad50b64b228f69c11a0ffc8750856409d24416b4eeb5f480e3952a6999b2e0c3",
     "src/ada/state/gate_a_pilot_resume_budget.py": "55f4e6b8bce02d25597b41933339f2adc8c2c629da0c04c5e074a7b4086ee793",
@@ -1891,7 +1891,7 @@
       "temporary_grants_only": true
     }
   ],
-  "implementation_note": "v3 metadata indexing capacity retested, zero API; original ledger snapshot describes pre-amendment history.",
+  "implementation_note": "v3 capacity probes all admitted; later change only binds reviewed failed-calibration receipt, with affected budget/runner tests rerun.",
   "v3_probes": [
     {
       "arm": "B",

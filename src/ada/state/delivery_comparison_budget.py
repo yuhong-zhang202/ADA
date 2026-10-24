@@ -20,7 +20,7 @@ UNITS = {**{u: (5 if u.endswith('-B') else 8) for u in FORMAL}, 'calibration': 1
 # receive an offline diagnosis, tested mechanism fix and dedicated review. That
 # reviewed follow-up changes this fail-closed receipt, hence the frozen code.
 # It must never be populated from a model response or a CLI flag.
-REVIEWED_CALIBRATION_REPAIR = None
+REVIEWED_CALIBRATION_REPAIR = {'run_id': '506723535e464921b4dd67b144f7b11e', 'receipt_sha256': 'a060261c494cb9236898ecbcafb8a2ce6a507a9d5b9877be4500525cdb289d81', 'prior_freeze': '09a5572fababa45b8e1ebf3bdf085cc41884d28359ed701f9bc8d149cb13fbb1', 'classification': 'verified_workflow_defect', 'diagnosis_sha256': '4f8759d8ad244b750ed1c29041a61898b6e5f3b537e3bfee7a49bdefe844bc36', 'offline_test_sha256': 'a0a9ef8bea63968d06c50fd49a98d249136bfd8283f970d113fba409713dbaf2', 'dedicated_review_sha256': '11de5b9191b84cf6e18bd7e11f304ec2127cfb69d70222da175ee01681935e36'}
 
 
 def expected_config(seed=1729):

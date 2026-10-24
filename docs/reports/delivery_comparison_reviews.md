@@ -45,3 +45,7 @@ Full review comments:
 受审提交a781b07。
 
 两项原 P2 均 closed：重试默认拒绝，启用须绑定原失败收据、旧 Freeze 和专项修复审查；缺失或截断的 manifest 可从账本恢复并保留截断原件。聚合器仅汇总外部评分，正确执行归一化、案例等权和 null 传播，不判断业务语义；未发现新增可操作回归。已独立执行聚合检查及模拟账本／文件系统分支验证，未重跑所述17项测试或完整集成，未发起网络或付费请求。
+
+## 唯一次校准修复审查
+
+受审3859404相对a781b07，诊断/测试/审查原文分别见delivery_calibration_diagnosis.json、delivery_calibration_repair_tests.txt、delivery_calibration_repair_review.txt。审查支持通用索引机制缺陷分类，host核对实际失败收据和原账本后绑定记录；非模型自行授权，未修改业务提示、方法或评分。
