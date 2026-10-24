@@ -49,3 +49,20 @@ Full review comments:
 ## 唯一次校准修复审查
 
 受审3859404相对a781b07，诊断/测试/审查原文分别见delivery_calibration_diagnosis.json、delivery_calibration_repair_tests.txt、delivery_calibration_repair_review.txt。审查支持通用索引机制缺陷分类，host核对实际失败收据和原账本后绑定记录；非模型自行授权，未修改业务提示、方法或评分。
+
+## 评估侧匿名导出初审
+
+受审0c49e1a；以下问题限于评分材料导出，不改变业务运行代码、提示、方法、案例或评分表。五项相关测试已验证修复，定向复审待完成。
+
+内存复现确认了上述三个问题；聚合器的权重、完整分母和 null 传播检查通过，未发现自动评定业务语义的问题。环境缺少 pytest，未复跑所称四项测试；包内无真实输出，也无法核实双评审隔离、不同洗牌及轨迹延后开放。未修改文件，未调用网络或模型。
+
+Full review comments:
+
+- [P1] 校验嵌套字段，防止首轮盲评泄露分组和轨迹 — /tmp/ada-delivery-export-review-20261024/eval/delivery_comparison_export.py:44-46
+  当 requirements 或 analysis_items 内含 arm、run_id、cost 或 trace 元数据时，这些字段会被原样导出；内存复现已确认嵌套 trace 中的分组、费用和运行编号全部保留。现有测试只覆盖顶层秘密字段，不能证明盲评包安全。应按业务字段白名单校验或投影嵌套对象，并检查直接复制的 normal_input 和 rubric，满足 [CONTRACT.txt:1](CONTRACT.txt#L1) 的首轮隐藏要求。
+
+- [P1] 将共同冻结版本绑定到终态回执或独立可信摘要 — /tmp/ada-delivery-export-review-20261024/eval/delivery_comparison_export.py:27-30
+  当前仅验证 manifest 与当前 freeze 相互一致，没有将冻结摘要绑定到已核验的终态回执。内存复现中，替换 rubric 并同步更新 freeze 和各 manifest 后，无需修改任何 result 或账本回执，导出仍成功；因此只能证明文件当前自洽，不能证明评分规则是运行时冻结的版本。应从可信回执、账本或独立固定摘要核对冻结版本，以满足 [CONTRACT.txt:1](CONTRACT.txt#L1) 的冻结与哈希绑定要求。
+
+- [P2] 在转换或判断 complete 前强制检查布尔类型 — /tmp/ada-delivery-export-review-20261024/eval/delivery_comparison_export.py:29-29
+  若回执中的 complete 是字符串 "0"，且账本 complete 为 0、摘要匹配，int() 校验会通过，但后续真值判断会将它视为已完成，导出 requirements 并设置 incomplete_not_semantically_scored=false。内存复现确认了这一矛盾，也违反了 [CONTRACT.txt:1](CONTRACT.txt#L1) 的 complete bool 要求。应像 aggregator 一样先要求 type(complete) is bool，再进行回执比较和输出分支判断。
