@@ -112,3 +112,16 @@ def test_full_worst_case_fits_actual_remaining_budget_and_timeout_bound():
     assert 15404466+5*budget.AMOUNT.cost_micros==21818106<22000000
     cfg=resume.config();assert cfg.timeout_seconds==360 and cfg.output_reservation_tokens==12298
     with pytest.raises(ValueError,match='invalid_cloud_config'):replace(cfg,timeout_seconds=361)
+
+
+def test_replaced_corpus_and_refreshed_freeze_cannot_launder_control_parent(stopped):
+    env,w,stage=stopped
+    from ada.adapters.knowledge import KnowledgeCatalog
+    corpus=w/'knowledge/corpus.json';value=json.loads(corpus.read_bytes())
+    value['documents'][0]['sections'][0]['text']+=' Changed reference.'
+    corpus.write_text(json.dumps(value))
+    k=KnowledgeCatalog(corpus,w/'knowledge/grants.json',role='ada',enterprise='gate-a-synthetic',as_of='2026-10-20')
+    freeze=w/'freeze.json';f=json.loads(freeze.read_bytes());f['knowledge_session']=k.identity
+    freeze.write_text(json.dumps(f))
+    with pytest.raises(ValueError,match='continuation_parent_grants_changed'):
+        resume.execute(env,w,stage,'control',preflight=True)

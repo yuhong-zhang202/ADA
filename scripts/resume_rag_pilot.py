@@ -78,7 +78,8 @@ def parent_state(parent, arm, source, knowledge, ledger):
             or s.get('last_error') or s.get('pending_effect') or s.get('action')
             or s['gate_denials'] or s['source_version']!=source.version):
         raise ValueError('continuation_parent_not_safe_prefix')
-    if arm=='enhanced' and s['manifest'].get('knowledge',{}).get('session')!=knowledge.identity:
+    if (s['manifest'].get('pilot_freeze',{}).get('knowledge_session')!=knowledge.identity
+            or (arm=='enhanced' and s['manifest'].get('knowledge',{}).get('session')!=knowledge.identity)):
         raise ValueError('continuation_parent_grants_changed')
     return s,rows
 
