@@ -93,7 +93,7 @@ def test_mode_contract_native_schema_prompt_and_runtime_limits_agree(phase, tool
     for field in COUNTEREXAMPLE_CHECKS:
         assert review['properties'][field] == {'type':'string','minLength':1,'maxLength':limit}
     content = json.loads(payload['messages'][1]['content'])
-    assert content['contract'] == VERSION == 'readiness-action-v14'
+    assert content['contract'] == VERSION == 'readiness-action-v15'
     assert f'1..{limit} nonblank characters' in payload['messages'][0]['content']
     assert f'1..{limit} characters' in content['tools'][tool]['condition_reviews']
     assert 'Do not supply disposition or disposition_origin' in payload['messages'][0]['content']

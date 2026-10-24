@@ -361,6 +361,12 @@ def candidate_continuation(args,source,ledger,manifest):
 
 
 def main(argv=None):
+    if argv and argv[0]=='recovery-run':
+        from ada.cli_gate_a_recovery_run import main as recovery_run
+        return recovery_run(argv[1:])
+    if argv and argv[0]=='recovery-review':
+        from ada.cli_gate_a_recovery import main as recovery_main
+        return recovery_main(argv[1:])
     if argv and argv[0]=='review':
         from ada.cli_gate_a_review import main as review_main
         return review_main(argv[1:])
@@ -383,12 +389,17 @@ def main(argv=None):
     mode.add_argument('--resume')
     mode.add_argument('--continue-candidates',metavar='PARENT_RUN_ID',
                       help='New run from verified parent candidates; no approval or acceptance inherited')
+    p.add_argument('--recovery-review',action='store_true',help='Enable owner-approved host-reviewed recovery; does not grant a paid window')
     p.add_argument('--execute',action='store_true',help='Run the authorized paid E2E; omission is zero-call preflight')
     args=p.parse_args(argv)
     root=project_root(); source=CatalogSource(args.environment)
     check_approved_environment(source)
     cfg=cloud_config(MAX if args.model=='max' else MODEL); auth=authenticated_authorization()
     manifest=code_manifest(root,source); manifest['authorization']=auth
+    if args.recovery_review:
+        from ada.state.readiness_recovery import VERSION as RECOVERY_VERSION
+        manifest['recovery_review']=RECOVERY_VERSION
+        manifest['independent_acceptance_required']=True
     knowledge=None
     if any((args.knowledge_corpus,args.knowledge_grants,args.knowledge_enterprise)):
         if not all((args.knowledge_corpus,args.knowledge_grants,args.knowledge_enterprise)) or not 1<=args.knowledge_max_calls<=16:

@@ -156,6 +156,7 @@ outcomes. A source-only precheck never signs a formal artifact outcome.
     verify_acceptance_plan(source, requirements, execution_plan, acceptance_plan)
     result=accept(source,view_path)
     checked={item['check_id']:item['passed'] for item in result['checks']}
+    held=execution_plan.get('recovery',{}).get('requirement_statuses',{})
     conditions=[]
     for item in acceptance_plan['candidate']['conditions']:
         ids=item['check_ids']
@@ -166,7 +167,7 @@ outcomes. A source-only precheck never signs a formal artifact outcome.
             'requirement_id':item['requirement_id'],'requirement_version':item['requirement_version'],
             'check_ids':ids,'semantic_coverage':'REVIEWED' if covered else 'UNSUPPORTED',
             'passed':passed,'formal_outcome':
-                ('PASS' if passed else 'NOT_SATISFIED') if covered and view_path else None})
+                ('PASS' if passed else 'NOT_SATISFIED') if covered and view_path and item['requirement_id'] not in held else None})
     outcomes=[]
     for requirement in requirements:
         if requirement['coverage']!='deep':
@@ -176,10 +177,11 @@ outcomes. A source-only precheck never signs a formal artifact outcome.
         passed=covered and all(item['passed'] is True for item in entries)
         outcomes.append({'requirement_id':requirement['id'],'requirement_version':requirement['version'],
             'semantic_coverage':'REVIEWED' if covered else 'UNSUPPORTED',
-            'formal_outcome':('PASS' if passed else 'NOT_SATISFIED') if covered and view_path else 'INCOMPLETE',
+            'formal_outcome':('PASS' if passed else 'NOT_SATISFIED') if covered and view_path and requirement['id'] not in held else 'INCOMPLETE',
+            'hold_status':held.get(requirement['id']),
             'check_ids':sorted({key for item in entries for key in item['check_ids']})})
     verify_acceptance_plan(source, requirements, execution_plan, acceptance_plan)
     return dict(result,acceptance_plan_id=acceptance_plan['id'],
         requirements_sha256=digest(requirements),condition_results=conditions,requirement_results=outcomes,
-        formal_outcome=('PASS' if result['passed'] and all(item['formal_outcome']=='PASS' for item in outcomes) else 'INCOMPLETE'),
+        formal_outcome=('PASS' if not held and result['passed'] and all(item['formal_outcome']=='PASS' for item in outcomes) else 'INCOMPLETE'),
         semantic_coverage='REVIEWED' if all(item['semantic_coverage']=='REVIEWED' for item in outcomes) else 'UNSUPPORTED')

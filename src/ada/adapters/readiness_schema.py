@@ -46,6 +46,9 @@ def action_format(envelope):
             owner['scope']={'const':envelope['state']['requested_scope']}
         owner['document_ids']={'type':'array','minItems':1,'items':{'type':'string',
             'enum':[d['id'] for d in documents.get('facts',[])]}}
+        if envelope['state'].get('requested_scope')=='clarify_documented_rules':
+            owner['decision']={'enum':['clarified','unknown','deny']}
+            owner['document_ids']['minItems']=0
         refs=[]
     else:
         limit=MAX_REQUIREMENTS
@@ -114,6 +117,8 @@ def action_format(envelope):
         names=[n for n in names if n not in KNOWLEDGE_TOOLS]
         if state.get('knowledge') and phase in KNOWLEDGE_PHASES and state.get('knowledge_calls_remaining',0)>0:
             names.extend(sorted(KNOWLEDGE_TOOLS))
+        if not state.get('recovery_review') or phase not in {'investigation','resolution'} or state.get('plan_id'):
+            names=[n for n in names if n!='clarify_rules']
         parameter_sets={name:{key:types.get(key,string) for key in tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False),envelope['state'].get('condition_review_mode','legacy'))} for name in names}
         refs=[e['id'] for e in envelope['state'].get('known_evidence',[])]
     schema={'type':'object','properties':{
