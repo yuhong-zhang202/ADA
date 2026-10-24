@@ -37,6 +37,11 @@
 - [标准native验证向量](reports/relation_comprehensive_native_checks.json)：35组，显式区分native和host预期。
 - [实际素材与历史压力容量](reports/relation_comprehensive_capacity.json)：四类场景，零API。
 - 新预算及CLI测试：`test_relation_v2_recalibration.py`、`test_relation_recalibration_runner.py`，临时合成账本，含完整50请求与终态重放。
-- 专门审查、实际账本迁移及付费校准：待后续记录。本文件不是启动凭证或验收结果。
+- 固定版本回归187项通过（20.56秒）；此前一轮186通过/1失败因测试期间作者修改源码触发冻结校验，停止编辑后完整重跑通过，不放宽断言。
+- [专门代码审查](reports/relation_comprehensive_code_review.md)：8ce6d23相对4eced19，无可确认实质发现，静态审查未独立重跑测试。
+- 原历史只读备份的增量迁移与全部历史行守恒验证通过；原账本迁移及付费校准待执行。
+- [O组五个实际序列化请求保持相同](reports/relation_comprehensive_o_equivalence.json)。本文件不是启动凭证或验收结果。
 
 原GA-AC-01～10承诺不变；需求语义与实际数据产物尚未获完整独立验收。不合并PR、不关闭Issue、不进入Gate B/C。
+
+2026-10-24启动前重新核对官方[价格](https://help.aliyun.com/zh/model-studio/model-pricing)与[输出参数](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions)：固定北京快照输入¥2/百万、输出¥8/百万，输出含思考并预留10token误差。[结构化输出支持表](https://help.aliyun.com/zh/model-studio/qwen-structured-output)支持anyOf/allOf/not/if/then/pattern，不支持uniqueItems/contains；实际provider兼容性由校准验证。
