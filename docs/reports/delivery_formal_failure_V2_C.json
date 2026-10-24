@@ -1,0 +1,26 @@
+{
+  "unit": "V2-C",
+  "run_id": "c07edbdd3c2d4f7c8a96a062a0db39a4",
+  "classification": "model_tool_contract_failure",
+  "complete": false,
+  "raw_stop_reason": "PAUSED_CHECKPOINT",
+  "host_error": {
+    "category": "TOOL_CONTRACT_OR_SYSTEM",
+    "reason": "analysis_resolution_duplicate_or_conflicting:A6",
+    "tool": "draft_requirements"
+  },
+  "conflicting_analysis_ids": [
+    "A10",
+    "A6",
+    "A7",
+    "A8",
+    "A9"
+  ],
+  "contract_quote": "Each analysis_id must occur exactly once across resolutions and exclusions; never both.",
+  "contract_source": "src/ada/domain/readiness.py",
+  "validator_source": "src/ada/domain/requirement_trace.py",
+  "observed": "The same model action both maps and excludes A6-A10. The unchanged validator rejects the action; no candidate is accepted.",
+  "decision": "Keep incomplete in four-run C denominator. No retry, repair or semantic score. Continue only the two remaining preregistered V1R units; no workflow/input/prompt/rubric change.",
+  "cost_micros": 101440,
+  "requests": 4
+}
