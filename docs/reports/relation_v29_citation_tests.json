@@ -1,0 +1,8 @@
+{
+  "command": "PYTHONPATH=src:. python -m pytest tests/unit/test_relation_normal_basis.py tests/integration/test_relation_reasoning.py tests/integration/test_relation_runner.py tests/unit/test_relation_budget.py -q",
+  "passed": 48,
+  "elapsed_seconds": 7.41,
+  "model_api_calls": 0,
+  "fixtures": "synthetic normal-rule references; socket forbidden in integration",
+  "semantic_quality": "NOT_TESTED"
+}

@@ -1,0 +1,14 @@
+{
+  "run_id": "4de81f7821f44be1b0b2ccfc1468fdc2",
+  "failed_result_sha256": "6e8c999620ce7b41868d7a81cbef1e43815f79f59384d6bb6b22689f97c105c2",
+  "checks": {
+    "before": "relation_basis_missing",
+    "after": "structurally_valid"
+  },
+  "normal_input_sha256": "5c54a11205a330a0346f792635a31210053ac8ff4b2b092c89396c43a4d626df",
+  "action_sha256": "3148051d53d32587d4ef757f8227a89a542f19c38458bc42e32c959f793eb057",
+  "api_calls": 0,
+  "semantic_quality": "NOT_EVALUATED",
+  "classification": "verified_workflow_defect",
+  "reason": "Normal frozen rule citations were exposed to the model but excluded from host basis validation. No case-specific rule values are added to runtime."
+}

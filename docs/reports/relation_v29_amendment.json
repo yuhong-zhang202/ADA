@@ -1,0 +1,18 @@
+{
+  "version": "gate-a-stage-plan-v29-relation-reasoning",
+  "usage": [
+    383,
+    2136700,
+    1135900,
+    21748624
+  ],
+  "history_requests_unchanged": true,
+  "history_runs_unchanged": true,
+  "api_calls": 0,
+  "previous_plan_sha256": "da18389d3e85a7bce19f22acad8f6af1399b610f9ce0b971d366e9521aa8f053",
+  "current_plan_sha256": "9ecba6c89c6260ff10514d61566badf4182a4f73c2e69f24922810d9cdffcec5",
+  "authorization": {
+    "url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6387264612",
+    "body_sha256": "7753e123f775c96c3714e688fa0a1b56edbd95c9962b9d9b14cb9e11275d4e22"
+  }
+}

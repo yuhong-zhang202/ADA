@@ -87,6 +87,17 @@ def shape(value, schema):
 
 def basis_valid(basis, specification):
     clauses = {c['id']: c['text'] for c in specification['clauses']}
+    rules=specification.get('confirmed_business_reference')
+    if rules is not None:
+        provenance=specification.get('business_reference_provenance',{})
+        if (rules.get('classification')!='synthetic_business_rule'
+                or provenance.get('source_sha256')!=digest(rules)):
+            raise ValueError('relation_business_basis_unverified')
+        facts=rules.get('facts',[])
+        ids=[f['id'] for f in facts]
+        if len(ids)!=len(set(ids)) or set(ids)&set(clauses):
+            raise ValueError('relation_business_basis_ambiguous')
+        clauses.update({f['id']:f['text'] for f in facts})
     if basis['clause_id'] not in clauses or basis['quote'] not in clauses[basis['clause_id']]:
         raise ValueError('relation_basis_missing')
 
@@ -98,7 +109,7 @@ def validate_plan(plan, specification, previous=None):
     if len(set(ids)) != len(ids): raise ValueError('relation_duplicate_item')
     for item in items: basis_valid(item['basis'], specification)
     ops = {v['id'] for v in plan['operations']}
-    if {v['basis']['clause_id'] for v in plan['operations']} != {c['id'] for c in specification['clauses']}:
+    if not {c['id'] for c in specification['clauses']} <= {v['basis']['clause_id'] for v in plan['operations']}:
         raise ValueError('relation_clause_coverage')
     for r in plan['relations']:
         if len(set(r['operation_ids'])) != len(r['operation_ids']) or not set(r['operation_ids']) <= ops:
