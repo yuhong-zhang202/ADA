@@ -59,13 +59,16 @@ class StageLedger:
             if row and row[0] != encoded:
                 raise ValueError("stage_plan_immutable")
             if not row:
-                if plan.get('version') in {'gate-a-stage-plan-v23','gate-a-stage-plan-v24-rag-pilot'}:
+                if plan.get('version') in {'gate-a-stage-plan-v23','gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot'}:
                     raise ValueError('v23_requires_original_stage_history')
                 self.db.execute("INSERT INTO plan VALUES(1,?)", (encoded,))
         self.plan = plan
 
     def amend_plan(self, new_plan, evidence):
         """Operator-only revision, under sender lock; never delete request/run history."""
+        if new_plan.get('version') == 'gate-a-stage-plan-v25-rag-pilot':
+            from ada.state.gate_a_pilot_resume_budget import amend
+            return amend(self,new_plan,evidence)
         if new_plan.get('version') == 'gate-a-stage-plan-v24-rag-pilot':
             from ada.state.gate_a_pilot_budget import amend
             return amend(self,new_plan,evidence)
@@ -213,8 +216,11 @@ class StageLedger:
     def validate_model(self, run_id, config, request_id=None):
         """Verify the exact frozen configuration before transport or cached replay."""
         from ada.state.gate_a_budget import VERSION, normalize
-        if self.plan.get('version') == 'gate-a-stage-plan-v24-rag-pilot':
-            from ada.state.gate_a_pilot_budget import run_model
+        if self.plan.get('version') in {'gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot'}:
+            if self.plan['version']=='gate-a-stage-plan-v25-rag-pilot':
+                from ada.state.gate_a_pilot_resume_budget import run_model
+            else:
+                from ada.state.gate_a_pilot_budget import run_model
             row=self.db.execute('SELECT manifest FROM runs WHERE id=?',(run_id,)).fetchone()
             if not row: raise ValueError('run_unregistered')
             expected,_=run_model(self,json.loads(row[0]))
@@ -287,8 +293,11 @@ class StageLedger:
                 return
             if self.db.execute("SELECT count(*) FROM runs").fetchone()[0] >= self.plan["max_runs"]:
                 raise ValueError("stage_run_limit")
-            if self.plan.get('version') == 'gate-a-stage-plan-v24-rag-pilot':
-                from ada.state.gate_a_pilot_budget import register
+            if self.plan.get('version') in {'gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot'}:
+                if self.plan['version']=='gate-a-stage-plan-v25-rag-pilot':
+                    from ada.state.gate_a_pilot_resume_budget import register
+                else:
+                    from ada.state.gate_a_pilot_budget import register
                 register(self,manifest)
             if self.plan.get('version') == 'gate-a-stage-plan-v23':
                 _, window = self._run_model(manifest)
@@ -344,8 +353,11 @@ class StageLedger:
             if not run:
                 raise ValueError("run_unregistered")
             pricing = None
-            if self.plan.get('version') == 'gate-a-stage-plan-v24-rag-pilot':
-                from ada.state.gate_a_pilot_budget import pricing as pilot_pricing
+            if self.plan.get('version') in {'gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot'}:
+                if self.plan['version']=='gate-a-stage-plan-v25-rag-pilot':
+                    from ada.state.gate_a_pilot_resume_budget import pricing as pilot_pricing
+                else:
+                    from ada.state.gate_a_pilot_budget import pricing as pilot_pricing
                 pricing=pilot_pricing(self,run_id,json.loads(run[0]),request_id,role,amount)
             if self.plan.get('version') == 'gate-a-stage-plan-v23':
                 from ada.state.gate_a_budget import WINDOWS, reserved_cost

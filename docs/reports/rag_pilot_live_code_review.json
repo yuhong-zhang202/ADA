@@ -1,0 +1,14 @@
+{
+  "reviewed_initial_commit": "92053aa",
+  "reviewed_fixed_commit": "3416026",
+  "method": "dedicated local Codex review on sanitized actual diff and related source",
+  "first_report": "发现一处执行前应修复的问题：原图内部仍可在首次 Gate 拒绝后自动产生付费重试。已通过所含源码节点的纯内存检查确认该控制流；未联网、未发送付费请求，也未运行完整集成测试。\n\nReview comment:\n\n- [P1] 在首次 Gate 拒绝后阻止图内自动重试 — /tmp/ada-rag-live-review-92053aa/scripts/run_rag_pilot.py:153-155\n  当模型返回可解析但被 Gate 拒绝的动作时（例如 reason 只有空格），`pause_after=1` 不能保证本次 `run()` 只调用一次模型：原图的 `gate()` 首次拒绝后删除 action，但不停止；`execute()` 在无 action 时直接返回，绕过暂停检查，随后再次进入 `propose()`。因此外层 `last_error` 检查尚未执行，就会产生额外付费请求。该请求的前次账本记录没有 error，`pilot_failed_arm_no_retry` 也不会拦截；新增的 `gate_corrections=0` 未被原图读取。应在下一次模型调用前落实首次拒绝即停止，并覆盖此回归路径，否则违反本次明确批准的“无重试”边界及 [AGENTS.md 第11行](AGENTS.md#L11) 的授权要求。",
+  "fix": "PilotModel.project refuses last_error before reservation and transport; original graph unchanged",
+  "followup_report": "限定范围内未发现剩余 P0/P1/P2。静态调用链确认：last_error 会在预算预留和传输前触发终止；新增回归通过 execute 接入实际图，仅替换传输层，并断言传输次数及账本请求数均为 1。遵守禁止写入和联网的限制，本次未运行测试。",
+  "verification": {
+    "full_suite_before_scoped_fix": "1113 passed in 69.41s",
+    "after_fix_related_suite": "76 passed",
+    "gate_denial_regression": "actual graph with fake transport: one call, one ledger request, no second send"
+  },
+  "semantic_acceptance": false
+}
