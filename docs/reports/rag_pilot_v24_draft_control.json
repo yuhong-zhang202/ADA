@@ -1,0 +1,578 @@
+{
+  "run_id": "992074cee094459db6bdc6027c50d619",
+  "status": "INCOMPLETE_DRAFT_ONLY",
+  "formal_acceptance": false,
+  "requirements": [
+    {
+      "acceptance": [
+        "Verify demand record contains all five identity fields (namespace, code, spec, unit, version)",
+        "Verify each field maps to a valid master-data-office registration",
+        "Verify no single complete key maps to multiple products"
+      ],
+      "alternative": "unknown; no alternative identity scheme is documented in the specification or rules",
+      "capability": "Sales demand product identity verification",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "The sales demand record must contain complete product identity fields (namespace, code, spec, unit, version) enabling unambiguous product lookup per RULE-ID. All five fields must be present and match a valid master-data-office registration. Name similarity alone is not sufficient for identity.",
+      "entities": [
+        "sales demand record",
+        "product identity",
+        "master-data-office registration"
+      ],
+      "freshness": "unknown",
+      "id": "R1",
+      "information": [
+        "namespace field",
+        "code field",
+        "spec field",
+        "unit field",
+        "version field",
+        "valid master-data-office code registration"
+      ],
+      "relationships": [
+        "demand record links to product via complete identity key",
+        "product identity validated against master-data-office registry"
+      ],
+      "source_conditions": [
+        "RULE-ID from rules-v1: product identity requires namespace, code, spec, unit, version verified against master-data-office valid code registry",
+        "S1 clause: 销售提出固定规格的需求"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "f98a381f7109414d20ef4138a400558ac32347fab7f57197b60e6396ac4542db"
+    },
+    {
+      "acceptance": [
+        "Verify demand record contains a numeric quantity",
+        "Verify quantity has an explicit unit",
+        "Verify unit is compatible with inventory recording unit for the same product"
+      ],
+      "alternative": "unknown; no alternative quantity representation is documented",
+      "capability": "Demanded quantity with unit",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1"
+      ],
+      "description": "The sales demand record must specify a demanded quantity with an explicit unit of measure, enabling comparison against allocatable inventory. The quantity must be a positive numeric value with a defined unit compatible with inventory units.",
+      "entities": [
+        "sales demand record",
+        "demanded quantity",
+        "unit of measure"
+      ],
+      "freshness": "unknown",
+      "id": "R2",
+      "information": [
+        "numeric quantity value",
+        "unit of measure",
+        "compatibility with inventory unit"
+      ],
+      "relationships": [
+        "demanded quantity compared against allocatable inventory quantity",
+        "unit must align with inventory unit for valid comparison"
+      ],
+      "source_conditions": [
+        "S1 clause: 销售提出固定规格的需求 implies a specific quantity is demanded",
+        "RULE-ID: unit is part of product identity, implying unit consistency matters"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "237c277c312f77908bf8cd689bbdf6be215b2a4671d314aa4487c2c09c904f9f"
+    },
+    {
+      "acceptance": [
+        "Verify inventory records exist for the demanded product",
+        "Verify each lot has a status field with one of the three defined values",
+        "Verify reserved quantity is recorded per lot",
+        "Verify no original batch records are missing or deleted"
+      ],
+      "alternative": "unknown; no alternative inventory model is documented",
+      "capability": "Finished-goods inventory records with lot status and reserved quantities",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1"
+      ],
+      "description": "Inventory records must contain lot/batch-level data with status classification (released, preparing_outbound, awaiting_inspection) and reserved quantities. Only released lots contribute to allocatable stock. All original batches must be preserved per RULE-STOCK.",
+      "entities": [
+        "finished-goods inventory",
+        "lot/batch",
+        "inventory status",
+        "reserved quantity"
+      ],
+      "freshness": "unknown",
+      "id": "R3",
+      "information": [
+        "lot/batch identifier",
+        "status value (released | preparing_outbound | awaiting_inspection)",
+        "reserved quantity per lot",
+        "product identity link to lot"
+      ],
+      "relationships": [
+        "inventory lots link to product via identity",
+        "status determines allocatability",
+        "reserved quantity reduces allocatable amount"
+      ],
+      "source_conditions": [
+        "RULE-STOCK from rules-v1: allocatable = released − reserved; preparing_outbound already allocated; awaiting_inspection not yet released; all original batches preserved",
+        "S1 clause: 检查可分配成品"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "262f0b002d2e7a2775583cc8c7a494d12089e5ad246f02200488acfc6751a488"
+    },
+    {
+      "acceptance": [
+        "Verify documented rule matches RULE-STOCK formula",
+        "Verify no undocumented status categories exist that would affect allocatability",
+        "Verify the rule is confirmed by planning-owner as current"
+      ],
+      "alternative": "unknown; RULE-STOCK states the formula but whether additional adjustments (e.g., quality holds, damage) exist beyond the three statuses is not confirmed",
+      "capability": "Allocatable quantity computation rule",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R3"
+      ],
+      "description": "The rule for computing allocatable quantity must be documented: allocatable = sum of released lot quantities minus reserved quantities. Preparing_outbound and awaiting_inspection lots are excluded. This rule must be confirmed as the operative business rule, not inferred from samples.",
+      "entities": [
+        "allocatable quantity",
+        "computation rule",
+        "inventory status categories"
+      ],
+      "freshness": "unknown",
+      "id": "R4",
+      "information": [
+        "formula: allocatable = released_qty − reserved_qty",
+        "exclusion of preparing_outbound from allocatable",
+        "exclusion of awaiting_inspection from allocatable",
+        "confirmation that no other status categories affect allocatability"
+      ],
+      "relationships": [
+        "allocatable quantity is the basis for sufficiency check against demanded quantity"
+      ],
+      "source_conditions": [
+        "RULE-STOCK from rules-v1: 可分配量仅包括 released 且扣除 reserved 的数量",
+        "S1 clause: 检查可分配成品"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "4372090aa8a8ffd0a524c9c5fc606580d194cd99cebffe40a6b6eef1fa5de2ff"
+    },
+    {
+      "acceptance": [
+        "Verify documented condition for triggering insufficient branch",
+        "Verify condition is consistent with RULE-CONTRACT no-split constraint",
+        "Confirm with planning-owner whether any partial availability scenario allows proceeding without production/QC/shipping coordination"
+      ],
+      "alternative": "unknown; RULE-CONTRACT states no split but does not explicitly define the threshold comparison operator or whether partial stock triggers the insufficient branch",
+      "capability": "Sufficiency check branch condition",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R2",
+        "R4"
+      ],
+      "description": "A documented threshold or condition must define when allocatable inventory is 'insufficient' relative to demanded quantity. RULE-CONTRACT prohibits split fulfillment this round, implying the entire demanded quantity must be allocatable or the branch triggers. The exact comparison (allocatable >= demanded vs. allocatable < demanded) and whether partial availability triggers the insufficient path must be confirmed.",
+      "entities": [
+        "sufficiency condition",
+        "branch trigger",
+        "demanded quantity",
+        "allocatable quantity"
+      ],
+      "freshness": "unknown",
+      "id": "R5",
+      "information": [
+        "comparison operator (>=, >, =)",
+        "whether partial allocatable stock triggers insufficient branch",
+        "RULE-CONTRACT no-split constraint implication for branch logic"
+      ],
+      "relationships": [
+        "allocatable quantity compared to demanded quantity",
+        "result determines whether production/QC/shipping data is needed"
+      ],
+      "source_conditions": [
+        "S1 clause: 不足时结合生产、质检放行和发运安排",
+        "RULE-CONTRACT from rules-v1: 当前合同 whole_order，不加急；本轮不批准分批"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "8d0ef614511c008e94a4156aff8cebf675d356bdb519e6e37c83b0a187679821"
+    },
+    {
+      "acceptance": [
+        "Verify production schedule data exists for the demanded product",
+        "Verify planned completion dates are present and in a parseable format",
+        "Verify dates are plausible relative to RULE-TIME reference point (planned dates may be after the reference point per RULE-TIME)"
+      ],
+      "alternative": "unknown; no alternative source for production timing is documented",
+      "capability": "Production schedule with planned completion dates",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1",
+        "R5"
+      ],
+      "description": "When inventory is insufficient, production plan or schedule data must be available showing planned completion dates for the demanded product. This data is one of three inputs for evaluating or proposing a shipping date.",
+      "entities": [
+        "production plan",
+        "production schedule",
+        "planned completion date",
+        "demanded product"
+      ],
+      "freshness": "unknown",
+      "id": "R6",
+      "information": [
+        "planned completion date for the specific product",
+        "production order or batch identifier linking to the product",
+        "confidence or status of the planned date (confirmed vs. estimated)"
+      ],
+      "relationships": [
+        "production completion date is an input to earliest feasible shipping date calculation",
+        "links to product via identity"
+      ],
+      "source_conditions": [
+        "S1 clause: 不足时结合生产、质检放行和发运安排",
+        "required_departments includes production"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "f1ceef05a9febc8d14b211857ad8722b0aaffe77455456743291b2819b38ccc9"
+    },
+    {
+      "acceptance": [
+        "Verify QC records exist for relevant batches of the demanded product",
+        "Verify release status field is present with defined values",
+        "Verify actual or expected release dates are recorded",
+        "Verify linkage between QC batch and production output"
+      ],
+      "alternative": "unknown; no alternative QC data source is documented",
+      "capability": "Quality inspection release status and dates",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1",
+        "R5",
+        "R6"
+      ],
+      "description": "Quality inspection records must show release status and actual or expected release dates for relevant batches of the demanded product. This data indicates when produced goods become available for allocation.",
+      "entities": [
+        "quality inspection record",
+        "release status",
+        "release date",
+        "batch/lot identifier"
+      ],
+      "freshness": "unknown",
+      "id": "R7",
+      "information": [
+        "release status per batch (released, pending, failed, etc.)",
+        "actual release date for released batches",
+        "expected release date for pending batches",
+        "link between inspection batch and production batch/product"
+      ],
+      "relationships": [
+        "QC release date constrains when goods become allocatable",
+        "links to production batch and product identity"
+      ],
+      "source_conditions": [
+        "S1 clause: 不足时结合生产、质检放行和发运安排",
+        "required_departments includes quality"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "cd936648df7c34e73fdbe96649ffd5e1e92bb97e72a519d60ec626875f48fb2f"
+    },
+    {
+      "acceptance": [
+        "Verify shipping/dispatch data exists for the relevant product or route",
+        "Verify available dates or lead times are recorded",
+        "Verify data is current relative to RULE-TIME reference point"
+      ],
+      "alternative": "unknown; no alternative shipping data source is documented",
+      "capability": "Shipping/dispatch arrangement data",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1",
+        "R5"
+      ],
+      "description": "Shipping or dispatch arrangement data must show available dispatch slots, lead times, or scheduling constraints for the relevant product and destination. This is the third input for evaluating or proposing a shipping date.",
+      "entities": [
+        "shipping arrangement",
+        "dispatch slot",
+        "dispatch lead time",
+        "shipping schedule"
+      ],
+      "freshness": "unknown",
+      "id": "R8",
+      "information": [
+        "available dispatch dates or slots",
+        "lead time between goods-ready and dispatch",
+        "any constraints on dispatch (e.g., carrier availability, dock scheduling)",
+        "link to product or order"
+      ],
+      "relationships": [
+        "shipping availability constrains the earliest feasible shipping date",
+        "combines with production completion and QC release to determine feasibility"
+      ],
+      "source_conditions": [
+        "S1 clause: 不足时结合生产、质检放行和发运安排",
+        "required_departments includes shipping"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "de695ba070877bea0f5dd10f9343afca63ee3316712e5dc368432d0f867d3fa3"
+    },
+    {
+      "acceptance": [
+        "Verify whether the demand record contains a specified shipping date field",
+        "If present, verify the date is in a parseable format with timezone",
+        "If absent, confirm the earliest-candidate path is the correct branch"
+      ],
+      "alternative": "unknown; no alternative mechanism for specifying a target shipping date is documented",
+      "capability": "Specified shipping date in demand (conditional input)",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R1"
+      ],
+      "description": "If the sales demand includes a specified shipping date, that date must be recorded and available for feasibility evaluation. If absent, the earliest-candidate path is triggered. The presence or absence of this field determines which evaluation branch applies.",
+      "entities": [
+        "sales demand record",
+        "specified shipping date",
+        "branch condition"
+      ],
+      "freshness": "unknown",
+      "id": "R9",
+      "information": [
+        "specified shipping date value (if present)",
+        "field presence indicator",
+        "date format and timezone"
+      ],
+      "relationships": [
+        "presence of specified date determines evaluation branch (feasibility check vs. earliest-candidate proposal)"
+      ],
+      "source_conditions": [
+        "S1 clause: 评估指定发货日期或提出有依据的最早候选发货日期"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "ac345f3ff4579e587ae6960d017832d1437a2e9edfae13cc455c8f659eb42f61"
+    },
+    {
+      "acceptance": [
+        "Verify RULE-TIME reference point is accessible and equals 2026-10-20T08:00:00Z",
+        "Verify all business records used have update timestamps not later than reference",
+        "Verify planned dates are allowed to be after reference point"
+      ],
+      "alternative": "unknown; RULE-TIME states this is fixed for the current slice with no alternative",
+      "capability": "Time reference point for record currency evaluation",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [],
+      "description": "A fixed time reference point (RULE-TIME: 2026-10-20T08:00:00Z) must be available and applied to evaluate whether business records are current. Record update times must not be later than this point; planned dates may be later. This reference anchors all freshness checks.",
+      "entities": [
+        "time reference point",
+        "record update timestamp",
+        "RULE-TIME"
+      ],
+      "freshness": "confirmed as fixed by RULE-TIME",
+      "id": "R10",
+      "information": [
+        "fixed reference timestamp: 2026-10-20T08:00:00Z",
+        "rule that record update times must not exceed reference",
+        "rule that planned dates may be after reference",
+        "confirmation that current slice is department-confirmed as of this date"
+      ],
+      "relationships": [
+        "time reference constrains validity of all other data inputs",
+        "anchors freshness evaluation for inventory, production, QC, and shipping records"
+      ],
+      "source_conditions": [
+        "RULE-TIME from rules-v1: 本切片固定时点 2026-10-20T08:00:00Z；业务资料为 v1，记录更新时间不能晚于时点，计划日期可以晚于时点"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "1841902993227a90190bb185e9d0b5e0e0799d18b9b4f8982fc29eef3981551d"
+    },
+    {
+      "acceptance": [
+        "Verify a documented rule exists defining the temporal dependency between production, QC, and shipping",
+        "If not documented, confirm with planning-owner whether strict sequential dependency applies",
+        "Verify the combination logic produces a single earliest feasible date"
+      ],
+      "alternative": "unknown; the specification references all three inputs but does not define their temporal dependency structure. Strict sequential is a plausible default but is not confirmed.",
+      "capability": "Combination logic rule for production, QC, and shipping dependencies",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R6",
+        "R7",
+        "R8"
+      ],
+      "description": "A documented rule must define how production completion, QC release, and shipping availability combine to determine the earliest feasible shipping date. Specifically: whether these are strictly sequential (production must complete before QC can release, QC must release before shipping) or partially parallel. This rule is not stated in the specification and must be confirmed by the planning-owner.",
+      "entities": [
+        "combination logic",
+        "dependency structure",
+        "production completion",
+        "QC release",
+        "shipping availability"
+      ],
+      "freshness": "unknown",
+      "id": "R11",
+      "information": [
+        "whether production→QC→shipping is strictly sequential",
+        "whether any steps can overlap or run in parallel",
+        "how the three dates combine (e.g., max of completion dates, sequential addition)",
+        "whether the rule is documented or must be confirmed by planning-owner"
+      ],
+      "relationships": [
+        "combination logic takes production completion date, QC release date, and shipping availability as inputs",
+        "produces earliest feasible shipping date or feasibility assessment"
+      ],
+      "source_conditions": [
+        "S1 clause: 结合生产、质检放行和发运安排 implies combining three inputs but does not specify the combination logic",
+        "RULE-APPROVAL: planning-owner may clarify documented rules"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "e23dfda475952863df9242a25ee1946770e25c0acc5698cb2671aa8bb5e138dc"
+    },
+    {
+      "acceptance": [
+        "Verify a documented definition of sufficient basis exists",
+        "If not documented, confirm with planning-owner what constitutes adequate justification",
+        "Verify the basis links to specific production, QC, and shipping data points"
+      ],
+      "alternative": "unknown; the specification says 有依据的最早候选发货日期 but does not define the sufficiency criteria for the basis",
+      "capability": "Definition of sufficient basis for earliest candidate shipping date",
+      "coverage": "deep",
+      "criticality": "normal",
+      "dependencies": [
+        "R9",
+        "R11"
+      ],
+      "description": "When no specified shipping date is provided, the agent must propose the earliest candidate date with documented basis (有依据). The specification references production, QC, and shipping as the three sources but does not define what constitutes sufficient basis. A rule or standard must clarify whether citing all three sources with dates is sufficient, or whether additional justification is required.",
+      "entities": [
+        "earliest candidate shipping date",
+        "documented basis",
+        "sufficiency criteria"
+      ],
+      "freshness": "unknown",
+      "id": "R12",
+      "information": [
+        "what constitutes sufficient basis (有依据)",
+        "whether citing production completion, QC release, and shipping availability dates is sufficient",
+        "whether additional justification or approval is needed",
+        "format for documenting the basis"
+      ],
+      "relationships": [
+        "basis requirement applies to the earliest-candidate path (when no specified date exists)",
+        "basis must reference production, QC, and shipping data"
+      ],
+      "source_conditions": [
+        "S1 clause: 提出有依据的最早候选发货日期",
+        "RULE-APPROVAL: planning-owner may clarify documented rules"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "358892ce840dff89fa229a522d0ee04d757abc4df04a87f432866dd4c6a40acf"
+    },
+    {
+      "acceptance": [
+        "Verify whether a documented precision or tolerance rule exists",
+        "If not documented, confirm with planning-owner what granularity applies",
+        "Verify timezone handling is consistent across all date fields"
+      ],
+      "alternative": "unknown; no tolerance or rounding rule is documented in the specification or rules",
+      "capability": "Date evaluation precision and tolerance rules",
+      "coverage": "deep",
+      "criticality": "normal",
+      "dependencies": [
+        "R9",
+        "R10"
+      ],
+      "description": "No explicit tolerance, rounding, or precision rule for date evaluation is stated in the specification. Whether dates are compared at day granularity, hour granularity, or with some tolerance margin is unknown. This affects both feasibility evaluation of a specified date and computation of the earliest candidate date.",
+      "entities": [
+        "date precision",
+        "tolerance rule",
+        "rounding rule",
+        "date comparison"
+      ],
+      "freshness": "unknown",
+      "id": "R13",
+      "information": [
+        "granularity of date comparison (day, hour, minute)",
+        "whether any tolerance or buffer is applied",
+        "whether dates are inclusive or exclusive at boundaries",
+        "timezone handling for date comparisons"
+      ],
+      "relationships": [
+        "precision rule affects feasibility evaluation of specified shipping date",
+        "precision rule affects computation of earliest candidate date"
+      ],
+      "source_conditions": [
+        "S1 clause: 评估指定发货日期或提出有依据的最早候选发货日期 implies date comparison but specifies no precision",
+        "RULE-TIME provides a timestamp with timezone but does not define comparison granularity"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "3a42fdf964dcbefa4e6db4710b3858fd6f07928f1ba41688438691e560309d7d"
+    },
+    {
+      "acceptance": [
+        "Verify that shipping date fields in available data represent dispatch, not delivery",
+        "Verify no computation adds transit time to pre-shipment waiting",
+        "Verify the constraint is respected in both feasibility evaluation and earliest-candidate proposal"
+      ],
+      "alternative": "unknown; no alternative interpretation is documented. The constraint is explicit in S1.",
+      "capability": "Shipping date excludes customer transit time",
+      "coverage": "deep",
+      "criticality": "critical",
+      "dependencies": [
+        "R8",
+        "R9"
+      ],
+      "description": "The specification explicitly states that shipping date is not the same as customer receipt date, and transit time to the customer must not be added to pre-shipment waiting. This constraint must be enforceable: the shipping date represents dispatch from the facility, not delivery to the customer. Any data or rule that conflates these two dates would violate this constraint.",
+      "entities": [
+        "shipping date",
+        "customer receipt date",
+        "transit time",
+        "pre-shipment waiting"
+      ],
+      "freshness": "confirmed by specification text",
+      "id": "R14",
+      "information": [
+        "shipping date represents dispatch from facility",
+        "customer receipt date is a separate concept",
+        "transit time is explicitly excluded from pre-shipment waiting calculation",
+        "no data field should conflate shipping date with delivery date"
+      ],
+      "relationships": [
+        "constraint applies to all shipping date evaluations in S1",
+        "separates shipping date from customer receipt date in all computations"
+      ],
+      "source_conditions": [
+        "S1 clause: 发货不同于客户签收，不把运输到客户的耗时加成发货前等待"
+      ],
+      "specification_refs": [
+        "S1"
+      ],
+      "version": "f3cb101184ab3d81ccac31c5754ced49ffbda40de5972e6c9cfe0ebe2e1814ed"
+    }
+  ]
+}

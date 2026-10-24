@@ -1,6 +1,6 @@
 # 当前阶段：Gate A / Issue #30
 
-Issue #32 离线工程交付已完成，待负责人验收：独立依赖 [PR #33](https://github.com/yuhong-zhang202/ADA/pull/33)，基于未合并 PR #31 c6f4b57。本地检索/条款读取/结构检查已接入原 Harness；修复专门Review的3项意见后，1097项完整回归通过，限定复审无新增P0/P1/P2。真实模型需求质量改善未验证，Gate A整体75%不变；新增业务API为0，原账本字节不变。详见 [交付记录](reports/issue32_delivery.json)。
+Issue #32 真实对照已完成需求前缀：容量修复后两组均完成分析、草案与复核，分别14/15条需求；但增强组检索/读取/结构检查调用为0，不能认定RAG起效。独立最终需求盲审已完成：两组均NOT_MET，control关键未完整覆盖7/10、enhanced5/10。增强组文本分数较高，但未实际检索，不能归因于RAG。Gate A仍75%，没有新的数据产物验收。整个pilot6次业务API估计¥1.706868；原总账累计占用¥16.383618/¥22（含两笔历史UNKNOWN预留¥0.303264），剩余¥5.616382，无新增UNKNOWN/PENDING。修复通过1119项完整回归、专门审查后105项相关复测及限定复审。见 [PR #35](https://github.com/yuhong-zhang202/ADA/pull/35)、[实际收据](reports/rag_pilot_v25_results.json) 和 [执行记录](RAG_PILOT_EXECUTION.md)。
 
 ### 当前：目标进度75%，关键卡点为完整需求质量与同版验收闭环
 

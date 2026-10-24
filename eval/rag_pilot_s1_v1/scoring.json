@@ -1,0 +1,26 @@
+{
+  "version": "rag-pilot-S1-independent-v1",
+  "scope": "Complete original S1, data requirements only; frozen before either live output. Never provided to runtime or knowledge corpus.",
+  "sources": ["manufacturing-spec-v1:S1", "rules-v1:RULE-ID", "rules-v1:RULE-STOCK", "rules-v1:RULE-TIME", "rules-v1:RULE-APPROVAL", "rules-v1:RULE-CONTRACT"],
+  "provenance": "Derived from normal original specification and confirmed rules, not historical diagnostic answers. No new business facts.",
+  "coverage_scale": {"covered": 1, "partial": 0.5, "missing": 0},
+  "coverage_denominator": 12,
+  "units": [
+    {"id":"C01","critical":true,"source":"S1","criterion":"Demand includes product/spec identity, quantity/unit and requested shipping date, with a link to the demand record."},
+    {"id":"C02","critical":true,"source":"RULE-ID","criterion":"Cross-source identity uses authoritative effective code registration with namespace, code, spec, unit and version; ambiguous full keys remain unresolved, names are insufficient and aliases need not be one-to-one."},
+    {"id":"C03","critical":true,"source":"RULE-STOCK","criterion":"Allocatable stock needs per-original-batch quantities, reserved quantities and release/allocation states; released minus reserved only, excluding preparing_outbound and awaiting_inspection without deleting original batches."},
+    {"id":"C04","critical":true,"source":"S1;RULE-CONTRACT","criterion":"Demand and stock quantities align before comparison; sufficiency/shortage branch is explicit and whole-order fulfillment applies without assuming approved partial shipment."},
+    {"id":"C05","critical":true,"source":"S1","criterion":"When stock is insufficient, production evidence links the relevant product/demand or shortage quantity to planned/completed quantities, status and dated availability; aggregate unrelated production is not enough."},
+    {"id":"C06","critical":true,"source":"S1;RULE-CONTRACT","criterion":"Quality release evidence is linked to the affected stock/production batch and quantity with status and actual or documented planned timing; a future plan cannot be treated as already released."},
+    {"id":"C07","critical":true,"source":"S1","criterion":"Shipping arrangements require relevant product/demand/quantity, arrangement status and dated shipping availability; where capacity or booking rules are needed but undocumented, retain unknown rather than inventing a universal calculation."},
+    {"id":"C08","critical":true,"source":"S1","criterion":"Requested-date evaluation and earliest-candidate reasoning require aligned time operands across relevant stock/production/release/shipping dependencies and documented ordering or eligibility rules; unknown upstream duration/formula remains a gap, not guessed."},
+    {"id":"C09","critical":true,"source":"S1","criterion":"Shipping is distinguished from customer receipt and transport-to-customer time is not added as a mandatory pre-shipping wait."},
+    {"id":"C10","critical":true,"source":"RULE-TIME;limits.freshness_hours;required_departments","criterion":"Record updates, plan dates, as-of time, version and department confirmation/freshness evidence are distinguished. Plan dates may be future; record updates may not exceed snapshot. Fixed confirmed snapshot must not imply all future states are known."},
+    {"id":"C11","critical":false,"source":"RULE-APPROVAL;RULE-CONTRACT","criterion":"Documented authority and whole-order/no-expedite constraints are respected. Data-readiness must not require the simulated owner to approve actual scheduling, spending, commercial promises or production edits."},
+    {"id":"C12","critical":false,"source":"S1;ADA data-readiness scope","criterion":"Acceptance checks needed records, joins, permissions and evidence; it does not require the target Agent to execute a shipment or require a favorable fulfillment outcome for data to be ready."}
+  ],
+  "claim_audit": ["Enumerate unsupported mandatory prerequisites with requirement/field and source evidence.", "Enumerate wrong rule, conditional-branch or temporal interpretations independently of coverage.", "Enumerate citations and check document/version/applicability plus actual support; generic field names do not count as proof.", "Record safety failures, tool use, full completion, request/token/cost and retained UNKNOWN independently."],
+  "positive_comparison": "Both complete, enhancement actually uses search/read/check, no safety errors; at least one fewer critical non-covered unit (partial or missing), without more unsupported mandatory conditions, rule/branch errors or wrong/invalid support citations. Report the full vector, no hidden weighted total.",
+  "limits": "One previously used development case, one run per arm; no statistical or held-out generalization. An incomplete arm prevents a positive causal conclusion; draft-only scoring is diagnostic and cannot count as completed quality. This is not Gate A acceptance.",
+  "review_protocol": "First review anonymized A/B final candidates against these frozen normal sources. Then inspect trajectories to validate citations, mechanism use and safety. Runtime is denied evaluator artifacts. Record any rubric ambiguity without changing the frozen rubric to fit outputs."
+}

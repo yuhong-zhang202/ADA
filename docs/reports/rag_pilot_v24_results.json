@@ -1,0 +1,46 @@
+{
+  "status": "INCOMPLETE_CAPACITY_BEFORE_SEND",
+  "gate_a_progress_percent": 75,
+  "arms": {
+    "control": {
+      "run_id": "992074cee094459db6bdc6027c50d619",
+      "complete_requirement_prefix": false,
+      "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+      "run_usage": [
+        2,
+        6351,
+        6984,
+        327636
+      ],
+      "stage_usage": [
+        312,
+        1751118,
+        858514,
+        15004386
+      ],
+      "knowledge_calls": 0,
+      "formal_acceptance": false,
+      "requirement_count": 14
+    },
+    "enhanced": {
+      "run_id": "3fd71c5e84fc420fa111b82486d385a4",
+      "complete_requirement_prefix": false,
+      "stop_reason": "INCOMPLETE_MODEL_input_projection_too_large",
+      "run_usage": [
+        2,
+        6499,
+        8947,
+        400080
+      ],
+      "stage_usage": [
+        314,
+        1757617,
+        867461,
+        15404466
+      ],
+      "knowledge_calls": 0,
+      "formal_acceptance": false,
+      "requirement_count": 15
+    }
+  }
+}
