@@ -1,0 +1,11 @@
+{
+  "checked_at": "2026-10-24T18:35:46.820749+00:00",
+  "requests": 387,
+  "runs": 46,
+  "statuses": {
+    "SETTLED": 385,
+    "UNKNOWN": 2
+  },
+  "occupied_cost_micros": 21899892,
+  "new_calls_in_offline_audit": 0
+}
