@@ -72,8 +72,9 @@ def mappings(plan, reqs):
 
 class FixtureModel:
     """Uses real projection/parser and graph. post() is a local fake only."""
-    def __init__(self, spec, reqs, knowledge, *, pressure=False):
+    def __init__(self, spec, reqs, knowledge, *, pressure=False, approved_capacity=False):
         self.config = configuration()
+        self.approved_capacity=approved_capacity
         self.model = ReadinessModel(self.config, self)
         self.model.bind_knowledge(knowledge)
         self.plan = fixture_plan(spec, 32 if pressure else 4, 64 if pressure else 4)
@@ -120,13 +121,18 @@ class FixtureModel:
         payload = build_payload(self.config, envelope)
         record = {'phase': envelope['state']['phase'], 'category': category,
                   'wire_bytes': wire_bytes(payload), 'conservative_tokens': len(canonical(payload)) + 512,
-                  'sha256': digest(payload), 'api_sent': False}
+                  'sha256': digest(payload), 'api_sent': False,
+                  'input_cap':self.config.max_input_tokens,'wire_cap':self.config.max_input_bytes}
         record['ten_percent_margin'] = (record['wire_bytes'] * 10 <= self.config.max_input_bytes * 9 and
             record['conservative_tokens'] * 10 <= self.config.max_input_tokens * 9)
         return payload, record
 
     def propose(self, envelope, *unused):
         self.envelope = copy.deepcopy(envelope)
+        if self.approved_capacity:
+            from ada.state.relation_budget import configuration as cfg, CAPS, SCHEDULES, FULL
+            caps=SCHEDULES[FULL] if len(self.spec['clauses'])==8 else CAPS
+            self.config=cfg(caps[len(self.calls)]);self.model.config=self.config
         payload, record = self.measure(envelope, 'ordinary')
         try:
             self.model.project(envelope)
@@ -137,16 +143,27 @@ class FixtureModel:
         self.calls.append(record); self.payloads.append(payload)
         raw, metered = self.model.propose_projected(payload)  # fake transport, accounting not invoked
         if metered.get('error'): raise ModelCallError(metered['error'])
+        if self.approved_capacity:
+            from ada.state.relation_budget import configuration as cfg
+            self.config=cfg(190000);self.model.config=self.config
         _, feedback = self.measure(format_repair_context(envelope, raw), 'calibration_format_feedback')
+        try:
+            self.model.project(format_repair_context(envelope,raw))
+            feedback['runtime_projection_error']=None
+        except ModelCallError as exc:
+            feedback['runtime_projection_error']=exc.category
         self.feedback.append(feedback)
         return raw, metered
 
 
-def probe(root, *, full=False, count=8, pressure=False, historical=None, checkpoint_each=False):
+def probe(root, *, full=False, count=8, pressure=False, historical=None, checkpoint_each=False, approved_capacity=False, case_path=None):
     environment = root/'environment'
     if not environment.exists(): prepare(environment)
     source = (FullSource if full else TwoClauseSlice)(CatalogSource(environment))
     source.rules = source.original.rules
+    if case_path is not None:
+        from scripts.run_delivery_comparison import CaseSource
+        source=CaseSource(environment,case_path)
     knowledge_path = root/'knowledge'; build_from_source(source, knowledge_path, 'gate-a-synthetic')
     grants = knowledge_path/'grants.json'; g = json.loads(grants.read_bytes())
     for doc in g['documents'].values(): doc['cloud_roles'] = ['ada']
@@ -161,7 +178,7 @@ def probe(root, *, full=False, count=8, pressure=False, historical=None, checkpo
         'knowledge': {'session': k.identity, 'max_calls': 3}, 'validation_scope': {'deep_clause_ids': ['S1', 'S2']},
         'plan': {'max_proposals_per_run': len(source.specification['clauses']) + 3}}
     reqs = historical or requirements(source.specification, count, 300 if pressure else 100)
-    model = FixtureModel(source.specification, reqs, k, pressure=pressure)
+    model = FixtureModel(source.specification, reqs, k, pressure=pressure,approved_capacity=approved_capacity)
     store = ReadinessStore(root/'runs')
     try:
         for _ in range(manifest['plan']['max_proposals_per_run']+1):

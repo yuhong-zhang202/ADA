@@ -345,6 +345,14 @@ class StageAccountedModel:
 
     def _propose_guarded(self,envelope,request_id,requirement_id):
         from dataclasses import asdict
+        if self.ledger.plan.get("version")=="gate-a-stage-plan-v29-relation-reasoning":
+            from ada.state.relation_budget import request_config
+            from ada.adapters.cloud import CloudConfig
+            value=request_config(self.ledger,self.run_id,request_id)
+            value["provider_parameters"]=tuple(tuple(x) for x in value["provider_parameters"])
+            self.model.config=CloudConfig(**value)
+            if hasattr(self.model,"bind_request"):
+                self.model.bind_request(request_id)
         cfg=self.model.config
         self.ledger.validate_model(self.run_id, asdict(cfg), request_id)
         payload=self.model.project(envelope)

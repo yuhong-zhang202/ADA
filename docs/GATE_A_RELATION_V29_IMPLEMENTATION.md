@@ -1,0 +1,29 @@
+# 关系流程容量修订 v29：实施与准入记录
+
+2026-10-24。负责人已批准 [容量修订](GATE_A_RELATION_CAPACITY_REVISION.md)，[Issue 授权记录](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6387264612)。Gate A 仍为 **75%（工程估计，未验收）**。本记录不声称 Plus 需求推理已改善。
+
+## 实现与边界
+
+新增 `relation_budget.py`，只允许原 v28 总账在精确历史基线上增量迁移：43 runs、383 requests、2,136,700 输入 token、1,135,900 输出 token、累计占用 ¥21.748624；两笔 UNKNOWN 原样保留。禁止新账本初始化 v29。
+
+同位置 O/N 输入上限 20k/100k/120k/100k/160k，由 run id 和连续请求序号决定；唯一初次校准格式纠正使用190k，要求已结算的 invalid_proposal 父请求。配置在投影、验证和预留之前确定；重启和缓存回放复用同一请求身份，不改变额度、不重扣费用。程序验证角色、单元、固定顺序、代码/案例冻结、终态、实际结算费率及累计限额。
+
+正式六次运行和四次诊断未消费的预留受保护，不作为已消费金额重复记账。条件性校准重试要求独立存放的主持侧机制修复证据；条件性八条款要求封存的双评审/争议处理收据、全部指定产物绑定以及未来 ¥11.338592 缓冲。业务模型和 CLI 无权授予这两项准入。记录评审收据不表示程序能证明语义判断正确，仍需原文审核。
+
+新增实际 runner `scripts/run_relation_comparison.py`：冻结流程在前，准备案例/评分哈希在后；评分正文不进入运行目录。正常候选沿既有图和检查点运行；诊断候选明确标为外部提供，仅作一次隔离核查，不能称为 ADA 自主产物。保存起草与最终产物供匿名评分。所有真实调用前检查原 Issue 授权、正常输入/方法资料权限与版本；运行时也保留10%容量余量，超限作为未完成保存。
+
+## 离线验证
+
+本次相关回归 **197 passed（21.53秒）**：
+
+```sh
+PYTHONPATH=src:. python -m pytest tests/unit/test_relation_budget.py tests/integration/test_relation_runner.py tests/integration/test_relation_reasoning.py tests/integration/test_delivery_comparison.py tests/integration/test_gate_a_route.py tests/unit/test_delivery_comparison_budget.py tests/unit/test_readiness_projection.py tests/unit/test_requirement_trace.py tests/unit/test_readiness_seed.py -q
+```
+
+新增测试使用合成历史总账及禁止网络的假传输；覆盖精确分步计费、父请求纠正、错序/重复/未授权配置拒绝、UNKNOWN、未来资金保护、恢复与不重发、冻结变更、双方真实图压力、四诊断、条件性准入和发送锁。测试没有改原总账或加载密钥。
+
+[新配置实际容量测量](reports/relation_v29_runtime_capacity.json)：小规模、40条 S1/S2、40条八条款、历史34条八条款加中性压力计划，全部完成实际图，并在普通请求及格式反馈保留至少10%余量。历史候选仅用于本地容量验证。此前98 KB失败记录保留在[原报告](GATE_A_RELATION_REASONING_IMPLEMENTATION.md)，不得抹除。新 U1/U2 和诊断正常输入尚须容量准入。
+
+## 当前尚未完成
+
+专项代码审查、全新案例和独立评分冻结、官方计价重新核对、原总账迁移、真实校准/正式对照/诊断/双评审均尚未完成。新增百炼调用0；原账本未修改。只有这些门槛通过后，才能按已批准有限窗口运行。条件性八条款不是完整 Gate A 数据调查与沙盒验收，不继承实验评分为 PASS/FIXED。
