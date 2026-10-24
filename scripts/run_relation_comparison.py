@@ -85,6 +85,13 @@ def read_source(environment,path,name):
         return source
     source=CaseSource(environment,path)
     if source.case['case_id']!=name:raise ValueError('relation_case_identity')
+    if name.startswith('DIAG'):
+        # Evaluation-only non-manufacturing tasks must not inherit the base
+        # manufacturing title/version. Clauses and rules remain literal input.
+        source.specification['title']='数据需求核查任务'
+        source.specification['version']='diagnostic-normal-spec-v1'
+        source._snapshot=digest(source.specification)
+        source.version=digest({'base':source.original.version,'case':source.case_hash,'specification':source.specification})
     return source
 
 

@@ -162,3 +162,11 @@ def test_resume_exports_initial_after_checkpoint_before_fourth_call(setup,monkey
     assert len(initial['requirements'])== (8 if unit==b.CAL else 16)
     report=json.loads((w/'runs'/unit/'result.json').read_bytes())
     assert report['initial_draft_sha256']==live.digest(initial)
+
+
+def test_diagnostic_metadata_does_not_claim_manufacturing(setup):
+    env,w,stage=setup
+    source,k,f=live.load(env,w,b.DIAGNOSTIC[0])
+    assert source.specification['title']=='数据需求核查任务'
+    assert source.specification['version']=='diagnostic-normal-spec-v1'
+    source.check_unchanged()
