@@ -1,0 +1,121 @@
+{
+  "api_calls": 0,
+  "baseline": "70496fb7645a8d55b0c73c6ff80760dec8b05afe",
+  "fixture": "40 generic S1/S2 requirements",
+  "runtime_config_changed": false,
+  "mechanism_complete": true,
+  "all_equal": true,
+  "all_margins": true,
+  "records": [
+    {
+      "phase": "requirement_analysis",
+      "format_feedback": false,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "926e3ee6c50d35e62dfe16bfbb738af182876aa8331b39a8ba2571a0f13cf2c8",
+      "input_token_cap": 20000,
+      "wire_bytes": 17405,
+      "conservative_tokens": 14899,
+      "ten_percent_margin": true
+    },
+    {
+      "phase": "requirement_analysis",
+      "format_feedback": true,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "bac955558ad391138ed3b0c2fa99b583d695aa6bf935bcbc4a5c7836cc600642",
+      "input_token_cap": 190000,
+      "wire_bytes": 18712,
+      "conservative_tokens": 16206,
+      "ten_percent_margin": true
+    },
+    {
+      "phase": "requirements",
+      "format_feedback": false,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "44ab89adfbeba27038cb348486184d1c1b1c2940eba7bb16c937cf616cb2c95b",
+      "input_token_cap": 100000,
+      "wire_bytes": 24714,
+      "conservative_tokens": 21926,
+      "ten_percent_margin": true
+    },
+    {
+      "phase": "requirements",
+      "format_feedback": true,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "da0dfc3e93e76c273e7d847b8ec6bc2d58655eaa7bf3bffc4a4ee3b80dba554e",
+      "input_token_cap": 190000,
+      "wire_bytes": 71249,
+      "conservative_tokens": 68461,
+      "ten_percent_margin": true
+    },
+    {
+      "phase": "requirements",
+      "format_feedback": false,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "5362a9285777775e74285a674a4f80a13c45e5671c7b9a904caf6b18f9c4f633",
+      "input_token_cap": 120000,
+      "wire_bytes": 69302,
+      "conservative_tokens": 66622,
+      "ten_percent_margin": true
+    },
+    {
+      "phase": "requirements",
+      "format_feedback": true,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "81f29b4280523c7f71dc0f34ca348cf99583092674427d9b4a710ad64c1e0acb",
+      "input_token_cap": 190000,
+      "wire_bytes": 71455,
+      "conservative_tokens": 68775,
+      "ten_percent_margin": true
+    },
+    {
+      "phase": "requirement_review",
+      "format_feedback": false,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "dffcbc95db3b437e3ffda679b61f1d084fbccf5ca11d378ab4bbfec742ed5e66",
+      "input_token_cap": 100000,
+      "wire_bytes": 78701,
+      "conservative_tokens": 75913,
+      "ten_percent_margin": true
+    },
+    {
+      "phase": "requirement_review",
+      "format_feedback": true,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "1e40763e1b94da27701c656c359f9c65f9673649093ae4cf7033a8248a225d6e",
+      "input_token_cap": 190000,
+      "wire_bytes": 85889,
+      "conservative_tokens": 83101,
+      "ten_percent_margin": true
+    },
+    {
+      "phase": "requirement_review",
+      "format_feedback": false,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "e64ce6566848e1a2d0d258fbdb9f66c7a7a88c754ffc98eb61f16c4fc0cd0481",
+      "input_token_cap": 160000,
+      "wire_bytes": 78915,
+      "conservative_tokens": 76235,
+      "ten_percent_margin": true
+    },
+    {
+      "phase": "requirement_review",
+      "format_feedback": true,
+      "old_new_code_equal": true,
+      "proposed_limits_preserve_frozen_payload": true,
+      "payload_sha256": "fa075561a09a584e338be521997f69b9d4c336c7f1555fa237315b4d07013a73",
+      "input_token_cap": 190000,
+      "wire_bytes": 86276,
+      "conservative_tokens": 83596,
+      "ten_percent_margin": true
+    }
+  ]
+}

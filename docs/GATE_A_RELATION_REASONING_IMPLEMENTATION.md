@@ -16,13 +16,13 @@
 
 ## 离线验证
 
-相关新旧工作流、投影、需求trace、候选恢复与旧账本回归：179项通过，随后追加两项非制造业合同迁移测试也通过（共181项，最后整组复跑另记）。命令：
+相关新旧工作流、投影、需求trace、候选恢复与旧账本回归：**181 passed**（整组复跑16.95秒）。命令：
 
 ```sh
 PYTHONPATH=src:. python -m pytest tests/integration/test_relation_reasoning.py tests/integration/test_delivery_comparison.py tests/integration/test_gate_a_route.py tests/unit/test_delivery_comparison_budget.py tests/unit/test_readiness_projection.py tests/unit/test_requirement_trace.py tests/unit/test_readiness_seed.py -q
 ```
 
-使用既有Python3.12虚拟环境。新测试禁止socket连接，覆盖五步真实图调用、整项漏项新增、伪关闭/悬空/旧版本的原子拒绝、跨条款映射重验、未知/验收边界、工具阶段、撤权、上下文隔离、可逆去重、截断用量保留、每步关闭重开checkpoint和终态不重发。Fake transport只验证机制，绝不作为Plus效果证据。旧流程回归包含直接提供/检索共同输入一致性。
+使用既有Python3.12虚拟环境。新测试禁止socket连接，覆盖五步真实图调用、整项漏项新增、伪关闭/悬空/旧版本的原子拒绝、跨条款映射重验、未知/验收边界、工具阶段、撤权、上下文隔离、可逆去重、截断用量保留、每步关闭重开checkpoint和终态不重发。Fake transport只验证机制，绝不作为Plus效果证据。旧流程回归包含直接提供/检索共同输入一致性。另将冻结70496fb版本的真实project函数与当前函数输入同一40条压力上下文，普通请求及格式反馈逐字一致；在提议的新分步骤额度下也保持同一payload并满足10%余量，见[旧流程等价性记录](reports/relation_baseline_equivalence.json)。这只覆盖该夹具，正式新案例仍需准入。
 
 容量脚本`python -m scripts.relation_reasoning_preflight --output <新文件> --historical-checkpoint <只读历史run33检查点>`实际走原图/真实序列化，使用受控本地假响应。全步骤测量在本地可越过尺寸门槛收集后续请求，明确标`continued_for_offline_measurement_only`；同时逐步调用真正的限额投影，记录实际会阻断的位置。没有真实transport或StageLedger写入口，不是在线绕过。输出截断仍按适配器判未完成。
 
@@ -43,4 +43,4 @@ PYTHONPATH=src:. python -m pytest tests/integration/test_relation_reasoning.py t
 
 预算增量窗口、正式新案例/评分冻结、有限真实试跑与六次对照/四次诊断、双评审和条件性完整说明书验证均**尚未执行**。当前不能说明Plus有效或无效，更不能说明Gate A完成。容量门槛没有通过前，继续搭建付费入口不能解决已知障碍。
 
-已提出并离线模拟[按步骤容量与费用修订](GATE_A_RELATION_CAPACITY_REVISION.md)，新的压力测量保持10%余量，但仍待确认；不自动提高上下文、不裁剪需求、不降低评分、不偷用剩余预算。专项代码审查待补记结果。PR保持Draft；不合并、不关闭Issue、不启动Gate B/C。
+已提出并离线模拟[按步骤容量与费用修订](GATE_A_RELATION_CAPACITY_REVISION.md)，新的压力测量保持10%余量，但仍待确认；不自动提高上下文、不裁剪需求、不降低评分、不偷用剩余预算。[专项代码审查](reports/relation_reasoning_code_review.md)已完成：在受审差异与相关源码范围内未发现可确认的实质缺陷；审查者未复跑测试，容量失败仍是阻断。PR保持Draft；不合并、不关闭Issue、不启动Gate B/C。
