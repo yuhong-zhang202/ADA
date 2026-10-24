@@ -468,6 +468,6 @@ GitHub旧专门Review仍无完成结果。本地Codex专门Review启动被自动
 
 确定性检查只证明模式、引用、版本、声明覆盖与已确认结构化条件匹配；语义完整性仍需模型推理与独立验收。旧 unresolved Gate 和局部修复准入不变。本次没有新增模型调用或预算窗口；详见 REQUIREMENT_KNOWLEDGE.md 和 REQUIREMENT_KNOWLEDGE_EXPERIMENT.md。
 
-### ADR-035恢复补充（2026-10-24，设计已批准，阶段未验收）
+### 2026-10-24：ADR-035恢复补充（设计已批准，阶段未验收）
 
 负责人确认 [恢复建议](GATE_A_RECOVERY_PROPOSAL.md)，授权依据已同步到 [Issue记录](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6383389818)。补齐事实受阻/获授权暂缓/未验证与局部修复分支，仍由Host独立登记审查、原有门控与容器外验收产生正式结果。澄清不批准，独立审查不替负责人授权暂缓。完整需求、关键深验及原GT不变。最多新增1run/16共享请求，沿累计¥22和原未知预留；run24候选合法复用并重审/重验，run28嵌套导入仍拒绝。操作、测试、实际执行及未验证状态见 [恢复执行记录](GATE_A_RECOVERY_EXECUTION.md)。
