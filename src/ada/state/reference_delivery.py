@@ -26,7 +26,7 @@ def validate(manifest, knowledge):
         if knowledge is not None or value['document_id'] or value['document_sha256']:
             raise ValueError('baseline_has_method_material')
         return
-    if knowledge is None or knowledge.search_mode != 'lexical-v2':
+    if knowledge is None or knowledge.search_mode not in {'lexical-v2', 'lexical-v3'}:
         raise ValueError('reference_delivery_catalog_required')
     if manifest.get('knowledge', {}).get('max_calls') != 3:
         raise ValueError('reference_delivery_tool_limit_required')

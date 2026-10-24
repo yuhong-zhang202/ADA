@@ -1,0 +1,37 @@
+{
+  "run_id": "506723535e464921b4dd67b144f7b11e",
+  "receipt_sha256": "a060261c494cb9236898ecbcafb8a2ce6a507a9d5b9877be4500525cdb289d81",
+  "prior_freeze": "09a5572fababa45b8e1ebf3bdf085cc41884d28359ed701f9bc8d149cb13fbb1",
+  "stop_reason": "INCOMPLETE_REFERENCE_NOT_FOUND",
+  "classification": "verified_workflow_defect_candidate_pending_review",
+  "observed_model_queries": [
+    "analysis method",
+    "data readiness"
+  ],
+  "cause": "Search excludes public document and section identifiers; English query matches actual document identifier but no indexed prose. Generic metadata-index omission, not missing business answer.",
+  "fix": "Versioned lexical-v3 adds authorized document/section identifiers; no aliases, semantic rewrite, method/prompt/case/rubric change.",
+  "reproduction": {
+    "lexical-v2": {
+      "analysis method": [],
+      "analysis-method": [],
+      "data readiness": [
+        "enterprise-rules"
+      ]
+    },
+    "lexical-v3": {
+      "analysis method": [
+        "analysis-method"
+      ],
+      "analysis-method": [
+        "analysis-method"
+      ],
+      "data readiness": [
+        "enterprise-rules"
+      ]
+    }
+  },
+  "cost_micros": 34612,
+  "api_calls": 2,
+  "no_new_unknown": true,
+  "formal_runs": 0
+}

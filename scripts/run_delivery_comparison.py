@@ -90,7 +90,7 @@ def prepare(environment, workspace, inputs, scoring_sha256):
         for v in g['documents'].values():v['cloud_roles']=['ada']
         grants.write_bytes(canonical(g))
         k=KnowledgeCatalog(target/'knowledge/corpus.json',grants,role='ada',enterprise='gate-a-synthetic',
-            as_of=source.rules['as_of'][:10],search_mode='lexical-v2')
+            as_of=source.rules['as_of'][:10],search_mode='lexical-v3')
         cases[name]={'case_sha256':source.case_hash,'source_version':source.version,'knowledge_session':k.identity}
     if set(cases) not in ({'D'}, {'D','V1','V2'}):raise ValueError('comparison_case_set')
     freeze={'version':budget.VERSION,'authorization':budget.AUTHORIZATION,'cases':cases,
@@ -108,7 +108,7 @@ def load(environment,workspace,unit):
     name='D' if unit.startswith('calibration') else unit.split('-')[0].removesuffix('R')
     source=CaseSource(environment,workspace/name/'input.json')
     k=KnowledgeCatalog(workspace/name/'knowledge/corpus.json',workspace/name/'knowledge/grants.json',
-        role='ada',enterprise='gate-a-synthetic',as_of=source.rules['as_of'][:10],search_mode='lexical-v2')
+        role='ada',enterprise='gate-a-synthetic',as_of=source.rules['as_of'][:10],search_mode='lexical-v3')
     if (f['version']!=budget.VERSION or f['authorization']!=budget.AUTHORIZATION
             or f['implementation']!=implementation_hashes()
             or f['configuration']!=json.loads(canonical(asdict(configuration(live=True))))

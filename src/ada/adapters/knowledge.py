@@ -45,7 +45,7 @@ class KnowledgeCatalog:
         self.bundle, self.grants = _load(corpus), _load(grants)
         self.role, self.enterprise, self.as_of = role, enterprise, date.fromisoformat(as_of)
         self.facts = copy.deepcopy(facts or {})
-        if search_mode not in {"literal-v1", "lexical-v2"}:
+        if search_mode not in {"literal-v1", "lexical-v2", "lexical-v3"}:
             raise ValueError("knowledge_search_mode_invalid")
         self.search_mode = search_mode
         self._validate()
@@ -175,7 +175,7 @@ class KnowledgeCatalog:
             raise ValueError('knowledge_offset_contract')
         normalized = unicodedata.normalize('NFKC', query).casefold()
         terms = re.findall(r'\w+', query.casefold())
-        if self.search_mode == 'lexical-v2':
+        if self.search_mode in {'lexical-v2', 'lexical-v3'}:
             terms = sorted(set(re.findall(r'[a-z0-9_]+', normalized)) | {
                 chunk[i:i+n] for chunk in re.findall(r'[\u3400-\u9fff]+', normalized)
                 for n in (2, 3) for i in range(len(chunk)-n+1)})
@@ -187,8 +187,12 @@ class KnowledgeCatalog:
                 continue
             for s in d['sections']:
                 haystack = (d['title'] + ' ' + s['heading'] + ' ' + s['text']).casefold()
-                if self.search_mode == 'lexical-v2':
+                if self.search_mode in {'lexical-v2', 'lexical-v3'}:
                     haystack = unicodedata.normalize('NFKC', haystack)
+                if self.search_mode == 'lexical-v3':
+                    # Index public identities as well as prose; no query aliases
+                    # or hidden metadata. Access was checked before this branch.
+                    haystack += ' ' + d['id'].casefold() + ' ' + s['id'].casefold()
                 score = sum(haystack.count(term) for term in terms)
                 if score:
                     hits.append((score, d, s))

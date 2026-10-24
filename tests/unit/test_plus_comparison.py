@@ -20,6 +20,22 @@ def test_chinese_natural_keyword_and_normalized_mixed_search(tmp_path, query):
     assert k.search('火星旅游 xyzunrelated', audience='cloud')['matches'] == []
 
 
+def test_public_identifier_search_is_generic_versioned_and_permission_scoped(tmp_path):
+    d=document('library-renewal',text='借阅期限由馆员确认。')
+    d['title']='图书馆约定';d['sections'][0]['heading']='适用条件'
+    d['sections'][0]['id']='eligibility-scope'
+    old=catalog(tmp_path,[d],search_mode='lexical-v2')
+    assert old.search('library renewal',audience='cloud')['matches']==[]
+    new=catalog(tmp_path,[d],search_mode='lexical-v3')
+    assert new.identity!=old.identity
+    for query in ('library-renewal','library renewal','eligibility scope','如何确认借阅期限'):
+        assert new.search(query,audience='cloud')['matches']
+    assert not new.search('unrelated xyz',audience='cloud')['matches']
+    restricted=catalog(tmp_path,[d],grants={d['id']:{'local_roles':['ada'],'cloud_roles':[]}},search_mode='lexical-v3')
+    assert restricted.search('library renewal',audience='cloud')['matches']==[]
+    assert restricted.search('library renewal',audience='local')['matches']
+
+
 def test_legacy_search_and_identity_remain_distinct(tmp_path):
     k = catalog(tmp_path, [document(text='数据条件')])
     old_identity = k.identity

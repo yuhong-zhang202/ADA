@@ -180,7 +180,7 @@ def probe(environment, arm, *, count=8, historical=None, model_config=None, case
         for d in g['documents'].values(): d['cloud_roles']=['ada']
         grants.write_bytes(canonical(g))  # Disposable fake-transport fixture only.
         k = None if arm=='A' else KnowledgeCatalog(root/'knowledge/corpus.json', grants,
-            role='ada', enterprise='gate-a-synthetic', as_of=source.manifest['as_of'][:10], search_mode='lexical-v2')
+            role='ada', enterprise='gate-a-synthetic', as_of=source.manifest['as_of'][:10], search_mode=('lexical-v3' if model_config and model_config.version == 'gate-a-stage-plan-v28-delivery-comparison' else 'lexical-v2'))
         method = k._doc('analysis-method','cloud') if k else None
         manifest = {'requirement_analysis':True, 'requirement_traceability':True,
             'clause_drafting':True, 'clause_requirement_review':True,
