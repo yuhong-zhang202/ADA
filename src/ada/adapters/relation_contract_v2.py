@@ -25,11 +25,29 @@ def draft_limit(envelope):
 def schema(envelope):
     from ada.adapters.relation_reasoning import requirement_shape
     s=envelope['state'];phase=s['phase'];tool=c.PHASE_TO_TOOL[phase]
-    p=copy.deepcopy(c.parameters_schema(tool,requirement_shape(envelope)))
+    requirement=requirement_shape(envelope)
+    p=copy.deepcopy(c.parameters_schema(tool,requirement))
     sources=list(c.sources(envelope['specification']));clauses=[x['id'] for x in envelope['specification']['clauses']]
     def bind(node):
         if not isinstance(node,dict):return
         props=node.get('properties',{})
+        if set(props)=={'requirement_id','field','index'}:
+            # Express the existing host rule jointly, rather than allowing every
+            # field with either index type. Never choose an item for the model.
+            variants=[]
+            for field_type,index_schema in (
+                    ('string',{'type':'null'}),
+                    ('array',{'type':'integer','minimum':0,'maximum':19})):
+                fields=[f for f in props['field']['enum'] if requirement['properties'][f]['type']==field_type]
+                if fields:
+                    variant=copy.deepcopy(node)
+                    variant['properties']['field']={'enum':fields}
+                    variant['properties']['index']=index_schema
+                    variants.append(variant)
+            covered={f for v in variants for f in v['properties']['field']['enum']}
+            if covered!=set(props['field']['enum']):raise ModelCallError('relation_pointer_field_type_unknown')
+            node.clear();node['anyOf']=variants
+            return
         if set(props)=={'source_ids'}:props['source_ids']['items']={'enum':sources}
         if 'clause_refs' in props:props['clause_refs']['items']={'enum':clauses}
         for child in node.values():

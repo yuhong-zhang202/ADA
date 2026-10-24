@@ -1,5 +1,7 @@
 # v2有限验证窗口实施记录
 
+最新终态：唯一校准第4步失败，窗口停止；正式对照未启动。见[结果、原因与离线修复](GATE_A_RELATION_V2_WINDOW_RESULT.md)。下文保留启动时的实施证据，不能当作当前仍在运行。
+
 2026-10-24，关联Issue #30、Draft PR #38。负责人已批准[63eda1d方案](GATE_A_RELATION_V2_VALIDATION_WINDOW.md)，[授权正文与摘要](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6388275253)由程序逐次检查。Gate A仍75%，未验收。
 
 ## 接线与预算

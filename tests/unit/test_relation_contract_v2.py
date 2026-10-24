@@ -36,6 +36,36 @@ def state(phase='relation_plan'):
 def plan():return v2_fixture(fixture_plan(spec(),2,1))
 
 
+@pytest.mark.parametrize('phase',['relation_draft','relation_critique','relation_repair'])
+def test_native_pointer_pairs_field_kind_with_index_kind_in_every_route(phase):
+    s=state(phase);s['relation_plan']=plan()
+    s['relation_critique']={'findings':[],'coverage_note':'Neutral fixture.'}
+    e=workflow.context(SimpleNamespace(specification=spec()),s)
+    pairs=[]
+    def walk(node):
+        if isinstance(node,dict):
+            options=node.get('anyOf',[])
+            if options and all(set(x.get('properties',{}))=={'requirement_id','field','index'} for x in options):
+                pairs.append(options)
+            for v in node.values():walk(v)
+        elif isinstance(node,list):
+            for v in node:walk(v)
+    walk(schema(e))
+    assert pairs
+    sample=req()
+    for options in pairs:
+        assert len(options)==2
+        seen=set()
+        for option in options:
+            props=option['properties'];fields=props['field']['enum']
+            assert fields and not seen.intersection(fields);seen.update(fields)
+            for field in fields:
+                if isinstance(sample[field],list):
+                    assert props['index']=={'type':'integer','minimum':0,'maximum':19}
+                else:assert props['index']=={'type':'null'}
+        assert seen==c.old.FIELDS
+
+
 def test_sources_and_coverage_are_independent_and_binding_is_exact():
     s=spec();p=plan();p['operations']=[p['operations'][0]];p['operations'][0]['clause_refs']=['TASK-A','TASK-B']
     p['operations'][0]['basis']={'source_ids':['RULE-X','TASK-B']};p['relations']=[]

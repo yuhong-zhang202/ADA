@@ -1,0 +1,132 @@
+{
+  "status": "CALIBRATION_FAILED_WINDOW_STOPPED",
+  "gate_a_progress_percent": 75,
+  "formal_acceptance": false,
+  "run_id": "8e72a567322f4c74bb98c5e226ee250c",
+  "unit": "relation-v2-calibration",
+  "code_commit": "d7b0226",
+  "implementation_commit": "e666f7a",
+  "workflow_sha256": "42b0f65d2c00051a81dd2e21c53ad89727b28ab5886f5b8ca28295ef730582aa",
+  "experiment_sha256": "17affb3a106e5d6bcaf742d8a3cb6c11f868f0d8004be38dcac06fb81dd75867",
+  "receipt_sha256": "bbb9a3280fe9b3ac87683a05f1b8e2675e8586cf0f8147bdfa1bc685139963e1",
+  "response_sha256": "a7d8f69042773ed0bcb26ef620e9bbce2f4f0062673f11f251958b0dcde209e3",
+  "last_error": {
+    "category": "TOOL_CONTRACT_OR_SYSTEM",
+    "reason": "relation_pointer_index",
+    "tool": "critique_relations"
+  },
+  "completed_stages": [
+    "relation_plan",
+    "S1_draft",
+    "S2_draft"
+  ],
+  "failed_stage": "relation_critique",
+  "repair_executed": false,
+  "draft_requirements": 13,
+  "proposals": 4,
+  "run_usage": [
+    4,
+    13411,
+    16311,
+    157310
+  ],
+  "stage_usage": [
+    391,
+    2157605,
+    1169246,
+    22057202
+  ],
+  "elapsed_seconds": 288.438,
+  "formal_runs_completed": 0,
+  "formal_runs_planned": 6,
+  "diagnostics_completed": 0,
+  "diagnostics_planned": 4,
+  "full_scope_runs_completed": 0,
+  "native_schema_accepts_original_response": true,
+  "native_schema_validator": "jsonschema.Draft202012Validator in installed system Python 3.13; offline only",
+  "host_rejects_original_response": true,
+  "target_checks": [
+    {
+      "issue_id": "CRIT-001",
+      "requirement_id": "REQ-S1-10",
+      "field": "alternative",
+      "index": null,
+      "value_type": "str",
+      "item_count": null,
+      "host_error": null
+    },
+    {
+      "issue_id": "CRIT-002",
+      "requirement_id": "REQ-S1-06",
+      "field": "information",
+      "index": null,
+      "value_type": "list",
+      "item_count": 3,
+      "host_error": "relation_pointer_index"
+    },
+    {
+      "issue_id": "CRIT-002",
+      "requirement_id": "REQ-S1-08",
+      "field": "information",
+      "index": null,
+      "value_type": "list",
+      "item_count": 2,
+      "host_error": "relation_pointer_index"
+    },
+    {
+      "issue_id": "CRIT-003",
+      "requirement_id": "REQ-S2-01",
+      "field": "acceptance",
+      "index": 2,
+      "value_type": "list",
+      "item_count": 3,
+      "host_error": null
+    }
+  ],
+  "semantic_quality": "NOT_EVALUATED",
+  "original_artifacts_unchanged": true,
+  "offline_response_repairs": 0,
+  "new_unknowns": 0,
+  "pending_requests": 0,
+  "historic_unknown_count": 2,
+  "remaining_cny_micros": 17942798,
+  "projections": [
+    {
+      "conservative_input_tokens": 10734,
+      "format": false,
+      "input_cap": 20000,
+      "payload_sha256": "74791eab12c6e6560383403e3834bd788d1b923297156b94207aad87b70749e4",
+      "phase": "relation_plan",
+      "request_bytes": 13240,
+      "slot": 0
+    },
+    {
+      "conservative_input_tokens": 15127,
+      "format": false,
+      "input_cap": 100000,
+      "payload_sha256": "9e26ba28444fe4ac5e27ab5898972db608334521001d3554490ce5adc3cecc27",
+      "phase": "relation_draft",
+      "request_bytes": 17915,
+      "slot": 1
+    },
+    {
+      "conservative_input_tokens": 23425,
+      "format": false,
+      "input_cap": 120000,
+      "payload_sha256": "d0820936f1ffdafa4a66eb55ebe655c3236b44512edfe5dfa9cf1c8a2b772dfc",
+      "phase": "relation_draft",
+      "request_bytes": 26105,
+      "slot": 2
+    },
+    {
+      "conservative_input_tokens": 22816,
+      "format": false,
+      "input_cap": 100000,
+      "payload_sha256": "6c76a30af9a3395ffb59ce081685d8255f1dc5cb3f23523c94ea4f9b42ab6975",
+      "phase": "relation_critique",
+      "request_bytes": 25322,
+      "slot": 3
+    }
+  ],
+  "next_paid_calls_authorized": false
+}
