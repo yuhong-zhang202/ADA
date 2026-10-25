@@ -361,6 +361,9 @@ def candidate_continuation(args,source,ledger,manifest):
 
 
 def main(argv=None):
+    if argv and argv[0]=='priority':
+        from ada.cli_gate_a_priority import main as priority_main
+        return priority_main(argv[1:])
     if argv and argv[0]=='recovery-run':
         from ada.cli_gate_a_recovery_run import main as recovery_run
         return recovery_run(argv[1:])

@@ -1,0 +1,569 @@
+"""One bounded priority route; preparation is offline and never opens a writer.
+
+Paid authority is a reviewed host constant in priority_delivery_runtime, never a
+CLI flag, a frozen file, a review report, or a model proposal. Review packets and
+stage exports are host-only outputs and never enter the business model context.
+"""
+import argparse
+import copy
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+from contextlib import contextmanager
+
+from ada.adapters.catalog import CatalogSource, canonical, digest
+from ada.adapters.cloud import CloudConfig, HTTPSJSONTransport
+from ada.adapters.knowledge import KnowledgeCatalog
+from ada.adapters.readiness_model import ReadinessModel, StageAccountedModel
+from ada.agent.readiness import run
+from ada.state import gate_a_delivery as delivery
+from ada.state import priority_admission as admission
+from ada.state import priority_delivery_budget as policy
+from ada.state import priority_delivery_runtime as runtime
+from ada.state.readiness_store import ReadinessStore
+from ada.state.stage import StageLedger
+from ada.tools.readiness import ReadinessTools
+
+VERSION = 'priority-entry-v1'
+# No self-authored JSON "PASS" can open this gate. The outstanding coverage
+# decision must be resolved in the reviewed implementation before paid release.
+COVERAGE_ADMISSION = None
+
+
+def read_bytes(path, limit=1048576):
+    path = Path(path)
+    if any(p.is_symlink() for p in (path, *path.parents)) or not path.is_file() or path.stat().st_size > limit:
+        raise ValueError('priority_unsafe_input')
+    return path.read_bytes()
+
+
+def write_new(path, value):
+    path = Path(path)
+    if any(p.is_symlink() for p in (path, *path.parents)):
+        raise ValueError('priority_unsafe_output')
+    with path.open('x') as stream:
+        json.dump(value, stream, ensure_ascii=False, indent=2)
+        stream.write('\n')
+
+
+class ReadOnlyLedger:
+    """Use the original ledger's exact accounting without its initializing ctor."""
+    usage = StageLedger.usage
+    request = StageLedger.request
+    validate_model = StageLedger.validate_model
+    _check_plan = StageLedger._check_plan
+
+    def __init__(self, directory):
+        self.directory = Path(directory)
+        path = self.directory / 'gate-a-issue30.sqlite'
+        if any(p.is_symlink() for p in (path, *path.parents)) or not path.is_file():
+            raise ValueError('priority_original_ledger_required')
+        self.db = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)
+        self.db.execute('PRAGMA query_only=ON')
+        self.plan = json.loads(self.db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
+
+    def close(self):
+        self.db.close()
+
+
+class Source:
+    """Literal public business reference plus original read-only data interface."""
+    def __init__(self, environment, case_path=None):
+        from ada.cli_gate_a import check_approved_environment
+        self.original = CatalogSource(environment)
+        check_approved_environment(self.original)
+        self.manifest = copy.deepcopy(self.original.manifest)
+        self.specification = copy.deepcopy(self.original.specification)
+        self.rules = copy.deepcopy(self.original.rules)
+        self.conditions = copy.deepcopy(self.original.conditions)
+        self.case_path = Path(case_path) if case_path else None
+        self.case = None
+        if self.case_path:
+            self.case = json.loads(read_bytes(self.case_path, 65536))
+            value = self.case
+            if (set(value) != {'version', 'classification', 'case_id', 'base_source_version', 'clauses', 'rules'}
+                    or value['classification'] != 'synthetic_business_input'
+                    or not isinstance(value['case_id'], str) or not value['case_id']
+                    or value['base_source_version'] != self.original.version
+                    or not isinstance(value['clauses'], list)
+                    or [c.get('id') for c in value['clauses']] != ['S1', 'S2']
+                    or any(set(c) != {'id', 'text'} or not isinstance(c['text'], str) or not c['text'] for c in value['clauses'])
+                    or not isinstance(value['rules'], dict)
+                    or value['rules'].get('classification') != 'synthetic_business_rule'):
+                raise ValueError('priority_qualification_input_contract')
+            self.specification['clauses'] = copy.deepcopy(value['clauses'])
+            self.rules = copy.deepcopy(value['rules'])
+            self.specification['ada_scope'] = 'Derive the complete S1 and S2 data requirements; stop before record investigation.'
+        self.specification['confirmed_business_reference'] = copy.deepcopy(self.rules)
+        self.specification['business_reference_provenance'] = {
+            'source': 'case:rules' if self.case else 'environment:rules.json',
+            'source_sha256': digest(self.rules), 'enterprise': 'gate-a-synthetic'}
+        self._material = self.material()
+        self.version = digest(self._material)
+
+    def material(self):
+        return {'base_source_version': self.original.version, 'case': self.case,
+                'specification': self.specification, 'rules': self.rules, 'conditions': self.conditions}
+
+    def check_unchanged(self):
+        self.original.check_unchanged()
+        if digest(self.material()) != self.version:
+            raise ValueError('priority_source_changed')
+        if self.case_path and json.loads(read_bytes(self.case_path, 65536)) != self.case:
+            raise ValueError('priority_qualification_input_changed')
+
+    def __getattr__(self, name):
+        value = getattr(self.original, name)
+        if not callable(value):
+            return value
+        def checked(*args, **kwargs):
+            self.check_unchanged()
+            if self.case_path:
+                raise ValueError('priority_qualification_record_investigation_forbidden')
+            result = value(*args, **kwargs)
+            if isinstance(result, dict) and 'source_version' in result:
+                result = dict(result, source_version=self.version)
+            return result
+        return checked
+
+
+def implementation(root):
+    root = Path(root)
+    paths = sorted((root / 'src/ada').rglob('*.py'))
+    paths += sorted((root / 'testbed/manufacturing').rglob('*.py'))
+    paths += [root / p for p in ('pyproject.toml', 'uv.lock', 'scripts/priority_interface_preflight.py')]
+    return {str(p.relative_to(root)): hashlib.sha256(read_bytes(p)).hexdigest() for p in paths}
+
+
+def interface_module():
+    from scripts import priority_interface_preflight
+    return priority_interface_preflight
+
+
+def knowledge_inputs(corpus, grants, enterprise, source):
+    result = {'corpus': str(Path(corpus).resolve()), 'grants': str(Path(grants).resolve()),
+              'enterprise': enterprise, 'as_of': source.manifest['as_of'][:10]}
+    for field in ('corpus', 'grants'):
+        result[field + '_sha256'] = hashlib.sha256(read_bytes(result[field])).hexdigest()
+    catalog = load_knowledge(result)
+    result['identity'] = catalog.identity
+    return result
+
+
+def load_knowledge(record):
+    for field in ('corpus', 'grants'):
+        if hashlib.sha256(read_bytes(record[field])).hexdigest() != record[field + '_sha256']:
+            raise ValueError('priority_knowledge_changed')
+    catalog = KnowledgeCatalog(record['corpus'], record['grants'], role='ada', enterprise=record['enterprise'],
+                               as_of=record['as_of'], search_mode='lexical-v3')
+    if 'identity' in record and record['identity'] != catalog.identity:
+        raise ValueError('priority_knowledge_changed')
+    catalog.read_document('analysis-method', digest(catalog.documents['analysis-method']), audience='cloud')
+    return catalog
+
+
+def interface_material(case):
+    return {'source_version': case.source.version, 'specification': case.source.specification,
+            'rules': case.source.rules, 'conditions': case.source.conditions,
+            'envelope': case.envelope, 'manifest': case.manifest}
+
+
+def prepare(root, stage, output, *, environment, corpus, grants, enterprise,
+            qualification_case=None, qualification_corpus=None, qualification_grants=None):
+    source = Source(environment)
+    module = interface_module()
+    if tuple(module.UNITS) != policy.COMPATIBILITY:
+        raise ValueError('priority_interface_order_changed')
+    interfaces = {unit: digest(interface_material(module.build(unit))) for unit in policy.COMPATIBILITY}
+    qualification = None
+    if any((qualification_case, qualification_corpus, qualification_grants)):
+        if not all((qualification_case, qualification_corpus, qualification_grants)):
+            raise ValueError('priority_qualification_materials_incomplete')
+        candidate = Source(environment, qualification_case)
+        qualification = {'case_path': str(Path(qualification_case).resolve()), 'source_version': candidate.version,
+            'knowledge': knowledge_inputs(qualification_corpus, qualification_grants, enterprise, candidate)}
+    ledger = ReadOnlyLedger(stage)
+    try:
+        prior = runtime.snapshot(ledger)
+        proposed = policy.proposal(prior)
+    finally:
+        ledger.close()
+    freeze = {'version': VERSION, 'code': implementation(root), 'environment': str(Path(environment).resolve()),
+        'source_version': source.version, 'knowledge': knowledge_inputs(corpus, grants, enterprise, source),
+        'qualification': qualification, 'interfaces': interfaces, 'prior_snapshot': prior,
+        'proposed_policy': proposed, 'coverage_admission': COVERAGE_ADMISSION,
+        'semantic_answers_in_runtime': False}
+    write_new(output, freeze)
+    return {'freeze_sha256': digest(freeze), 'model_api_calls': 0, 'paid_enabled': False,
+            'status': 'PREPARED_NOT_ADMITTED', 'blockers': blockers(freeze)}
+
+
+def blockers(freeze):
+    return ([ 'priority_paid_window_not_authorized'] if runtime.AUTHORIZATION is None else []) + (
+        ['priority_coverage_admission_pending'] if COVERAGE_ADMISSION is None else []) + (
+        ['priority_qualification_materials_missing'] if freeze.get('qualification') is None else [])
+
+
+def load_freeze(root, path):
+    freeze = json.loads(read_bytes(path, 4194304))
+    if (freeze.get('version') != VERSION or freeze.get('code') != implementation(root)
+            or freeze.get('coverage_admission') != COVERAGE_ADMISSION
+            or freeze.get('semantic_answers_in_runtime') is not False):
+        raise ValueError('priority_freeze_changed')
+    source = Source(freeze['environment'])
+    if source.version != freeze['source_version']:
+        raise ValueError('priority_environment_changed')
+    load_knowledge(freeze['knowledge'])
+    if freeze['qualification']:
+        q = freeze['qualification']; candidate = Source(freeze['environment'], q['case_path'])
+        if candidate.version != q['source_version']:
+            raise ValueError('priority_qualification_changed')
+        load_knowledge(q['knowledge'])
+    module = interface_module()
+    if tuple(module.UNITS) != policy.COMPATIBILITY or freeze['interfaces'] != {
+            unit: digest(interface_material(module.build(unit))) for unit in policy.COMPATIBILITY}:
+        raise ValueError('priority_interfaces_changed')
+    if freeze['proposed_policy'] != policy.proposal(freeze['prior_snapshot']):
+        raise ValueError('priority_policy_changed')
+    return freeze
+
+
+def preflight(root, stage, freeze_path):
+    freeze = load_freeze(root, freeze_path)
+    ledger = ReadOnlyLedger(stage)
+    try:
+        if ledger.plan.get('version') == runtime.VERSION:
+            runtime.verify_history(ledger)
+            if ledger.plan['priority_policy'] != freeze['proposed_policy']:
+                raise ValueError('priority_policy_changed')
+            # Run journals and independent review records require host rebinding
+            # before execution; a SQL summary alone cannot establish admission.
+            state = 'EXISTING_RUNS_REQUIRE_HOST_REBIND'
+        else:
+            if runtime.snapshot(ledger) != freeze['prior_snapshot']:
+                raise ValueError('priority_original_ledger_changed')
+            state = 'OFFLINE_MATERIALS_CHECKED_NOT_ADMITTED'
+        usage = ledger.usage()
+    finally:
+        ledger.close()
+    return {'status': state, 'model_api_calls': 0, 'paid_enabled': False, 'gate_a_pass': False,
+            'blockers': blockers(freeze), 'stage_usage': usage, 'freeze_sha256': digest(freeze)}
+
+
+def configuration(unit):
+    value = runtime.expected_config(policy.SCHEDULES[unit][0])
+    value['provider_parameters'] = tuple(tuple(v) for v in value['provider_parameters'])
+    return CloudConfig(**value)
+
+
+def materials(freeze, unit):
+    if unit in policy.COMPATIBILITY:
+        case = interface_module().build(unit)
+        return case.source, getattr(case, 'knowledge', None), case
+    if unit == policy.QUALIFICATION:
+        q = freeze['qualification']
+        if q is None:
+            raise ValueError('priority_qualification_materials_missing')
+        return Source(freeze['environment'], q['case_path']), load_knowledge(q['knowledge']), None
+    if unit != policy.FULL:
+        raise ValueError('priority_unit_invalid')
+    return Source(freeze['environment']), load_knowledge(freeze['knowledge']), None
+
+
+def manifest_for(ledger, freeze, unit, source, knowledge, case=None):
+    result = copy.deepcopy(case.manifest) if case else {
+        'relation_reasoning': 'relation-reasoning-v2', 'requirement_analysis': True,
+        'requirement_traceability': True, 'clause_drafting': True, 'clause_requirement_review': True,
+        'analysis_reference_mode': 'field_pointer_v2', 'condition_review_mode': 'counterexample_host_disposition_v2',
+        'validation_scope': {'deep_clause_ids': ['S1', 'S2']},
+        'reference_delivery': {'version': 'reference-delivery-v1', 'arm': 'B', 'document_id': 'analysis-method',
+                               'document_sha256': digest(knowledge.documents['analysis-method'])},
+        'knowledge': {'session': knowledge.identity, 'max_calls': 3}, 'contract_repair': 'contract-repair-v1'}
+    if unit == policy.FULL:
+        result.update(gate_a_delivery=delivery.VERSION, execute_approved_plan=True,
+                      independent_acceptance_required=True, recovery_review='requirement-recovery-v1')
+    result.update(plan=copy.deepcopy(ledger.plan), code=freeze['code'], source_version=source.version,
+        budget_window=unit, model_config=runtime.expected_config(policy.SCHEDULES[unit][0]),
+        priority_workflow_freeze=digest(freeze))
+    return result
+
+
+def bind_context(ledger, freeze, store, unit, *, transport=None):
+    source, knowledge, case = materials(freeze, unit)
+    adapter = ReadinessModel(configuration(unit), transport or HTTPSJSONTransport())
+    adapter.interface_version = 'thin-contract-v1'
+    if knowledge is not None:
+        adapter.bind_knowledge(knowledge)
+    if case is not None:
+        interface_module().configure_adapter(adapter, unit)
+    model = StageAccountedModel(adapter, ledger, store.run_id, lambda: runtime._authorized(ledger),
+        allow_contract_repair_send=unit in (policy.QUALIFICATION, policy.FULL))
+    model.bind_repair_store(store)
+    expected = manifest_for(ledger, freeze, unit, source, knowledge, case)
+    if runtime._manifest(ledger, store.run_id) != expected:
+        raise ValueError('priority_registered_manifest_changed')
+    state = store.load()
+    if state and state.get('manifest') != expected:
+        raise ValueError('priority_checkpoint_manifest_changed')
+    admission.bind(ledger, store.run_id, source=source, store=store, model=model,
+                   knowledge=knowledge, interface_check=case.check if case else None)
+    return {'source': source, 'knowledge': knowledge, 'case': case, 'model': model, 'store': store, 'manifest': expected}
+
+
+def rebind_runs(ledger, freeze, runs, *, transport=None):
+    """Reconstruct all host callbacks from code, never from a serialized callable."""
+    contexts = {}
+    try:
+        for run_id, body in ledger.db.execute('SELECT id,manifest FROM runs ORDER BY rowid').fetchall():
+            saved = json.loads(body); unit = saved.get('budget_window')
+            if unit not in policy.UNITS:
+                continue
+            if unit in contexts:
+                raise ValueError('priority_run_restart_forbidden')
+            store = ReadinessStore(runs, run_id)
+            try:
+                contexts[unit] = bind_context(ledger, freeze, store, unit, transport=transport)
+            except Exception:
+                store.close()
+                raise
+        runtime._checked(ledger)
+        runtime._admissions(ledger)
+        for ctx in contexts.values():
+            if ctx['case'] is None:
+                continue
+            records = [e for e in ctx['store'].events() if e['kind'] == 'priority_interface_checked']
+            if records:
+                # Recompute every completed interface, including failed ones;
+                # a settled paid response alone is not a successful interface.
+                admission.record_interface_check(ledger, ctx['store'].run_id, ctx['case'].envelope)
+        return contexts
+    except Exception:
+        for ctx in contexts.values():
+            ctx['store'].close()
+        raise
+
+
+@contextmanager
+def session(root, stage, freeze_path, runs, *, execute=False, mutate=False):
+    if mutate:
+        if not execute:
+            raise PermissionError('priority_explicit_execute_required')
+        runtime._authorized()  # BEFORE any writer, run directory, key or transport.
+    freeze = load_freeze(root, freeze_path)
+    if mutate and blockers(freeze):
+        raise ValueError(blockers(freeze)[0])
+    reader = ReadOnlyLedger(stage)
+    try:
+        old_plan = reader.plan
+        if old_plan.get('version') != runtime.VERSION and runtime.snapshot(reader) != freeze['prior_snapshot']:
+            raise ValueError('priority_original_ledger_changed')
+    finally:
+        reader.close()
+    if old_plan.get('version') != runtime.VERSION and not mutate:
+        raise ValueError('priority_paid_window_not_started')
+    ledger = StageLedger(stage, old_plan) if mutate else ReadOnlyLedger(stage)
+    contexts = {}
+    try:
+        if old_plan.get('version') != runtime.VERSION:
+            ledger.amend_plan(runtime.upgrade_plan(old_plan, freeze['prior_snapshot']), runtime.AUTHORIZATION)
+        if mutate:
+            runtime._authorized(ledger)
+        contexts = rebind_runs(ledger, freeze, runs)
+        yield ledger, freeze, contexts
+    finally:
+        for ctx in contexts.values():
+            ctx['store'].close()
+        ledger.close()
+
+
+def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=False):
+    from ada.cli_gate_a import git, runner, save_report
+    from ada.state.readiness_review import registered_acceptance_review
+    if not execute:
+        raise PermissionError('priority_explicit_execute_required')
+    runtime._authorized()
+    if git(root, 'status', '--porcelain'):
+        raise ValueError('formal_run_requires_committed_clean_code')
+    with session(root, stage, freeze_path, runs, execute=execute, mutate=True) as (ledger, freeze, contexts):
+        if any(e['payload']['checks']['errors'] for ctx in contexts.values()
+               for e in ctx['store'].events() if e['kind'] == 'priority_interface_checked'):
+            raise ValueError('priority_interface_contract_rejected')
+        if resume != (unit in contexts):
+            raise ValueError('priority_existing_run_requires_resume' if unit in contexts else 'priority_resume_run_missing')
+        if unit not in contexts:
+            for previous in policy.UNITS[:policy.UNITS.index(unit)]:
+                if previous in policy.COMPATIBILITY:
+                    ctx = contexts.get(previous)
+                    if ctx is None or not any(e['kind'] == 'priority_interface_checked' for e in ctx['store'].events()):
+                        raise ValueError('priority_prior_interface_check_required')
+            source, knowledge, case = materials(freeze, unit)
+            manifest = manifest_for(ledger, freeze, unit, source, knowledge, case)
+            runtime.register(ledger, manifest)  # Check before allocating a new journal.
+            store = ReadinessStore(runs)
+            try:
+                ledger.register_run(store.run_id, manifest)
+                contexts[unit] = bind_context(ledger, freeze, store, unit)
+            except Exception:
+                store.close()
+                raise
+        ctx = contexts[unit]; store = ctx['store']; model = ctx['model']
+        if ctx['case']:
+            envelope = copy.deepcopy(ctx['case'].envelope)
+            role = 'owner' if envelope['role'] == 'planning_owner' else 'ada'
+            model.propose(envelope, f'{store.run_id}:{role}:0', 'priority-interface')
+            admission.record_interface_check(ledger, store.run_id, envelope)
+            checked = [e for e in store.events() if e['kind'] == 'priority_interface_checked']
+            if checked[0]['payload']['checks']['errors']:
+                raise ValueError('priority_interface_contract_rejected')
+            if unit == policy.COMPATIBILITY[-1]:
+                runtime.record_admission(ledger, 'interfaces')
+            result = {'status': 'INTERFACE_CHECK_RECORDED', 'gate_a_pass': False}
+        else:
+            tools = ReadinessTools(ctx['source'], runner(store.directory / 'sandbox') if unit == policy.FULL else None,
+                                   owner_model=model, knowledge=ctx['knowledge'])
+            result = run(ctx['source'], model, tools, store, ctx['manifest'],
+                         acceptance_review=registered_acceptance_review)
+            save_report(store.directory, result)
+        return dict(result, run_id=store.run_id, stage_usage=ledger.usage())
+
+
+def review_context(contexts, kind):
+    unit = policy.QUALIFICATION if kind == 'qualification' else policy.FULL
+    if unit not in contexts:
+        raise ValueError('priority_review_run_missing')
+    return contexts[unit]
+
+
+def review(ledger, contexts, kind, operation, *, output=None, task_id=None, report=None,
+           report_sha256=None, candidate=None, mappings=None, revision=0,
+           previous_report_sha256=None, revision_basis=None):
+    from ada.state import readiness_review as acceptance
+    from ada.state import readiness_recovery as recovery
+    from ada.domain.acceptance_plan import build_acceptance_candidate
+    ctx = review_context(contexts, kind); source = ctx['source']; store = ctx['store']
+    source.check_unchanged()
+    if ctx['knowledge'] is not None:
+        from ada.adapters.knowledge import KNOWLEDGE_TOOLS
+        ctx['knowledge'].check_current()
+        for evidence in (store.load() or {}).get('evidence', []):
+            if evidence['tool'] in KNOWLEDGE_TOOLS or evidence['observation'].get('knowledge_session'):
+                ctx['knowledge'].validate_observation(evidence['observation'])
+    kwargs = {'knowledge': ctx['knowledge'], 'original_request_reader': ctx['model'].original_request_reader}
+    if operation == 'export':
+        if kind == 'qualification':
+            packet = admission.qualification_packet(ledger)
+        elif kind == 'requirements':
+            packet = delivery.review_packet(source, store, **kwargs)
+        elif kind == 'recovery':
+            packet = recovery.packet(source, store.load())
+        else:
+            packet = acceptance.review_packet(source, store.load())
+        write_new(output, packet)
+        return {'exported': str(output), 'model_api_calls': 0}
+    if operation == 'candidate':
+        if kind != 'acceptance':
+            raise ValueError('priority_candidate_only_for_acceptance')
+        state = store.load(); acceptance.review_packet(source, state)
+        value = build_acceptance_candidate(source, state['requirements'], state['plan'], json.loads(read_bytes(mappings)))
+        write_new(output, value)
+        return {'candidate_id': value['id'], 'model_api_calls': 0}
+    if operation == 'admit' and kind == 'qualification':
+        runtime.record_admission(ledger, 'qualification')
+        return {'qualification_admitted': True, 'gate_a_pass': False, 'model_api_calls': 0}
+    if not task_id:
+        raise ValueError('priority_external_review_task_required')
+    if operation == 'begin':
+        if kind == 'qualification':
+            event = admission.begin_review(ledger, task_id, revision=revision,
+                previous_report_sha256=previous_report_sha256,
+                revision_basis=json.loads(read_bytes(revision_basis)) if revision_basis else None)
+        elif kind == 'requirements':
+            event = delivery.begin_review(source, store, task_id, **kwargs)
+        elif kind == 'recovery':
+            event = recovery.begin(source, store, task_id)
+        else:
+            event = acceptance.begin_review(source, store, json.loads(read_bytes(candidate)), task_id)
+    elif operation == 'complete':
+        raw = read_bytes(report)
+        if kind == 'qualification':
+            event = admission.complete_review(ledger, task_id, raw, expected_report_sha256=report_sha256)
+        elif kind == 'requirements':
+            event = delivery.complete_review(source, store, task_id, raw, expected_report_sha256=report_sha256, **kwargs)
+        elif kind == 'recovery':
+            event = recovery.complete(source, store, task_id, raw, report_sha256)
+        else:
+            event = acceptance.complete_review(source, store, task_id, raw, expected_report_sha256=report_sha256)
+    else:
+        raise ValueError('priority_review_operation_invalid')
+    return {'review_event': event, 'gate_a_pass': False, 'model_api_calls': 0}
+
+
+def export_stages(contexts, unit, output):
+    if unit not in contexts:
+        raise ValueError('priority_run_missing')
+    ctx = contexts[unit]; state = ctx['store'].load()
+    if not state:
+        raise ValueError('priority_checkpoint_required')
+    keys = ('phase', 'stop_reason', 'last_error', 'model_calls', 'tool_calls', 'owner_calls',
+            'requirements', 'relation_plan', 'relation_initial_draft', 'relation_mappings',
+            'relation_critique', 'relation_dispositions', 'relation_versions')
+    value = {'version': VERSION, 'run_id': ctx['store'].run_id, 'manifest_sha256': digest(ctx['manifest']),
+             'host_diagnostic_only': True, 'gate_a_pass': False,
+             'stages': {k: state[k] for k in keys if k in state}}
+    write_new(output, value)
+    return {'exported': str(output), 'model_api_calls': 0}
+
+
+def main(argv=None):
+    from ada.cli_gate_a import project_root, shared_stage
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('operation', choices=['prepare', 'preflight', 'run', 'review', 'export-stages'])
+    parser.add_argument('--freeze', type=Path, required=True)
+    parser.add_argument('--runs', type=Path, default=Path('.local/gate-a/priority-runs'))
+    parser.add_argument('--unit', choices=policy.UNITS)
+    parser.add_argument('--execute', action='store_true')
+    parser.add_argument('--resume', action='store_true')
+    for name in ('environment', 'corpus', 'grants', 'qualification-case', 'qualification-corpus',
+                 'qualification-grants', 'output', 'report', 'candidate', 'mappings', 'revision-basis'):
+        parser.add_argument('--' + name, type=Path)
+    parser.add_argument('--enterprise')
+    parser.add_argument('--kind', choices=['qualification', 'requirements', 'recovery', 'acceptance'])
+    parser.add_argument('--review-operation', choices=['export', 'candidate', 'begin', 'complete', 'admit'])
+    parser.add_argument('--task-id')
+    parser.add_argument('--report-sha256')
+    parser.add_argument('--revision', type=int, default=0)
+    parser.add_argument('--previous-report-sha256')
+    args = parser.parse_args(argv)
+    root = project_root(); stage = shared_stage(root)
+    if args.operation == 'prepare':
+        if not all((args.environment, args.corpus, args.grants, args.enterprise)):
+            parser.error('prepare requires environment, corpus, grants and enterprise')
+        result = prepare(root, stage, args.freeze, environment=args.environment, corpus=args.corpus,
+            grants=args.grants, enterprise=args.enterprise, qualification_case=args.qualification_case,
+            qualification_corpus=args.qualification_corpus, qualification_grants=args.qualification_grants)
+    elif args.operation == 'preflight':
+        result = preflight(root, stage, args.freeze)
+    elif args.operation == 'run':
+        if not args.unit:
+            parser.error('run requires --unit')
+        result = execute_unit(root, stage, args.freeze, args.runs, args.unit,
+                              execute=args.execute, resume=args.resume)
+    else:
+        if args.operation == 'review' and (not args.kind or not args.review_operation):
+            parser.error('review requires --kind and --review-operation')
+        if args.operation == 'export-stages' and (not args.unit or not args.output):
+            parser.error('export-stages requires --unit and --output')
+        # Review mutations have no model calls, but only an existing, authorized
+        # window may receive operator review records; exports use read-only SQL.
+        mutate = args.operation == 'review' and args.review_operation in {'begin', 'complete', 'admit'}
+        with session(root, stage, args.freeze, args.runs, execute=args.execute, mutate=mutate) as (ledger, _, contexts):
+            if args.operation == 'export-stages':
+                result = export_stages(contexts, args.unit, args.output)
+            else:
+                result = review(ledger, contexts, args.kind, args.review_operation, output=args.output,
+                    task_id=args.task_id, report=args.report, report_sha256=args.report_sha256,
+                    candidate=args.candidate, mappings=args.mappings, revision=args.revision,
+                    previous_report_sha256=args.previous_report_sha256, revision_basis=args.revision_basis)
+    print(json.dumps(result, ensure_ascii=False))
+    return result

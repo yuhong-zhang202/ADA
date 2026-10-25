@@ -1,0 +1,62 @@
+"""CLI host handoff against the real recovery registry and Graph; no model API."""
+import json
+from hashlib import sha256
+from types import SimpleNamespace
+
+from ada import cli_gate_a_priority as entry
+from ada.adapters.catalog import digest
+from ada.agent.readiness import run
+from ada.state import priority_delivery_budget as policy
+from ada.state import readiness_recovery as recovery
+from ada.state.readiness_store import ReadinessStore
+from ada.state.readiness_review import registered_acceptance_review
+from tests.integration.test_gate_a_recovery import waiting, acceptance
+
+
+def test_priority_recovery_export_registration_reopen_and_same_run_resume(waiting, tmp_path):
+    source, runner, tools, store, model, manifest = waiting
+    run_id = store.run_id; runs = store.directory.parent
+    context = {'source': source, 'store': store, 'knowledge': None,
+               'model': SimpleNamespace(original_request_reader=None), 'manifest': manifest}
+    contexts = {policy.FULL: context}
+    output = tmp_path / 'recovery-review-packet.json'
+    entry.review(None, contexts, 'recovery', 'export', output=output)
+    packet = json.loads(output.read_bytes())
+    assert packet == recovery.packet(source, store.load())
+    task_id = 'explicit-software-review-not-business-acceptance'
+    entry.review(None, contexts, 'recovery', 'begin', task_id=task_id)
+    uncertainty = packet['proposal']['parameters']['unresolved'][0]
+    ref = next(e['id'] for e in packet['evidence'] if e['tool'] == 'inspect_source')
+    record = {'task_id': task_id, 'candidate_sha256': digest(packet),
+        'reviewer_kind': 'independent_recovery_review', 'decision': 'ALLOW_LOCAL_REPAIR',
+        'definitions_complete': True, 'findings': [], 'repair_requirement_ids': ['R1'],
+        'dispositions': [{'uncertainty': uncertainty, 'requirement_ids': ['R3'], 'status': 'UNVERIFIED',
+            'cause': 'validation_missing', 'evidence_ids': [ref], 'alternatives_exhausted': False,
+            'reason': 'Explicit software review fixture; no business claim.', 'deferral_event_id': None}],
+        'noninterference': [{'uncertainty': uncertainty, 'does_not_affect_repair': True,
+            'evidence_ids': [ref], 'reason': 'Explicit software independence fixture.'}]}
+    report = tmp_path / 'recovery-report.json'; report.write_text(json.dumps(record))
+    # Lose every in-process journal binding before recording the returned report.
+    store.close()
+    rebuilt = ReadinessStore(runs, run_id)
+    context['store'] = rebuilt
+    try:
+        entry.review(None, contexts, 'recovery', 'complete', task_id=task_id, report=report,
+                     report_sha256=sha256(report.read_bytes()).hexdigest())
+        receipt = recovery.registered(source, rebuilt.load(), rebuilt)
+        assert receipt['requirement_statuses'] == {'R3': 'UNVERIFIED'}
+        result = run(source, model, tools, rebuilt, manifest, offline_owner=True,
+                     acceptance_review=registered_acceptance_review)
+        assert result['stop_reason'] == 'WAITING_INDEPENDENT_ACCEPTANCE_REVIEW'
+        assert runner.calls == 0 and rebuilt.run_id == run_id
+        acceptance(source, rebuilt)
+        result = run(source, model, tools, rebuilt, manifest, offline_owner=True,
+                     acceptance_review=registered_acceptance_review)
+        assert result['stop_reason'] == 'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED'
+        assert result['requirements'][0]['outcome'] == 'FIXED'
+        assert next(r for r in result['requirements'] if r['id'] == 'R3')['outcome'] == 'INCOMPLETE'
+        assert result['deep_scope_ready'] is False and rebuilt.run_id == run_id
+    finally:
+        rebuilt.close()
+        # The fixture owns the original handle and closes it on teardown.
+        store.close = lambda: None

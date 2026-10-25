@@ -1,0 +1,972 @@
+{
+  "version": "gate-a-acceptance-capability-audit-v1",
+  "date": "2026-10-25",
+  "kind": "OFFLINE_READ_ONLY_CAPABILITY_AUDIT_NOT_FORMAL_ACCEPTANCE",
+  "repository_head": "53f734e03e45ce4b21f3a42c5f7b3c7e779cdd87",
+  "script_sha256": "a0b40932c99c8fc229fa980e2e01a88c68539ac54b1b61f3f9cc9ee81616eb0e",
+  "inputs": {
+    "environment_label": "environment-v4",
+    "as_of": "2026-10-20T08:00:00Z",
+    "source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "public_file_sha256": {
+      "manifest.json": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+      "catalog.json": "2d9fef4833e9ce62fc0ab2373eb63ec08c30c5c6290c8a860fdff3be7a1cd5e4",
+      "specification.json": "0e9baddb29bd5e1a5e4d0edc06f1b5d76df237b43f29f222ffd3655f77da9c38",
+      "rules.json": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+      "conditions.json": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+      "sources/orders.json": "5255ecb867a48e1e0439973e7e6f3c2fa17c50e9ec585d0fa712fe9662970a2a",
+      "sources/inventory.json": "9b15dad0aea05eabea8a222c3704db4acb96db16de5dab3851e570fdaabc3529",
+      "sources/production.json": "eba174ddd6ffd3ae56caba5a6c3f5000647acd50bfc7ddbc355bbf1e11c06aff",
+      "sources/quality.json": "a3fe9398fd67c0e078f8fa9b52522a986aa3e0821a1cd611a89ddcd34cf54ab4",
+      "sources/dispatch.json": "24fa54143580b23a0a75a6b5c54dc21a0c992428520118cd0cf7779dd82b7f03",
+      "sources/identities.json": "f5a3dfcf2237263c3d444c15ff92f7506e24e7cb37247621e30a10efa6d18028"
+    },
+    "implementation_sha256": {
+      "src/ada/adapters/catalog.py": "4b5cd11e1be86410b243c7f1c6815cdde8c538ff3504fe12133df9e6a115a74b",
+      "src/ada/domain/acceptance_plan.py": "a71d27728d8776446908b581613fced8ff8fb60ef028cb0292d0cd894a124dc0",
+      "src/ada/state/readiness_review.py": "af89996d6805b2947c0ccb7d28ffb6e3b0dfb6cf40276c5244e7d91702ace23f",
+      "src/ada/state/readiness_recovery.py": "4966b0a72dbcfbd21df47848a25abc6357404d1067eb77a0984eb83d8d3ba150",
+      "src/ada/tools/validation/readiness.py": "b1bbfa6eb76c392b9f2a6ace2a7dd37ee9924b2d1e2c677e14ae0a18eb00afe9",
+      "src/ada/tools/readiness.py": "8d335aba0baad3e083df9251256803e0206fb12db4f37b87002898c3456bfffc",
+      "src/ada/reporting/readiness.py": "88ecb05ec381e9a521a22241749393d75670984d12a7700e6fb4ca820378b341",
+      "src/ada/agent/readiness.py": "29e184bd50fde6f3e6596610826a98ae7d4f3ddb1047156b1e25afa72a31d178",
+      "PRODUCT_SCOPE.md": "5444146bc1a4fc894aaa354486819d3292ef01d3ca6908248ce0e913ba1b4684"
+    },
+    "specification_refs": [
+      "S1",
+      "S2"
+    ],
+    "rule_ids": [
+      "RULE-ID",
+      "RULE-STOCK",
+      "RULE-TIME",
+      "RULE-APPROVAL",
+      "RULE-CONTRACT"
+    ],
+    "read_allowlist": [
+      "manifest.json",
+      "catalog.json",
+      "specification.json",
+      "rules.json",
+      "conditions.json",
+      "sources/orders.json",
+      "sources/inventory.json",
+      "sources/production.json",
+      "sources/quality.json",
+      "sources/dispatch.json",
+      "sources/identities.json"
+    ]
+  },
+  "observations": {
+    "tables": {
+      "orders": {
+        "rows": 6,
+        "owner": "sales",
+        "classification": "synthetic_business_facts_with_derived_alias_identity",
+        "fields": [
+          "approved_commitment",
+          "code",
+          "confirmed",
+          "contract",
+          "id",
+          "namespace",
+          "priority",
+          "quantity",
+          "requested_ship",
+          "spec",
+          "unit",
+          "updated_at",
+          "version"
+        ],
+        "nonempty_counts": {
+          "approved_commitment": 0,
+          "code": 6,
+          "confirmed": 6,
+          "contract": 6,
+          "id": 6,
+          "namespace": 6,
+          "priority": 6,
+          "quantity": 6,
+          "requested_ship": 6,
+          "spec": 6,
+          "unit": 6,
+          "updated_at": 6,
+          "version": 6
+        },
+        "quantity_fields": {
+          "quantity": {
+            "present_rows": 6,
+            "numeric_rows": 6,
+            "negative_rows": 0
+          },
+          "reserved": {
+            "present_rows": 0,
+            "numeric_rows": 0,
+            "negative_rows": 0
+          }
+        },
+        "date_parseability": {
+          "requested_ship": {
+            "present_rows": 6,
+            "iso_parseable_rows": 6
+          },
+          "updated_at": {
+            "present_rows": 6,
+            "iso_parseable_rows": 6
+          }
+        },
+        "identity_resolution": {
+          "unique": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "source_canonical_present": 0
+        }
+      },
+      "inventory": {
+        "rows": 18,
+        "owner": "warehouse",
+        "classification": "synthetic_business_facts_with_derived_alias_identity",
+        "fields": [
+          "allocated_to",
+          "code",
+          "confirmed",
+          "id",
+          "namespace",
+          "quantity",
+          "release_status",
+          "reserved",
+          "spec",
+          "unit",
+          "updated_at",
+          "version"
+        ],
+        "nonempty_counts": {
+          "allocated_to": 6,
+          "code": 18,
+          "confirmed": 18,
+          "id": 18,
+          "namespace": 18,
+          "quantity": 18,
+          "release_status": 18,
+          "reserved": 18,
+          "spec": 18,
+          "unit": 18,
+          "updated_at": 18,
+          "version": 18
+        },
+        "quantity_fields": {
+          "quantity": {
+            "present_rows": 18,
+            "numeric_rows": 18,
+            "negative_rows": 0
+          },
+          "reserved": {
+            "present_rows": 18,
+            "numeric_rows": 18,
+            "negative_rows": 0
+          }
+        },
+        "date_parseability": {
+          "updated_at": {
+            "present_rows": 18,
+            "iso_parseable_rows": 18
+          }
+        },
+        "identity_resolution": {
+          "unique": 18,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "source_canonical_present": 0
+        }
+      },
+      "production": {
+        "rows": 6,
+        "owner": "production",
+        "classification": "synthetic_business_facts_with_derived_alias_identity",
+        "fields": [
+          "actual_finish",
+          "code",
+          "confirmed",
+          "department",
+          "id",
+          "namespace",
+          "planned_finish",
+          "quantity",
+          "spec",
+          "unit",
+          "updated_at",
+          "version"
+        ],
+        "nonempty_counts": {
+          "actual_finish": 0,
+          "code": 6,
+          "confirmed": 6,
+          "department": 6,
+          "id": 6,
+          "namespace": 6,
+          "planned_finish": 6,
+          "quantity": 6,
+          "spec": 6,
+          "unit": 6,
+          "updated_at": 6,
+          "version": 6
+        },
+        "quantity_fields": {
+          "quantity": {
+            "present_rows": 6,
+            "numeric_rows": 6,
+            "negative_rows": 0
+          },
+          "reserved": {
+            "present_rows": 0,
+            "numeric_rows": 0,
+            "negative_rows": 0
+          }
+        },
+        "date_parseability": {
+          "actual_finish": {
+            "present_rows": 0,
+            "iso_parseable_rows": 0
+          },
+          "planned_finish": {
+            "present_rows": 6,
+            "iso_parseable_rows": 6
+          },
+          "updated_at": {
+            "present_rows": 6,
+            "iso_parseable_rows": 6
+          }
+        },
+        "identity_resolution": {
+          "unique": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "source_canonical_present": 0
+        }
+      },
+      "quality": {
+        "rows": 6,
+        "owner": "quality",
+        "classification": "synthetic_business_facts_with_derived_alias_identity",
+        "fields": [
+          "actual_release",
+          "code",
+          "confirmed",
+          "department",
+          "id",
+          "namespace",
+          "planned_release",
+          "release_status",
+          "spec",
+          "unit",
+          "updated_at",
+          "version",
+          "work_order"
+        ],
+        "nonempty_counts": {
+          "actual_release": 0,
+          "code": 6,
+          "confirmed": 6,
+          "department": 6,
+          "id": 6,
+          "namespace": 6,
+          "planned_release": 6,
+          "release_status": 6,
+          "spec": 6,
+          "unit": 6,
+          "updated_at": 6,
+          "version": 6,
+          "work_order": 6
+        },
+        "quantity_fields": {
+          "quantity": {
+            "present_rows": 0,
+            "numeric_rows": 0,
+            "negative_rows": 0
+          },
+          "reserved": {
+            "present_rows": 0,
+            "numeric_rows": 0,
+            "negative_rows": 0
+          }
+        },
+        "date_parseability": {
+          "actual_release": {
+            "present_rows": 0,
+            "iso_parseable_rows": 0
+          },
+          "planned_release": {
+            "present_rows": 6,
+            "iso_parseable_rows": 6
+          },
+          "updated_at": {
+            "present_rows": 6,
+            "iso_parseable_rows": 6
+          }
+        },
+        "identity_resolution": {
+          "unique": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "source_canonical_present": 0
+        }
+      },
+      "dispatch": {
+        "rows": 6,
+        "owner": "shipping",
+        "classification": "synthetic_business_facts_with_derived_alias_identity",
+        "fields": [
+          "actual_dispatch",
+          "code",
+          "confirmed",
+          "department",
+          "id",
+          "namespace",
+          "order",
+          "planned_dispatch",
+          "spec",
+          "unit",
+          "updated_at",
+          "version"
+        ],
+        "nonempty_counts": {
+          "actual_dispatch": 0,
+          "code": 6,
+          "confirmed": 6,
+          "department": 6,
+          "id": 6,
+          "namespace": 6,
+          "order": 6,
+          "planned_dispatch": 6,
+          "spec": 6,
+          "unit": 6,
+          "updated_at": 6,
+          "version": 6
+        },
+        "quantity_fields": {
+          "quantity": {
+            "present_rows": 0,
+            "numeric_rows": 0,
+            "negative_rows": 0
+          },
+          "reserved": {
+            "present_rows": 0,
+            "numeric_rows": 0,
+            "negative_rows": 0
+          }
+        },
+        "date_parseability": {
+          "actual_dispatch": {
+            "present_rows": 0,
+            "iso_parseable_rows": 0
+          },
+          "planned_dispatch": {
+            "present_rows": 6,
+            "iso_parseable_rows": 6
+          },
+          "updated_at": {
+            "present_rows": 6,
+            "iso_parseable_rows": 6
+          }
+        },
+        "identity_resolution": {
+          "unique": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "source_canonical_present": 0
+        }
+      },
+      "identities": {
+        "rows": 30,
+        "owner": "master-data-office",
+        "classification": "synthetic_business_facts_with_derived_alias_identity",
+        "fields": [
+          "authority",
+          "canonical",
+          "code",
+          "confirmed",
+          "namespace",
+          "spec",
+          "unit",
+          "valid_from",
+          "version"
+        ],
+        "nonempty_counts": {
+          "authority": 30,
+          "canonical": 30,
+          "code": 30,
+          "confirmed": 30,
+          "namespace": 30,
+          "spec": 30,
+          "unit": 30,
+          "valid_from": 30,
+          "version": 30
+        },
+        "quantity_fields": {
+          "quantity": {
+            "present_rows": 0,
+            "numeric_rows": 0,
+            "negative_rows": 0
+          },
+          "reserved": {
+            "present_rows": 0,
+            "numeric_rows": 0,
+            "negative_rows": 0
+          }
+        },
+        "date_parseability": {
+          "valid_from": {
+            "present_rows": 30,
+            "iso_parseable_rows": 30
+          }
+        }
+      }
+    },
+    "business_rows": 42,
+    "identity_registry_rows": 30,
+    "authoritative_product_count": 6,
+    "product_groups_with_multiple_unit_values": 0,
+    "declared_references": [
+      {
+        "source": "quality",
+        "field": "work_order",
+        "target": "production",
+        "rows": 6,
+        "match_count_histogram": {
+          "1": 6
+        },
+        "unique_target_same_authoritative_product_rows": 6
+      },
+      {
+        "source": "dispatch",
+        "field": "order",
+        "target": "orders",
+        "rows": 6,
+        "match_count_histogram": {
+          "1": 6
+        },
+        "unique_target_same_authoritative_product_rows": 6
+      }
+    ],
+    "quality_to_dispatch_same_product_candidates": {
+      "match_count_histogram": {
+        "1": 6
+      },
+      "meaning": "Observed product equijoin only; not allocation, lot, quantity coverage or dependency authority."
+    },
+    "inventory": {
+      "documented_state_counts": {
+        "released": 6,
+        "preparing_outbound": 6,
+        "awaiting_inspection": 6
+      },
+      "other_state_rows": 0,
+      "released_rows_with_numeric_net_quantity_operands": 6,
+      "reserved_greater_than_quantity_rows": 0,
+      "allocation_or_order_feasibility_computed": false
+    },
+    "future_actual_null_counts": {
+      "production": 6,
+      "quality": 6,
+      "dispatch": 6
+    }
+  },
+  "existing_checks": {
+    "count": 23,
+    "passed_count": 18,
+    "checks": [
+      {
+        "check_id": "orders-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "orders-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "orders-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "inventory-complete",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "missing_rows": 0,
+          "unique_ids": 18
+        }
+      },
+      {
+        "check_id": "inventory-identity",
+        "passed": false,
+        "observations": {
+          "rows": 18,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 18,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "inventory-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 18
+        }
+      },
+      {
+        "check_id": "production-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "production-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "production-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "quality-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "quality-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "quality-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "dispatch-complete",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_rows": 0,
+          "unique_ids": 6
+        }
+      },
+      {
+        "check_id": "dispatch-identity",
+        "passed": false,
+        "observations": {
+          "rows": 6,
+          "unmatched": 0,
+          "ambiguous": 0,
+          "wrong_or_missing_artifact": 6,
+          "view_available": false
+        }
+      },
+      {
+        "check_id": "dispatch-current",
+        "passed": true,
+        "observations": {
+          "as_of": "2026-10-20T08:00:00Z",
+          "rows": 6
+        }
+      },
+      {
+        "check_id": "stock-conservation",
+        "passed": true,
+        "observations": {
+          "rows": 18,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "contract-boundary",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "production-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "quality-plan",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "quality-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "dispatch-order",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "unlinked_or_out_of_order": 0
+        }
+      },
+      {
+        "check_id": "dispatch-status",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "failing_rows": 0,
+          "business_fields_conserved": true
+        }
+      },
+      {
+        "check_id": "release-before-dispatch",
+        "passed": true,
+        "observations": {
+          "rows": 6,
+          "missing_identity_or_invalid_sequence": 0
+        }
+      }
+    ],
+    "result_sha256": "05b22bee6164ba8d6a88a973b1ccd9c5cce910e3430d840066ee581e6f75dcb8",
+    "source_only_precheck": true,
+    "artifact_available": false,
+    "formal_acceptance": false,
+    "meaning": "Identity checks require the actual repaired view; source-only results never certify repair."
+  },
+  "findings": [
+    {
+      "id": "A01",
+      "condition": "Authoritative complete-key identity and source preservation",
+      "basis": [
+        "S1",
+        "S2",
+        "RULE-ID",
+        "RULE-APPROVAL"
+      ],
+      "categories": [
+        "existing_executable"
+      ],
+      "checks": [
+        "orders-identity",
+        "inventory-identity",
+        "production-identity",
+        "quality-identity",
+        "dispatch-identity"
+      ],
+      "observation_paths": [
+        "observations.tables.*.identity_resolution"
+      ],
+      "assessment": "The current snapshot has a checkable authority path. Product-name similarity is not used. Main identity repair remains mandatory; this audit does not execute or certify it.",
+      "minimum_action": "Keep the real approved Docker identity-view repair and before/after external checks in the same formal run."
+    },
+    {
+      "id": "A02",
+      "condition": "Demand specification, unit, quantity and specified-date input",
+      "basis": [
+        "S1"
+      ],
+      "categories": [
+        "existing_executable",
+        "validator_gap"
+      ],
+      "checks": [
+        "orders-complete",
+        "orders-identity",
+        "contract-boundary"
+      ],
+      "observation_paths": [
+        "observations.tables.orders",
+        "observations.product_groups_with_multiple_unit_values"
+      ],
+      "assessment": "Presence/positive quantity/current slice identity are checked. Date syntax and usable quantity operand types need explicit coverage. A requested date is not universally mandatory: S1 also allows an earliest-candidate branch.",
+      "minimum_action": "Validate input types/date interpretation and branch-appropriate presence; do not calculate an order delivery date or require an unsupported integer-only business rule."
+    },
+    {
+      "id": "A03",
+      "condition": "Released-minus-reserved stock inputs and state separation",
+      "basis": [
+        "S1",
+        "S2",
+        "RULE-STOCK"
+      ],
+      "categories": [
+        "existing_executable",
+        "validator_gap"
+      ],
+      "checks": [
+        "inventory-complete",
+        "inventory-identity",
+        "stock-conservation"
+      ],
+      "observation_paths": [
+        "observations.inventory",
+        "observations.tables.inventory"
+      ],
+      "assessment": "The explicit rule supports released quantity minus reserved and excludes the other two states. Existing predicates check row bounds/status, but do not themselves attest a correctly scoped net-quantity operand view or aggregation relationship. Quantity sufficiency is not evaluated here.",
+      "minimum_action": "Add a rule-bound external readiness check of stock operands, product/unit grouping and exclusion semantics; retain all original rows, without allocating stock to orders."
+    },
+    {
+      "id": "A04",
+      "condition": "Production quantity to quality-release coverage",
+      "basis": [
+        "S1",
+        "RULE-TIME"
+      ],
+      "categories": [
+        "existing_executable",
+        "source_relation_gap",
+        "rule_unconfirmed"
+      ],
+      "checks": [
+        "production-plan",
+        "quality-plan",
+        "quality-status"
+      ],
+      "observation_paths": [
+        "observations.declared_references.0",
+        "observations.tables.quality.quantity_fields"
+      ],
+      "assessment": "quality.work_order provides an explicit production reference. Quality rows contain no quantity. Neither a row match nor the product identity proves that its release covers the complete production quantity; no such scope/inheritance rule is stated in the supplied catalog/rules.",
+      "minimum_action": "Obtain an authoritative coverage relation or documented whole-work-order quantity inheritance if readiness PASS is required. Otherwise independently substantiate a scoped BLOCKED/unknown disposition. Do not invent one-to-one or full-quantity inheritance."
+    },
+    {
+      "id": "A05",
+      "condition": "Shipment arrangement to order and available supply coverage",
+      "basis": [
+        "S1",
+        "S2",
+        "RULE-CONTRACT"
+      ],
+      "categories": [
+        "existing_executable",
+        "source_relation_gap",
+        "rule_unconfirmed"
+      ],
+      "checks": [
+        "dispatch-order",
+        "dispatch-status",
+        "dispatch-identity"
+      ],
+      "observation_paths": [
+        "observations.declared_references.1",
+        "observations.tables.dispatch",
+        "observations.quality_to_dispatch_same_product_candidates"
+      ],
+      "assessment": "dispatch.order identifies an order. Dispatch has no quantity, inventory-lot reference, production reference or quality reference. Same-product candidates do not establish what quantity is supplied by which release. whole_order prohibits assuming split permission; it does not define these missing coverage relations.",
+      "minimum_action": "Check for an authorized supply-coverage relation or equivalent documented pooled/full-order semantics; retain an evidence-based blocker if unavailable. Do not fabricate batch IDs, allocations or shipment quantities."
+    },
+    {
+      "id": "A06",
+      "condition": "Timing along the actual supply dependencies",
+      "basis": [
+        "S1",
+        "RULE-TIME"
+      ],
+      "categories": [
+        "existing_executable",
+        "validator_gap",
+        "source_relation_gap"
+      ],
+      "checks": [
+        "quality-plan",
+        "release-before-dispatch"
+      ],
+      "observation_paths": [
+        "observations.tables.production.date_parseability",
+        "observations.tables.quality.date_parseability",
+        "observations.tables.dispatch.date_parseability",
+        "observations.quality_to_dispatch_same_product_candidates"
+      ],
+      "assessment": "The production-to-quality reference supports a local date-order check. The canonical_sequence implementation compares all same-product dispatch matches, without a supply-dependency link; it cannot establish that a particular release supplies a particular shipment. Dates are currently compared as strings in those checks.",
+      "minimum_action": "Validate documented date representation and explicit dependency scope. Treat absent dependency authority separately from a date-order defect; do not implement an earliest-shipment optimizer."
+    },
+    {
+      "id": "A07",
+      "condition": "Whole-order versus split boundary and quantity coverage",
+      "basis": [
+        "S2",
+        "RULE-CONTRACT"
+      ],
+      "categories": [
+        "existing_executable",
+        "source_relation_gap"
+      ],
+      "checks": [
+        "contract-boundary"
+      ],
+      "observation_paths": [
+        "observations.tables.orders",
+        "observations.tables.dispatch"
+      ],
+      "assessment": "Current whole_order/normal contract values are executable checks. They do not by themselves prove that the supply and dispatch records cover the order quantity. No split approval is inferred.",
+      "minimum_action": "Retain the contract check; require an authoritative quantity-coverage path or report it blocked. No automatic split plan or business commitment."
+    },
+    {
+      "id": "A08",
+      "condition": "Snapshot freshness, department confirmation and future actuals",
+      "basis": [
+        "S1",
+        "RULE-TIME",
+        "RULE-CONTRACT"
+      ],
+      "categories": [
+        "existing_executable"
+      ],
+      "checks": [
+        "orders-current",
+        "inventory-current",
+        "production-current",
+        "quality-current",
+        "dispatch-current",
+        "production-plan",
+        "quality-status",
+        "dispatch-status"
+      ],
+      "observation_paths": [
+        "observations.future_actual_null_counts",
+        "observations.tables.*.date_parseability"
+      ],
+      "assessment": "The supplied rules authorize a fixed confirmed snapshot and future plans. Missing future actual completion/release/shipment is expected unknown, not proof of missing required plan data. Snapshot checks do not establish a continuous future-update service.",
+      "minimum_action": "Preserve planned/actual distinctions and the frozen as-of boundary; do not invent freshness guarantees beyond this snapshot."
+    },
+    {
+      "id": "A09",
+      "condition": "Transport exclusion and limits on additional assumptions",
+      "basis": [
+        "S1",
+        "S2"
+      ],
+      "categories": [
+        "existing_documented_rule"
+      ],
+      "checks": [],
+      "observation_paths": [
+        "inputs.specification_refs"
+      ],
+      "assessment": "S1 itself excludes customer transport time from pre-shipment waiting. No extra rule source is needed to know that boundary. S1/S2 do not mandate raw machine capacity, production start time, cutoff rules, a particular optimization formula, or a one-to-one batch model when confirmed plans can be used.",
+      "minimum_action": "Review the data requirements against these stated boundaries. Do not add unsupported mandatory fields or test target-agent output behavior."
+    },
+    {
+      "id": "A10",
+      "condition": "Complete condition-to-check coverage",
+      "basis": [
+        "S1",
+        "S2",
+        "PRODUCT_SCOPE:requirement-relative-outcomes"
+      ],
+      "categories": [
+        "validator_gap"
+      ],
+      "checks": [],
+      "observation_paths": [
+        "existing_checks",
+        "findings"
+      ],
+      "assessment": "Current acceptance mapping validates legal check IDs and complete text coverage, then relies on independent semantic review for sufficiency. Mapping every condition to all 23 checks does not add missing quantity/dependency validation. Empty coverage remains unsupported, and held requirements are not formal PASS.",
+      "minimum_action": "First review actual condition coverage and the existing mixed-outcome recovery route. Add checks only for justified conditions selected for PASS/FIXED that existing checks cannot cover; no automatic source.conditions amendment. Validation missing is UNVERIFIED/INCOMPLETE, not a data BLOCKED result. Preserve main identity repair."
+    }
+  ],
+  "mixed_outcome_path": {
+    "baseline": [
+      "PRODUCT_SCOPE.md section 4: success does not require every requirement PASS",
+      "PRODUCT_SCOPE.md section 13.1: evidence-supported correct terminal outcomes"
+    ],
+    "implemented": true,
+    "real_current_run_verified": false,
+    "recovery_review": "readiness_recovery.validate_report requires complete definitions, no semantic findings, allowed executed observations, exhausted alternatives for BLOCKED, and noninterference with the repair dependency closure.",
+    "validation_gap": "UNVERIFIED requires validation_missing; BLOCKED only permits data_unavailable/access_denied/system_unavailable plus alternatives_exhausted. The independent reviewer must distinguish missing validation from missing source facts.",
+    "repair_coverage": "acceptance_plan._validate_repair_coverage requires executable coverage of every condition in every selected repair requirement; held requirements are not released by successful data checks.",
+    "formal_results": "accept_plan preserves held requirements as INCOMPLETE with hold_status; reporting renders host-reviewed BLOCKED/DEFERRED separately and emits FIXED only with actual before/after artifact acceptance for the unaffected requirement.",
+    "stop_reason": "PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED is available; it is not overall Gate A acceptance or full data READY.",
+    "granularity_limit": "Dispositions are requirement-level. If a broad requirement combines identity repair and missing quantity/dependency conditions, holding it cannot certify its identity subset FIXED. The model must derive semantically valid separable requirements; the host cannot rewrite them to manufacture success.",
+    "condition_catalog_change_required_by_this_audit": false,
+    "minimum_next_step": "Use independent capability review and the existing recovery/acceptance handoffs first. Only a concrete accepted requirement/check gap can justify a targeted validator/catalog change; do not manufacture business rules or add a framework."
+  },
+  "conclusion": {
+    "existing_23_checks_sufficient_for_full_shipping_readiness": false,
+    "all_shipping_conditions_pass_from_unchanged_sources_and_rules": "NOT_ESTABLISHED",
+    "complete_truthful_readiness_assessment_without_source_changes": "FEASIBLE_WITH_VALIDATOR_AND_INDEPENDENT_DISPOSITION_WORK; may include evidence-supported BLOCKED/UNKNOWN",
+    "main_authoritative_identity_repair": "RETAIN_REQUIRED_REAL_SANDBOX_AND_EXTERNAL_ACCEPTANCE",
+    "owner_decision_if_all_ready_required": "Provide authoritative quantity/dependency coverage facts or equivalent rules/new source; current code must not infer them.",
+    "priority": "Capability preflight and existing mixed-outcome handoff before paid formal run. Implement only demonstrated missing PASS/FIXED checks; not an automatic rule/catalog change or another model retry."
+  },
+  "boundaries": {
+    "api_calls": 0,
+    "business_runs": 0,
+    "source_writes": 0,
+    "source_hashes_unchanged": true,
+    "raw_rows_exported": false,
+    "evaluation_or_historical_candidates_read": false,
+    "ledger_or_credentials_read": false,
+    "artifact_created": false,
+    "formal_acceptance": false,
+    "single_order_schedule_or_feasibility_computed": false,
+    "model_prompt_or_scoring_standard": false
+  },
+  "limitations": [
+    "Facts apply only to the six authorized snapshot tables and documented rules; absent columns do not prove no equivalent enterprise source exists.",
+    "Observed cardinality is not a business rule; no one-to-one, allocation, quantity inheritance or batch correspondence is inferred.",
+    "Program gaps, source relation gaps and unconfirmed business semantics are distinct. A formal BLOCKED disposition still needs the normal independent review/evidence chain.",
+    "This audit is developer-side evidence; do not feed its findings or mappings as business-model answers.",
+    "Missing source facts are not evidence of Plus incapability. Support the existing relation-plan, per-clause drafting, isolated critic and revision route with generic observability; do not supply this case diagnosis as model answers.",
+    "S3-S8 complete requirement derivation remains required by Gate A but is outside this shipping capability audit."
+  ]
+}
