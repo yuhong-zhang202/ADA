@@ -1,0 +1,164 @@
+{
+  "version": "read-only-historical-interface-equivalence-v1",
+  "code_root": "/private/tmp/ada-recovery-evidence-old-e75172d",
+  "freeze_sha256": "8d0ac6e598df35546ac7cbc8377e68293f23b33a0509ee034c3210bb2317f8d3",
+  "freeze_canonical_sha256": "f0a4eed37e78313d4f827bdff847cf5c7da0f72fade9839f09e188c4cac03f57",
+  "ledger_logical_before": "6a026d568053fa07c3a43d5efa1e397f361868be41e9f7269d15e97a848f943b",
+  "ledger_file_before": "68a1145d7937d3e3b9dc4bd06eab3dfeaac26c0f42e746ca3e7b849bf9887666",
+  "model_api_calls": 0,
+  "admission_created": false,
+  "rows": [
+    {
+      "unit": "priority-interface-plan",
+      "run_id": "ab74755ff03b489b9892dacedc65c285",
+      "request_id": "ab74755ff03b489b9892dacedc65c285:ada:0",
+      "request_record_sha256": "2bdd0d64306e26af4f0f18592dd5c8f84690f00247605dcd0c3eacda5cd8fb32",
+      "config_sha256": "fb4196c675d06ca2cf6819e30e04ae86030410a877f3bc7aef0244b35586cdeb",
+      "material_sha256": "f57bea384bd9f97cd5174ce95e9f246cbed8c51a9439ebe8d8ec5c739690acc9",
+      "envelope_sha256": "e44736eb21b0ae7c5dfc2ec3ebbc2371da474cc041e5e29e5480043bd1a9bd6d",
+      "provider_payload_sha256": "af7174ce7150fdff3574d10a262673a4e10e6746fdff8edcd02a6e72ce0e2561",
+      "schema_sha256": "6351566bb1d014da448f531eee73669bd678b23688d79d694430c47459d50ef8",
+      "binding_sha256": "8206694aaa3d38d1a9461d02a3def3a7b469a631addbfe261e91b07b1bb6bacf",
+      "wire_response_sha256": "4e304ed1023b42f460d0236119661bc0186d681dd3410ed1c5413c44a5cc4936",
+      "host_action_sha256": "463bdf90d7c4739bae1e920878794d5442d572fd9b5f00d38f94d59487e8933c",
+      "event_sha256": "73e94a9b167a263c02c9ab6bcb5a61aeb20348d8f35b7363e1a0ee49d3825b6c",
+      "event_payload_sha256": "9037ab9aaa8460c0b2b04fd19971f0fbdd052ad9bf1e4aeaac57d184e418dfc8",
+      "host_check": {
+        "validator_version": "priority-neutral-interfaces-v1",
+        "checks": [
+          "frozen neutral source and exact envelope",
+          "actual native wire schema, fixed fields and thin expansion",
+          "actual relation phase policy and detached full state transition"
+        ],
+        "errors": []
+      },
+      "run_db_logical_sha256": "0031bc921bcc89511c09768b26b875df183e4caabec7bb5b1d3b86cf4196106d",
+      "run_db_file_sha256": "57db161a74a5b96678e06aad8a2c5664ebfb365f29d3075eb8694d25e3a811ad",
+      "run_database_unchanged": true
+    },
+    {
+      "unit": "priority-interface-draft",
+      "run_id": "27e3e814458145a5aa93fd5dcec80e72",
+      "request_id": "27e3e814458145a5aa93fd5dcec80e72:ada:0",
+      "request_record_sha256": "fc31463cb6d3bab71ffdccbb1f47aed48f2e14c8e0a70c2eeee80f0ebf6bd2e4",
+      "config_sha256": "fb4196c675d06ca2cf6819e30e04ae86030410a877f3bc7aef0244b35586cdeb",
+      "material_sha256": "02d7f4d38dfe1fbbf8007061560b80e229ef6793d1fe2849799d9d8ac53ef40d",
+      "envelope_sha256": "513800eb438c74b4c33e022bf99b5005f91a221f56c7a20a029436039171c0b1",
+      "provider_payload_sha256": "368e01c9b891a71b0da0d9caf054388d2071368881087dd0cecfa117184bbe33",
+      "schema_sha256": "4e4632614ff16444f4230a0e35cf4c157876e8acd82df7c98ca16af5522ea139",
+      "binding_sha256": "61aef92afb83c56f217ec28e8b09cdea2045b84a045df8a79983ec26223ddbe5",
+      "wire_response_sha256": "8bcfbde0299eae31bc76b0f5b8f6435a03f95d99b3737d6861420e2ddf58eb17",
+      "host_action_sha256": "d6a2d7a4f5b2d7b6ac501af51c7d03819003be52ef58601d26e512ed600e78e2",
+      "event_sha256": "4e317bc349f9fbdecf3645de59b4c8c7ca129092b3391987bf64f1e8db7dd429",
+      "event_payload_sha256": "add341549d77c35740b9efdcfe1f270b73df4987109a4f5333f40f4d3a054fef",
+      "host_check": {
+        "validator_version": "priority-neutral-interfaces-v1",
+        "checks": [
+          "frozen neutral source and exact envelope",
+          "actual native wire schema, fixed fields and thin expansion",
+          "actual relation phase policy and detached full state transition"
+        ],
+        "errors": []
+      },
+      "run_db_logical_sha256": "e355ca7d1ecf60063c95120ec26076532b25cecb314f7c50c808fd1a132f65c9",
+      "run_db_file_sha256": "90b300d58220a64dfc5970b5d9925171818d7919e916bfbe6dfc608d1545661e",
+      "run_database_unchanged": true
+    },
+    {
+      "unit": "priority-interface-critique",
+      "run_id": "51389c611b6244f39ce078c9cea14c78",
+      "request_id": "51389c611b6244f39ce078c9cea14c78:ada:0",
+      "request_record_sha256": "161e02e38c7ae5f8677e6bafcb4844d8c728a6a02dab8035042d4d4295e623c7",
+      "config_sha256": "fb4196c675d06ca2cf6819e30e04ae86030410a877f3bc7aef0244b35586cdeb",
+      "material_sha256": "b6f99bec8a6ddca32f838f27cf5c7f0cb22b975d2c39b753f636b53698a6fb1c",
+      "envelope_sha256": "201d47919842843e25988efc0f7e43677485f05a8398291fae8bce5a277f1bd9",
+      "provider_payload_sha256": "460c466b77601c9562bfce394a403271e5f25a8575ec327c8a75a1f78bde925e",
+      "schema_sha256": "6752e74844c010ab6c19a6e59aa0979c5ec2a5088ffa43b08dabfe8bd24ac6ba",
+      "binding_sha256": "7ea242210caebd0ce087a056a9af2f03dfc86dc35fb8689934cb808b9eb71f7b",
+      "wire_response_sha256": "5ad40c92a84188a8b90f7a81fbd83b802607c5b31bdd5e02761b7f31a9d94d83",
+      "host_action_sha256": "c18e5f220ca924c7ad8ad0b6b211e605b7198a84c52781863ca408d0ae5efb7f",
+      "event_sha256": "2d1a260143579a3a50e08374d2813605f873dbe009b6e8b8d91dbad193c327eb",
+      "event_payload_sha256": "a1a57e470d5f2df40c27cc266698d6946d19c3b3932188f3ecf064473f736bc9",
+      "host_check": {
+        "validator_version": "priority-neutral-interfaces-v1",
+        "checks": [
+          "frozen neutral source and exact envelope",
+          "actual native wire schema, fixed fields and thin expansion",
+          "actual relation phase policy and detached full state transition"
+        ],
+        "errors": []
+      },
+      "run_db_logical_sha256": "d19a20fb804671c8c603fabce2b144458cfb11d3f376b7282dfc33d9efe7a77d",
+      "run_db_file_sha256": "2eac4d3513d9e6f9f83c409b60e943a87ecfeaa2377ad985e63714d12a53e429",
+      "run_database_unchanged": true
+    },
+    {
+      "unit": "priority-interface-repair",
+      "run_id": "6eaffff9b21d425383657d065fa81797",
+      "request_id": "6eaffff9b21d425383657d065fa81797:ada:0",
+      "request_record_sha256": "bd2f00a00c90ab921d7c56d33ee13e705c82448ee69f98ecbb4cba2324d0e64c",
+      "config_sha256": "fb4196c675d06ca2cf6819e30e04ae86030410a877f3bc7aef0244b35586cdeb",
+      "material_sha256": "dd41612470736b82cab5e158fdaa941316ded9b78c06e195950de0438082c17e",
+      "envelope_sha256": "c629e5763dcda3af6f19a323d1f9dca4a6e8d3dd385158630cb2c5c22f1512b6",
+      "provider_payload_sha256": "38f0d2d47e67c1382230d9bccc0c9996a11a7655177d791e802bb493726e3f44",
+      "schema_sha256": "25ca73ed467940b747d399816ceb81076027ea264e7125b7f3dcb078d2da4383",
+      "binding_sha256": "18bb2b157db1f4456f3e86dd996d54b1461fa871e44959623b7f977bdef5fcad",
+      "wire_response_sha256": "d9c5bbfab72b96e661879ecbf18aaa879ad00c6cb95157801dd15e9e3483316b",
+      "host_action_sha256": "294499b535c33959c7980965067244b5335046b0937b8308e993e4a8ef02629c",
+      "event_sha256": "3196a8f0c99454d90df96af2dbc24496e33bfdbf0a5a068f67bb6631b255c588",
+      "event_payload_sha256": "9c5826cb5ed2febc8a04685b816c7eacd21f20a342377f81398fece94ffe340f",
+      "host_check": {
+        "validator_version": "priority-neutral-interfaces-v1",
+        "checks": [
+          "frozen neutral source and exact envelope",
+          "actual native wire schema, fixed fields and thin expansion"
+        ],
+        "errors": [
+          "relation_mapping_coverage"
+        ]
+      },
+      "run_db_logical_sha256": "45196e81a0ff9d26c0fbe391bf6737e33b1f373e3f7eda58459335d01907b8d7",
+      "run_db_file_sha256": "292eab4d260f71fc551344a17f81ee08969dd38056f8dd848f22018b7721a3c7",
+      "run_database_unchanged": true
+    }
+  ],
+  "freeze_code_difference": {},
+  "executed_files_sha256": {
+    "scripts/priority_interface_preflight.py": "849819bd8773668b85e095c4163734942ab4217de852105ed3698656d2d0b513",
+    "src/ada/adapters/catalog.py": "4b5cd11e1be86410b243c7f1c6815cdde8c538ff3504fe12133df9e6a115a74b",
+    "src/ada/adapters/cloud.py": "f4829fd7e556dd269af869fd7c900cf2400ea0adf7dd81419950fbade30df988",
+    "src/ada/adapters/readiness_model.py": "7364eddf32848b76c332d88abab1c76e926d9dbff92a26252c6c0b4dca2af970",
+    "src/ada/adapters/readiness_schema.py": "d6626040213f389ea07be030d9e792fb6d4f388840e0526e4367d259b58e543f",
+    "src/ada/adapters/relation_contract_v2.py": "0389e806a33f25092638436a078cb9995c36976fee82dbf3923e79a52a1d0e0e",
+    "src/ada/adapters/relation_reasoning.py": "261481378e45bee0a5a20fefcbef3be7d1c86a70407e3e93e143b625fc3f90d9",
+    "src/ada/adapters/thin_contract.py": "26734235567e41068b8fa645ca338439ebcacc6be27b531a08a54305a19a504d",
+    "src/ada/cli_gate_a_priority.py": "01972e90dd2a6bf7fe1d207525d83d97b80462019f8eb942306206b7dd2b072b",
+    "src/ada/domain/contracts.py": "b320f823c86ca23f93b715febe9c82cc58094749d45d13dbd35612016c276439",
+    "src/ada/domain/readiness.py": "df4a49cafd4ad8a8eeb2c04cb4176501f301a0b272efae94b51fb6442e0ab398",
+    "src/ada/domain/relation_contract_v2.py": "6ef0dd6b6c89faa0b5d1ecf1fc780fc91b0f86084db32159895b216ca3ffef11",
+    "src/ada/domain/relation_reasoning.py": "3b0711cb3fa40e6b390d22d2532b3e0dcefa35135d73247dc864c4520a73650c",
+    "src/ada/domain/requirement_drafting.py": "137bba94460965b274c3dfe1baaad84ba5ae27d84fbcdc7095675d9bc459521b",
+    "src/ada/policies/readiness.py": "d8b1c4f9051b41923058515da529499949ed342096059654308f5854d62d5b7a",
+    "src/ada/state/control.py": "5a37c27c8c92cf8f74659428a147088ee9f920efa2e876f7aa429f424fa29ac2",
+    "src/ada/state/delivery_comparison_budget.py": "ba27058ddb0785109d86d564dd8a19480bc78a6e772bfd70d76332cc84ae491c",
+    "src/ada/state/gate_a_budget.py": "b036a5710ebaccc1d8753621dd9663d045d523762959c6e3cb459b1021b2bc55",
+    "src/ada/state/gate_a_delivery.py": "1a6bacbd48e2d2a9493a913a6c634c13de59090ab737ee95a4ceafff0d7a3688",
+    "src/ada/state/gate_a_pilot_budget.py": "ad50b64b228f69c11a0ffc8750856409d24416b4eeb5f480e3952a6999b2e0c3",
+    "src/ada/state/priority_delivery_budget.py": "7e96a2de7732ffa90cc52b1ff1f225cdf7f78b8d38cde7840dfb5d5c1efe2e59",
+    "src/ada/state/priority_delivery_runtime.py": "b91eb5713dd7cc9396abfbfc53fe8ffaa5ebeadee5d09b45171f081a017056e2",
+    "src/ada/state/relation_budget.py": "7d885752fb7d156119548e66a457c7dfc64387a586014b8136ea7dcbe028b67c",
+    "src/ada/state/relation_contract_v2.py": "b14d6ee841944ff7677d15fb9b6aa186b94c0ec471518f9543fe8c6e2cac2851",
+    "src/ada/state/relation_reasoning.py": "9745b84a682bf45d2ca27f9f7c1b5cf3d731ae6def964c6aa9835010e9d0ca31",
+    "src/ada/state/stage.py": "dde5c1615e0e4cd68d55c6931e8bd049aca66b5898b5c7007002551f69689a45"
+  },
+  "executed_files_changed_vs_freeze": [],
+  "ledger_logical_after": "6a026d568053fa07c3a43d5efa1e397f361868be41e9f7269d15e97a848f943b",
+  "ledger_file_after": "68a1145d7937d3e3b9dc4bd06eab3dfeaac26c0f42e746ca3e7b849bf9887666",
+  "ledger_unchanged": true,
+  "limits": [
+    "Exact historical response replay is not a new supplier run or admission.",
+    "Failed repair response remains failed; no original event or response was modified.",
+    "Only the three successful neutral checks can support compatibility evidence; no business qualification.",
+    "Current global freeze/version admission remains blocked and new paid authority is absent."
+  ]
+}

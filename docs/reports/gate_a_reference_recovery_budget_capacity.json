@@ -1,0 +1,244 @@
+{
+  "version": "priority-recovery-readonly-budget-audit-v2",
+  "date": "2026-10-25",
+  "audited_commit": "dfec1ebafbfd14a203e0b3691025dbed1863f698",
+  "script_sha256": "7c9590b93d6a0e5316315ee3a29b089b25e3465a25e4234369a32ad62b2c68d1",
+  "ledger_access": "mode=ro; PRAGMA query_only=ON",
+  "ledger_before_after_equal": true,
+  "ledger_snapshot": {
+    "plan_sha256": "b7c5c3dc24662882d09c05a934e4328010d5d800df4aac1b82c253636ead67c7",
+    "all_table_fingerprint": "189136e822d907866ef48b11ef2ce1208573bcc371db95f2615d7f1b677b3f73",
+    "table_hashes": {
+      "comparison_results": "aa08f93de44873e8eeaae5a502ddcaa3eba969eeff66c4ea0b7f7fb40feacbef",
+      "plan": "656b54b598b7bc41576f46354b4997c28998f391469421936f1f63f2578f4670",
+      "plan_amendments": "363e7b7749e3024eea93f6c854a1cbc96f8664d166294e29e8d876ecc570f702",
+      "priority_admissions": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "reconciliations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "recovery_events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "relation_admissions": "309d89c7a5a86cfe8369d4a1e641cd8eefa5aa1ce0d8c42833892a43d96f3b72",
+      "relation_results": "b5365f9ee8b9ea034ec905617be5eb81db07c3f626888f044c573bd3490407e4",
+      "request_pricing": "db6d9523d88f891ff494dd6958595f863b8bcb75df068c522fb00831580c77f0",
+      "requests": "0cdd1c206b96dee67bc43783b33517c0149f6bad5c9e644a9505c17d1d90a055",
+      "runs": "7ba98bc992db374ea23ba734a2fc08a0272a4ec16d62710c97a16172584d4521",
+      "sender_guards": "d841699e461fedd60cab2e48cecd877d0974351505b148b00d094dcf4bbeea83"
+    }
+  },
+  "historical_pre393_plan_sha256": "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+  "historical_pre393_ledger_fingerprint": "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9",
+  "current_ledger": {
+    "requests": 397,
+    "input_tokens": 2167969,
+    "output_tokens": 1187647,
+    "occupied_micros": 22225138,
+    "runs": 52
+  },
+  "current_stage_caps": {
+    "calls": 444,
+    "cost_micros": 40000000,
+    "input_tokens": 8581743,
+    "output_tokens": 1803165
+  },
+  "current_run_cap": 57,
+  "old_unknown_count": 2,
+  "old_unknown_reserve_micros": 303264,
+  "original_request_id": "6eaffff9b21d425383657d065fa81797:ada:0",
+  "original_response_sha256": "d9c5bbfab72b96e661879ecbf18aaa879ad00c6cb95157801dd15e9e3483316b",
+  "original_payload_sha256": "38f0d2d47e67c1382230d9bccc0c9996a11a7655177d791e802bb493726e3f44",
+  "original_payload_matches_ledger_projection": true,
+  "original_envelope_matches_current_case": true,
+  "host_callback": "actual validate_correction_candidate through expand and diagnose",
+  "diagnostic": {
+    "errors": [
+      {
+        "category": "reference",
+        "code": "unknown_mapping_item_id",
+        "dependent_checks_skipped": false,
+        "path": [
+          "parameters",
+          "mappings",
+          0,
+          "item_id"
+        ],
+        "pointer": "/parameters/mappings/0/item_id",
+        "repair": {
+          "destination": null,
+          "mode": "reference",
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "item_id"
+          ],
+          "values": [
+            "OP-A"
+          ]
+        },
+        "rule": "Choose an identifier from the entire merged plan; preserve every row. The host rechecks exact coverage and uniqueness."
+      }
+    ],
+    "skipped_checks": [],
+    "total_errors": 1,
+    "truncated": false,
+    "version": "contract-repair-v1"
+  },
+  "repair_plan_sha256": "364cca283db407a0f211a229d53050d1c7741433f6800b7ead4932a74f6c5892",
+  "full_repair_payload_sha256": "f374e80e589970f3161772d8a5e161bfea124a1b9f173e98b1b95ca5c6c1affa",
+  "serialized_wire_bytes": 19725,
+  "conservative_input_tokens": 18596,
+  "token_formula": "len(canonical(full_payload)) + 512",
+  "capacity_20k": {
+    "ceiling_with_10percent_margin": 18000,
+    "measured": 18596,
+    "pass": false
+  },
+  "capacity_21k": {
+    "ceiling_with_10percent_margin": 18900,
+    "measured": 18596,
+    "pass": true
+  },
+  "minimum_token_cap_for_10percent_margin": 20663,
+  "wire_cap_bytes": 262144,
+  "wire_passes_10percent_margin": true,
+  "all_original_context_schema_candidate_preserved": true,
+  "corrected_candidate_created": false,
+  "qualification_protection": {
+    "requests": 6,
+    "input_tokens": 690000,
+    "output_tokens": 73788,
+    "cost_micros": 1970304
+  },
+  "full_protection": {
+    "requests": 38,
+    "input_tokens": 5590000,
+    "output_tokens": 467324,
+    "cost_micros": 14918592,
+    "ordinary_owner_cap": 4
+  },
+  "protected_qualification_and_full_micros": 16888896,
+  "price_formula_micros": "2 * input_tokens + 8 * output_tokens; 12,298 output tokens per request",
+  "alternatives": [
+    {
+      "option": "restart_seven",
+      "new_runs": 9,
+      "new_requests": 51,
+      "new_input_tokens": 6420000,
+      "new_output_tokens": 627198,
+      "future_cost_micros": 17857584,
+      "max_stage_cost_micros": 40082722,
+      "budget_remaining_micros": -82722,
+      "max_stage_runs": 61,
+      "max_stage_requests": 448,
+      "max_stage_input_tokens": 8587969,
+      "max_stage_output_tokens": 1814845
+    },
+    {
+      "option": "reuse_three_fresh_four",
+      "new_runs": 6,
+      "new_requests": 48,
+      "new_input_tokens": 6360000,
+      "new_output_tokens": 590304,
+      "future_cost_micros": 17442432,
+      "max_stage_cost_micros": 39667570,
+      "budget_remaining_micros": 332430,
+      "max_stage_runs": 58,
+      "max_stage_requests": 445,
+      "max_stage_input_tokens": 8527969,
+      "max_stage_output_tokens": 1777951
+    },
+    {
+      "option": "actual_parent_correction190k_plus_three",
+      "new_runs": 5,
+      "new_requests": 48,
+      "new_input_tokens": 6530000,
+      "new_output_tokens": 590304,
+      "future_cost_micros": 17782432,
+      "max_stage_cost_micros": 40007570,
+      "budget_remaining_micros": -7570,
+      "max_stage_runs": 57,
+      "max_stage_requests": 445,
+      "max_stage_input_tokens": 8697969,
+      "max_stage_output_tokens": 1777951
+    },
+    {
+      "option": "actual_parent_correction20k_plus_three",
+      "new_runs": 5,
+      "new_requests": 48,
+      "new_input_tokens": 6360000,
+      "new_output_tokens": 590304,
+      "future_cost_micros": 17442432,
+      "max_stage_cost_micros": 39667570,
+      "budget_remaining_micros": 332430,
+      "max_stage_runs": 57,
+      "max_stage_requests": 445,
+      "max_stage_input_tokens": 8527969,
+      "max_stage_output_tokens": 1777951
+    },
+    {
+      "option": "actual_parent_correction21k_plus_three",
+      "new_runs": 5,
+      "new_requests": 48,
+      "new_input_tokens": 6361000,
+      "new_output_tokens": 590304,
+      "future_cost_micros": 17444432,
+      "max_stage_cost_micros": 39669570,
+      "budget_remaining_micros": 330430,
+      "max_stage_runs": 57,
+      "max_stage_requests": 445,
+      "max_stage_input_tokens": 8528969,
+      "max_stage_output_tokens": 1777951
+    },
+    {
+      "option": "actual_parent_correction100k_plus_three",
+      "new_runs": 5,
+      "new_requests": 48,
+      "new_input_tokens": 6440000,
+      "new_output_tokens": 590304,
+      "future_cost_micros": 17602432,
+      "max_stage_cost_micros": 39827570,
+      "budget_remaining_micros": 172430,
+      "max_stage_runs": 57,
+      "max_stage_requests": 445,
+      "max_stage_input_tokens": 8607969,
+      "max_stage_output_tokens": 1777951
+    }
+  ],
+  "preferred_proposal": "one actual-parent correction at 21,000 input cap; three unrun interfaces at 20,000; qualification6; full38",
+  "unsupported_current_guards": [
+    "priority_delivery_budget.amount rejects 21,000 (priority_input_cap_invalid)",
+    "request_caps allows correction only in qualification/full (priority_correction_not_available)",
+    "register prohibits unit restart (priority_run_restart_forbidden)",
+    "register prohibits changed workflow freeze (priority_workflow_freeze_changed)",
+    "the formal entry rejects saved failed interface evidence; cannot silently relabel it PASS",
+    "authorization extra_restarts=0 and binds the original exhausted window",
+    "stage request cap444 is one below proposed445"
+  ],
+  "proposed_cap_changes": {
+    "stage_requests": [
+      444,
+      445
+    ],
+    "stage_runs": [
+      57,
+      57
+    ],
+    "stage_input_cap_change_needed": false,
+    "stage_output_cap_change_needed": false,
+    "only_new_input_cap": 21000,
+    "qualification_and_full_caps_unchanged": true
+  },
+  "required_new_controls": [
+    "explicit new finite authorization and append-only version/parent/provenance receipt",
+    "only one child of the exact preserved failed response; no fresh repair generation or second child",
+    "verify unaffected first3 interface evidence under exact preserved normal material and full current host checks",
+    "preserve the failed original result; do not manufacture PASS or overwrite history",
+    "protect qualification/full all44 request reservations before sending any recovery request",
+    "retain three remaining independent interface families, semantic reviews and actual artifact acceptance",
+    "stop on failed correction, interface, semantics, new UNKNOWN, changed source/permission, capacity or finance"
+  ],
+  "runtime_or_ledger_mutated": false,
+  "model_api_calls": 0,
+  "credential_reads": false,
+  "transport_available": false,
+  "paid_authorized": false,
+  "software_route_supported": false
+}
