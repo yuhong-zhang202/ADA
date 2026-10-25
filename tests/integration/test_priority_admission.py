@@ -1,0 +1,222 @@
+"""Temporary SQLite and neutral scripted models; never semantic/business PASS."""
+import copy
+import hashlib
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from ada.adapters.catalog import digest
+from ada.adapters.cloud import CloudConfig
+from ada.adapters.readiness_model import ReadinessModel,StageAccountedModel
+from ada.agent.readiness import run
+from ada.state import priority_admission as a
+from ada.state import priority_delivery_runtime as r
+from ada.state import priority_delivery_budget as p
+from ada.state.readiness_store import ReadinessStore
+from ada.tools.readiness import ReadinessTools
+from scripts.plus_comparison_preflight import TwoClauseSlice
+from scripts.relation_reasoning_preflight import FixtureModel,requirements
+from tests.integration.test_gate_a_delivery import case
+from tests.unit.test_priority_delivery_runtime import seeded,activate_fixture,register_interfaces,manifest,reserve
+
+
+@pytest.fixture
+def qualified(case,seeded,monkeypatch):
+    ledger=activate_fixture(seeded);register_interfaces(ledger)
+    source=TwoClauseSlice(case.source.original)
+    source.rules=source.original.rules;source.conditions=source.original.conditions
+    case.source=source;case.tools=ReadinessTools(source,None,knowledge=case.knowledge)
+    case.manifest.pop('gate_a_delivery')
+    case.manifest.update(manifest(ledger,p.QUALIFICATION))
+    scripted=FixtureModel(source.specification,requirements(source.specification,2),case.knowledge,
+                          contract_version='relation-reasoning-v2')
+    cfg=r.expected_config(20000);cfg['provider_parameters']=tuple(tuple(x) for x in cfg['provider_parameters'])
+    cfg=CloudConfig(**cfg);monkeypatch.setenv(cfg.credential_ref[4:],'OFFLINE-ONLY')
+    class Transport:
+        def post(self,config,payload):
+            scripted.envelope=self.envelope
+            value=json.loads(scripted.post(SimpleNamespace(model_id='fixture'),{})['choices'][0]['message']['content'])
+            bound=json.loads(adapter._thin_bindings[adapter._thin_request_id].fields_json)
+            for key in bound['action']:value.pop(key)
+            for key in bound['parameters']:value['parameters'].pop(key)
+            return {'model':config.model_id,'usage':{'prompt_tokens':100,'completion_tokens':50},
+                'choices':[{'finish_reason':'stop','message':{'content':json.dumps(value)}}]}
+    class Capturing(ReadinessModel):
+        def project(self,envelope):
+            self.transport.envelope=copy.deepcopy(envelope)
+            return super().project(envelope)
+    adapter=Capturing(cfg,Transport());adapter.interface_version='thin-contract-v1';adapter.bind_knowledge(case.knowledge)
+    model=StageAccountedModel(adapter,ledger,case.store.run_id,lambda:None)
+    ledger.register_run(case.store.run_id,case.manifest)
+    result=run(source,model,case.tools,case.store,case.manifest)
+    assert result['stop_reason']=='RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED'
+    a.bind(ledger,case.store.run_id,source=source,store=case.store,model=model,knowledge=case.knowledge)
+    return ledger,case
+
+
+def reviews(ledger,*,decision='PASS',disputes=None):
+    packet=a.qualification_packet(ledger)
+    for task in ('fixture-review-one','fixture-review-two'):
+        a.begin_review(ledger,task)
+        report={'task_id':task,'candidate_sha256':packet['candidate_sha256'],
+            'events_sha256':packet['events_sha256'],'packet_sha256':digest(packet),
+            'reviewer_kind':'independent_semantic_review','decision':decision,'unresolved':0,'findings':[],
+            'assessment':'Neutral software fixture; no semantic correctness claim.','disputes':disputes or []}
+        raw=json.dumps(report).encode()
+        a.complete_review(ledger,task,raw,expected_report_sha256=hashlib.sha256(raw).hexdigest())
+    return packet
+
+
+def test_real_candidate_raw_reviews_and_materials_admit_without_sending(qualified):
+    ledger,case=qualified;before=ledger.usage();packet=reviews(ledger)
+    r.record_admission(ledger,'qualification')
+    r.register(ledger,manifest(ledger,p.FULL))
+    assert ledger.usage()==before
+    saved=json.loads(ledger.db.execute("SELECT body FROM priority_admissions WHERE kind='qualification'").fetchone()[0])
+    assert saved['packet']['candidate']['requirements']==case.store.load()['requirements']
+    assert len(saved['reviews'])==2 and all(v['report_text'] for v in saved['reviews'])
+    assert saved['packet']==packet
+    from ada.agent.readiness import context
+    assert 'fixture-review-one' not in json.dumps(context(case.source,case.store.load()))
+
+
+@pytest.mark.parametrize('variant',['no_reports','bare_summary','one_report','not_met','dispute','changed_candidate',
+    'changed_raw_report','changed_source','missing_host_binding'])
+def test_unproven_or_changed_qualification_cannot_admit(qualified,variant):
+    ledger,case=qualified
+    if variant=='bare_summary':
+        with pytest.raises(ValueError,match='summary_not_evidence'):
+            r.record_admission(ledger,'qualification',{'decision':'PASS','unresolved':0,'material_findings':0,
+                'candidate_sha256':'a'*64,'independent_reviews':['b'*64,'c'*64]})
+        return
+    if variant!='no_reports':reviews(ledger,decision='NOT_MET' if variant=='not_met' else 'PASS',
+                                    disputes=['unresolved review disagreement'] if variant=='dispute' else [])
+    if variant=='one_report':
+        event=[v for v in case.store.events() if v['kind']=='priority_review_completed'][-1]
+        case.store.connection.execute('DELETE FROM events WHERE id=?',(event['id'],));case.store.connection.commit()
+    elif variant=='changed_candidate':
+        state=case.store.load();state['requirements'][0]['description']+=' changed';case.store.save(state)
+    elif variant=='changed_raw_report':
+        event=[v for v in case.store.events() if v['kind']=='priority_review_completed'][-1]
+        payload=event['payload'];payload['report_text']+=' '
+        case.store.connection.execute('UPDATE events SET payload=? WHERE id=?',(json.dumps(payload),event['id']));case.store.connection.commit()
+    elif variant=='changed_source':case.source.specification['clauses'][0]['text']+=' changed'
+    elif variant=='missing_host_binding':ledger._priority_admission_contexts={}
+    before=ledger.usage()
+    with pytest.raises(ValueError):r.record_admission(ledger,'qualification')
+    with pytest.raises(ValueError):r.register(ledger,manifest(ledger,p.FULL))
+    assert ledger.usage()==before
+
+
+def test_registered_qualification_rechecks_original_evidence_before_full(qualified):
+    ledger,case=qualified;reviews(ledger);r.record_admission(ledger,'qualification')
+    state=case.store.load();state['requirements'][0]['description']+=' changed';case.store.save(state)
+    with pytest.raises(ValueError):r.register(ledger,manifest(ledger,p.FULL))
+
+
+def test_interfaces_bind_actual_requests_and_executed_host_checks(case,seeded,tmp_path):
+    ledger=activate_fixture(seeded);stores=[];calls=[]
+    cfg=r.expected_config(20000);cfg['provider_parameters']=tuple(tuple(x) for x in cfg['provider_parameters'])
+    class Adapter(ReadinessModel):
+        def project(self,envelope):return {'neutral':envelope}
+    def check(action,envelope):
+        calls.append(action.tool)
+        return {'validator_version':'offline-neutral-contract-v1',
+            'checks':['parsed_actual_action','matched_neutral_tool'],
+            'errors':[] if action.tool=='inspect_source' else ['wrong tool']}
+    try:
+        for i,unit in enumerate(p.COMPATIBILITY):
+            store=ReadinessStore(tmp_path/f'interface-{i}');stores.append(store)
+            ledger.register_run(store.run_id,manifest(ledger,unit))
+            role='planning_owner' if i==6 else 'ada';rid=store.run_id+(':owner:0' if i==6 else ':ada:0')
+            envelope={'role':role,'state':{}}
+            reserve(ledger,store.run_id,rid,role,payload={'neutral':envelope})
+            raw=json.dumps({'tool':'inspect_source','parameters':{},'reason':'neutral','evidence_ids':[]})
+            ledger.settle(rid,{'input_tokens':100,'output_tokens':50},600,raw)
+            model=StageAccountedModel(Adapter(CloudConfig(**cfg),None),ledger,store.run_id,lambda:None)
+            a.bind(ledger,store.run_id,source=case.source,store=store,model=model,interface_check=check)
+            a.record_interface_check(ledger,store.run_id,envelope)
+        with pytest.raises(ValueError,match='summary_not_evidence'):r.record_admission(ledger,'interfaces','a'*64)
+        r.record_admission(ledger,'interfaces')
+        r.register(ledger,manifest(ledger,p.QUALIFICATION));assert len(calls)>=21
+        event=stores[0].events()[0];payload=event['payload'];payload['checks']['checks']=['made-up check']
+        stores[0].connection.execute('UPDATE events SET payload=? WHERE id=?',(json.dumps(payload),event['id']));stores[0].connection.commit()
+        with pytest.raises(ValueError,match='contract_not_verified'):
+            r.register(ledger,manifest(ledger,p.QUALIFICATION))
+    finally:
+        for store in stores:store.close()
+
+
+def reassess(ledger,task,*,decision='PASS',previous=None,basis=None):
+    packet=a.qualification_packet(ledger)
+    store=a._context(ledger,packet['run_id'])['store']
+    original=next(e['payload'] for e in store.events() if e['kind']=='priority_review_completed'
+                  and e['payload']['task_id']==task and e['payload']['revision']==0)
+    previous=original['report_sha256'] if previous is None else previous
+    basis=basis if basis is not None else [{'report_sha256':original['report_sha256'],
+        'quote':'unresolved review disagreement','resolution':'Rechecked cited material; neutral test fixture only.'}]
+    a.begin_review(ledger,task,revision=1,previous_report_sha256=previous,revision_basis=basis)
+    report={'task_id':task,'revision':1,'previous_report_sha256':previous,'revision_basis':basis,
+        'candidate_sha256':packet['candidate_sha256'],'events_sha256':packet['events_sha256'],
+        'packet_sha256':digest(packet),'reviewer_kind':'independent_semantic_review',
+        'decision':decision,'unresolved':0,'findings':[],
+        'assessment':'Bounded neutral reassessment; no claim of semantic correctness.','disputes':[]}
+    raw=json.dumps(report).encode()
+    a.complete_review(ledger,task,raw,expected_report_sha256=hashlib.sha256(raw).hexdigest())
+    return raw
+
+
+def test_bounded_reassessment_keeps_original_failures_and_selects_two_latest(qualified):
+    ledger,case=qualified;reviews(ledger,decision='NOT_MET',disputes=['unresolved review disagreement'])
+    initial=copy.deepcopy([e for e in case.store.events() if e['kind']=='priority_review_completed'])
+    before=ledger.usage()
+    reassess(ledger,'fixture-review-one')
+    with pytest.raises(ValueError,match='not_met_or_disputed'):r.record_admission(ledger,'qualification')
+    reassess(ledger,'fixture-review-two')
+    r.record_admission(ledger,'qualification');r.register(ledger,manifest(ledger,p.FULL))
+    evidence=a.qualification_evidence(ledger)
+    assert len(evidence['reviews'])==4 and len(evidence['selected_review_sha256'])==2
+    assert evidence['selected_review_sha256']==[v['report_sha256'] for v in evidence['reviews'][2:]]
+    assert [e for e in case.store.events() if e['kind']=='priority_review_completed'][:2]==initial
+    assert all(json.loads(v['report_text'])['decision']=='NOT_MET' for v in evidence['reviews'][:2])
+    assert ledger.usage()==before
+
+
+@pytest.mark.parametrize('variant',['third_reviewer','second_revision','wrong_previous','missing_basis',
+    'invented_quote','wrong_packet','pending_revision','revision_still_not_met','changed_previous_raw'])
+def test_bounded_reassessment_cannot_hide_failures_or_create_extra_attempts(qualified,variant):
+    ledger,case=qualified;reviews(ledger,decision='NOT_MET',disputes=['unresolved review disagreement'])
+    packet=a.qualification_packet(ledger)
+    first=next(e['payload'] for e in case.store.events() if e['kind']=='priority_review_completed')
+    before=ledger.usage()
+    if variant=='third_reviewer':
+        with pytest.raises(ValueError,match='two_original_reviewers'):a.begin_review(ledger,'third')
+    elif variant=='second_revision':
+        with pytest.raises(ValueError,match='revision_limit'):a.begin_review(ledger,'fixture-review-one',revision=2)
+    elif variant=='wrong_previous':
+        with pytest.raises(ValueError,match='previous_report'):reassess(ledger,'fixture-review-one',previous='0'*64)
+    elif variant=='missing_basis':
+        with pytest.raises(ValueError,match='basis_required'):reassess(ledger,'fixture-review-one',basis=[])
+    elif variant=='invented_quote':
+        with pytest.raises(ValueError,match='basis_required'):
+            reassess(ledger,'fixture-review-one',basis=[{'report_sha256':first['report_sha256'],
+                'quote':'this quote is absent','resolution':'claim'}])
+    elif variant=='wrong_packet':
+        raw=reassess(ledger,'fixture-review-one');report=json.loads(raw);report['packet_sha256']='0'*64
+        changed=json.dumps(report).encode()
+        with pytest.raises(ValueError,match='completion_changed'):
+            a.complete_review(ledger,'fixture-review-one',changed,expected_report_sha256=hashlib.sha256(changed).hexdigest())
+    elif variant=='pending_revision':
+        reassess(ledger,'fixture-review-one');reassess(ledger,'fixture-review-two')
+        last=[e for e in case.store.events() if e['kind']=='priority_review_completed'][-1]
+        case.store.connection.execute('DELETE FROM events WHERE id=?',(last['id'],));case.store.connection.commit()
+    elif variant=='revision_still_not_met':
+        reassess(ledger,'fixture-review-one');reassess(ledger,'fixture-review-two',decision='NOT_MET')
+    elif variant=='changed_previous_raw':
+        reassess(ledger,'fixture-review-one');reassess(ledger,'fixture-review-two')
+        event=next(e for e in case.store.events() if e['kind']=='priority_review_completed')
+        changed=copy.deepcopy(event['payload']);changed['report_text']+=' '
+        case.store.connection.execute('UPDATE events SET payload=? WHERE id=?',(json.dumps(changed),event['id']));case.store.connection.commit()
+    with pytest.raises(ValueError):r.record_admission(ledger,'qualification')
+    assert ledger.usage()==before

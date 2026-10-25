@@ -103,6 +103,11 @@ def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_req
     if role not in {'ada','owner'}:
         raise ValueError('priority_role_invalid')
     if kind=='correction':
+        # This window wires correction only for supported ADA requirement
+        # tools. Owner contract failures stop; unused ADA capacity cannot grant
+        # a new owner correction route or be converted into an ordinary retry.
+        if role!='ada':
+            raise ValueError('priority_owner_correction_unavailable')
         if unit not in {QUALIFICATION,FULL} or not 1<=ordinary_index<=len(SCHEDULES[unit]):
             raise ValueError('priority_correction_not_available')
         cap=CORRECTION_CAP
@@ -116,7 +121,7 @@ def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_req
         expected='owner' if unit==COMPATIBILITY[-1] else 'ada'
         if role!=expected:raise ValueError('priority_interface_role_mismatch')
     elif role=='owner':
-        # Corrections consume the same owner cap and full-run shared request pool.
+        # Ordinary owner requests consume the same full-run shared request pool.
         if unit!=FULL or ordinary_index<11 or owner_requests>=4:
             raise ValueError('priority_owner_slot_unavailable')
     return amount(cap)

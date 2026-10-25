@@ -36,6 +36,14 @@ def seeded(tmp_path,monkeypatch):
     snap=r.snapshot(ledger)
     monkeypatch.setattr(p,'PRIOR_PLAN_SHA256',snap['plan_sha256'])
     monkeypatch.setattr(p,'PRIOR_LEDGER_FINGERPRINT',snap['ledger_fingerprint'])
+    # Budget-unit tests isolate semantic admission; dedicated admission tests use
+    # the real verifier unless a test explicitly installs a synthetic packet.
+    from ada.state import priority_admission as admission
+    original_evidence=admission.evidence
+    ledger._test_admission_packets={}
+    monkeypatch.setattr(admission,'evidence',lambda current,kind:
+        copy.deepcopy(current._test_admission_packets[kind])
+        if kind in getattr(current,'_test_admission_packets',{}) else original_evidence(current,kind))
     yield ledger,snap,monkeypatch
     ledger.close()
 
@@ -71,7 +79,16 @@ def register_interfaces(ledger):
         run_id=f'interface-{i}';ledger.register_run(run_id,manifest(ledger,unit))
         who='owner' if unit==p.COMPATIBILITY[-1] else 'ada'
         rid=f'{run_id}:{who}:0';reserve(ledger,run_id,rid,'planning_owner' if who=='owner' else 'ada');settle(ledger,rid)
-    r.record_admission(ledger,'interfaces','1'*64)
+    ledger._test_admission_packets['interfaces']={'kind':'interfaces','test_only_budget_isolation':True}
+    r.record_admission(ledger,'interfaces')
+
+
+def admit_qualification_fixture(ledger):
+    # This is only pure-budget isolation, never qualification evidence.
+    ledger._test_admission_packets['qualification']={'kind':'qualification',
+        'packet':{'candidate_sha256':'2'*64},'selected_review_sha256':['3'*64,'4'*64],
+        'reviews':[{'report_sha256':'3'*64},{'report_sha256':'4'*64}]}
+    r.record_admission(ledger,'qualification')
 
 
 def test_real_authorization_absent_rejects_amend_without_writes(seeded):
@@ -127,8 +144,7 @@ def test_prerequisites_and_funding_protect_entire_remaining_route(seeded):
         reserve(ledger,'q',rid);settle(ledger,rid)
     with pytest.raises(ValueError,match='independent_qualification_required'):
         ledger.register_run('full',manifest(ledger,p.FULL))
-    r.record_admission(ledger,'qualification',{'decision':'PASS','unresolved':0,'material_findings':0,
-        'candidate_sha256':'2'*64,'independent_reviews':['3'*64,'4'*64]})
+    admit_qualification_fixture(ledger)
     ledger.register_run('full',manifest(ledger,p.FULL))
     assert r.request_config(ledger,'full','full:ada:0')['max_input_tokens']==20000
 
@@ -197,8 +213,7 @@ def test_full_shared_pool_owner_limit_and_all_future_funding(seeded):
     ledger=activate_fixture(seeded);register_interfaces(ledger)
     ledger.register_run('q',manifest(ledger,p.QUALIFICATION))
     for index in range(5):reserve(ledger,'q',f'q:ada:{index}');settle(ledger,f'q:ada:{index}')
-    r.record_admission(ledger,'qualification',{'decision':'PASS','unresolved':0,'material_findings':0,
-        'candidate_sha256':'2'*64,'independent_reviews':['3'*64,'4'*64]})
+    admit_qualification_fixture(ledger)
     ledger.register_run('full',manifest(ledger,p.FULL))
     ada=0;owner=0
     for shared in range(37):

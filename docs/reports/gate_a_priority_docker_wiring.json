@@ -6,7 +6,7 @@
   "sandbox": "real Docker",
   "source_type": "CatalogSource",
   "specification_clauses": 8,
-  "run_id": "2d95bb342f654a94b26969b68c4d6aad",
+  "run_id": "3465a07b928a413b8e12a817c2788230",
   "milestones": [
     "WAITING_INDEPENDENT_REQUIREMENT_REVIEW",
     "WAITING_INDEPENDENT_ACCEPTANCE_REVIEW",
@@ -21,7 +21,7 @@
   "stop_reason": "REQUIREMENT_ACCEPTANCE_COMPLETE",
   "failure_variant": null,
   "date": "2026-10-25",
-  "original_receipt_sha256": "5bfba187db426b7946df955a668a7d0f3234da17593a5eff2228e56332857dfb",
+  "original_receipt_sha256": "ba2f8576ac1867e4b05b73db0cc700943dde613b3da2adb8d5fa36d6e903ea96",
   "external_data_passed": true,
   "external_data_check_count": 23,
   "records_conserved": true,
@@ -34,8 +34,8 @@
   "code_hashes": {
     "scripts/priority_delivery_offline_probe.py": "48a14a474d2e26b084d41d801049a080935b22a09190a350859a8168dc57c5d9",
     "src/ada/adapters/readiness_model.py": "7364eddf32848b76c332d88abab1c76e926d9dbff92a26252c6c0b4dca2af970",
-    "src/ada/agent/readiness.py": "56ed0718743696743986feb24e30ca9e8c97130dbc3ac58159f521c85ecf3e98",
-    "src/ada/state/gate_a_delivery.py": "807b9951fec5167cbe9332810e3f01b7544eefbff5dccf521f3909f90e496185",
+    "src/ada/agent/readiness.py": "29e184bd50fde6f3e6596610826a98ae7d4f3ddb1047156b1e25afa72a31d178",
+    "src/ada/state/gate_a_delivery.py": "1a6bacbd48e2d2a9493a913a6c634c13de59090ab737ee95a4ceafff0d7a3688",
     "src/ada/tools/readiness.py": "8d335aba0baad3e083df9251256803e0206fb12db4f37b87002898c3456bfffc",
     "src/ada/tools/sandbox/runner.py": "1f4706548ebc5a07642391273142dd4f9a326106e4ed9d7ea375c1b7c919c21c",
     "src/ada/tools/validation/readiness.py": "b1bbfa6eb76c392b9f2a6ace2a7dd37ee9924b2d1e2c677e14ae0a18eb00afe9"
@@ -63,5 +63,20 @@
     "run_id": "22e5b7bfd4e443d4803d00bc2c25db20",
     "receipt_sha256": "98b7a1ee79d2355abb0011016d99608f54ba312dce0b48ec14663d20145be66b",
     "adapter_sha256": "19dcf488ac0a38ce824429a00047377cf4d82f86d274846961fe48c44e19b7cb"
-  }
+  },
+  "earlier_software_receipts": [
+    {
+      "run_id": "2d95bb342f654a94b26969b68c4d6aad",
+      "receipt_sha256": "5bfba187db426b7946df955a668a7d0f3234da17593a5eff2228e56332857dfb",
+      "code_hashes": {
+        "scripts/priority_delivery_offline_probe.py": "48a14a474d2e26b084d41d801049a080935b22a09190a350859a8168dc57c5d9",
+        "src/ada/adapters/readiness_model.py": "7364eddf32848b76c332d88abab1c76e926d9dbff92a26252c6c0b4dca2af970",
+        "src/ada/agent/readiness.py": "56ed0718743696743986feb24e30ca9e8c97130dbc3ac58159f521c85ecf3e98",
+        "src/ada/state/gate_a_delivery.py": "807b9951fec5167cbe9332810e3f01b7544eefbff5dccf521f3909f90e496185",
+        "src/ada/tools/readiness.py": "8d335aba0baad3e083df9251256803e0206fb12db4f37b87002898c3456bfffc",
+        "src/ada/tools/sandbox/runner.py": "1f4706548ebc5a07642391273142dd4f9a326106e4ed9d7ea375c1b7c919c21c",
+        "src/ada/tools/validation/readiness.py": "b1bbfa6eb76c392b9f2a6ace2a7dd37ee9924b2d1e2c677e14ae0a18eb00afe9"
+      }
+    }
+  ]
 }

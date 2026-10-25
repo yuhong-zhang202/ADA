@@ -1,0 +1,39 @@
+{
+  "version": "priority-final-review-revision-tests-v1",
+  "date": "2026-10-25",
+  "base_commit": "dd138a1ac3d5fba82628e2c8d02295446d9555d2",
+  "tests": 204,
+  "failures": 0,
+  "seconds": 32.17,
+  "paid_business_calls": 0,
+  "business_acceptance": false,
+  "selected_files": [
+    "tests/integration/test_priority_admission.py",
+    "tests/unit/test_priority_delivery_runtime.py",
+    "tests/unit/test_priority_delivery_budget.py",
+    "tests/integration/test_priority_thin_runtime.py",
+    "tests/integration/test_contract_repair_session.py",
+    "tests/unit/test_stage_window_funding.py",
+    "tests/integration/test_priority_owner_failclosed.py",
+    "tests/integration/test_delivery_usage_provenance.py"
+  ],
+  "temporary_wrapper": "import os, socket, sys\nfrom pathlib import Path\nfor key in ('DASHSCOPE_API_KEY','OPENAI_API_KEY'):\n    os.environ.pop(key, None)\ndef denied(*args, **kwargs):\n    raise AssertionError('External network forbidden in offline tests')\nsocket.socket.connect=denied\nif __name__ == '__main__':\n    import pytest\n    paths=Path('/private/tmp/ada-priority-final-revision-paths.txt').read_text().splitlines()\n    sys.exit(pytest.main(['-q','-p','no:cacheprovider','--junitxml=/private/tmp/ada-priority-final-revision-tests.xml',*paths]))\n",
+  "junit_sha256": "1a030785c1782561a033bb1e44448d0e65ae45a4875b0807032550012ca5b1c9",
+  "log_sha256": "766275baca97bf377ace07bf144bef76ed96d74a0fefdcdf24f0edcbbf138137",
+  "file_sha256": {
+    "src/ada/state/priority_admission.py": "d7ee7f5a334621fea440eef3a34b195d49b62db7ae74462e56d270718ea1b704",
+    "src/ada/state/priority_delivery_runtime.py": "e7a1da33bd3afd7bde85768c7550f4a442d62eb7f05e40641a405fc18293278a",
+    "src/ada/state/priority_delivery_budget.py": "7e96a2de7732ffa90cc52b1ff1f225cdf7f78b8d38cde7840dfb5d5c1efe2e59",
+    "src/ada/state/gate_a_delivery.py": "1a6bacbd48e2d2a9493a913a6c634c13de59090ab737ee95a4ceafff0d7a3688",
+    "src/ada/agent/readiness.py": "29e184bd50fde6f3e6596610826a98ae7d4f3ddb1047156b1e25afa72a31d178",
+    "tests/integration/test_priority_admission.py": "7a122353eaaaa9e283fa36d0d26e11dfdb6c61fa28dcc8fb0d5e0f3f7093899f",
+    "tests/unit/test_priority_delivery_runtime.py": "40caadf2189602c6ea159beeee15913f2ff17b25c94df00c2ecc0fda358b23ae",
+    "tests/unit/test_priority_delivery_budget.py": "7e19603a21c1c72f781fb622cd0121e04fd1ca8666f5bc782c1843582bf77427",
+    "tests/integration/test_priority_thin_runtime.py": "a746de616fa8a71dab7ca6095d07451a48b78f71819d975529c30e49531096ec",
+    "tests/integration/test_contract_repair_session.py": "c8bff063f9529b81b83ea843185fa6c49344c12da3db2752d3c5ec89188edcdd",
+    "tests/unit/test_stage_window_funding.py": "e809a26df69349c5c442776a93c2c6e36409512def5e74f6f7d2cb80437032f7",
+    "tests/integration/test_priority_owner_failclosed.py": "e066366f0cd1c5097b29fdc198d6bb4510df7b7feec4e7a2fcaf8e48f3519076",
+    "tests/integration/test_delivery_usage_provenance.py": "4a3bec814c927ea9daa158ad29cf40573f430b9bf4e0bc5b9f20dccf8dc6967c"
+  },
+  "interpretation": "Affected tests for final append-only host review revision change plus admission, usage provenance, owner fail-closed and ledger funding. Overlaps the earlier 1192-test run; counts are not added."
+}

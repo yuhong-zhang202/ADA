@@ -75,6 +75,52 @@ def candidate(source, state):
             'relation_lineage': {k: copy.deepcopy(state[k]) for k in LINEAGE if k in state}}
 
 
+def canonical_settled_usage(original):
+    """Derive handoff usage solely from the trusted settled-request reader.
+
+    Provider-wide HTTP response digests and replay flags are not stored in the
+    ledger, so they cannot serve as verified usage evidence here. Wire and host
+    response digests below name their exact, reconstructible contents instead.
+    Offline fixtures explicitly retain unavailable usage as None, never zero.
+    """
+    if (not isinstance(original,dict) or original.get('status')!='SETTLED'
+            or original.get('error') is not None or not isinstance(original.get('id'),str)
+            or not isinstance(original.get('response'),str)
+            or not isinstance(original.get('projection'),str)):
+        raise ValueError('delivery_usage_original_not_settled')
+    interpretation=original.get('host_interpretation',{})
+    if not isinstance(interpretation,dict):raise ValueError('delivery_usage_interpretation_invalid')
+    raw=original['response'];host=interpretation.get('raw',raw)
+    if not isinstance(host,str):raise ValueError('delivery_usage_interpretation_invalid')
+    fixture=original.get('offline_fixture') is True
+    usage={'version':'ledger-model-usage-v1','request_id':original['id'],
+           'evidence_class':'offline_fixture_only' if fixture else 'stage_ledger_settled',
+           'input_tokens':original.get('actual_input'),'output_tokens':original.get('actual_output'),
+           'estimated_cost_micros':original.get('actual_cost'),
+           'raw_wire_sha256':sha256(raw.encode()).hexdigest(),
+           'host_action_sha256':sha256(host.encode()).hexdigest(),
+           'projection_sha256':original['projection']}
+    for key in ('input_tokens','output_tokens','estimated_cost_micros'):
+        if fixture and usage[key] is None:continue
+        if type(usage[key]) is not int or usage[key]<0:
+            raise ValueError('delivery_usage_original_accounting_invalid')
+    if interpretation.get('thin_binding'):
+        usage['thin_binding']=copy.deepcopy(interpretation['thin_binding'])
+    repair=interpretation.get('contract_repair')
+    if repair is not None:
+        if (not isinstance(repair,dict) or repair.get('repair_request_id')!=original['id']
+                or repair.get('input_tokens')!=usage['input_tokens']
+                or repair.get('output_tokens')!=usage['output_tokens']
+                or repair.get('estimated_cost_micros')!=usage['estimated_cost_micros']
+                or repair.get('repair_raw_sha256')!=usage['raw_wire_sha256']
+                or repair.get('repair_payload_sha256')!=usage['projection_sha256']
+                or not isinstance(repair.get('parent_request_id'),str)):
+            raise ValueError('delivery_usage_repair_receipt_invalid')
+        usage['primary_request_id']=repair['parent_request_id']
+        usage['contract_repair']=copy.deepcopy(repair)
+    return usage
+
+
 def _replay(source, state, events, original_request_reader=None, *, require_complete=True):
     """Rebuild definitions, evidence and control state from ordered host records.
 
@@ -92,6 +138,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
               'gate_denials': 0}
     actions = {}; gates = {}; responses = {}; bindings = {}; executions = {}
     usages = {}; used_usage = set(); fixture = False
+    response_raw = {}; verified_usage = {}
     used_responses = set(); used_actions = set(); evidenced = set(); completed = False
     refs = {c['id'] for c in source.specification['clauses']}
     for index,event in enumerate(events):
@@ -101,6 +148,36 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
         elif kind == 'model_response':
             if p.get('usage_event_id') not in usages or p['usage_event_id'] in used_usage:
                 raise ValueError('delivery_response_usage_binding')
+            original = original_request_reader(p['request_id'],p.get('envelope'))
+            if (not original or original.get('status') != 'SETTLED' or original.get('error')
+                    or original.get('id') != p['request_id']
+                    or not isinstance(original.get('response'), str)):
+                raise ValueError('delivery_original_request_not_settled')
+            # Event identity alone is insufficient: every persisted usage
+            # value must agree with the original settled request, including
+            # corrected child identity and its verified parent receipt.
+            if digest(usages[p['usage_event_id']])!=digest(canonical_settled_usage(original)):
+                raise ValueError('delivery_original_usage_binding')
+            fixture = fixture or original.get('offline_fixture') is True
+            raw = original['response']
+            if (sha256(raw.encode()).hexdigest() != p.get('raw_wire_sha256')
+                    or original.get('projection') != p.get('projection_sha256')):
+                raise ValueError('delivery_original_request_binding')
+            # The trusted reader may provide a deterministic reconstruction
+            # from its fixed model configuration; never trust event hashes as
+            # the source of an expanded response.
+            expected = original.get('host_interpretation', {})
+            if (p.get('thin_binding') != expected.get('thin_binding')
+                    or p.get('raw_is_host_interpretation') != bool(expected.get('thin_binding'))):
+                raise ValueError('delivery_original_thin_binding')
+            if expected.get('thin_binding'):
+                if expected.get('envelope_sha256') != digest(p.get('envelope')):
+                    raise ValueError('delivery_original_thin_binding')
+                raw = expected['raw']
+            if sha256(raw.encode()).hexdigest() != p.get('host_action_sha256'):
+                raise ValueError('delivery_host_response_changed')
+            verified_usage[p['request_id']]=canonical_settled_usage(original)
+            response_raw[event['id']]=raw
             used_usage.add(p['usage_event_id'])
             responses[event['id']] = p
         elif kind == 'model_action_bound':
@@ -113,29 +190,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
                         or binding['action_sha256'] != digest({k:p[k] for k in ('tool','parameters','reason','evidence_ids')})
                         or binding['response_event_id'] in used_responses):
                     raise ValueError('delivery_response_action_binding')
-                original = original_request_reader(response['request_id'],response.get('envelope'))
-                if (not original or original.get('status') != 'SETTLED' or original.get('error')
-                        or original.get('id') != response['request_id']
-                        or not isinstance(original.get('response'), str)):
-                    raise ValueError('delivery_original_request_not_settled')
-                fixture = fixture or original.get('offline_fixture') is True
-                raw = original['response']
-                if (sha256(raw.encode()).hexdigest() != response.get('raw_wire_sha256')
-                        or original.get('projection') != response.get('projection_sha256')):
-                    raise ValueError('delivery_original_request_binding')
-                # The trusted reader may provide a deterministic reconstruction
-                # from its fixed model configuration; never trust event hashes as
-                # the source of an expanded response.
-                expected = original.get('host_interpretation', {})
-                if (response.get('thin_binding') != expected.get('thin_binding')
-                        or response.get('raw_is_host_interpretation') != bool(expected.get('thin_binding'))):
-                    raise ValueError('delivery_original_thin_binding')
-                if expected.get('thin_binding'):
-                    if expected.get('envelope_sha256') != digest(response.get('envelope')):
-                        raise ValueError('delivery_original_thin_binding')
-                    raw = expected['raw']
-                if sha256(raw.encode()).hexdigest() != response.get('host_action_sha256'):
-                    raise ValueError('delivery_host_response_changed')
+                raw=response_raw[binding['response_event_id']]
                 reconstructed = resolve_references(Action.parse(json.loads(raw)), replay)
                 if vars(reconstructed) != {k:p[k] for k in ('tool','parameters','reason','evidence_ids')}:
                     raise ValueError('delivery_response_action_binding')
@@ -224,6 +279,13 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             replay['phase'] = 'investigation' if replay['discovered'] else 'discovery'
         elif kind == 'delivery_review_invalidated':
             replay['phase'] = PHASE
+    # A crash may persist usage before its response/action is appended. Once
+    # that same settled request is replayed, both copies must match its receipt.
+    # An unmatched event can remain while resuming, but can never enter a freeze.
+    for usage in usages.values():
+        expected=verified_usage.get(usage.get('request_id')) if isinstance(usage,dict) else None
+        if (expected is not None and digest(usage)!=digest(expected)) or (require_complete and expected is None):
+            raise ValueError('delivery_unbound_usage_not_verified')
     if {key for key,value in executions.items() if value.get('success')} != evidenced:
         raise ValueError('delivery_execution_evidence_missing')
     for field in ('evidence','discovered','phase','model_calls','tool_calls','alignments','contract_errors','gate_denials'):

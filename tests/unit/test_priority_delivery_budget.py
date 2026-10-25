@@ -124,24 +124,45 @@ def test_full_qualification_and_independent_review_are_prerequisites():
     assert result['can_send'] is False and result['protected_requests']==38  # 37 full remaining + unused qualification correction
 
 
-def test_correction_is_unique_shared_with_owner_and_preserves_failed_request():
+def test_correction_is_unique_across_ada_stages_and_preserves_failed_request():
     plan=p.proposal(snapshot());run={'unit':p.FULL,'run_id':'full','requests':[]}
     for i in range(11):run['requests'].append(row(p.FULL,'full',i))
-    failed=row(p.FULL,'full',11,role='owner',error='public_contract_error')
+    failed=row(p.FULL,'full',11,error='public_contract_error')
     run['requests'].append(failed)
-    corrected=row(p.FULL,'full',12,role='owner',kind='correction',target=failed['id'],owners=1)
+    corrected=row(p.FULL,'full',12,kind='correction',target=failed['id'])
     run['requests'].append(corrected)
     summary=p.validate_sequence(plan,[run])['units'][p.FULL]
-    assert summary['owner_requests']==2 and summary['ordinary']==12 and summary['corrections']==1
+    assert summary['owner_requests']==0 and summary['ordinary']==12 and summary['corrections']==1
     assert failed['error']=='public_contract_error' and not summary['failed']
-    for i in range(12,14):run['requests'].append(row(p.FULL,'full',i,role='owner',owners=i-10))
+    for i in range(12,16):run['requests'].append(row(p.FULL,'full',i,role='owner',owners=i-12))
+    assert p.validate_sequence(plan,[run])['units'][p.FULL]['owner_requests']==4
     with pytest.raises(ValueError,match='owner_slot_unavailable'):
-        p.request_caps(p.FULL,14,role='owner',owner_requests=4)
-    # No ADA-specific replacement correction exists after the owner used it.
-    failure=row(p.FULL,'full',14,error='another_contract_error');run['requests'].append(failure)
-    run['requests'].append(row(p.FULL,'full',15,kind='correction',target=failure['id']))
+        p.request_caps(p.FULL,16,role='owner',owner_requests=4)
+    # The derivation/investigation phases cannot each claim a correction.
+    failure=row(p.FULL,'full',16,error='another_contract_error');run['requests'].append(failure)
+    run['requests'].append(row(p.FULL,'full',17,kind='correction',target=failure['id']))
     with pytest.raises(ValueError,match='correction_not_bound_or_exhausted'):
         p.validate_sequence(plan,[run])
+
+
+def test_owner_failure_cannot_use_correction_or_be_retried_as_ordinary():
+    plan=p.proposal(snapshot());run={'unit':p.FULL,'run_id':'full','requests':[]}
+    for i in range(11):run['requests'].append(row(p.FULL,'full',i))
+    failed=row(p.FULL,'full',11,role='owner',error='owner_authority_contract')
+    run['requests'].append(failed)
+    before=copy.deepcopy(run)
+    with pytest.raises(ValueError,match='owner_correction_unavailable'):
+        p.request_caps(p.FULL,12,role='owner',kind='correction',owner_requests=1)
+    forged=row(p.FULL,'full',12,kind='correction',target=failed['id'])
+    forged['role']='owner'
+    with pytest.raises(ValueError,match='owner_correction_unavailable'):
+        p.validate_sequence(plan,[dict(run,requests=run['requests']+[forged])])
+    with pytest.raises(ValueError,match='failed_request_blocks_progress'):
+        p.validate_sequence(plan,[dict(run,requests=run['requests']+[
+            row(p.FULL,'full',12,role='owner',owners=1)])])
+    assert run==before
+    summary=p.validate_sequence(plan,[run])['units'][p.FULL]
+    assert summary['failed']==[failed['id']] and summary['corrections']==0
 
 
 @pytest.mark.parametrize('change',['id','reservation','actual','status','reuse'])

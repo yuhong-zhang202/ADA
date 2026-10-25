@@ -489,12 +489,16 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 finally:sync_repair_metadata(d)
             else:raw,usage=model.propose(envelope,request_id,req)
             request_id=usage.get('request_id',request_id)
-            usage_event=store.append(identity,'model_usage',usage)
             response_event=None
-            if full_delivery.enabled(d):
+            if (full_delivery.enabled(d) or (d['manifest'].get('plan',{}).get('version')==
+                    'gate-a-stage-plan-v30-priority-delivery' and
+                    d['manifest'].get('budget_window')=='priority-qualification')):
                 if not callable(original_request_reader):
                     raise ValueError('delivery_original_request_reader_required')
                 original=original_request_reader(request_id,envelope)
+                # Handoff evidence is reconstructed from the settled ledger;
+                # transient provider-envelope hashes are not ledger receipts.
+                usage_event=store.append(identity,'model_usage',full_delivery.canonical_settled_usage(original))
                 raw_sha=sha256(raw.encode()).hexdigest()
                 response_event=store.append(identity,'model_response',{'request_id':request_id,
                     'raw_wire_sha256':usage.get('raw_wire_sha256',raw_sha),
@@ -502,6 +506,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     'raw_is_host_interpretation':bool(usage.get('thin_binding')),
                     'projection_sha256':original['projection'],'envelope':envelope,
                     'usage_event_id':usage_event})
+            else:store.append(identity,'model_usage',usage)
             # Settled request can be replayed after interruption before this checkpoint.
             action=resolve_references(Action.parse(json.loads(raw)),d)
             d['model_calls']+=1

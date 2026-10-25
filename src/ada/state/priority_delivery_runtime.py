@@ -277,18 +277,28 @@ def _checked(ledger):
 
 
 def _admissions(ledger):
+    from ada.state import priority_admission
     names={r[0] for r in ledger.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    return {k:json.loads(v) for k,v in ledger.db.execute('SELECT kind,body FROM priority_admissions')} if 'priority_admissions' in names else {}
+    if 'priority_admissions' not in names:return {}
+    result={}
+    for kind,body in ledger.db.execute('SELECT kind,body FROM priority_admissions').fetchall():
+        record=json.loads(body)
+        if record!=priority_admission.evidence(ledger,kind):
+            raise ValueError('priority_admission_evidence_changed')
+        result[kind]=priority_admission.summary(record)
+    return result
 
 
-def record_admission(ledger,kind,receipt):
-    """Host review registration only; does not grant paid authority."""
-    if kind not in {'interfaces','qualification'}:raise ValueError('priority_admission_kind_invalid')
+def record_admission(ledger,kind,receipt=None):
+    """Derive admission only from host-bound original evidence, never a digest."""
+    from ada.state import priority_admission
+    if receipt is not None:raise ValueError('priority_admission_summary_not_evidence')
     with ledger.sender_guard(),ledger.transaction():
         _,_,state=_checked(ledger)
-        proposed=_admissions(ledger);proposed[kind]=receipt
+        record=priority_admission.evidence(ledger,kind)
+        proposed=_admissions(ledger);proposed[kind]=priority_admission.summary(record)
         policy._prerequisites(policy.QUALIFICATION if kind=='interfaces' else policy.FULL,state,proposed)
-        body=json.dumps(receipt,sort_keys=True)
+        body=json.dumps(record,sort_keys=True)
         old=ledger.db.execute('SELECT body FROM priority_admissions WHERE kind=?',(kind,)).fetchone()
         if old and old[0]!=body:raise ValueError('priority_admission_immutable')
         ledger.db.execute('INSERT OR IGNORE INTO priority_admissions VALUES(?,?)',(kind,body))

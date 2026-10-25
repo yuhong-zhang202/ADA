@@ -1,0 +1,260 @@
+"""Host-only evidence behind priority admission; never model input or paid authority.
+
+The operator attests external reviewer identity/completion. Code verifies original
+requests, candidate/material bindings, stored raw reports and unresolved findings;
+it cannot prove reviewer independence or semantic truth from two agreeing texts.
+"""
+import copy
+import hashlib
+import json
+
+from ada.adapters.catalog import digest
+from ada.domain.contracts import Action
+from ada.state import gate_a_delivery as delivery
+
+VERSION='priority-admission-evidence-v1'
+
+
+class Identity:
+    id='priority-admission'
+    version=VERSION
+
+
+def bind(ledger,run_id,*,source,store,model,knowledge=None,interface_check=None):
+    """Trusted host wiring only; no manifest/model-supplied callback or receipt."""
+    from ada.adapters.readiness_model import StageAccountedModel
+    if (not isinstance(model,StageAccountedModel) or model.ledger is not ledger
+            or model.run_id!=run_id or store.run_id!=run_id):
+        raise ValueError('priority_admission_host_binding_required')
+    contexts=getattr(ledger,'_priority_admission_contexts',{})
+    contexts[run_id]={'source':source,'store':store,'model':model,'knowledge':knowledge,
+                      'interface_check':interface_check}
+    ledger._priority_admission_contexts=contexts
+
+
+def _context(ledger,run_id):
+    value=getattr(ledger,'_priority_admission_contexts',{}).get(run_id)
+    if value is None:raise ValueError('priority_admission_host_binding_required')
+    value['source'].check_unchanged()
+    if value['knowledge'] is not None:value['knowledge'].check_current()
+    return value
+
+
+def _materials(ctx):
+    s=ctx['source']
+    return {'source_version':s.version,'specification':s.specification,'rules':s.rules,
+            'conditions':s.conditions}
+
+
+def interface_packet(ledger):
+    from ada.state import priority_delivery_runtime as runtime
+    from ada.state import priority_delivery_budget as policy
+    items=[]
+    for entry in runtime.records(ledger):
+        if entry['unit'] not in policy.COMPATIBILITY:continue
+        ctx=_context(ledger,entry['run_id']);store=ctx['store']
+        if len(entry['requests'])!=1:raise ValueError('priority_interface_single_result_required')
+        rid=entry['requests'][0]['id'];row=ledger.request(rid)
+        events=[e for e in store.events() if e['kind']=='priority_interface_checked']
+        if len(events)!=1:raise ValueError('priority_interface_check_record_required')
+        evidence=events[0]['payload'];envelope=evidence['envelope']
+        original=ctx['model'].original_request_reader(rid,envelope)
+        if original.get('offline_fixture') or any(original.get(k)!=row[k] for k in row):
+            raise ValueError('priority_interface_original_request_changed')
+        raw=original['host_interpretation']['raw'];action=Action.parse(json.loads(raw))
+        check=ctx['interface_check']
+        if not callable(check):raise ValueError('priority_interface_validator_required')
+        # This executes the host's family-specific contract checker on the actual
+        # expanded response; a supplied PASS/hash is never used as the result.
+        result=check(action,copy.deepcopy(envelope))
+        expected={'unit':entry['unit'],'request_id':rid,'request_sha256':digest(row),
+            'envelope':envelope,'materials':_materials(ctx),'action_sha256':digest(vars(action)),
+            'checks':result}
+        if (not isinstance(result,dict) or set(result)!={'validator_version','checks','errors'}
+                or not isinstance(result['validator_version'],str) or not result['validator_version']
+                or not isinstance(result['checks'],list) or not result['checks']
+                or any(not isinstance(v,str) or not v for v in result['checks'])
+                or result['errors']!=[] or evidence!=expected):
+            raise ValueError('priority_interface_contract_not_verified')
+        items.append(dict(expected,event_id=events[0]['id']))
+    if {v['unit'] for v in items}!=set(policy.COMPATIBILITY):
+        raise ValueError('priority_interfaces_incomplete')
+    return {'version':VERSION,'kind':'interfaces','items':items}
+
+
+def record_interface_check(ledger,run_id,envelope):
+    """Run the bound checker and preserve its actual result, even when it fails."""
+    from ada.state import priority_delivery_runtime as runtime
+    ctx=_context(ledger,run_id);manifest=runtime._manifest(ledger,run_id)
+    rows=ledger.db.execute('SELECT id FROM requests WHERE run_id=? ORDER BY rowid',(run_id,)).fetchall()
+    if len(rows)!=1 or not callable(ctx['interface_check']):raise ValueError('priority_interface_validator_required')
+    rid=rows[0][0];row=ledger.request(rid)
+    original=ctx['model'].original_request_reader(rid,envelope)
+    action=Action.parse(json.loads(original['host_interpretation']['raw']))
+    result=ctx['interface_check'](action,copy.deepcopy(envelope))
+    payload={'unit':manifest['budget_window'],'request_id':rid,'request_sha256':digest(row),
+        'envelope':copy.deepcopy(envelope),'materials':_materials(ctx),'action_sha256':digest(vars(action)),
+        'checks':copy.deepcopy(result)}
+    old=[e for e in ctx['store'].events() if e['kind']=='priority_interface_checked']
+    if old:
+        if len(old)!=1 or old[0]['payload']!=payload:raise ValueError('priority_interface_check_changed')
+        return old[0]['id']
+    return ctx['store'].append(Identity(),'priority_interface_checked',payload)
+
+
+def qualification_packet(ledger):
+    from ada.state import priority_delivery_runtime as runtime
+    from ada.state import priority_delivery_budget as policy
+    entries=[v for v in runtime.records(ledger) if v['unit']==policy.QUALIFICATION]
+    if len(entries)!=1:raise ValueError('priority_qualification_missing')
+    run_id=entries[0]['run_id'];ctx=_context(ledger,run_id);store=ctx['store'];state=store.load()
+    if (state.get('manifest')!=runtime._manifest(ledger,run_id)
+            or state['manifest'].get('relation_reasoning')!='relation-reasoning-v2'
+            or state['manifest'].get('validation_scope')!={'deep_clause_ids':['S1','S2']}
+            or state['manifest'].get('reference_delivery',{}).get('arm')!='B'
+            or getattr(ctx['model'].model,'interface_version',None)!='thin-contract-v1'
+            or [v['id'] for v in ctx['source'].specification['clauses']]!=['S1','S2']
+            or state.get('phase')!='relation_complete' or state.get('done') is not True
+            or state.get('stop_reason')!='RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED'
+            or state.get('model_calls')!=5 or state.get('pending_effect') or state.get('action')):
+        raise ValueError('priority_qualification_candidate_required')
+    delivery._current(ctx['source'],state,ctx['knowledge'])
+    events=store.events()
+    evidence=delivery._replay(ctx['source'],state,events,ctx['model'].original_request_reader)
+    if evidence!='stage_ledger_settled':raise ValueError('priority_qualification_real_ledger_required')
+    candidate=delivery.candidate(ctx['source'],state)
+    frozen=[e for e in events if e['kind']=='priority_candidate_frozen']
+    count=events.index(frozen[0]) if frozen else len(events)
+    packet={'version':VERSION,'kind':'qualification','run_id':run_id,'candidate':candidate,
+        'candidate_sha256':digest(candidate),'materials':_materials(ctx),
+        'method':state.get('method_reference'),'event_count':count,'events_sha256':digest(events[:count])}
+    if frozen and (len(frozen)!=1 or frozen[0]['payload']!=packet):
+        raise ValueError('priority_qualification_frozen_candidate_changed')
+    if not frozen:store.append(Identity(),'priority_candidate_frozen',packet)
+    return packet
+
+
+def _revision(value):
+    if type(value) is not int or value not in (0,1):
+        raise ValueError('priority_review_revision_limit')
+    return value
+
+
+def _basis(value,initial_reports):
+    if not isinstance(value,list) or not value:raise ValueError('priority_review_revision_basis_required')
+    originals={r['report_sha256']:r['report_text'] for r in initial_reports}
+    for item in value:
+        if (not isinstance(item,dict) or set(item)!={'report_sha256','quote','resolution'}
+                or item['report_sha256'] not in originals or not isinstance(item['quote'],str)
+                or not item['quote'].strip() or item['quote'] not in originals[item['report_sha256']]
+                or not isinstance(item['resolution'],str) or not item['resolution'].strip()):
+            raise ValueError('priority_review_revision_basis_required')
+
+
+def _review_records(packet,events):
+    """Validate all append-only originals/revisions, preserving failed reports."""
+    starts={};completed={};reports=[];latest={};initial=[];tasks=set()
+    for event in events:
+        p=event['payload']
+        if event['kind']=='priority_review_started':
+            rev=_revision(p.get('revision',0));key=(p.get('task_id'),rev)
+            if (key in starts or not isinstance(key[0],str) or not key[0].strip()
+                    or p.get('packet_sha256')!=digest(packet)
+                    or any(p.get(k)!=packet[k] for k in ('candidate_sha256','events_sha256'))):
+                raise ValueError('priority_review_registration_corrupt')
+            if rev==0:
+                if len(tasks)>=2 or p.get('previous_report_sha256') is not None or p.get('revision_basis') is not None:
+                    raise ValueError('priority_two_original_reviewers_only')
+                tasks.add(key[0])
+            else:
+                previous=completed.get((key[0],0))
+                if (len(initial)!=2 or not previous
+                        or p.get('previous_report_sha256')!=previous['report_sha256']):
+                    raise ValueError('priority_review_previous_report_required')
+                _basis(p.get('revision_basis'),initial)
+            starts[key]=event
+        elif event['kind']=='priority_review_completed':
+            rev=_revision(p.get('revision',0));key=(p.get('task_id'),rev);start=starts.get(key)
+            if (not start or key in completed or p.get('started_event_id')!=start['id']
+                    or p.get('authority')!='host_operator_attested_external_task_completion'
+                    or p.get('packet_sha256')!=digest(packet)
+                    or hashlib.sha256(p.get('report_text','').encode()).hexdigest()!=p.get('report_sha256')):
+                raise ValueError('priority_review_registration_corrupt')
+            report=json.loads(p['report_text']);delivery._report(report,start['payload'])
+            if (report.get('packet_sha256')!=digest(packet) or _revision(report.get('revision',0))!=rev
+                    or not isinstance(report.get('assessment'),str) or not report['assessment'].strip()
+                    or not isinstance(report.get('disputes'),list)
+                    or report.get('previous_report_sha256')!=start['payload'].get('previous_report_sha256')
+                    or report.get('revision_basis')!=start['payload'].get('revision_basis')):
+                raise ValueError('priority_review_materials_or_assessment_required')
+            completed[key]=p;reports.append(copy.deepcopy(p));latest[key[0]]=p
+            if rev==0:initial.append(p)
+    return reports,latest,set(starts)-set(completed)
+
+
+def begin_review(ledger,task_id,*,revision=0,previous_report_sha256=None,revision_basis=None):
+    packet=qualification_packet(ledger);revision=_revision(revision)
+    if not isinstance(task_id,str) or not task_id.strip() or len(task_id)>200:
+        raise ValueError('priority_review_task_id')
+    store=_context(ledger,packet['run_id'])['store'];events=store.events()
+    payload={'task_id':task_id,'revision':revision,'candidate_sha256':packet['candidate_sha256'],
+             'events_sha256':packet['events_sha256'],'packet_sha256':digest(packet),
+             'previous_report_sha256':previous_report_sha256,'revision_basis':copy.deepcopy(revision_basis)}
+    old=[e for e in events if e['kind']=='priority_review_started'
+         and e['payload']['task_id']==task_id and e['payload'].get('revision',0)==revision]
+    if old:
+        if len(old)!=1 or old[0]['payload']!=payload:raise ValueError('priority_review_task_reused')
+        return old[0]['id']
+    # Check the prospective event through exactly the same chain validator used
+    # at consumption; no unbounded retries or silent replacement of old reports.
+    _review_records(packet,events+[{'id':'prospective-start','kind':'priority_review_started','payload':payload}])
+    if ledger.db.execute("SELECT 1 FROM priority_admissions WHERE kind='qualification'").fetchone():
+        raise ValueError('priority_admitted_review_is_immutable')
+    return store.append(Identity(),'priority_review_started',payload)
+
+
+def complete_review(ledger,task_id,report_bytes,*,expected_report_sha256):
+    packet=qualification_packet(ledger);store=_context(ledger,packet['run_id'])['store']
+    if (not isinstance(report_bytes,bytes) or not 1<=len(report_bytes)<=1048576
+            or hashlib.sha256(report_bytes).hexdigest()!=expected_report_sha256):
+        raise ValueError('priority_review_raw_report_required')
+    report=json.loads(report_bytes);revision=_revision(report.get('revision',0));events=store.events()
+    starts=[e for e in events if e['kind']=='priority_review_started' and e['payload']['task_id']==task_id
+            and e['payload'].get('revision',0)==revision]
+    if len(starts)!=1:raise ValueError('priority_review_start_missing_or_changed')
+    payload={'task_id':task_id,'revision':revision,'started_event_id':starts[0]['id'],'packet_sha256':digest(packet),
+        'report_text':report_bytes.decode(),'report_sha256':expected_report_sha256,
+        'authority':'host_operator_attested_external_task_completion'}
+    old=[e for e in events if e['kind']=='priority_review_completed' and e['payload']['task_id']==task_id
+         and e['payload'].get('revision',0)==revision]
+    if old:
+        if len(old)!=1 or old[0]['payload']!=payload:raise ValueError('priority_review_completion_changed')
+        _review_records(packet,events)
+        return old[0]['id']
+    _review_records(packet,events+[{'id':'prospective-complete','kind':'priority_review_completed','payload':payload}])
+    return store.append(Identity(),'priority_review_completed',payload)
+
+
+def qualification_evidence(ledger):
+    packet=qualification_packet(ledger);events=_context(ledger,packet['run_id'])['store'].events()
+    reports,latest,pending=_review_records(packet,events)
+    if len(latest)!=2 or pending:raise ValueError('priority_two_independent_reviews_required')
+    for item in latest.values():
+        report=json.loads(item['report_text'])
+        if (report['decision']!='PASS' or report['findings'] or report['unresolved']!=0 or report['disputes']):
+            raise ValueError('priority_review_not_met_or_disputed')
+    return {'version':VERSION,'kind':'qualification','packet':packet,'reviews':reports,
+            'selected_review_sha256':[item['report_sha256'] for item in latest.values()]}
+
+
+def evidence(ledger,kind):
+    if kind=='interfaces':return interface_packet(ledger)
+    if kind=='qualification':return qualification_evidence(ledger)
+    raise ValueError('priority_admission_kind_invalid')
+
+
+def summary(record):
+    if record['kind']=='interfaces':return digest(record)
+    return {'decision':'PASS','unresolved':0,'material_findings':0,
+        'candidate_sha256':record['packet']['candidate_sha256'],
+        'independent_reviews':record['selected_review_sha256']}
