@@ -1,6 +1,6 @@
 # 当前阶段：Gate A / Issue #30
 
-2026-10-25最新授权：负责人明确“确认批准”绑定原失败的一次有限恢复。接续代码已实现，原前三成功与第四失败均只读重验，完整纠错容量通过；原账本仍397请求／占用¥22.225138。新授权最多追加48请求／5 runs，累计¥40／445请求／57 runs，原UNKNOWN保留。尚未新增付费调用，最终接线验证及专门Review完成后才启动。见[恢复执行记录](GATE_A_BOUND_REFERENCE_RECOVERY_EXECUTION.md)。Gate A仍75%，未验收。下文为此前节点记录。
+2026-10-25最新授权：负责人明确“确认批准”绑定原失败的一次有限恢复。接续代码已实现，原前三成功与第四失败均只读重验，完整纠错容量通过；原账本仍397请求／占用¥22.225138。新授权最多追加48请求／5 runs，累计¥40／445请求／57 runs，原UNKNOWN保留。尚未新增付费调用，370项最终相关测试及ff68b3c专门Review已完成，无确认P0–P2；正式CLI只读前检通过，下一步启动批准的唯一纠错。见[恢复执行记录](GATE_A_BOUND_REFERENCE_RECOVERY_EXECUTION.md)。Gate A仍75%，未验收。下文为此前节点记录。
 
 2026-10-25最新执行：负责人明确批准有限恢复，已登记授权并通过158项软件测试和定向Codex Review；真实接口前3项通过，第4项修订返回不存在的计划引用 `MAP-1`，被主机按 `relation_mapping_coverage` 正确拒绝，当前窗口停止。后3接口、资格及完整Gate A均未启动，进度仍75%。本轮4请求估算¥0.105892；累计占用¥22.225138／¥40，含原两笔UNKNOWN¥0.303264，无新增UNKNOWN/PENDING。见[实际收据](reports/gate_a_priority_live_interfaces.json)、[授权记录](GATE_A_PRIORITY_AUTHORIZED_WINDOW.md)。已离线补齐既有引用纠错的错误定位；初版269项相关与159项准入回归通过，专门Review发现的P2另经92项相关回归及定向复审闭合，计数不相加。见[本轮结果](GATE_A_PRIORITY_INTERFACE_RESULT.md)及[专门审查收据](reports/gate_a_priority_reference_dedicated_review.json)。实际模型纠错未验证，原响应及失败不改写，不启用新付费窗口。
 

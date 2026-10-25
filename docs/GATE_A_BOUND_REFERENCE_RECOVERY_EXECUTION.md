@@ -34,4 +34,4 @@ ada gate-a priority run --freeze NEW_FREEZE --runs ORIGINAL_RUNS --unit priority
 
 最终组合[370项相关测试全部通过](reports/gate_a_bound_reference_offline_verification.json)，包含完整初始化只读核验、整入口接续、中断和篡改回归；不与此前重叠计数相加。真实原账本只读前检通过且逐表不变；复制账本的实际适配器／预算／协调器演练通过，唯一假HTTP子响应一次，重复恢复零新增发送，复制账本只读重建通过。该软件演练不构成真实模型纠错或Gate A验收。
 
-最新main仍为 `0ce33b22bfb4355b7165cf5761702ede9b3b3ff7`；ADA专用Docker只读检查返回 `aarch64 29.5.2`。专门Review及真实执行结果待下文收据更新。Gate A仍75%工程估计，尚未验收。不合并、不关闭Issue、不启动Gate B/C。
+最新main仍为 `0ce33b22bfb4355b7165cf5761702ede9b3b3ff7`；ADA专用Docker只读检查返回 `aarch64 29.5.2`。ff68b3c相对ce9d9a5的[专门Review已完成](reports/gate_a_bound_reference_dedicated_review.json)，无确认P0–P2；审查者未重跑测试。最终正式CLI只读前检通过，freeze规范摘要 `cc0e6925262b5a70191fba28eecfc25bb03b3acfb5d3bb556f95e7b7d17f1158`，bridge摘要 `9954da922012908ed7eb183ebe0a56b61185f836c759760ba8ed051ef768201a`；原账本未改。真实执行待启动，不能将前检作为业务成功。Gate A仍75%工程估计，尚未验收。不合并、不关闭Issue、不启动Gate B/C。
