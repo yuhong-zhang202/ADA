@@ -1,6 +1,6 @@
 # Gate A 优先交付：运行与停点交接
 
-2026-10-25。依据[已选路线](GATE_A_PRIORITY_DELIVERY_PLAN.md)与[入口实现记录](reports/gate_a_priority_offline_review.md)。**当前付费 NO-GO，Gate A 仍为 75% 交付证据估计、未验收。** `AUTHORIZATION=None`；离线覆盖能力已改为绑定证据的host判定，待本次定向审查；独立资格案例尚未完成。负责人已批准本次限定代码外发，`34e9f6f` 相对 `53f734e` 的专门 Review 已完成、无可确认 P0–P2；本清单不替代该审查，也不授予恢复百炼调用权限。
+2026-10-25。依据[已选路线](GATE_A_PRIORITY_DELIVERY_PLAN.md)与[入口实现记录](reports/gate_a_priority_offline_review.md)。**当前付费 NO-GO，Gate A 仍为 75% 交付证据估计、未验收。** `AUTHORIZATION=None`；离线覆盖能力的固定host判定已完成定向审查；独立资格案例及host评分已冻结并完成材料核查。负责人已批准本次限定代码外发，`34e9f6f` 相对 `53f734e` 的专门 Review 已完成、无可确认 P0–P2；本清单不替代该审查，也不授予恢复百炼调用权限。
 
 ## 准备及只读前检
 
@@ -18,7 +18,9 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. \
   --freeze "$NEW_FREEZE_JSON"
 ```
 
-资格材料准备后，`prepare` 的 `--qualification-case`、`--qualification-corpus`、`--qualification-grants` 三项必须同传；缺三项时保留资格阻塞。本页不提供付费 `run` 命令。
+实际材料位置为 `.local/gate-a-priority-offline-20261025/`：`freeze-final-materials.json`、正常 `qualification/case.json` 和资格知识目录；隔离 `qualification/host-evaluation/` 只供评估侧使用，不出现在任何运行参数或业务提示。冻结摘要、独立会话记录和原失败保留于[材料收据](reports/gate_a_priority_qualification_preparation.json)。
+
+`prepare` 的 `--qualification-case`、`--qualification-corpus`、`--qualification-grants` 三项必须同传；缺三项时保留资格阻塞。本页不提供付费 `run` 命令。
 
 ## 获准后的固定顺序与停点
 
@@ -42,3 +44,5 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. \
 交付逐项 GA-AC-01～10 证据、完整需求与未评估范围、同版主编码修复 FIXED 的实际产物证据、真实受阻及未验证项、累计费用和专门 Review。允许有依据的混合终态，不要求全数据 READY；缺程序验收不能冒充业务 BLOCKED。程序通过、模型质量、实际数据结果分开报告，不合并 PR、不关闭 Issue、不启动 Gate B/C。
 
 现有[304 项入口相关测试收据](reports/gate_a_priority_entry_tests.json)仅支持软件接线；其中模型、评审与沙盒为替身，不证明真实模型、该入口真实 Docker 或业务验收通过。主实现者随后完成[真实环境零 API 前检](reports/gate_a_priority_actual_preflight.json)，修复命令成功却错误退出的问题，并通过[110 项受影响回归](reports/gate_a_priority_cli_exit_regression.json)。`prepare/preflight` 退出 0 只表示命令完成；是否准入必须读取 JSON 阻塞项，当前仍未准入。本页不是专门代码审查或业务验收。
+
+最新[完整材料只读前检](reports/gate_a_priority_final_materials_preflight.json)已通过实际CLI检查，唯一阻塞为付费窗口未授权。资格/八条款首请求为13,740/12,569保守token；只证明首请求容量。后续[有限恢复申请](GATE_A_PRIORITY_EXECUTION_APPROVAL.md)必须由负责人明确批准后才能激活，不因本页记录准备完成而启动。
