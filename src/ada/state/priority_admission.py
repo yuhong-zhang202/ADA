@@ -140,15 +140,31 @@ def _revision(value):
     return value
 
 
-def _basis(value,initial_reports):
+def _basis(value,previous):
+    """Every issue in this reviewer's original report needs its own disposition.
+
+    Paths and content hashes establish complete traceability, not the semantic
+    correctness of a resolution. That remains the independent reviewer's duty.
+    A bare unresolved count cannot be silently interpreted as resolved issues.
+    """
     if not isinstance(value,list) or not value:raise ValueError('priority_review_revision_basis_required')
-    originals={r['report_sha256']:r['report_text'] for r in initial_reports}
+    report=json.loads(previous['report_text'])
+    issues={f'/{field}/{i}':item for field in ('findings','disputes')
+            for i,item in enumerate(report[field])}
+    if report['unresolved']>len(issues):
+        raise ValueError('priority_review_unlocated_unresolved')
+    if not issues:issues={'/assessment':report['assessment']}
+    seen=set()
     for item in value:
-        if (not isinstance(item,dict) or set(item)!={'report_sha256','quote','resolution'}
-                or item['report_sha256'] not in originals or not isinstance(item['quote'],str)
-                or not item['quote'].strip() or item['quote'] not in originals[item['report_sha256']]
+        if (not isinstance(item,dict)
+                or set(item)!={'report_sha256','path','issue_sha256','resolution'}
+                or item['report_sha256']!=previous['report_sha256']
+                or not isinstance(item['path'],str) or item['path'] not in issues or item['path'] in seen
+                or item['issue_sha256']!=digest(issues[item['path']])
                 or not isinstance(item['resolution'],str) or not item['resolution'].strip()):
             raise ValueError('priority_review_revision_basis_required')
+        seen.add(item['path'])
+    if seen!=set(issues):raise ValueError('priority_review_revision_basis_required')
 
 
 def _review_records(packet,events):
@@ -171,7 +187,7 @@ def _review_records(packet,events):
                 if (len(initial)!=2 or not previous
                         or p.get('previous_report_sha256')!=previous['report_sha256']):
                     raise ValueError('priority_review_previous_report_required')
-                _basis(p.get('revision_basis'),initial)
+                _basis(p.get('revision_basis'),previous)
             starts[key]=event
         elif event['kind']=='priority_review_completed':
             rev=_revision(p.get('revision',0));key=(p.get('task_id'),rev);start=starts.get(key)

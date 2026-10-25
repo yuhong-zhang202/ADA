@@ -1,0 +1,31 @@
+{
+  "version": "priority-itemwise-reassessment-regression-v1",
+  "date": "2026-10-25",
+  "base_commit": "8bc6ef780511bb0012a82b3004f221fc95ee3a9d",
+  "tests": 162,
+  "failures": 0,
+  "seconds": 27.72,
+  "paid_business_calls": 0,
+  "business_acceptance": false,
+  "selected_files": [
+    "tests/integration/test_priority_admission.py",
+    "tests/unit/test_priority_delivery_runtime.py",
+    "tests/integration/test_priority_owner_failclosed.py",
+    "tests/integration/test_priority_thin_runtime.py",
+    "tests/integration/test_contract_repair_session.py",
+    "tests/unit/test_priority_delivery_budget.py"
+  ],
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest -q -p no:cacheprovider tests/integration/test_priority_admission.py tests/unit/test_priority_delivery_runtime.py tests/integration/test_priority_owner_failclosed.py tests/integration/test_priority_thin_runtime.py tests/integration/test_contract_repair_session.py tests/unit/test_priority_delivery_budget.py",
+  "log_sha256": "bfc438e1fa8c970819651afeb48cb81fc74512131d0e262a4ba99fb02af968e1",
+  "file_sha256": {
+    "src/ada/state/priority_admission.py": "1f5dc70d34a669e53ede45ea27dc628a7329a25a84df294f333de79298c9a631",
+    "tests/integration/test_priority_admission.py": "e982f9cbeaa45f3a438e432023abfd1cda2125e52bdd6bf206a60a7c2ef8af4c",
+    "tests/unit/test_priority_delivery_runtime.py": "40caadf2189602c6ea159beeee15913f2ff17b25c94df00c2ecc0fda358b23ae",
+    "tests/integration/test_priority_owner_failclosed.py": "e066366f0cd1c5097b29fdc198d6bb4510df7b7feec4e7a2fcaf8e48f3519076",
+    "tests/integration/test_priority_thin_runtime.py": "a746de616fa8a71dab7ca6095d07451a48b78f71819d975529c30e49531096ec",
+    "tests/integration/test_contract_repair_session.py": "c8bff063f9529b81b83ea843185fa6c49344c12da3db2752d3c5ec89188edcdd",
+    "tests/unit/test_priority_delivery_budget.py": "7e19603a21c1c72f781fb622cd0121e04fd1ca8666f5bc782c1843582bf77427"
+  },
+  "original_failure": "Before fix, a report with 2 findings and 1 dispute could start reassessment by quoting unrelated assessment text; added test failed with DID NOT RAISE. Preserved in review disposition and regression test.",
+  "scope": "Only admission helper and its integration tests changed after 8bc6ef7. Existing 1192/204 software test receipts and real Docker probe remain tied to their original hashes; counts overlap and are not summed."
+}

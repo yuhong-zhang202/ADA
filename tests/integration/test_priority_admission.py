@@ -55,13 +55,13 @@ def qualified(case,seeded,monkeypatch):
     return ledger,case
 
 
-def reviews(ledger,*,decision='PASS',disputes=None):
+def reviews(ledger,*,decision='PASS',disputes=None,findings=None,unresolved=0):
     packet=a.qualification_packet(ledger)
     for task in ('fixture-review-one','fixture-review-two'):
         a.begin_review(ledger,task)
         report={'task_id':task,'candidate_sha256':packet['candidate_sha256'],
             'events_sha256':packet['events_sha256'],'packet_sha256':digest(packet),
-            'reviewer_kind':'independent_semantic_review','decision':decision,'unresolved':0,'findings':[],
+            'reviewer_kind':'independent_semantic_review','decision':decision,'unresolved':unresolved,'findings':findings or [],
             'assessment':'Neutral software fixture; no semantic correctness claim.','disputes':disputes or []}
         raw=json.dumps(report).encode()
         a.complete_review(ledger,task,raw,expected_report_sha256=hashlib.sha256(raw).hexdigest())
@@ -154,8 +154,13 @@ def reassess(ledger,task,*,decision='PASS',previous=None,basis=None):
     original=next(e['payload'] for e in store.events() if e['kind']=='priority_review_completed'
                   and e['payload']['task_id']==task and e['payload']['revision']==0)
     previous=original['report_sha256'] if previous is None else previous
+    old_report=json.loads(original['report_text'])
+    issues={f'/{field}/{i}':item for field in ('findings','disputes')
+            for i,item in enumerate(old_report[field])}
+    if not issues:issues={'/assessment':old_report['assessment']}
     basis=basis if basis is not None else [{'report_sha256':original['report_sha256'],
-        'quote':'unresolved review disagreement','resolution':'Rechecked cited material; neutral test fixture only.'}]
+        'path':path,'issue_sha256':digest(item),
+        'resolution':'Rechecked this identified issue; neutral software fixture only.'} for path,item in issues.items()]
     a.begin_review(ledger,task,revision=1,previous_report_sha256=previous,revision_basis=basis)
     report={'task_id':task,'revision':1,'previous_report_sha256':previous,'revision_basis':basis,
         'candidate_sha256':packet['candidate_sha256'],'events_sha256':packet['events_sha256'],
@@ -168,7 +173,8 @@ def reassess(ledger,task,*,decision='PASS',previous=None,basis=None):
 
 
 def test_bounded_reassessment_keeps_original_failures_and_selects_two_latest(qualified):
-    ledger,case=qualified;reviews(ledger,decision='NOT_MET',disputes=['unresolved review disagreement'])
+    ledger,case=qualified;reviews(ledger,decision='NOT_MET',findings=['first issue',{'id':'second','detail':'second issue'}],
+        disputes=['unresolved review disagreement'],unresolved=3)
     initial=copy.deepcopy([e for e in case.store.events() if e['kind']=='priority_review_completed'])
     before=ledger.usage()
     reassess(ledger,'fixture-review-one')
@@ -220,3 +226,62 @@ def test_bounded_reassessment_cannot_hide_failures_or_create_extra_attempts(qual
         case.store.connection.execute('UPDATE events SET payload=? WHERE id=?',(json.dumps(changed),event['id']));case.store.connection.commit()
     with pytest.raises(ValueError):r.record_admission(ledger,'qualification')
     assert ledger.usage()==before
+
+
+def test_unrelated_original_sentence_cannot_hide_own_findings(qualified):
+    ledger,case=qualified
+    reviews(ledger,decision='NOT_MET',findings=['unhandled first issue','unhandled second issue'],
+            disputes=['unhandled disagreement'])
+    first=next(e['payload'] for e in case.store.events() if e['kind']=='priority_review_completed')
+    before=copy.deepcopy(case.store.events())
+    with pytest.raises(ValueError,match='basis_required'):
+        a.begin_review(ledger,'fixture-review-one',revision=1,
+            previous_report_sha256=first['report_sha256'],revision_basis=[{
+                'report_sha256':first['report_sha256'],'quote':'Neutral software fixture',
+                'resolution':'Pretend every old issue is resolved without identifying it.'}])
+    assert case.store.events()==before
+
+
+@pytest.mark.parametrize('variant',['missing_one','other_reviewer','unrelated_assessment','duplicate_path',
+    'unknown_path','changed_issue_hash','changed_issue_content','unlocated_unresolved','unlocated_extra_count'])
+def test_revision_dispositions_require_all_own_original_issues(qualified,variant):
+    ledger,case=qualified
+    findings=[] if variant=='unlocated_unresolved' else ['first issue',{'detail':'second issue'}]
+    disputes=[] if variant=='unlocated_unresolved' else ['third issue']
+    count=1 if variant=='unlocated_unresolved' else 4 if variant=='unlocated_extra_count' else 3
+    reviews(ledger,decision='NOT_MET',findings=findings,disputes=disputes,unresolved=count)
+    reports=[e['payload'] for e in case.store.events() if e['kind']=='priority_review_completed']
+    first=reports[0];report=json.loads(first['report_text'])
+    issues={f'/{field}/{i}':item for field in ('findings','disputes') for i,item in enumerate(report[field])}
+    if not issues:issues={'/assessment':report['assessment']}
+    basis=[{'report_sha256':first['report_sha256'],'path':path,'issue_sha256':digest(item),
+            'resolution':'Host reviewer records its item-specific resolution.'} for path,item in issues.items()]
+    if variant=='missing_one':basis.pop()
+    elif variant=='other_reviewer':basis[0]['report_sha256']=reports[1]['report_sha256']
+    elif variant=='unrelated_assessment':basis=[{'report_sha256':first['report_sha256'],
+        'path':'/assessment','issue_sha256':digest(report['assessment']),'resolution':'Ignore issue list.'}]
+    elif variant=='duplicate_path':basis.append(copy.deepcopy(basis[0]))
+    elif variant=='unknown_path':basis[0]['path']='/findings/99'
+    elif variant=='changed_issue_hash':basis[0]['issue_sha256']=digest('different issue')
+    elif variant=='changed_issue_content':
+        event=next(e for e in case.store.events() if e['kind']=='priority_review_completed')
+        changed=copy.deepcopy(event['payload']);raw=json.loads(changed['report_text'])
+        raw['findings'][0]='changed original issue';changed['report_text']=json.dumps(raw)
+        # Even a coherent new raw hash cannot reuse dispositions for the old issues.
+        changed['report_sha256']=hashlib.sha256(changed['report_text'].encode()).hexdigest()
+        case.store.connection.execute('UPDATE events SET payload=? WHERE id=?',(json.dumps(changed),event['id']));case.store.connection.commit()
+    before=copy.deepcopy(case.store.events());usage=ledger.usage()
+    with pytest.raises(ValueError):
+        reassess(ledger,'fixture-review-one',previous=first['report_sha256'],basis=basis)
+    assert case.store.events()==before and ledger.usage()==usage
+    with pytest.raises(ValueError):r.record_admission(ledger,'qualification')
+
+
+def test_overall_judgment_without_issue_lists_requires_assessment_disposition(qualified):
+    ledger,case=qualified;reviews(ledger,decision='NOT_MET')
+    reassess(ledger,'fixture-review-one');reassess(ledger,'fixture-review-two')
+    evidence=a.qualification_evidence(ledger)
+    for item in evidence['reviews'][2:]:
+        basis=json.loads(item['report_text'])['revision_basis']
+        assert [v['path'] for v in basis]==['/assessment']
+    r.record_admission(ledger,'qualification')
