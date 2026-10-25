@@ -35,6 +35,20 @@ AUTHORIZATION={
     'data_scope':'approved normal synthetic materials to Bailian Beijing; bounded '
                  'candidate, host rubric and sanitized traces to existing ChatGPT Codex reviewers',
 }
+BOUND_AUTHORIZATION={
+    'approved_at_utc':'2026-10-25','human_confirmation':'确认批准',
+    'proposal_commit':'ce9d9a53afa86b9be71e584a4ee81325a749fab8',
+    'proposal_path':'docs/GATE_A_BOUND_REFERENCE_RECOVERY_PROPOSAL.md',
+    'proposal_sha256':'eab4f6a7dad3d2a26ab7d1bbc87596dbefb2719f4a81c5049db062dd2cd8387b',
+    'policy_version':VERSION,**copy.deepcopy(policy.BOUND_RECOVERY),
+    'version':'priority-bound-reference-authorization-v1',
+    'max_stage_cost_micros':40000000,'max_stage_runs':57,
+    'extra_restarts':0,'transport_retries':0,
+    'data_scope':'same approved synthetic materials to Bailian Beijing and bounded '
+                 'candidate, host rubric and sanitized traces to existing ChatGPT Codex reviewers',
+}
+BOUND_BASELINE={'runs':52,'requests':397,'occupied_micros':22225138,
+                'input_tokens':2167969,'output_tokens':1187647}
 
 
 def _authorized(ledger=None,evidence=None):
@@ -44,6 +58,17 @@ def _authorized(ledger=None,evidence=None):
         raise PermissionError('priority_authorization_changed')
     if ledger is not None and ledger.plan.get('priority_authorization')!=AUTHORIZATION:
         raise PermissionError('priority_authorization_changed')
+    if ledger is not None and 'bound_reference_recovery' in ledger.plan:
+        _bound_authorized(ledger)
+
+
+def _bound_authorized(ledger=None,evidence=None):
+    if BOUND_AUTHORIZATION is None:
+        raise PermissionError('priority_bound_recovery_not_authorized')
+    if evidence is not None and evidence!=BOUND_AUTHORIZATION:
+        raise PermissionError('priority_bound_recovery_authorization_changed')
+    if ledger is not None and ledger.plan.get('bound_reference_authorization')!=BOUND_AUTHORIZATION:
+        raise PermissionError('priority_bound_recovery_authorization_changed')
 
 
 def snapshot(ledger):
@@ -88,6 +113,8 @@ def upgrade_plan(previous,prior_snapshot):
 
 
 def amend(ledger,new_plan,evidence):
+    if 'bound_reference_recovery' in new_plan:
+        return _amend_bound_recovery(ledger,new_plan,evidence)
     _authorized(evidence=evidence)
     with ledger.sender_guard(),ledger.transaction():
         ledger._check_plan();prior=snapshot(ledger)
@@ -96,6 +123,51 @@ def amend(ledger,new_plan,evidence):
         ledger.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
             (old,new,json.dumps(evidence,sort_keys=True),datetime.now(timezone.utc).isoformat()))
         ledger.db.execute('CREATE TABLE IF NOT EXISTS priority_admissions(kind TEXT PRIMARY KEY,body TEXT NOT NULL)')
+        ledger.db.execute('UPDATE plan SET body=? WHERE singleton=1',(new,))
+    ledger.plan=json.loads(new)
+
+
+def upgrade_bound_recovery_plan(previous,prior_snapshot,bridge):
+    """Inert append-only proposal for the exact four already-paid interfaces."""
+    if (hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest()
+            !=policy.BOUND_RECOVERY['prior_plan_sha256']
+            or 'bound_reference_recovery' in previous
+            or previous.get('version')!=VERSION
+            or previous.get('priority_authorization')!=AUTHORIZATION):
+        raise ValueError('priority_bound_recovery_predecessor_changed')
+    _check_bound_snapshot(prior_snapshot)
+    from ada.state.bound_reference_bridge import validate_bridge_shape
+    validate_bridge_shape(bridge)
+    value=copy.deepcopy(previous)
+    value['priority_policy']['bound_reference_recovery']=copy.deepcopy(policy.BOUND_RECOVERY)
+    value['bound_reference_recovery']={'baseline':copy.deepcopy(prior_snapshot),'bridge':copy.deepcopy(bridge)}
+    value['bound_reference_authorization']=copy.deepcopy(BOUND_AUTHORIZATION)
+    value['limits']['stage']['calls']=445
+    return value
+
+
+def _check_bound_snapshot(prior_snapshot):
+    if (not isinstance(prior_snapshot,dict)
+            or any(type(prior_snapshot.get(k)) is not int or prior_snapshot[k]!=v
+                   for k,v in BOUND_BASELINE.items())
+            or prior_snapshot.get('plan_sha256')!=policy.BOUND_RECOVERY['prior_plan_sha256']
+            or prior_snapshot.get('ledger_fingerprint')!=policy.BOUND_RECOVERY['prior_ledger_fingerprint']):
+        raise ValueError('priority_bound_recovery_baseline_changed')
+    policy.check_unknowns(prior_snapshot.get('unknowns'));_history_descriptor(prior_snapshot)
+
+
+def _amend_bound_recovery(ledger,new_plan,evidence):
+    _authorized(ledger);_bound_authorized(evidence=evidence)
+    from ada.state.bound_reference_bridge import verify_bridge
+    with ledger.sender_guard(),ledger.transaction():
+        ledger._check_plan();verify_history(ledger);prior=snapshot(ledger)
+        bridge=new_plan.get('bound_reference_recovery',{}).get('bridge')
+        if new_plan!=upgrade_bound_recovery_plan(ledger.plan,prior,bridge):
+            raise ValueError('priority_bound_recovery_amendment_changed')
+        verify_bridge(ledger,bridge)
+        old=json.dumps(ledger.plan,sort_keys=True);new=json.dumps(new_plan,sort_keys=True)
+        ledger.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
+            (old,new,json.dumps(evidence,sort_keys=True),datetime.now(timezone.utc).isoformat()))
         ledger.db.execute('UPDATE plan SET body=? WHERE singleton=1',(new,))
     ledger.plan=json.loads(new)
 
@@ -120,18 +192,36 @@ def verify_history(ledger):
     The plan row is the one intentional replacement: its old contents must be
     preserved by the exact v30 amendment record, whose predecessor hash is pinned.
     """
-    baseline=ledger.plan.get('priority_policy',{}).get('baseline',{})
-    tables=_history_descriptor(baseline)
+    history_plan=ledger.plan
+    if 'bound_reference_recovery' in history_plan:
+        _bound_authorized(ledger)
+        prior=ledger.db.execute('SELECT previous_plan,evidence FROM plan_amendments WHERE new_plan=?',
+            (json.dumps(history_plan,sort_keys=True),)).fetchall()
+        if (len(prior)!=1 or json.loads(prior[0][1])!=BOUND_AUTHORIZATION
+                or hashlib.sha256(prior[0][0].encode()).hexdigest()!=policy.BOUND_RECOVERY['prior_plan_sha256']):
+            raise ValueError('priority_bound_recovery_amendment_changed')
+        baseline=history_plan['bound_reference_recovery']['baseline']
+        bridge=history_plan['bound_reference_recovery']['bridge']
+        if history_plan!=upgrade_bound_recovery_plan(json.loads(prior[0][0]),baseline,bridge):
+            raise ValueError('priority_bound_recovery_plan_changed')
+        _verify_snapshot_rows(ledger,history_plan['bound_reference_recovery']['baseline'],prior[0][0])
+        history_plan=json.loads(prior[0][0])
+    baseline=history_plan.get('priority_policy',{}).get('baseline',{})
     amendments=ledger.db.execute('SELECT previous_plan FROM plan_amendments WHERE new_plan=?',
-        (json.dumps(ledger.plan,sort_keys=True),)).fetchall()
+        (json.dumps(history_plan,sort_keys=True),)).fetchall()
     if len(amendments)!=1 or hashlib.sha256(amendments[0][0].encode()).hexdigest()!=baseline['plan_sha256']:
         raise ValueError('priority_historical_amendment_changed')
+    return _verify_snapshot_rows(ledger,baseline,amendments[0][0])
+
+
+def _verify_snapshot_rows(ledger,baseline,previous_plan_body):
+    tables=_history_descriptor(baseline)
     hashes={}
     for name,value in tables.items():
         quoted='"'+name+'"';maximum=max(value['rowids'],default=0)
         if name=='plan':
             if value['rowids']!=[1]:raise ValueError('priority_historical_plan_changed')
-            rows=[(1,amendments[0][0])]
+            rows=[(1,previous_plan_body)]
         else:
             current=ledger.db.execute('SELECT rowid,* FROM '+quoted+' WHERE rowid<=? ORDER BY rowid',(maximum,)).fetchall()
             if [row[0] for row in current]!=value['rowids']:
@@ -147,7 +237,10 @@ def verify_history(ledger):
 def expected_config(cap):
     from ada.state.relation_budget import expected_config as prior_config
     policy.amount(cap)
-    return dict(prior_config(cap),version=VERSION)
+    # The old parent retains 20k. Only the exact bound child slot can obtain
+    # this otherwise-identical 21k configuration from request_config().
+    return dict(prior_config(20000 if cap==policy.BOUND_CORRECTION_CAP else cap),
+                version=VERSION,max_input_tokens=cap)
 
 
 def bind_run_store(ledger,store):
@@ -214,9 +307,18 @@ def _manifest(ledger,run_id):
     return json.loads(row[0])
 
 
-def _unit(ledger,manifest):
+def _unit(ledger,manifest,run_id=None):
     unit=manifest.get('budget_window')
-    if (unit not in policy.UNITS or manifest.get('plan')!=ledger.plan
+    same_plan=manifest.get('plan')==ledger.plan
+    recovery=ledger.plan.get('bound_reference_recovery')
+    if not same_plan and recovery:
+        bridge=recovery['bridge'];preserved=bridge['preserved_manifests']
+        allowed=(preserved.get(run_id)==digest(manifest) if run_id is not None
+                 else digest(manifest) in preserved.values())
+        same_plan=(allowed and unit in policy.COMPATIBILITY[:4]
+            and hashlib.sha256(json.dumps(manifest.get('plan'),sort_keys=True).encode()).hexdigest()
+                ==policy.BOUND_RECOVERY['prior_plan_sha256'])
+    if (unit not in policy.UNITS or not same_plan
             or manifest.get('model_config')!=expected_config(policy.SCHEDULES[unit][0])
             or not policy._hash(manifest.get('priority_workflow_freeze'))
             or manifest.get('candidate_lineage')):
@@ -237,7 +339,7 @@ def _frozen_pricing(ledger,unit,request,prefix):
     role='owner' if request['role']=='planning_owner' else request['role']
     cap=policy.request_caps(unit,sum(item['kind']=='ordinary' for item in prefix),
         kind='correction' if correction else 'ordinary',role=role,
-        owner_requests=sum(item['role']=='owner' for item in prefix))
+        owner_requests=sum(item['role']=='owner' for item in prefix),plan=ledger.plan.get('priority_policy'))
     saved=ledger.db.execute('SELECT model_config,budget_window FROM request_pricing WHERE request_id=?',
         (request['id'],)).fetchone()
     expected=expected_config(cap['input_tokens'])
@@ -255,7 +357,7 @@ def records(ledger):
     for run_id,body in ledger.db.execute('SELECT id,manifest FROM runs ORDER BY rowid').fetchall():
         manifest=json.loads(body)
         if manifest.get('budget_window') not in policy.UNITS:continue
-        unit=_unit(ledger,manifest);claim=_claim(ledger,run_id);rows=[]
+        unit=_unit(ledger,manifest,run_id);claim=_claim(ledger,run_id);rows=[]
         ids=[r[0] for r in ledger.db.execute('SELECT id FROM requests WHERE run_id=? ORDER BY rowid',(run_id,))]
         for rid in ids:
             r=ledger.request(rid);correction=rid.endswith(':contract:1')
@@ -267,6 +369,10 @@ def records(ledger):
                 'status':r['status'],'actual_input':r['actual_input'],'actual_output':r['actual_output'],
                 'actual_cost':r['actual_cost'],'error':r['error']}
             if claim and rid==claim['parent_request_id']:
+                row.update(error='host_contract_rejected',repair_eligible=True)
+            elif policy.bound_recovery(ledger.plan.get('priority_policy')) and rid==policy.BOUND_PARENT:
+                # A settled transport is still the exact preserved host failure.
+                # Only the coordinator's bound, validated child may clear it.
                 row.update(error='host_contract_rejected',repair_eligible=True)
             if correction:
                 if not claim or rid!=claim['repair_request_id'] or r['projection']!=claim['repair_payload_sha256']:
@@ -290,6 +396,9 @@ def current_totals(ledger):
 
 def _checked(ledger):
     ledger._check_plan();plan=ledger.plan.get('priority_policy');policy._plan(plan)
+    if 'bound_reference_recovery' in ledger.plan:
+        from ada.state.bound_reference_bridge import verify_bridge
+        verify_bridge(ledger,ledger.plan['bound_reference_recovery']['bridge'])
     values=records(ledger);state=policy.validate_sequence(plan,values,unknowns=unknowns(ledger))
     policy.validate_ledger_totals(plan,values,current_totals(ledger))
     return plan,values,state
@@ -316,7 +425,8 @@ def record_admission(ledger,kind,receipt=None):
         _,_,state=_checked(ledger)
         record=priority_admission.evidence(ledger,kind)
         proposed=_admissions(ledger);proposed[kind]=priority_admission.summary(record)
-        policy._prerequisites(policy.QUALIFICATION if kind=='interfaces' else policy.FULL,state,proposed)
+        policy._prerequisites(policy.QUALIFICATION if kind=='interfaces' else policy.FULL,state,proposed,
+                              ledger.plan.get('priority_policy'))
         body=json.dumps(record,sort_keys=True)
         old=ledger.db.execute('SELECT body FROM priority_admissions WHERE kind=?',(kind,)).fetchone()
         if old and old[0]!=body:raise ValueError('priority_admission_immutable')
@@ -324,7 +434,7 @@ def record_admission(ledger,kind,receipt=None):
 
 
 def _slot(ledger,run_id,request_id,role=None):
-    unit=_unit(ledger,_manifest(ledger,run_id))
+    unit=_unit(ledger,_manifest(ledger,run_id),run_id)
     match=re.fullmatch(re.escape(run_id)+r':(ada|owner):(0|[1-9][0-9]*)(:contract:1)?',request_id or '')
     if not match:raise ValueError('priority_request_identity_invalid')
     logical_role=match[1];correction=bool(match[3]);index=int(match[2])
@@ -347,10 +457,12 @@ def _slot(ledger,run_id,request_id,role=None):
         if (not parent or not claim or claim['repair_request_id']!=request_id
                 or parent['role']!=('planning_owner' if logical_role=='owner' else 'ada')):
             raise ValueError('priority_correction_registry_required')
+        if unit==policy.COMPATIBILITY[3] and request_id!=policy.BOUND_PARENT+':contract:1':
+            raise ValueError('priority_bound_correction_parent_changed')
     elif index!=sum(r['role']==logical_role for r in ordinary):
         raise ValueError('priority_request_out_of_order')
     caps=policy.request_caps(unit,len(ordinary),kind='correction' if correction else 'ordinary',
-        role=logical_role,owner_requests=owner_count)
+        role=logical_role,owner_requests=owner_count,plan=ledger.plan.get('priority_policy'))
     return unit,expected_config(caps['input_tokens']),logical_role,correction
 
 
@@ -362,9 +474,13 @@ def register(ledger,manifest):
     _authorized(ledger)
     unit=_unit(ledger,manifest);plan,values,state=_checked(ledger)
     if unit in state['units']:raise ValueError('priority_run_restart_forbidden')
-    if values and any(_manifest(ledger,r['run_id'])['priority_workflow_freeze']!=manifest['priority_workflow_freeze'] for r in values):
+    recovery=ledger.plan.get('bound_reference_recovery')
+    if recovery:
+        if manifest['priority_workflow_freeze']!=recovery['bridge']['current_workflow_freeze']:
+            raise ValueError('priority_workflow_freeze_changed')
+    elif values and any(_manifest(ledger,r['run_id'])['priority_workflow_freeze']!=manifest['priority_workflow_freeze'] for r in values):
         raise ValueError('priority_workflow_freeze_changed')
-    policy._prerequisites(unit,state,_admissions(ledger))
+    policy._prerequisites(unit,state,_admissions(ledger),plan)
     future=policy.future_reservation(plan,values)
     policy.check_affordability(state['accounted_micros'],0,future['protected_micros'])
 

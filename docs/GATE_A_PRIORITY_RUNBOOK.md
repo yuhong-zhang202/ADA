@@ -1,5 +1,7 @@
 # Gate A 优先交付：运行与停点交接
 
+2026-10-25追加授权：负责人已明确“确认批准”[绑定原失败的有限接续](GATE_A_BOUND_REFERENCE_RECOVERY_EXECUTION.md)。新增 `prepare-recovery` 入口保留原四响应及原检查，唯一第四父请求21k纠错后接续原路线；累计帽改为445请求，仍57 runs／¥40。下文51新增／444累计为此前已终止窗口的历史值，本次以新执行记录为准。
+
 2026-10-25最新：负责人已明确批准[有限恢复](GATE_A_PRIORITY_AUTHORIZED_WINDOW.md)，运行前授权/源码审查/只读前检完成；真实七接口在第四项 `relation_mapping_coverage` 失败后停止，不能继续本窗口。前三项通过，后三项未运行；资格与完整Gate A未启动，进度仍75%。[实际运行与费用](reports/gate_a_priority_live_interfaces.json)保留原结果。下述固定顺序和停止标准未变；离线引用诊断修复及专门Review已完成（[结果与限制](GATE_A_PRIORITY_INTERFACE_RESULT.md)），不赋予新run或纠错槽位。
 
 ## 准备及只读前检

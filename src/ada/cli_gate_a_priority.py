@@ -77,7 +77,7 @@ def write_new(path, value):
         stream.write('\n')
 
 
-class ReadOnlyLedger:
+class ReadOnlyLedger(StageLedger):
     """Use the original ledger's exact accounting without its initializing ctor."""
     usage = StageLedger.usage
     request = StageLedger.request
@@ -255,13 +255,92 @@ def load_freeze(root, path):
     if tuple(module.UNITS) != policy.COMPATIBILITY or freeze['interfaces'] != {
             unit: digest(interface_material(module.build(unit))) for unit in policy.COMPATIBILITY}:
         raise ValueError('priority_interfaces_changed')
-    if freeze['proposed_policy'] != policy.proposal(freeze['prior_snapshot']):
+    proposed = policy.proposal(freeze['prior_snapshot'])
+    if 'bound_recovery' in freeze:
+        from ada.state import bound_reference_bridge as bridge
+        recovery = freeze['bound_recovery']
+        old = recovery.get('old_freeze')
+        if (set(recovery) != {'old_freeze', 'prior_snapshot'} or digest(old) != bridge.OLD_FREEZE
+                or {k: v for k, v in freeze.items() if k not in {'code', 'proposed_policy', 'bound_recovery'}}
+                != {k: v for k, v in old.items() if k not in {'code', 'proposed_policy'}}):
+            raise ValueError('priority_bound_materials_changed')
+        runtime._bound_authorized()
+        if hashlib.sha256(read_bytes(Path(root) / runtime.BOUND_AUTHORIZATION['proposal_path'])).hexdigest() != runtime.BOUND_AUTHORIZATION['proposal_sha256']:
+            raise ValueError('priority_bound_approval_proposal_changed')
+        proposed['bound_reference_recovery'] = copy.deepcopy(policy.BOUND_RECOVERY)
+    if freeze['proposed_policy'] != proposed:
         raise ValueError('priority_policy_changed')
     return freeze
 
 
-def preflight(root, stage, freeze_path):
+def prepare_recovery(root, stage, output, old_path, runs):
+    """No writer or transport: freeze current code and replay exact old evidence."""
+    from ada.state import bound_reference_bridge as bridge
+    old = json.loads(read_bytes(old_path, 4194304))
+    if digest(old) != bridge.OLD_FREEZE:
+        raise ValueError('priority_bound_old_freeze_changed')
+    reader = ReadOnlyLedger(stage)
+    contexts = {}
+    try:
+        freeze = copy.deepcopy(old)
+        freeze['code'] = implementation(root)
+        freeze['bound_recovery'] = {'old_freeze': old, 'prior_snapshot': runtime.snapshot(reader)}
+        freeze['proposed_policy']['bound_reference_recovery'] = copy.deepcopy(policy.BOUND_RECOVERY)
+        # Do not write the final freeze before the real, read-only replay passes.
+        contexts = rebind_runs(reader, freeze, runs, validate=False, readonly=True)
+        receipt = bridge.bind(reader, freeze, contexts)
+        proposal = runtime.upgrade_bound_recovery_plan(reader.plan, freeze['bound_recovery']['prior_snapshot'], receipt)
+        capacity = bound_capacity(contexts[policy.COMPATIBILITY[3]])
+        runtime.verify_history(reader)
+    finally:
+        for ctx in contexts.values(): ctx['store'].close()
+        reader.close()
+    # The regular loader will also recheck all current source and knowledge rights.
+    write_new(output, freeze)
+    load_freeze(root, output)
+    return {'status': 'BOUND_RECOVERY_PREPARED_NOT_SENT', 'model_api_calls': 0,
+            'freeze_sha256': digest(freeze), 'bridge_sha256': digest(receipt),
+            'max_stage_requests': proposal['limits']['stage']['calls'], 'capacity': capacity}
+
+
+def bound_capacity(ctx):
+    """Build the real untrimmed repair payload without claiming or sending it."""
+    from ada.adapters.contract_repair import prepare_plan
+    from ada.adapters.public_contract_checks import diagnose
+    from ada.adapters.thin_contract import expand
+    from ada.state.priority_interface_recovery import full_host_validator
+    model, case = ctx['model'], ctx['case']
+    rid = policy.BOUND_PARENT
+    row = model.ledger.request(rid)
+    model.model.bind_thin_request(rid)
+    payload = model.model.project(copy.deepcopy(case.envelope))
+    binding = model.model._thin_bindings[rid]
+    validate = full_host_validator(case)
+    def host(candidate):
+        return validate(json.loads(expand(json.dumps(candidate, ensure_ascii=False), binding,
+                                         case.envelope, request_id=rid)))
+    report = diagnose(json.loads(row['response']), json.loads(binding.schema_json), host_validate=host)
+    plan = prepare_plan(run_id=ctx['store'].run_id, parent_request_id=rid,
+        parent_status=row['status'], parent_raw=row['response'], snapshot_sha256=digest(case.envelope), report=report)
+    repair_payload, _ = model._repair_binding(payload, binding, case.envelope, plan, rid + ':contract:1')
+    byte_count = len(json.dumps(repair_payload, separators=(',', ':')).encode())
+    tokens = len(canonical(repair_payload)) + 512
+    cfg = runtime.expected_config(policy.BOUND_CORRECTION_CAP)
+    if byte_count * 10 > cfg['max_input_bytes'] * 9 or tokens * 10 > cfg['max_input_tokens'] * 9:
+        raise ValueError('priority_bound_repair_capacity_failed')
+    return {'wire_bytes': byte_count, 'conservative_tokens': tokens, 'input_cap': cfg['max_input_tokens'],
+            'payload_sha256': digest(repair_payload), 'plan_sha256': plan.plan_sha256}
+
+
+def preflight(root, stage, freeze_path, runs=None):
     freeze = load_freeze(root, freeze_path)
+    if 'bound_recovery' in freeze:
+        if runs is None: raise ValueError('priority_bound_original_runs_required')
+        with session(root, stage, freeze_path, runs) as (ledger, _, contexts):
+            capacity = bound_capacity(contexts[policy.COMPATIBILITY[3]])
+            return {'status': 'BOUND_RECOVERY_READ_ONLY_CHECKED', 'model_api_calls': 0,
+                    'paid_enabled': False, 'gate_a_pass': False, 'capacity': capacity,
+                    'stage_usage': ledger.usage(), 'freeze_sha256': digest(freeze)}
     ledger = ReadOnlyLedger(stage)
     try:
         if ledger.plan.get('version') == runtime.VERSION:
@@ -328,21 +407,26 @@ def bind_context(ledger, freeze, store, unit, *, transport=None):
         adapter.bind_knowledge(knowledge)
     if case is not None:
         interface_module().configure_adapter(adapter, unit)
+    bound = 'bound_recovery' in freeze and store.run_id == policy.BOUND_PARENT.split(':')[0]
     model = StageAccountedModel(adapter, ledger, store.run_id, lambda: runtime._authorized(ledger),
-        allow_contract_repair_send=unit in (policy.QUALIFICATION, policy.FULL))
+        allow_contract_repair_send=bound or unit in (policy.QUALIFICATION, policy.FULL))
     model.bind_repair_store(store)
     expected = manifest_for(ledger, freeze, unit, source, knowledge, case)
+    if 'bound_recovery' in freeze:
+        from ada.state import bound_reference_bridge as bridge
+        if store.run_id in bridge.PINS:
+            expected = bridge.preserved_manifest(ledger, freeze, store.run_id, case)
     if runtime._manifest(ledger, store.run_id) != expected:
         raise ValueError('priority_registered_manifest_changed')
     state = store.load()
-    if state and state.get('manifest') != expected:
+    if state and state.get('manifest') != (case.manifest if bound else expected):
         raise ValueError('priority_checkpoint_manifest_changed')
     admission.bind(ledger, store.run_id, source=source, store=store, model=model,
                    knowledge=knowledge, interface_check=case.check if case else None)
     return {'source': source, 'knowledge': knowledge, 'case': case, 'model': model, 'store': store, 'manifest': expected}
 
 
-def rebind_runs(ledger, freeze, runs, *, transport=None):
+def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly=False):
     """Reconstruct all host callbacks from code, never from a serialized callable."""
     contexts = {}
     try:
@@ -354,10 +438,16 @@ def rebind_runs(ledger, freeze, runs, *, transport=None):
                 raise ValueError('priority_run_restart_forbidden')
             store = ReadinessStore(runs, run_id)
             try:
+                if readonly: store.connection.execute('PRAGMA query_only=ON')
                 contexts[unit] = bind_context(ledger, freeze, store, unit, transport=transport)
             except Exception:
                 store.close()
                 raise
+        if not validate:
+            return contexts
+        if 'bound_recovery' in freeze:
+            from ada.state import bound_reference_bridge as bridge
+            bridge.bind(ledger, freeze, contexts)
         runtime._checked(ledger)
         runtime._admissions(ledger)
         for ctx in contexts.values():
@@ -367,7 +457,10 @@ def rebind_runs(ledger, freeze, runs, *, transport=None):
             if records:
                 # Recompute every completed interface, including failed ones;
                 # a settled paid response alone is not a successful interface.
-                admission.record_interface_check(ledger, ctx['store'].run_id, ctx['case'].envelope)
+                if 'bound_recovery' in freeze and ctx['store'].run_id == policy.BOUND_PARENT.split(':')[0]:
+                    admission.bound_interface_result(ledger, require_success=False)
+                else:
+                    admission.record_interface_check(ledger, ctx['store'].run_id, ctx['case'].envelope)
         return contexts
     except Exception:
         for ctx in contexts.values():
@@ -396,6 +489,26 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False):
     ledger = StageLedger(stage, old_plan) if mutate else ReadOnlyLedger(stage)
     contexts = {}
     try:
+        if 'bound_recovery' in freeze:
+            from ada.state import bound_reference_bridge as bridge
+            contexts = rebind_runs(ledger, freeze, runs, validate=False, readonly=not mutate)
+            receipt = bridge.bind(ledger, freeze, contexts)
+            if 'bound_reference_recovery' not in old_plan:
+                if runtime.snapshot(ledger) != freeze['bound_recovery']['prior_snapshot']:
+                    raise ValueError('priority_bound_original_ledger_changed')
+                proposed = runtime.upgrade_bound_recovery_plan(old_plan, freeze['bound_recovery']['prior_snapshot'], receipt)
+                if mutate: ledger.amend_plan(proposed, runtime.BOUND_AUTHORIZATION)
+            runtime._checked(ledger)
+            runtime._admissions(ledger)
+            if 'bound_reference_recovery' in ledger.plan:
+                admission.bound_interface_result(ledger, require_success=False)
+            for ctx in contexts.values():
+                if ctx['case'] is None or ctx['store'].run_id == policy.BOUND_PARENT.split(':')[0]:
+                    continue
+                if any(e['kind'] == 'priority_interface_checked' for e in ctx['store'].events()):
+                    admission.record_interface_check(ledger, ctx['store'].run_id, ctx['case'].envelope)
+            yield ledger, freeze, contexts
+            return
         if old_plan.get('version') != runtime.VERSION:
             ledger.amend_plan(runtime.upgrade_plan(old_plan, freeze['prior_snapshot']), runtime.AUTHORIZATION)
         if mutate:
@@ -417,9 +530,15 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
     if git(root, 'status', '--porcelain'):
         raise ValueError('formal_run_requires_committed_clean_code')
     with session(root, stage, freeze_path, runs, execute=execute, mutate=True) as (ledger, freeze, contexts):
-        if any(e['payload']['checks']['errors'] for ctx in contexts.values()
-               for e in ctx['store'].events() if e['kind'] == 'priority_interface_checked'):
-            raise ValueError('priority_interface_contract_rejected')
+        for ctx in contexts.values():
+            for event in ctx['store'].events():
+                if event['kind'] != 'priority_interface_checked' or not event['payload']['checks']['errors']:
+                    continue
+                bound = 'bound_recovery' in freeze and ctx['store'].run_id == policy.BOUND_PARENT.split(':')[0]
+                if not bound:
+                    raise ValueError('priority_interface_contract_rejected')
+                if unit != policy.COMPATIBILITY[3]:
+                    admission.bound_interface_result(ledger, require_success=True)
         if resume != (unit in contexts):
             raise ValueError('priority_existing_run_requires_resume' if unit in contexts else 'priority_resume_run_missing')
         if unit not in contexts:
@@ -442,11 +561,14 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
         if ctx['case']:
             envelope = copy.deepcopy(ctx['case'].envelope)
             role = 'owner' if envelope['role'] == 'planning_owner' else 'ada'
-            model.propose(envelope, f'{store.run_id}:{role}:0', 'priority-interface')
-            admission.record_interface_check(ledger, store.run_id, envelope)
-            checked = [e for e in store.events() if e['kind'] == 'priority_interface_checked']
-            if checked[0]['payload']['checks']['errors']:
-                raise ValueError('priority_interface_contract_rejected')
+            if 'bound_recovery' in freeze and store.run_id == policy.BOUND_PARENT.split(':')[0]:
+                execute_bound_recovery(ledger, freeze, contexts, ctx)
+            else:
+                model.propose(envelope, f'{store.run_id}:{role}:0', 'priority-interface')
+                admission.record_interface_check(ledger, store.run_id, envelope)
+                checked = [e for e in store.events() if e['kind'] == 'priority_interface_checked']
+                if checked[0]['payload']['checks']['errors']:
+                    raise ValueError('priority_interface_contract_rejected')
             if unit == policy.COMPATIBILITY[-1]:
                 runtime.record_admission(ledger, 'interfaces')
             result = {'status': 'INTERFACE_CHECK_RECORDED', 'gate_a_pass': False}
@@ -457,6 +579,33 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
                          acceptance_review=registered_acceptance_review)
             save_report(store.directory, result)
         return dict(result, run_id=store.run_id, stage_usage=ledger.usage())
+
+
+def execute_bound_recovery(ledger, freeze, contexts, ctx):
+    from ada.state import bound_reference_bridge as bridge
+    from ada.state import priority_interface_recovery as recovery
+    from ada.domain.contracts import Action
+    case, model = ctx['case'], ctx['model']
+    rid = policy.BOUND_PARENT
+    # Rebuild the entire real child before any claim or request reservation.
+    bound_capacity(ctx)
+    model.model.bind_thin_request(rid)
+    payload = model.model.project(copy.deepcopy(case.envelope))
+    original = model.original_request_reader(rid, case.envelope)
+    action = Action.parse(json.loads(original['host_interpretation']['raw']))
+    binding = bridge.initialization_binding(ledger, case)
+    recovery.initialize(ctx['store'], case, binding, ledger=ledger,
+                        original_payload=payload, original_action=action)
+    def live_check(envelope):
+        if envelope != case.envelope: raise ValueError('priority_bound_envelope_changed')
+        bridge.bind(ledger, freeze, contexts)
+        recovery.initialize(ctx['store'], case, binding, ledger=ledger,
+                            original_payload=payload, original_action=action)
+        return True
+    model.propose_checked(copy.deepcopy(case.envelope), rid, ledger.request(rid)['requirement_id'],
+        host_validate=recovery.full_host_validator(case), live_check=live_check,
+        repair_tools={action.tool})
+    admission.record_bound_interface_recovery(ledger)
 
 
 def review_context(contexts, kind):
@@ -549,12 +698,13 @@ def export_stages(contexts, unit, output):
 def main(argv=None):
     from ada.cli_gate_a import project_root, shared_stage
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=['prepare', 'preflight', 'run', 'review', 'export-stages'])
+    parser.add_argument('operation', choices=['prepare', 'prepare-recovery', 'preflight', 'run', 'review', 'export-stages'])
     parser.add_argument('--freeze', type=Path, required=True)
     parser.add_argument('--runs', type=Path, default=Path('.local/gate-a/priority-runs'))
     parser.add_argument('--unit', choices=policy.UNITS)
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--previous-freeze', type=Path)
     for name in ('environment', 'corpus', 'grants', 'qualification-case', 'qualification-corpus',
                  'qualification-grants', 'output', 'report', 'candidate', 'mappings', 'revision-basis'):
         parser.add_argument('--' + name, type=Path)
@@ -567,14 +717,17 @@ def main(argv=None):
     parser.add_argument('--previous-report-sha256')
     args = parser.parse_args(argv)
     root = project_root(); stage = shared_stage(root)
-    if args.operation == 'prepare':
+    if args.operation == 'prepare-recovery':
+        if not args.previous_freeze: parser.error('prepare-recovery requires --previous-freeze')
+        result = prepare_recovery(root, stage, args.freeze, args.previous_freeze, args.runs)
+    elif args.operation == 'prepare':
         if not all((args.environment, args.corpus, args.grants, args.enterprise)):
             parser.error('prepare requires environment, corpus, grants and enterprise')
         result = prepare(root, stage, args.freeze, environment=args.environment, corpus=args.corpus,
             grants=args.grants, enterprise=args.enterprise, qualification_case=args.qualification_case,
             qualification_corpus=args.qualification_corpus, qualification_grants=args.qualification_grants)
     elif args.operation == 'preflight':
-        result = preflight(root, stage, args.freeze)
+        result = preflight(root, stage, args.freeze, args.runs)
     elif args.operation == 'run':
         if not args.unit:
             parser.error('run requires --unit')

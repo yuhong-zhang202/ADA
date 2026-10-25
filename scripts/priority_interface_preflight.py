@@ -204,6 +204,10 @@ class InterfaceCase:
     manifest: dict
     check: Callable
     knowledge: None = None
+    # Explicit detached software setup for the narrowly authorized historical
+    # neutral recovery. It is never derived from a model candidate. The full
+    # checker retains its own original state, so a caller cannot alter it here.
+    host_state: dict | None = None
 
 
 def _relation_check(action, state, source):
@@ -346,7 +350,8 @@ def build(unit):
                     'errors': [str(exc)]}
         return {'validator_version': VERSION, 'checks': checks, 'errors': []}
 
-    return InterfaceCase(source, copy.deepcopy(frozen), manifest, check)
+    return InterfaceCase(source, copy.deepcopy(frozen), manifest, check,
+                         host_state=copy.deepcopy(state))
 
 
 def project(unit, *, request_id=_REQUEST_ID):

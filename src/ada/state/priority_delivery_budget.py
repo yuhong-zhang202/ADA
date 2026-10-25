@@ -18,6 +18,18 @@ BUDGET = 40000000
 MODEL = 'qwen3.7-plus-2026-05-26'
 OUTPUT = 12298
 CORRECTION_CAP = 190000
+BOUND_CORRECTION_CAP = 21000
+BOUND_PARENT = '6eaffff9b21d425383657d065fa81797:ada:0'
+BOUND_RECOVERY = {
+    'version':'priority-bound-reference-recovery-v1',
+    'prior_plan_sha256':'b7c5c3dc24662882d09c05a934e4328010d5d800df4aac1b82c253636ead67c7',
+    'prior_ledger_fingerprint':'189136e822d907866ef48b11ef2ce1208573bcc371db95f2615d7f1b677b3f73',
+    'parent_request_id':BOUND_PARENT,
+    'child_request_id':BOUND_PARENT+':contract:1',
+    'parent_response_sha256':'d9c5bbfab72b96e661879ecbf18aaa879ad00c6cb95157801dd15e9e3483316b',
+    'max_stage_requests':445,'max_new_requests':48,'max_new_runs':5,
+    'correction_input_cap':BOUND_CORRECTION_CAP,
+}
 QUALIFICATION = 'priority-qualification'
 FULL = 'priority-full-eight'
 COMPATIBILITY = tuple('priority-interface-'+x for x in
@@ -58,7 +70,7 @@ def check_unknowns(rows):
 
 
 def amount(cap):
-    if type(cap) is not int or cap not in {20000,100000,120000,160000,CORRECTION_CAP}:
+    if type(cap) is not int or cap not in {20000,BOUND_CORRECTION_CAP,100000,120000,160000,CORRECTION_CAP}:
         raise ValueError('priority_input_cap_invalid')
     return {'input_tokens':cap,'output_tokens':OUTPUT,'cost_micros':cap*2+OUTPUT*8}
 
@@ -91,11 +103,21 @@ def proposal(prior_snapshot):
 
 
 def _plan(plan):
-    if not isinstance(plan,dict) or plan!=proposal(plan.get('baseline')):
+    if not isinstance(plan,dict):
+        raise ValueError('priority_proposal_changed_or_unapproved')
+    expected=proposal(plan.get('baseline'))
+    if 'bound_reference_recovery' in plan:
+        expected['bound_reference_recovery']=copy.deepcopy(BOUND_RECOVERY)
+    if plan!=expected:
         raise ValueError('priority_proposal_changed_or_unapproved')
 
 
-def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_requests=0):
+def bound_recovery(plan):
+    """An exact subpolicy, never a general neutral-interface correction switch."""
+    return isinstance(plan,dict) and plan.get('bound_reference_recovery')==BOUND_RECOVERY
+
+
+def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_requests=0, plan=None):
     """Caps describe a slot; they never create a run, request or authorization."""
     if unit not in SCHEDULES:
         raise ValueError('priority_unknown_unit')
@@ -108,9 +130,10 @@ def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_req
         # a new owner correction route or be converted into an ordinary retry.
         if role!='ada':
             raise ValueError('priority_owner_correction_unavailable')
-        if unit not in {QUALIFICATION,FULL} or not 1<=ordinary_index<=len(SCHEDULES[unit]):
+        special=bound_recovery(plan) and unit==COMPATIBILITY[3] and ordinary_index==1
+        if not special and (unit not in {QUALIFICATION,FULL} or not 1<=ordinary_index<=len(SCHEDULES[unit])):
             raise ValueError('priority_correction_not_available')
-        cap=CORRECTION_CAP
+        cap=BOUND_CORRECTION_CAP if special else CORRECTION_CAP
     elif kind=='ordinary':
         if ordinary_index>=len(SCHEDULES[unit]):
             raise ValueError('priority_ordinary_slot_exhausted')
@@ -158,7 +181,7 @@ def validate_sequence(plan, runs, *, unknowns=None):
             if not isinstance(rid,str) or not rid.startswith(run_id+':') or rid in request_ids:
                 raise ValueError('priority_request_identity_invalid')
             if pending:raise ValueError('priority_pending_request_blocks_send')
-            caps=request_caps(unit,normal,kind=kind,role=role,owner_requests=owners)
+            caps=request_caps(unit,normal,kind=kind,role=role,owner_requests=owners,plan=plan)
             if row.get('reservation')!=caps:
                 raise ValueError('priority_request_reservation_mismatch')
             if kind=='correction':
@@ -168,6 +191,9 @@ def validate_sequence(plan, runs, *, unknowns=None):
                         or target.get('repair_eligible') is not True
                         or not _hash(row.get('correction_receipt_sha256'))):
                     raise ValueError('priority_correction_not_bound_or_exhausted')
+                if unit==COMPATIBILITY[3] and (target['id']!=BOUND_PARENT
+                        or rid!=BOUND_PARENT+':contract:1'):
+                    raise ValueError('priority_bound_correction_parent_changed')
                 corrections+=1
             else:
                 if failed:raise ValueError('priority_failed_request_blocks_progress')
@@ -193,7 +219,8 @@ def validate_sequence(plan, runs, *, unknowns=None):
             else:raise ValueError('priority_request_status_invalid')
             accounted+=cost;occupied_input+=inp;occupied_output+=out
             request_ids.add(rid);by_id[rid]=row
-        if len(rows)>len(SCHEDULES[unit])+int(unit in {QUALIFICATION,FULL}):
+        if len(rows)>len(SCHEDULES[unit])+int(unit in {QUALIFICATION,FULL}
+                or bound_recovery(plan) and unit==COMPATIBILITY[3]):
             raise ValueError('priority_run_request_limit')
         summaries[unit]={'ordinary':normal,'corrections':corrections,'owner_requests':owners,
                          'accounted_micros':accounted,'pending':pending,'failed':sorted(failed)}
@@ -209,14 +236,17 @@ def future_reservation(plan, runs):
     Already reserved pending slots and settled slots are excluded. Unused future
     correction slots remain protected; settlement savings do not create slots.
     """
-    state=validate_sequence(plan,runs);cost=0;calls=0
+    state=validate_sequence(plan,runs);cost=0;calls=0;inputs=0
     for unit in UNITS:
         used=state['units'].get(unit,{'ordinary':0,'corrections':0})
         caps=SCHEDULES[unit][used['ordinary']:]
-        cost+=sum(amount(c)['cost_micros'] for c in caps);calls+=len(caps)
-        if unit in {QUALIFICATION,FULL} and used['corrections']==0:
-            cost+=amount(CORRECTION_CAP)['cost_micros'];calls+=1
-    return {'protected_micros':cost,'protected_requests':calls}
+        cost+=sum(amount(c)['cost_micros'] for c in caps);calls+=len(caps);inputs+=sum(caps)
+        if used['corrections']==0:
+            cap=(BOUND_CORRECTION_CAP if bound_recovery(plan) and unit==COMPATIBILITY[3]
+                 else CORRECTION_CAP if unit in {QUALIFICATION,FULL} else None)
+            if cap is not None:cost+=amount(cap)['cost_micros'];calls+=1;inputs+=cap
+    return {'protected_micros':cost,'protected_requests':calls,
+            'protected_input_tokens':inputs,'protected_output_tokens':calls*OUTPUT}
 
 
 def check_affordability(accounted_micros, request_reservation_micros, protected_micros):
@@ -244,7 +274,11 @@ def validate_ledger_totals(plan, runs, current_totals):
     return expected
 
 
-def _prerequisites(unit, state, admissions):
+def _prerequisites(unit, state, admissions, plan=None):
+    if bound_recovery(plan) and unit not in COMPATIBILITY[:4]:
+        repaired=state['units'].get(COMPATIBILITY[3])
+        if (not repaired or repaired['corrections']!=1 or repaired['failed'] or repaired['pending']):
+            raise ValueError('priority_bound_correction_required')
     if unit in COMPATIBILITY:return
     for name in COMPATIBILITY:
         old=state['units'].get(name)
@@ -272,7 +306,7 @@ def assess_admission(plan, runs, *, unit, run_id, request_id, role='ada', kind='
     """Offline send decision. Financial eligibility is not paid permission."""
     state=validate_sequence(plan,runs,unknowns=unknowns)
     if current_totals is not None:validate_ledger_totals(plan,runs,current_totals)
-    _prerequisites(unit,state,admissions or {})
+    _prerequisites(unit,state,admissions or {},plan)
     if any(x['pending'] for x in state['units'].values()):
         raise ValueError('priority_pending_request_blocks_send')
     staged=copy.deepcopy(runs)
@@ -284,15 +318,18 @@ def assess_admission(plan, runs, *, unit, run_id, request_id, role='ada', kind='
         if any(r['run_id']==run_id for r in staged):raise ValueError('priority_run_id_reused')
         run={'unit':unit,'run_id':run_id,'requests':[]};staged.append(run)
     old=state['units'].get(unit,{'ordinary':0,'owner_requests':0})
-    caps=request_caps(unit,old['ordinary'],kind=kind,role=role,owner_requests=old['owner_requests'])
+    caps=request_caps(unit,old['ordinary'],kind=kind,role=role,owner_requests=old['owner_requests'],plan=plan)
     row={'id':request_id,'kind':kind,'role':role,'reservation':caps,'status':'PENDING',
          'target_request_id':target_request_id,'correction_receipt_sha256':correction_receipt_sha256}
     run['requests'].append(row)
     after=validate_sequence(plan,staged,unknowns=unknowns)
     protected=future_reservation(plan,staged)
     total=check_affordability(state['accounted_micros'],caps['cost_micros'],protected['protected_micros'])
-    if (total>BUDGET or BASELINE['requests']+after['new_requests']+protected['protected_requests']>444
-            or BASELINE['runs']+after['new_runs']>57):
+    request_limit=BOUND_RECOVERY['max_stage_requests'] if bound_recovery(plan) else 444
+    if (total>BUDGET or BASELINE['requests']+after['new_requests']+protected['protected_requests']>request_limit
+            or BASELINE['runs']+after['new_runs']>57
+            or after['input_tokens']+protected['protected_input_tokens']>plan['max_stage_input_tokens']
+            or after['output_tokens']+protected['protected_output_tokens']>plan['max_stage_output_tokens']):
         raise ValueError('priority_complete_future_route_unfunded')
     return {'can_send':False,'reason':'priority_paid_window_not_authorized',
             'accounted_micros':state['accounted_micros'],'request_reservation':caps,

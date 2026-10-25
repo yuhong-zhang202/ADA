@@ -53,6 +53,10 @@ def interface_packet(ledger):
     for entry in runtime.records(ledger):
         if entry['unit'] not in policy.COMPATIBILITY:continue
         ctx=_context(ledger,entry['run_id']);store=ctx['store']
+        if ('bound_reference_recovery' in ledger.plan
+                and entry['run_id']==policy.BOUND_PARENT.split(':')[0]):
+            items.append(bound_interface_result(ledger,require_success=True))
+            continue
         if len(entry['requests'])!=1:raise ValueError('priority_interface_single_result_required')
         rid=entry['requests'][0]['id'];row=ledger.request(rid)
         events=[e for e in store.events() if e['kind']=='priority_interface_checked']
@@ -100,6 +104,64 @@ def record_interface_check(ledger,run_id,envelope):
         if len(old)!=1 or old[0]['payload']!=payload:raise ValueError('priority_interface_check_changed')
         return old[0]['id']
     return ctx['store'].append(Identity(),'priority_interface_checked',payload)
+
+
+def bound_interface_result(ledger,*,require_success):
+    """Recheck the unique real child; the original failed event stays untouched."""
+    from ada.state import bound_reference_bridge as bridge
+    from ada.state import priority_delivery_budget as policy
+    from ada.state import priority_interface_recovery as recovery
+    from ada.state.contract_repair_session import OUTCOME_KEY
+    parent=policy.BOUND_PARENT;run_id=parent.split(':')[0];child_id=parent+':contract:1'
+    ctx=_context(ledger,run_id);store=ctx['store'];events=store.events()
+    bridge.verify_bridge(ledger,ledger.plan['bound_reference_recovery']['bridge'])
+    case=ledger._bound_reference_contexts[policy.COMPATIBILITY[3]]['case']
+    state=store.load();child=ledger.request(child_id)
+    completed=[e for e in events if e['kind']=='priority_interface_recovery_checked']
+    if state is None:
+        if child or completed:raise ValueError('priority_bound_recovery_state_missing')
+        if require_success:raise ValueError('priority_bound_recovery_not_complete')
+        return None
+    model=ctx['model'];model.model.bind_thin_request(parent)
+    parent_payload=model.model.project(copy.deepcopy(case.envelope))
+    parent_original=model.original_request_reader(parent,copy.deepcopy(case.envelope))
+    parent_action=Action.parse(json.loads(parent_original['host_interpretation']['raw']))
+    recovery.initialize(store,case,bridge.initialization_binding(ledger,case),ledger=ledger,
+        original_payload=parent_payload,original_action=parent_action,verify_only=True)
+    initialized=[e for e in events if e['kind']==recovery.EVENT_KIND]
+    if OUTCOME_KEY not in state:
+        if completed:raise ValueError('priority_bound_recovery_outcome_missing')
+        if require_success:raise ValueError('priority_bound_recovery_not_complete')
+        return None
+    ids=[r[0] for r in ledger.db.execute('SELECT id FROM requests WHERE run_id=? ORDER BY rowid',(run_id,))]
+    if ids!=[parent,child_id]:raise ValueError('priority_bound_recovery_extra_request')
+    original=ctx['model'].original_request_reader(child_id,copy.deepcopy(case.envelope))
+    if original.get('offline_fixture') or any(original.get(k)!=v for k,v in child.items()):
+        raise ValueError('priority_bound_recovery_original_changed')
+    action=Action.parse(json.loads(original['host_interpretation']['raw']))
+    checked=case.check(action,copy.deepcopy(case.envelope))
+    if checked['errors']:raise ValueError('priority_bound_recovery_full_check_failed')
+    payload={'unit':policy.COMPATIBILITY[3],'request_id':child_id,'request_sha256':digest(child),
+        'envelope':copy.deepcopy(case.envelope),'materials':_materials(ctx),
+        'action_sha256':digest(vars(action)),'checks':checked,
+        'original_failure_sha256':bridge.PINS[run_id]['event_sha256'],
+        'initialization_sha256':digest(initialized[0]),'coordinator_outcome':copy.deepcopy(state[OUTCOME_KEY]),
+        'formal_acceptance':False}
+    if completed:
+        if len(completed)!=1 or completed[0]['payload']!=payload:
+            raise ValueError('priority_bound_recovery_check_changed')
+        return dict(payload,event_id=completed[0]['id'])
+    if require_success:raise ValueError('priority_bound_recovery_check_missing')
+    return payload
+
+
+def record_bound_interface_recovery(ledger):
+    from ada.state import priority_delivery_budget as policy
+    value=bound_interface_result(ledger,require_success=False)
+    if value is None:raise ValueError('priority_bound_recovery_not_complete')
+    if 'event_id' in value:return value['event_id']
+    store=_context(ledger,policy.BOUND_PARENT.split(':')[0])['store']
+    return store.append(Identity(),'priority_interface_recovery_checked',value)
 
 
 def qualification_packet(ledger):
