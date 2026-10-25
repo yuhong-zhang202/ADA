@@ -1,6 +1,7 @@
 """Offline entry tests: synthetic temporary history only; no real authority."""
 import copy
 import json
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -188,6 +189,30 @@ def test_dispatch_uses_priority_entry(monkeypatch):
     from ada.cli_gate_a import main
     monkeypatch.setattr(entry, 'main', lambda argv: {'called': argv})
     assert main(['priority', 'preflight', '--freeze', 'f.json']) == {'called': ['preflight', '--freeze', 'f.json']}
+
+
+@pytest.mark.parametrize('operation', ['prepare', 'preflight'])
+def test_console_success_does_not_turn_json_result_into_error_exit(operation, monkeypatch, capsys, tmp_path):
+    """The installed console wrapper uses sys.exit(ada.cli.main())."""
+    from ada import cli
+    import ada.cli_gate_a as gate_cli
+    result = {'status': 'PREPARED_NOT_ADMITTED', 'paid_enabled': False,
+              'gate_a_pass': False, 'model_api_calls': 0}
+    monkeypatch.setattr(gate_cli, 'project_root', lambda: tmp_path)
+    monkeypatch.setattr(gate_cli, 'shared_stage', lambda root: tmp_path / 'unused-stage')
+    monkeypatch.setattr(entry, operation, lambda *args, **kwargs: result)
+    argv = ['ada', 'gate-a', 'priority', operation, '--freeze', str(tmp_path / 'unused.json')]
+    if operation == 'prepare':
+        argv += ['--environment', 'unused-environment', '--corpus', 'unused-corpus',
+                 '--grants', 'unused-grants', '--enterprise', 'software-test']
+    monkeypatch.setattr(sys, 'argv', argv)
+    with pytest.raises(SystemExit) as stopped:
+        sys.exit(cli.main())
+    assert stopped.value.code in (None, 0)
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == result
+    assert captured.err == ''
+    assert not (tmp_path / 'unused-stage').exists()
 
 
 def test_all_real_interface_bindings_survive_fresh_process_objects(frozen, seeded, tmp_path, monkeypatch):

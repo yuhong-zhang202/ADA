@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-25",
+  "base_commit": "05612ea5a5212a058cb1e3c9ac526bb83afb82c5",
+  "failure": "Installed console entry passes the printed result dictionary to sys.exit, producing exit 1 despite successful prepare/preflight.",
+  "before": {
+    "result": "2 failed in 0.35s",
+    "log_sha256": "be33d58653703229a78ecf2e150516eb583fffb0ff5fe8ba9180f4b9b11346ad"
+  },
+  "after": {
+    "result": "110 passed in 5.80s",
+    "log_sha256": "d8070493fd235266ef51ac9ab8cf216363f8963826c02e6b01b41ddfb76ac380"
+  },
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest -p no:cacheprovider tests/unit/test_priority_entry.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_interface_preflight.py tests/integration/test_gate_a_recovery.py -q",
+  "files_sha256": {
+    "src/ada/cli_gate_a_priority.py": "97eda6c6fd7a7dfae68c2ef2410c51cafb39eedbaab776f4709a8eefbfa5dc71",
+    "tests/unit/test_priority_entry.py": "6c78ce7e117383439db18ff829b8951eccabe8fed9ba76ac09e9209feeb355a9"
+  },
+  "actual_cli_recheck": "gate_a_priority_actual_preflight.json",
+  "paid_calls": 0,
+  "original_ledger_mutated": false,
+  "formal_acceptance": false,
+  "dedicated_review": "PENDING_NEW_DIFF_EXTERNAL_REVIEW_AUTHORIZATION"
+}

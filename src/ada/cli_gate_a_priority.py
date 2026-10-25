@@ -566,4 +566,6 @@ def main(argv=None):
                     candidate=args.candidate, mappings=args.mappings, revision=args.revision,
                     previous_report_sha256=args.previous_report_sha256, revision_basis=args.revision_basis)
     print(json.dumps(result, ensure_ascii=False))
-    return result
+    # Console entry points pass this value to sys.exit(). JSON belongs on stdout;
+    # successful command execution is separate from the reported admission state.
+    return 0
