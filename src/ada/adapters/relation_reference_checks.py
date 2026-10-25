@@ -239,9 +239,9 @@ def diagnose_repair_references(parameters, state, specification, *, path_prefix=
             reference(value, requirement_ids, path + ('affected_requirement_ids', j), 'unknown_affected_requirement',
                       'Choose from all merged final requirement identifiers; this does not prove that a definition changed.')
         if disposition['decision'] == 'accept' and not (set(affected) & changed):
-            # The original invariant cannot be discharged by an arbitrary guess
-            # about which unknown affected ID the model will choose.
-            if not affected or not any(value not in by_requirement for value in affected) or set(requirement_ids) != changed:
+            # An existing unknown slot can select a changed definition. Keep
+            # the full domain; the final host check rejects unchanged choices.
+            if not affected or not any(value not in by_requirement for value in affected) or not changed:
                 terminal('accepted_issue_change_not_established',
                          'An accepted finding requires an actually changed affected definition; the existing references do not establish that invariant.', path)
 

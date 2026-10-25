@@ -210,6 +210,67 @@ def test_unresolved_and_reject_do_not_require_business_definition_changes(fixtur
         assert diagnose(p, state, spec).total_errors == 0
 
 
+@pytest.mark.parametrize('keep_unchanged_reference', [False, True])
+def test_accepted_unknown_reference_can_select_changed_requirement_from_full_domain(fixture, keep_unchanged_reference):
+    p, state, spec = fixture
+    update = _seed_requirement(); update['description'] += ' Updated neutral definition.'
+    p['updates'] = [update]
+    affected = ['REQ-B', 'MISSING'] if keep_unchanged_reference else ['MISSING']
+    p['dispositions'][0].update(decision='accept', affected_requirement_ids=affected)
+    before = canonical(p)
+    report = diagnose(p, state, spec)
+    assert report.total_errors == 1
+    assert report.errors[0].target.values == ('REQ-A', 'REQ-B')
+    assert report.errors[0].path == ('parameters', 'dispositions', 0,
+                                     'affected_requirement_ids', len(affected) - 1)
+    assert canonical(p) == before
+    plan = repair_plan(p, state, spec)
+    p['dispositions'][0]['affected_requirement_ids'][-1] = 'REQ-A'
+    assert replace_candidate(plan, p, state, spec)['parameters'] == p
+    contract.apply_repair(copy.deepcopy(state), p, spec)
+
+
+@pytest.mark.parametrize('identical_update', [False, True])
+def test_accepted_unknown_reference_without_actual_change_remains_terminal(fixture, identical_update):
+    p, state, spec = fixture
+    if identical_update:
+        p['updates'] = [_seed_requirement()]
+    p['dispositions'][0].update(decision='accept', affected_requirement_ids=['MISSING'])
+    report = diagnose(p, state, spec)
+    assert any(e.code == 'accepted_issue_change_not_established' and e.target is None
+               for e in report.errors)
+    with pytest.raises(ContractRepairError, match='nonrepairable_contract_error'):
+        repair_plan(p, state, spec)
+
+
+def test_accepted_known_unchanged_reference_is_not_reopened_for_repair(fixture):
+    p, state, spec = fixture
+    update = _seed_requirement(); update['description'] += ' Updated neutral definition.'
+    p['updates'] = [update]
+    p['dispositions'][0].update(decision='accept', affected_requirement_ids=['REQ-B'])
+    # A separate reference failure must not make this legal, unchanged ID editable.
+    p['mappings'][0]['item_id'] = 'MAP-1'
+    report = diagnose(p, state, spec)
+    assert set(targets(report)) == {('parameters', 'mappings', 0, 'item_id')}
+    assert any(e.code == 'accepted_issue_change_not_established' and e.target is None
+               for e in report.errors)
+    with pytest.raises(ContractRepairError, match='nonrepairable_contract_error'):
+        repair_plan(p, state, spec)
+
+
+def test_accepted_unknown_reference_selecting_unchanged_is_rejected_by_full_host(fixture):
+    p, state, spec = fixture
+    update = _seed_requirement(); update['description'] += ' Updated neutral definition.'
+    p['updates'] = [update]
+    p['dispositions'][0].update(decision='accept', affected_requirement_ids=['MISSING'])
+    plan = repair_plan(p, state, spec)
+    p['dispositions'][0]['affected_requirement_ids'] = ['REQ-B']
+    with pytest.raises(ValueError, match='relation_accepted_issue_without_change'):
+        contract.apply_repair(copy.deepcopy(state), p, spec)
+    with pytest.raises(ContractRepairError, match='replacement_failed_complete_host_validation'):
+        replace_candidate(plan, p, state, spec)
+
+
 def test_batch_error_count_and_feedback_limits_never_silently_allow_subset(fixture):
     p, state, spec = fixture
     # All these existing dependency slots may choose REQ-B. No definitions are

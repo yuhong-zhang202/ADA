@@ -2,12 +2,6 @@
   "version": "priority-reference-offline-regressions-v1",
   "base_commit": "e75172d",
   "change_scope": "local reference diagnostics for existing one-correction mechanism; no schema/prompt/ledger/budget/source/acceptance changes",
-  "code_sha256": {
-    "src/ada/adapters/relation_reference_checks.py": "7e0b066ceb7df1e7f6e1c2a410d2f740e2aeb6d7c8e79d7a43c285ba9117f03e",
-    "src/ada/agent/readiness.py": "78379e8448ad6d716e6f5a5ac758a9095559c7c0eb827ab8edfbcd1ecec279a0",
-    "tests/unit/test_relation_reference_checks.py": "327abcd78cacb4b4f440b6a18fbb78a771baa399839d278616d2b4958e001c97",
-    "tests/integration/test_relation_reference_repair_runtime.py": "ea5eb218e4f47b27b87ca7f2f4047a5fa137a817bbc6abd15772b8f6b88c1940"
-  },
   "suites": [
     {
       "files": [
@@ -44,7 +38,7 @@
     "targeted_recheck": "resolved; no other confirmed P1/P2",
     "independent_test_result": "36 passed in 0.11s"
   },
-  "external_dedicated_review": "pending_for_this_diff",
+  "external_dedicated_review": "first review completed with one P2; fixed and regression tested; targeted followup pending",
   "paid_calls_during_fix": 0,
   "real_supplier_reference_correction_verified": false,
   "business_acceptance": false,
@@ -53,5 +47,29 @@
     "Unknown target field or an index that depends on an unresolved target is nonrepairable when its complete validity cannot be established.",
     "Returned full reference domains are not semantic recommendations; independent semantic review remains required.",
     "Current neutral interface window has zero correction slots and remains failed."
-  ]
+  ],
+  "code_sha256_for_initial_suites": {
+    "src/ada/adapters/relation_reference_checks.py": "7e0b066ceb7df1e7f6e1c2a410d2f740e2aeb6d7c8e79d7a43c285ba9117f03e",
+    "src/ada/agent/readiness.py": "78379e8448ad6d716e6f5a5ac758a9095559c7c0eb827ab8edfbcd1ecec279a0",
+    "tests/unit/test_relation_reference_checks.py": "327abcd78cacb4b4f440b6a18fbb78a771baa399839d278616d2b4958e001c97",
+    "tests/integration/test_relation_reference_repair_runtime.py": "ea5eb218e4f47b27b87ca7f2f4047a5fa137a817bbc6abd15772b8f6b88c1940"
+  },
+  "initial_suites_commit": "e4f2b95",
+  "followup_p2": {
+    "finding": "A correctable unknown affected ID was incorrectly terminal when some final requirements were unchanged.",
+    "resolution": "Allow existing unknown slots to select from the unchanged complete identifier domain when an actually changed definition exists; complete host validation still rejects unchanged choices.",
+    "before_fix": "3 failed, 3 passed, 36 deselected in 0.09s",
+    "before_log_sha256": "4d4cbc65baf4d490fc0b7770ef939ad5ede2ed9a93c8af031274ef64528a8c4f",
+    "after_fix": "92 passed in 1.70s",
+    "after_log_sha256": "2715da9edee58f78d904cb5f801ecdf3db9c154a53878776d7fd8fc1e4377b4d",
+    "test_files": [
+      "tests/unit/test_relation_reference_checks.py",
+      "tests/integration/test_relation_reference_repair_runtime.py",
+      "tests/unit/test_contract_repair.py"
+    ],
+    "code_sha256": {
+      "src/ada/adapters/relation_reference_checks.py": "f69cae7c431be9a0f4d3ebfc5c60e627c877d22bcdad46abc54fdd19624c1fdd",
+      "tests/unit/test_relation_reference_checks.py": "882757c8328235bd27dc90d6e67e697796601c463f09d1c23514279b4fb9e345"
+    }
+  }
 }
