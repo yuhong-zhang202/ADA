@@ -38,7 +38,7 @@
     "targeted_recheck": "resolved; no other confirmed P1/P2",
     "independent_test_result": "36 passed in 0.11s"
   },
-  "external_dedicated_review": "first review completed with one P2; fixed and regression tested; targeted followup pending",
+  "external_dedicated_review": "completed: e4f2b95 first review found one P2; a5b8be8 targeted followup confirmed resolution with no new actionable P0/P1/P2; reviewers did not rerun tests",
   "paid_calls_during_fix": 0,
   "real_supplier_reference_correction_verified": false,
   "business_acceptance": false,
@@ -71,5 +71,6 @@
       "src/ada/adapters/relation_reference_checks.py": "f69cae7c431be9a0f4d3ebfc5c60e627c877d22bcdad46abc54fdd19624c1fdd",
       "tests/unit/test_relation_reference_checks.py": "882757c8328235bd27dc90d6e67e697796601c463f09d1c23514279b4fb9e345"
     }
-  }
+  },
+  "dedicated_review_receipt": "gate_a_priority_reference_dedicated_review.json"
 }

@@ -1,6 +1,6 @@
 # Gate A 优先交付：运行与停点交接
 
-2026-10-25最新：负责人已明确批准[有限恢复](GATE_A_PRIORITY_AUTHORIZED_WINDOW.md)，运行前授权/源码审查/只读前检完成；真实七接口在第四项 `relation_mapping_coverage` 失败后停止，不能继续本窗口。前三项通过，后三项未运行；资格与完整Gate A未启动，进度仍75%。[实际运行与费用](reports/gate_a_priority_live_interfaces.json)保留原结果。下述固定顺序和停止标准未变；离线引用诊断修复不赋予新run或纠错槽位。
+2026-10-25最新：负责人已明确批准[有限恢复](GATE_A_PRIORITY_AUTHORIZED_WINDOW.md)，运行前授权/源码审查/只读前检完成；真实七接口在第四项 `relation_mapping_coverage` 失败后停止，不能继续本窗口。前三项通过，后三项未运行；资格与完整Gate A未启动，进度仍75%。[实际运行与费用](reports/gate_a_priority_live_interfaces.json)保留原结果。下述固定顺序和停止标准未变；离线引用诊断修复及专门Review已完成（[结果与限制](GATE_A_PRIORITY_INTERFACE_RESULT.md)），不赋予新run或纠错槽位。
 
 ## 准备及只读前检
 

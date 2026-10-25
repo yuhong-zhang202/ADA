@@ -1,6 +1,6 @@
 # 当前阶段：Gate A / Issue #30
 
-2026-10-25最新执行：负责人明确批准有限恢复，已登记授权并通过158项软件测试和定向Codex Review；真实接口前3项通过，第4项修订返回不存在的计划引用 `MAP-1`，被主机按 `relation_mapping_coverage` 正确拒绝，当前窗口停止。后3接口、资格及完整Gate A均未启动，进度仍75%。本轮4请求估算¥0.105892；累计占用¥22.225138／¥40，含原两笔UNKNOWN¥0.303264，无新增UNKNOWN/PENDING。见[实际收据](reports/gate_a_priority_live_interfaces.json)、[授权记录](GATE_A_PRIORITY_AUTHORIZED_WINDOW.md)。正在离线补齐已批准引用纠错的可定位诊断，原模型响应及失败不改写，不启用新付费窗口。
+2026-10-25最新执行：负责人明确批准有限恢复，已登记授权并通过158项软件测试和定向Codex Review；真实接口前3项通过，第4项修订返回不存在的计划引用 `MAP-1`，被主机按 `relation_mapping_coverage` 正确拒绝，当前窗口停止。后3接口、资格及完整Gate A均未启动，进度仍75%。本轮4请求估算¥0.105892；累计占用¥22.225138／¥40，含原两笔UNKNOWN¥0.303264，无新增UNKNOWN/PENDING。见[实际收据](reports/gate_a_priority_live_interfaces.json)、[授权记录](GATE_A_PRIORITY_AUTHORIZED_WINDOW.md)。已离线补齐既有引用纠错的错误定位；初版269项相关与159项准入回归通过，专门Review发现的P2另经92项相关回归及定向复审闭合，计数不相加。见[本轮结果](GATE_A_PRIORITY_INTERFACE_RESULT.md)及[专门审查收据](reports/gate_a_priority_reference_dedicated_review.json)。实际模型纠错未验证，原响应及失败不改写，不启用新付费窗口。
 
 ## 恢复前的准备记录（保留当时状态）
 
@@ -12,7 +12,7 @@
 
 随后补充限定的离线验收能力判定，并修复新资格规则正文错误沿用旧来源hash的问题；131项相关测试通过，追加改动[定向Review已完成](reports/gate_a_priority_dedicated_review_2f9331a.json)。案例准备者的自动历史摘要暴露已如实记录并停用且无文件产出；改用禁用记忆注入的独立准备会话，材料审查完成。没有百炼调用、原账本修改或业务PASS。[新增记录](reports/gate_a_priority_offline_review.md)
 
-## 最新：优先业务交付，离线连接与审查（2026-10-25）
+## 恢复前的历史记录：优先业务交付，离线连接与审查（2026-10-25）
 
 负责人指示「由你决定路线」后，选择[优先交付方案](GATE_A_PRIORITY_DELIVERY_PLAN.md)：原六次O/N对照和四诊断不再是Gate A前置，未记为完成；短方法直接提供、N关系推导、薄接口及每run一次ADA有限合同纠错（负责人合同失败即停），保留完整八条款与GA-AC-01～10标准。[参考资料复核](reports/gate_a_priority_reference_review.md)支持收敛现有Harness；接口正常后仍有关键语义缺口就停止，不再扩纠错器。
 
