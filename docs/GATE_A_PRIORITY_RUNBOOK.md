@@ -1,6 +1,6 @@
 # Gate A 优先交付：运行与停点交接
 
-2026-10-25。依据[已选路线](GATE_A_PRIORITY_DELIVERY_PLAN.md)与[入口实现记录](reports/gate_a_priority_offline_review.md)。**当前付费 NO-GO，Gate A 仍为 75% 交付证据估计、未验收。** `AUTHORIZATION=None`、`COVERAGE_ADMISSION=None`；独立资格案例尚未准备。`f0bf875` 新差异的专门 Review 被自动审批拒绝，待负责人确认本次限定代码外发；本清单不替代该审查，也不授予恢复百炼调用权限。
+2026-10-25。依据[已选路线](GATE_A_PRIORITY_DELIVERY_PLAN.md)与[入口实现记录](reports/gate_a_priority_offline_review.md)。**当前付费 NO-GO，Gate A 仍为 75% 交付证据估计、未验收。** `AUTHORIZATION=None`；离线覆盖能力已改为绑定证据的host判定，待本次定向审查；独立资格案例尚未完成。负责人已批准本次限定代码外发，`34e9f6f` 相对 `53f734e` 的专门 Review 已完成、无可确认 P0–P2；本清单不替代该审查，也不授予恢复百炼调用权限。
 
 ## 准备及只读前检
 

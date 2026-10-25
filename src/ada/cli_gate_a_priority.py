@@ -26,9 +26,31 @@ from ada.state.stage import StageLedger
 from ada.tools.readiness import ReadinessTools
 
 VERSION = 'priority-entry-v1'
-# No self-authored JSON "PASS" can open this gate. The outstanding coverage
-# decision must be resolved in the reviewed implementation before paid release.
-COVERAGE_ADMISSION = None
+# Host decision about offline capability, not actual requirement coverage or
+# business acceptance. The supporting review covers the pre-change code only;
+# this decision remains subject to the normal dedicated review/release process.
+# Source code itself is already bound by implementation(root), not duplicated here.
+COVERAGE_ADMISSION = {
+    'version': 'priority-offline-coverage-admission-v1',
+    'decision': 'OFFLINE_CAPABILITY_SUPPORTED',
+    'scope': 'existing_checks_and_evidence_bound_mixed_outcome_workflow',
+    'supporting_review_commit': '34e9f6fe91793b584bc970c6e5b025b4c3e743d2',
+    'main_identity_repair_required': True,
+    'validation_missing_is_data_blocker': False,
+    'actual_requirement_coverage_accepted': False,
+    'business_result_accepted': False,
+    'paid_authority': False,
+    'runtime_reviews_required': ['complete_requirements', 'observed_recovery_basis_and_noninterference',
+                                 'all_selected_repair_conditions', 'external_actual_artifact_acceptance'],
+    'evidence_sha256': {
+        'PRODUCT_SCOPE.md': '5444146bc1a4fc894aaa354486819d3292ef01d3ca6908248ce0e913ba1b4684',
+        'docs/GATE_A_PRIORITY_DELIVERY_PLAN.md': '6fad45d1b261972e9da289478d6f837b58aaab66803a91153c45207bdc200e6a',
+        'docs/reports/gate_a_acceptance_capability_audit.md': 'e2926da83173fe72018a7ef6f3d9b194bd9b795b3b9b2e52129403390f60d6ac',
+        'docs/reports/gate_a_acceptance_capability_audit.json': 'd21b943e8ea998e0b4395cd6cb4de96ca0aa85a6e88c4edfc40fdddc6216e263',
+        'docs/reports/gate_a_priority_entry_tests.json': 'b4ae9267d59509fa4e4d8255d4a633fa0ed0ceec10840aa51617c025faa4dda9',
+        'docs/reports/gate_a_priority_dedicated_review_34e9f6f.json': 'cf9c784e665ed6d607b58cbc7274e5320c0c77118a4645b295ba4d54f9da61b4',
+    },
+}
 
 
 def read_bytes(path, limit=1048576):
@@ -36,6 +58,14 @@ def read_bytes(path, limit=1048576):
     if any(p.is_symlink() for p in (path, *path.parents)) or not path.is_file() or path.stat().st_size > limit:
         raise ValueError('priority_unsafe_input')
     return path.read_bytes()
+
+
+def coverage_admission(root):
+    """Verify pinned host evidence; never interpret a supplied JSON decision."""
+    for relative, expected in COVERAGE_ADMISSION['evidence_sha256'].items():
+        if hashlib.sha256(read_bytes(Path(root) / relative)).hexdigest() != expected:
+            raise ValueError('priority_coverage_evidence_changed')
+    return copy.deepcopy(COVERAGE_ADMISSION)
 
 
 def write_new(path, value):
@@ -171,6 +201,7 @@ def interface_material(case):
 
 def prepare(root, stage, output, *, environment, corpus, grants, enterprise,
             qualification_case=None, qualification_corpus=None, qualification_grants=None):
+    coverage = coverage_admission(root)
     source = Source(environment)
     module = interface_module()
     if tuple(module.UNITS) != policy.COMPATIBILITY:
@@ -192,7 +223,7 @@ def prepare(root, stage, output, *, environment, corpus, grants, enterprise,
     freeze = {'version': VERSION, 'code': implementation(root), 'environment': str(Path(environment).resolve()),
         'source_version': source.version, 'knowledge': knowledge_inputs(corpus, grants, enterprise, source),
         'qualification': qualification, 'interfaces': interfaces, 'prior_snapshot': prior,
-        'proposed_policy': proposed, 'coverage_admission': COVERAGE_ADMISSION,
+        'proposed_policy': proposed, 'coverage_admission': coverage,
         'semantic_answers_in_runtime': False}
     write_new(output, freeze)
     return {'freeze_sha256': digest(freeze), 'model_api_calls': 0, 'paid_enabled': False,
@@ -201,14 +232,14 @@ def prepare(root, stage, output, *, environment, corpus, grants, enterprise,
 
 def blockers(freeze):
     return ([ 'priority_paid_window_not_authorized'] if runtime.AUTHORIZATION is None else []) + (
-        ['priority_coverage_admission_pending'] if COVERAGE_ADMISSION is None else []) + (
         ['priority_qualification_materials_missing'] if freeze.get('qualification') is None else [])
 
 
 def load_freeze(root, path):
+    coverage = coverage_admission(root)
     freeze = json.loads(read_bytes(path, 4194304))
     if (freeze.get('version') != VERSION or freeze.get('code') != implementation(root)
-            or freeze.get('coverage_admission') != COVERAGE_ADMISSION
+            or freeze.get('coverage_admission') != coverage
             or freeze.get('semantic_answers_in_runtime') is not False):
         raise ValueError('priority_freeze_changed')
     source = Source(freeze['environment'])

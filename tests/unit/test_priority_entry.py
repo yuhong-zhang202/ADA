@@ -24,6 +24,11 @@ def forbidden(*args, **kwargs):
 @pytest.fixture
 def frozen(seeded, tmp_path, monkeypatch):
     ledger, snapshot, _ = seeded
+    root = Path(entry.__file__).resolve().parents[2]
+    for relative in entry.COVERAGE_ADMISSION['evidence_sha256']:
+        target = tmp_path / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((root / relative).read_bytes())
     environment = tmp_path / 'environment'
     prepare_environment(environment)
     original = CatalogSource(environment)
@@ -65,7 +70,11 @@ def test_prepare_preflight_are_readonly_and_honest(frozen, monkeypatch, tmp_path
     assert value['paid_enabled'] is False and value['gate_a_pass'] is False
     assert value['model_api_calls'] == 0
     assert set(value['blockers']) == {'priority_paid_window_not_authorized',
-        'priority_coverage_admission_pending', 'priority_qualification_materials_missing'}
+        'priority_qualification_materials_missing'}
+    frozen_value = json.loads(path.read_bytes())
+    assert frozen_value['coverage_admission'] == entry.coverage_admission(tmp_path)
+    assert frozen_value['coverage_admission']['actual_requirement_coverage_accepted'] is False
+    assert frozen_value['coverage_admission']['main_identity_repair_required'] is True
     assert list(ledger.db.iterdump()) == before
     assert not (ledger.directory / 'sender.lock').exists()
 
@@ -94,6 +103,46 @@ def test_freeze_cannot_supply_authority_or_coverage(frozen, tmp_path):
         entry.preflight(tmp_path, ledger.directory, path)
     with pytest.raises(PermissionError, match='not_authorized'):
         entry.execute_unit(tmp_path, ledger.directory, path, tmp_path / 'runs', policy.FULL, execute=True)
+
+
+@pytest.mark.parametrize('relative', entry.COVERAGE_ADMISSION['evidence_sha256'])
+def test_coverage_evidence_changes_revoke_frozen_admission(frozen, tmp_path, relative):
+    ledger, path, _, _ = frozen
+    before = list(ledger.db.iterdump())
+    evidence = tmp_path / relative
+    evidence.write_bytes(evidence.read_bytes() + b'\nchanged\n')
+    with pytest.raises(ValueError, match='coverage_evidence_changed'):
+        entry.preflight(tmp_path, ledger.directory, path)
+    assert list(ledger.db.iterdump()) == before
+
+
+@pytest.mark.parametrize('field,value', [
+    ('version', 'different'), ('main_identity_repair_required', False),
+    ('validation_missing_is_data_blocker', True), ('actual_requirement_coverage_accepted', True),
+    ('business_result_accepted', True), ('paid_authority', True), ('runtime_reviews_required', []),
+])
+def test_frozen_capability_cannot_relax_runtime_acceptance(frozen, tmp_path, field, value):
+    ledger, path, _, _ = frozen
+    freeze = json.loads(path.read_bytes())
+    freeze['coverage_admission'][field] = value
+    path.write_bytes(canonical(freeze))
+    with pytest.raises(ValueError, match='freeze_changed'):
+        entry.preflight(tmp_path, ledger.directory, path)
+
+
+def test_coverage_admission_is_detached_host_metadata_not_model_material(frozen, tmp_path):
+    ledger, path, _, _ = frozen
+    approved = entry.coverage_admission(tmp_path)
+    approved['runtime_reviews_required'].clear()
+    assert entry.coverage_admission(tmp_path)['runtime_reviews_required']
+    freeze = json.loads(path.read_bytes())
+    source, knowledge, case = entry.materials(freeze, policy.COMPATIBILITY[0])
+    manifest = entry.manifest_for(ledger, freeze, policy.COMPATIBILITY[0], source, knowledge, case)
+    body = json.dumps({'manifest': manifest, 'envelope': case.envelope})
+    assert 'coverage_admission' not in body
+    assert 'priority-offline-coverage-admission-v1' not in body
+    assert 'gate_a_acceptance_capability_audit' not in body
+    assert runtime.AUTHORIZATION is None
 
 
 def test_changed_original_ledger_blocks_before_new_window(frozen, tmp_path):

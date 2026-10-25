@@ -1,0 +1,31 @@
+{
+  "version": "priority-offline-test-receipt-v1",
+  "base_commit": "34e9f6fe91793b584bc970c6e5b025b4c3e743d2",
+  "tested_working_tree_hashes": {
+    "src/ada/cli_gate_a_priority.py": "01972e90dd2a6bf7fe1d207525d83d97b80462019f8eb942306206b7dd2b072b",
+    "scripts/build_requirement_knowledge.py": "948d4645f5bc5cef1fe9018ebec3ffa60064c391375a26acade39c74c21fc178",
+    "tests/unit/test_priority_entry.py": "90c505e2bca4113a20422021fa17ba0fcd8e8896359ddfd01a8707efeb2afdc4",
+    "tests/unit/test_qualification_knowledge_provenance.py": "ae96a8856bc1b717da04ae314976eaee98c75a5534a775937a5b61abaf4e151d",
+    "tests/integration/test_priority_entry_recovery.py": "c61f235180d0da97b6d1204245f22fcfdbf177ac435a17cb7ee5177cd1a9f560",
+    "tests/integration/test_priority_interface_preflight.py": "307b40ed8ff2e3741691457b3027c2bf1238d16545981a4820c4687e2a79d0b4",
+    "tests/integration/test_gate_a_recovery.py": "ebb325b715a29630e0678077e7077e4b8161f2079886b192d39398118d211526"
+  },
+  "command": "env -u DASHSCOPE_API_KEY -u OPENAI_API_KEY PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest -p no:cacheprovider tests/unit/test_priority_entry.py tests/unit/test_qualification_knowledge_provenance.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_interface_preflight.py tests/integration/test_gate_a_recovery.py -q",
+  "result": "131 passed in 8.01s",
+  "exit_code": 0,
+  "log_sha256": "33bd0d5f4fff01583ef49b88ff5200a7de5788a642b274d4ba46707b46e87b68",
+  "model_api_calls": 0,
+  "scope": "software-only temporary ledgers and synthetic rules; original ledger and actual source not opened; no actual Docker",
+  "covers": [
+    "offline capability gate evidence/version freeze without paid authority",
+    "qualification rule origin and exact-body digest",
+    "same-run review/recovery and neutral interfaces",
+    "console exit status regression"
+  ],
+  "does_not_prove": [
+    "actual model interface compatibility",
+    "requirement semantics",
+    "formal source repair",
+    "Gate A acceptance"
+  ]
+}
