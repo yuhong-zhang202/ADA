@@ -82,6 +82,7 @@ def test_prepare_preflight_are_readonly_and_honest(frozen, monkeypatch, tmp_path
 @pytest.mark.parametrize('unit', policy.UNITS)
 @pytest.mark.parametrize('execute', [False, True])
 def test_all_execution_denied_before_writer_or_transport(tmp_path, monkeypatch, unit, execute):
+    monkeypatch.setattr(runtime, 'AUTHORIZATION', None)
     assert runtime.AUTHORIZATION is None
     monkeypatch.setattr(entry, 'StageLedger', forbidden)
     monkeypatch.setattr(entry, 'ReadOnlyLedger', forbidden)

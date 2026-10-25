@@ -1,8 +1,8 @@
-"""V30 hooks for the existing StageLedger, with paid authorization absent.
+"""V30 hooks for the existing StageLedger and one human-approved finite window.
 
 No separate ledger or sender. All admissions run inside StageLedger's existing
-transaction and sender lock. Only a later reviewed, explicit human receipt may
-replace AUTHORIZATION; run manifests and model outputs cannot supply it.
+transaction and sender lock. AUTHORIZATION records the explicit human approval;
+run manifests and model outputs cannot replace or extend it.
 """
 import copy
 from datetime import datetime,timezone
@@ -15,7 +15,26 @@ from ada.state import priority_delivery_budget as policy
 from ada.state.control import Reservation
 
 VERSION=policy.VERSION
-AUTHORIZATION=None
+AUTHORIZATION={
+    'version':'priority-human-authorization-v1',
+    'approved_at_utc':'2026-10-25',
+    'human_confirmation':'确认，请继续',
+    'confirmation_context':'恢复有限付费窗口',
+    'proposal_commit':'361dbae9afd178bb77bd9d6ddb715025450534e2',
+    'proposal_path':'docs/GATE_A_PRIORITY_EXECUTION_APPROVAL.md',
+    'proposal_sha256':'b8723628aabc17be1d289a590dd1791e0bf38aeea5982ee36823d8f948e1d6a3',
+    'policy_version':VERSION,
+    'prior_plan_sha256':policy.PRIOR_PLAN_SHA256,
+    'prior_ledger_fingerprint':policy.PRIOR_LEDGER_FINGERPRINT,
+    'max_stage_cost_micros':40000000,
+    'max_stage_requests':444,
+    'max_stage_runs':57,
+    'max_new_requests':51,
+    'max_new_runs':9,
+    'extra_restarts':0,
+    'data_scope':'approved normal synthetic materials to Bailian Beijing; bounded '
+                 'candidate, host rubric and sanitized traces to existing ChatGPT Codex reviewers',
+}
 
 
 def _authorized(ledger=None,evidence=None):

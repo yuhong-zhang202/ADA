@@ -19,6 +19,8 @@ from ada.state.stage import StageLedger
 
 @pytest.fixture
 def seeded(tmp_path,monkeypatch):
+    # Denied-path fixtures explicitly revoke the live, narrowly approved window.
+    monkeypatch.setattr(r,'AUTHORIZATION',None)
     monkeypatch.setattr(socket.socket,'connect',lambda *a,**k:(_ for _ in ()).throw(AssertionError('network forbidden')))
     limits={'calls':500,'input_tokens':10000000,'output_tokens':3000000,'cost_micros':40000000}
     prior={'version':'offline-history-fixture','max_runs':59,'limits':{s:dict(limits) for s in ('stage','run','requirement')}}
@@ -97,6 +99,25 @@ def test_real_authorization_absent_rejects_amend_without_writes(seeded):
     before=list(ledger.db.iterdump());plan=r.upgrade_plan(ledger.plan,snap)
     with pytest.raises(PermissionError,match='not_authorized'):ledger.amend_plan(plan,{'approved':True})
     assert list(ledger.db.iterdump())==before
+
+
+def test_live_authorization_binds_exact_approved_proposal_and_finite_window():
+    import hashlib
+    from pathlib import Path
+    receipt=r.AUTHORIZATION
+    root=Path(r.__file__).resolve().parents[3]
+    assert receipt['human_confirmation']=='确认，请继续'
+    assert receipt['proposal_commit']=='361dbae9afd178bb77bd9d6ddb715025450534e2'
+    assert hashlib.sha256((root/receipt['proposal_path']).read_bytes()).hexdigest()==receipt['proposal_sha256']
+    assert receipt['policy_version']==p.VERSION
+    assert receipt['prior_plan_sha256']==p.PRIOR_PLAN_SHA256
+    assert receipt['prior_ledger_fingerprint']==p.PRIOR_LEDGER_FINGERPRINT
+    assert (receipt['max_stage_cost_micros'],receipt['max_stage_requests'],receipt['max_stage_runs'])==(40000000,444,57)
+    assert (receipt['max_new_requests'],receipt['max_new_runs'],receipt['extra_restarts'])==(51,9,0)
+    r._authorized(evidence=copy.deepcopy(receipt))
+    changed=dict(receipt,max_stage_requests=445)
+    with pytest.raises(PermissionError,match='authorization_changed'):
+        r._authorized(evidence=changed)
 
 
 def test_fresh_v30_cannot_reset_original_history(tmp_path):
