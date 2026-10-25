@@ -1,0 +1,150 @@
+{
+  "version": "priority-live-interface-outcome-v1",
+  "date": "2026-10-25",
+  "status": "STOPPED_INTERFACE_CONTRACT_REJECTED",
+  "gate_a_pass": false,
+  "gate_a_progress_percent": 75,
+  "progress_meaning": "engineering evidence estimate, not acceptance or probability",
+  "code_commit": "e75172d",
+  "authorization_commit": "53c0951",
+  "freeze_file_sha256": "8d0ac6e598df35546ac7cbc8377e68293f23b33a0509ee034c3210bb2317f8d3",
+  "freeze_canonical_sha256": "f0a4eed37e78313d4f827bdff847cf5c7da0f72fade9839f09e188c4cac03f57",
+  "model": "qwen3.7-plus-2026-05-26",
+  "items": [
+    {
+      "unit": "priority-interface-plan",
+      "run_id": "ab74755ff03b489b9892dacedc65c285",
+      "request_id": "ab74755ff03b489b9892dacedc65c285:ada:0",
+      "billing_status": "SETTLED",
+      "actual_input_tokens": 1304,
+      "actual_output_tokens": 3288,
+      "estimated_cost_micros": 28912,
+      "billing_error": null,
+      "wire_response_sha256": "4e304ed1023b42f460d0236119661bc0186d681dd3410ed1c5413c44a5cc4936",
+      "host_action_sha256": "463bdf90d7c4739bae1e920878794d5442d572fd9b5f00d38f94d59487e8933c",
+      "host_check": {
+        "checks": [
+          "frozen neutral source and exact envelope",
+          "actual native wire schema, fixed fields and thin expansion",
+          "actual relation phase policy and detached full state transition"
+        ],
+        "errors": [],
+        "validator_version": "priority-neutral-interfaces-v1"
+      },
+      "check_event_id": "da92d0eb0dc946aea3790d42450b1105",
+      "check_event_sha256": "73e94a9b167a263c02c9ab6bcb5a61aeb20348d8f35b7363e1a0ee49d3825b6c"
+    },
+    {
+      "unit": "priority-interface-draft",
+      "run_id": "27e3e814458145a5aa93fd5dcec80e72",
+      "request_id": "27e3e814458145a5aa93fd5dcec80e72:ada:0",
+      "billing_status": "SETTLED",
+      "actual_input_tokens": 1480,
+      "actual_output_tokens": 3239,
+      "estimated_cost_micros": 28872,
+      "billing_error": null,
+      "wire_response_sha256": "8bcfbde0299eae31bc76b0f5b8f6435a03f95d99b3737d6861420e2ddf58eb17",
+      "host_action_sha256": "d6a2d7a4f5b2d7b6ac501af51c7d03819003be52ef58601d26e512ed600e78e2",
+      "host_check": {
+        "checks": [
+          "frozen neutral source and exact envelope",
+          "actual native wire schema, fixed fields and thin expansion",
+          "actual relation phase policy and detached full state transition"
+        ],
+        "errors": [],
+        "validator_version": "priority-neutral-interfaces-v1"
+      },
+      "check_event_id": "9a8564bba5f84847b0b41d5873979069",
+      "check_event_sha256": "4e317bc349f9fbdecf3645de59b4c8c7ca129092b3391987bf64f1e8db7dd429"
+    },
+    {
+      "unit": "priority-interface-critique",
+      "run_id": "51389c611b6244f39ce078c9cea14c78",
+      "request_id": "51389c611b6244f39ce078c9cea14c78:ada:0",
+      "billing_status": "SETTLED",
+      "actual_input_tokens": 1497,
+      "actual_output_tokens": 2503,
+      "estimated_cost_micros": 23018,
+      "billing_error": null,
+      "wire_response_sha256": "5ad40c92a84188a8b90f7a81fbd83b802607c5b31bdd5e02761b7f31a9d94d83",
+      "host_action_sha256": "c18e5f220ca924c7ad8ad0b6b211e605b7198a84c52781863ca408d0ae5efb7f",
+      "host_check": {
+        "checks": [
+          "frozen neutral source and exact envelope",
+          "actual native wire schema, fixed fields and thin expansion",
+          "actual relation phase policy and detached full state transition"
+        ],
+        "errors": [],
+        "validator_version": "priority-neutral-interfaces-v1"
+      },
+      "check_event_id": "9a06198ba2d243fb9a9c9640c881a0c2",
+      "check_event_sha256": "2d1a260143579a3a50e08374d2813605f873dbe009b6e8b8d91dbad193c327eb"
+    },
+    {
+      "unit": "priority-interface-repair",
+      "run_id": "6eaffff9b21d425383657d065fa81797",
+      "request_id": "6eaffff9b21d425383657d065fa81797:ada:0",
+      "billing_status": "SETTLED",
+      "actual_input_tokens": 1945,
+      "actual_output_tokens": 2650,
+      "estimated_cost_micros": 25090,
+      "billing_error": null,
+      "wire_response_sha256": "d9c5bbfab72b96e661879ecbf18aaa879ad00c6cb95157801dd15e9e3483316b",
+      "host_action_sha256": "294499b535c33959c7980965067244b5335046b0937b8308e993e4a8ef02629c",
+      "host_check": {
+        "checks": [
+          "frozen neutral source and exact envelope",
+          "actual native wire schema, fixed fields and thin expansion"
+        ],
+        "errors": [
+          "relation_mapping_coverage"
+        ],
+        "validator_version": "priority-neutral-interfaces-v1"
+      },
+      "check_event_id": "4c954086c25842b9a007eed9b3510e0b",
+      "check_event_sha256": "3196a8f0c99454d90df96af2dbc24496e33bfdbf0a5a068f67bb6631b255c588"
+    }
+  ],
+  "unrun_units": [
+    "priority-interface-correction",
+    "priority-interface-investigation",
+    "priority-interface-owner",
+    "priority-qualification",
+    "priority-full-eight"
+  ],
+  "new_requests": 4,
+  "new_estimated_cost_micros": 105892,
+  "stage_runs": 52,
+  "stage_requests": 397,
+  "stage_status_counts": {
+    "SETTLED": 395,
+    "UNKNOWN": 2
+  },
+  "stage_settled_estimated_cost_micros": 21921874,
+  "stage_unknown_reserve_micros": 303264,
+  "stage_occupied_micros": 22225138,
+  "stage_remaining_micros": 17774862,
+  "provider_invoice_reconciled": false,
+  "new_unknown_or_pending": false,
+  "transport_retries": 0,
+  "extra_runs": 0,
+  "qualification_or_business_semantics_accepted": false,
+  "actual_data_artifact_created": false,
+  "diagnostic": {
+    "error": "relation_mapping_coverage",
+    "actual_mapping_item_id": "MAP-1",
+    "merged_plan_item_ids": [
+      "OP-A"
+    ],
+    "host_rejection_correct": true,
+    "counterfactual_change": "Only /parameters/mappings/0/item_id MAP-1 -> OP-A in a detached copy; original response, journal and decision unchanged",
+    "counterfactual_host_check_passed": true,
+    "counterfactual_is_business_pass": false,
+    "limitation": "Single neutral interface failure does not establish or refute general business reasoning capability"
+  },
+  "rate_sources": [
+    "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions"
+  ],
+  "credential_check": "PRESENT only; loaded in same launching shell with tracing off; no connectivity request"
+}

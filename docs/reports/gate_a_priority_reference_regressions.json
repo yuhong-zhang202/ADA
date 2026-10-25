@@ -1,0 +1,57 @@
+{
+  "version": "priority-reference-offline-regressions-v1",
+  "base_commit": "e75172d",
+  "change_scope": "local reference diagnostics for existing one-correction mechanism; no schema/prompt/ledger/budget/source/acceptance changes",
+  "code_sha256": {
+    "src/ada/adapters/relation_reference_checks.py": "7e0b066ceb7df1e7f6e1c2a410d2f740e2aeb6d7c8e79d7a43c285ba9117f03e",
+    "src/ada/agent/readiness.py": "78379e8448ad6d716e6f5a5ac758a9095559c7c0eb827ab8edfbcd1ecec279a0",
+    "tests/unit/test_relation_reference_checks.py": "327abcd78cacb4b4f440b6a18fbb78a771baa399839d278616d2b4958e001c97",
+    "tests/integration/test_relation_reference_repair_runtime.py": "ea5eb218e4f47b27b87ca7f2f4047a5fa137a817bbc6abd15772b8f6b88c1940"
+  },
+  "suites": [
+    {
+      "files": [
+        "tests/unit/test_relation_reference_checks.py",
+        "tests/integration/test_relation_reference_repair_runtime.py",
+        "tests/unit/test_contract_repair.py",
+        "tests/unit/test_public_contract_checks.py",
+        "tests/integration/test_contract_repair_session.py",
+        "tests/integration/test_priority_thin_runtime.py",
+        "tests/integration/test_priority_interface_preflight.py"
+      ],
+      "result": "269 passed in 8.33s",
+      "log_sha256": "1667d7979c5ea6b3bcec7cd3f022d40ab75b6014748f7d76185ed8aa68a67f3a"
+    },
+    {
+      "files": [
+        "tests/unit/test_priority_delivery_runtime.py",
+        "tests/unit/test_priority_entry.py",
+        "tests/unit/test_qualification_knowledge_provenance.py",
+        "tests/integration/test_priority_entry_recovery.py",
+        "tests/integration/test_priority_interface_preflight.py",
+        "tests/integration/test_priority_admission.py"
+      ],
+      "result": "159 passed in 24.59s",
+      "log_sha256": "7a8df84eeed33fe774ac82e8927bcb63537a88f6a3b5b785edcea94ed5ef1dfb"
+    }
+  ],
+  "run_prefix": "env -u DASHSCOPE_API_KEY -u OPENAI_API_KEY PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest -p no:cacheprovider",
+  "overlapping_test_counts_not_additive": true,
+  "independent_internal_review": {
+    "reviewer": "workflow_completion_audit",
+    "first_finding": "P2: distinct unknown target IDs with one legal final target could never become unique, but originally received repair masks",
+    "resolution": "finite distinct-selection existence check without selecting or ranking values; no-target blocker for provably impossible uniqueness",
+    "targeted_recheck": "resolved; no other confirmed P1/P2",
+    "independent_test_result": "36 passed in 0.11s"
+  },
+  "external_dedicated_review": "pending_for_this_diff",
+  "paid_calls_during_fix": 0,
+  "real_supplier_reference_correction_verified": false,
+  "business_acceptance": false,
+  "limits": [
+    "Native wire errors can reject before this host-only reference diagnostic; tests do not imply every reference failure is repairable.",
+    "Unknown target field or an index that depends on an unresolved target is nonrepairable when its complete validity cannot be established.",
+    "Returned full reference domains are not semantic recommendations; independent semantic review remains required.",
+    "Current neutral interface window has zero correction slots and remains failed."
+  ]
+}

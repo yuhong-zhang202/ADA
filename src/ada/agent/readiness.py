@@ -62,6 +62,30 @@ def resolve_references(action,state):
     return action
 
 
+def validate_correction_candidate(value, state, specification):
+    """Validate a detached proposal, exposing only safely localized references.
+
+    A diagnostic is never a state transition or acceptance result. No initial
+    or corrected proposal is admitted without the original complete validators.
+    """
+    candidate=copy.deepcopy(state)
+    action=resolve_references(Action.parse(copy.deepcopy(value)),candidate)
+    allowed,reason=check(action,candidate)
+    if not allowed:raise ValueError('host_policy_rejected')
+    if (action.tool=='repair_relations'
+            and candidate.get('manifest',{}).get('relation_reasoning')=='relation-reasoning-v2'):
+        from ada.adapters.relation_reference_checks import diagnose_repair_references
+        diagnostic=diagnose_repair_references(action.parameters,candidate,specification)
+        if diagnostic.errors or diagnostic.skipped_checks:
+            return diagnostic
+    candidate['tool_calls']+=1
+    if action.tool in relations.contract.TOOLS:
+        relations.apply(candidate,action,copy.deepcopy(specification))
+    elif action.tool in {'draft_requirements','review_requirements','refine_requirements'}:
+        requirement_transition(candidate,action,copy.deepcopy(specification))
+    return []
+
+
 def context(source,state):
     related = relations.context(source,state)
     if related is not None: return related
@@ -472,16 +496,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     if knowledge is not None:knowledge.check_current()
                     delivery.verify(d,knowledge)
                 def pure_host(value):
-                    candidate=copy.deepcopy(d)
-                    action=resolve_references(Action.parse(copy.deepcopy(value)),candidate)
-                    allowed,reason=check(action,candidate)
-                    if not allowed:raise ValueError('host_policy_rejected')
-                    candidate['tool_calls']+=1
-                    if action.tool in relations.contract.TOOLS:
-                        relations.apply(candidate,action,copy.deepcopy(source.specification))
-                    elif action.tool in {'draft_requirements','review_requirements','refine_requirements'}:
-                        requirement_transition(candidate,action,copy.deepcopy(source.specification))
-                    return []
+                    return validate_correction_candidate(value,d,source.specification)
                 try:
                     raw,usage=model.propose_checked(envelope,request_id,req,host_validate=pure_host,
                         live_check=live,repair_tools=set(relations.contract.TOOLS)|{

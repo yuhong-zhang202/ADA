@@ -1,0 +1,45 @@
+{
+  "version": "priority-existing-wire-offline-diagnostic-v1",
+  "original_request_id": "6eaffff9b21d425383657d065fa81797:ada:0",
+  "original_window_still_failed": true,
+  "wire_payload_unchanged": true,
+  "envelope_unchanged": true,
+  "host_diagnostic": {
+    "errors": [
+      {
+        "category": "reference",
+        "code": "unknown_mapping_item_id",
+        "dependent_checks_skipped": false,
+        "path": [
+          "parameters",
+          "mappings",
+          0,
+          "item_id"
+        ],
+        "pointer": "/parameters/mappings/0/item_id",
+        "repair": {
+          "destination": null,
+          "mode": "reference",
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "item_id"
+          ],
+          "values": [
+            "OP-A"
+          ]
+        },
+        "rule": "Choose an identifier from the entire merged plan; preserve every row. The host rechecks exact coverage and uniqueness."
+      }
+    ],
+    "skipped_checks": [],
+    "total_errors": 1,
+    "truncated": false,
+    "version": "contract-repair-v1"
+  },
+  "model_api_calls": 0,
+  "response_or_ledger_mutated": false,
+  "real_supplier_correction_tested": false,
+  "diagnostic_package_sha256": "53c17f69e3d16372c9aa4634b241facc1aba92addbb74687dd909d4e6332dbff"
+}
