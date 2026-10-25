@@ -76,6 +76,8 @@ def apply(state, action, specification):
         s.update(requirements=reqs, relation_plan=plan, relation_mapping_receipt=mapping,relation_basis_receipt=basis,
                  relation_dispositions=dispositions, phase='relation_complete', done=True,
                  stop_reason='RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED')
+        from ada.state.gate_a_delivery import candidate_ready
+        candidate_ready(s)
         # No approval/acceptance survives any candidate revision, even a retained one.
         for key in ('plan', 'approval', 'acceptance_plan', 'acceptance', 'before', 'artifact'):
             s.pop(key, None)

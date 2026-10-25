@@ -1,0 +1,74 @@
+# Gate A 优先交付：离线实现与审查记录
+
+2026-10-25。代码起点 `e693a9af365988fcdc1a2d4faa31faaf209ccf24`，分支 `issue30-relation-reasoning-20261024`，Draft [PR #38](https://github.com/yuhong-zhang202/ADA/pull/38)。PR基分支为 `issue32-plus-controlled-20261024`；只读核对的远端main仍为 `0ce33b22bfb4355b7165cf5761702ede9b3b3ff7`，不把main误作本PR基分支。
+
+本轮负责人让实现负责人决定路线，并要求参考项目内 OpenAI/Anthropic 资料。采用[优先业务交付路线](../GATE_A_PRIORITY_DELIVERY_PLAN.md)，取消原O/N正式比较的强制前置；比较研究没有被记为完成。[参考资料独立复核](gate_a_priority_reference_review.md)支持收敛现有Harness和接口，不能据此认为Plus已具备合格的业务推理能力。
+
+**当前为离线候选；付费启动 NO-GO，Gate A仍75%工程估计，未验收。** 本文的测试、假模型/假需求审查、软件数据检查均不构成新业务PASS。没有加载凭据、发起百炼请求、修改原累计账本或释放历史UNKNOWN。
+
+## 已落地的边界
+
+- 薄接口只绑定唯一工具、恒空证据和确定的版本hash；全部业务字段与动态选择由模型生成。原wire单独结算，host解释与原请求绑定，完整host校验仍是权威。
+- 一次纠错的公开错误收集、字段掩码和持久化协调器已实现；超过32项/8KiB、错误歧义、语义改写或不能确定安全改动范围时终止。旧失败响应保留，不允许用纠错补业务答案。
+- 完整八条款候选在同run暂停等待host登记独立需求审查；通过才调查，需求修改后须再审。旧实验runner仍终止于候选，不伪装完整运行。
+- 新预算纯策略固定9个运行单元、51新增请求、累计444；资格与完整run各最多一项纠错，负责人最多4次共享完整run池。`can_send=False`、发送入口拒绝，不能作为付费许可。
+
+## 作者验证与独立意见闭环
+
+模块独立审查由本任务内与作者分离的Codex子代理读取实际代码、运行测试和构造反例；不是作者自检，也不冒称GitHub专门Review、独立业务验收或人工批准。最终运行器变更仍需适用组合验证和专门实际差异Review。
+
+| 实质发现 | 修复与复核 | 状态 |
+| --- | --- | --- |
+| 同run恢复没有充分核对原wire/投影与模型动作，可能接受伪造解释 | 从实际SETTLED原请求按冻结配置重建投影与薄接口绑定；核对原wire、host动作与别名解析。独立原反例得到 `delivery_original_request_binding` | 已修复并独立复核 |
+| checkpoint可注入调查证据或discovered状态 | 从action/gate/execution/evidence事件链复算，验证来源、顺序和引用 | 已修复并独立复核，原反例拒绝 |
+| checkpoint可把累计工具数11回退到0 | 从实际事件链复算工具/模型/负责人/错误计数；所有阶段保留40工具帽 | 已修复并独立复核，原反例得到 `delivery_checkpoint_tool_calls_changed` |
+| 已验证的纠错可在业务状态变更后按旧envelope重放 | fingerprint绑定全部业务checkpoint，仅排除协调器自己管理的三个字段；发送前/恢复/完整校验后检查实时状态、权限和父子账本行 | 已修复并独立复核，原反例得到 `repair_business_checkpoint_changed`，没有第二次发送 |
+| 100k普通后续投影及部分120k场景未满足10%容量余量 | 无损重复文本引用，完整候选和反馈仍保留；选160k后续、190k唯一纠错并重算全窗口费用 | 测量夹具通过，原失败保留；不保证任意输出容量 |
+| 新预算桥把已SETTLED但host纠错校验失败的子请求当作成功，放行普通后续 | 必须有唯一host验证事件和结果，核对原文/修改范围/计费；缺失、篡改或terminal stop均拒绝新普通请求 | 已修复并独立复核，正式入口仍禁发 |
+| 新预算桥升级后将历史指纹常量当作当前校验，等额修改旧响应/error未拒绝 | 每次准入重算升级前各表原有行；唯一合法plan变化须还原到精确的amend前原文，支持进程重开 | 已修复，原反例独立复验拒绝；未改原账本 |
+| 纠错已结算但host结果尚未持久化时中断，新的阻断检查也误挡了恢复读取 | 区分已有原文的只读恢复与新请求发送，允许重新host校验但不能重发或跳过失败 | 已修复并独立复核，已结算只读恢复无重复发送 |
+| 纠错只读溯源没有核对保存的容量配置与实际预留，子请求输入帽被改成1仍可读取 | 父子分别核对冻结窗口、预留及实际计价、完整wire容量和10%余量；18个配置变更及2个完整载荷容量反例 | 已修复并独立复核，原反例拒绝；未新增发送 |
+
+第一次同run审查由 `/root/priority_delivery_review` 完成，三个反例先失败再修复，定向复审无剩余P1/P2。纠错协调器和公开诊断的定向独立复审由 `/root/offline_contract_review` 完成，189项相关测试及3个独立反例通过；歧义anyOf、非法字段及答案泄露边界未放宽。这里的189项含预算测试，与其他数字有重叠，不相加成总数。
+
+预算策略另由 `/root/priority_delivery_review` 独立审核：29项单测通过；独立遍历资格/完整run的42个纠错位置，构造51槽全额消耗、共享4次owner情形；第52请求、重复纠错、额外run都拒绝。九个运行单元均禁发。纯函数不能证明调用方给出的review摘要真实；未来接线须在原账本锁内读取完整记录、UNKNOWN和总量，并核验审查来源。
+
+阶段性作者组合回归为 **388 passed in 24.69s**（运行器继续接线之前）：thin合同/适配器、纯纠错/公开诊断/持久化、same-run交接、真实临时账本、relation动态合同/graph/runner、Gate A route/recovery。组合使用本地假传输，不等于真实模型或Docker验证。新接线后的实际结果另行补记，不能沿用该数字证明后续变更。
+
+首次最终组合得到1123通过/3失败：一项为上述已结算纠错恢复回归；另两项多进程测试失败源于作者的临时pytest包装器缺少`__main__`保护，子进程递归启动测试。已修复临时包装器，仓库断言未改，并确认无残留子进程。此失败保留，最终修复结果另行记录，不能把测试工具问题说成业务能力问题。
+
+新增完整连接验证 **5项通过**，另实际运行 `scripts/priority_delivery_offline_probe.py --docker`。使用原 `CatalogSource` 八条款、真实薄接口/临时账本/图/host审查登记，21次假传输（20 ADA＋1负责人）、22次工具执行后生成实际Docker产物；23项容器外数据检查通过，源文件未变，重放无新增请求。计数回退、批准变更、沙盒失败、产物篡改有负例。Docker 29.5.2/linux/aarch64，沿用ADA专用socket和环境白名单，Python网络禁用。[脱敏收据](gate_a_priority_docker_wiring.json)记录源码与产物hash。
+
+该收据显式为 `SOFTWARE_FIXTURE_NOT_GATE_A_PASS`、`real_business_acceptance=false`。模型候选和语义/覆盖评审是软件替身，不能把测试中的 `REQUIREMENT_ACCEPTANCE_COMPLETE` 当真实业务结论；固定190k软件预算也不证明新窗口生产准入已经接通。此次验证覆盖正常连接，后续纠错路径连接另行验证。
+
+纠错连接完成后，作者新增11项真实Graph/临时账本集成，验证父失败保留、最终实际child原文/投影/用量绑定、两处崩溃恢复无重复发送、默认关闭及拒绝语义改写。v30融合另验证20k普通→190k纠错→下一普通100k，190k配置仅在持久claim后取用。配置溯源P2修复后259项受影响回归通过；独立定向复审另跑93项并复验原反例，临时账本dump未变、发送次数仍2、adapter当前配置恢复。所审 `readiness_model.py` SHA256为 `7364eddf32848b76c332d88abab1c76e926d9dbff92a26252c6c0b4dca2af970`。这些计数有重叠，不相加。正常Docker已在该最终适配器上复测通过，仍为23项容器外数据检查；收据保留前两次软件验证的hash。容量复测全部case/测量/纠错检查与前版逐项相同，仅更新源码hash。
+
+预算接线最终使用原StageLedger事务/发送锁、原纠错journal及host审查登记；原账本未迁移，`AUTHORIZATION=None`。已占用新窗口的冻结模型、容量、价格、版本也按槽位逐项检查，变化后后续注册/预留拒绝。作者215项相关回归后，由 `/root/priority_budget_final_review` 独立重跑145项（15.85秒）并复验原P1/P2、已结算恢复及配置变化反例，均通过。受审runtime SHA256为 `9e1a886d56a5b69de9ebbfc1dd141092193e50279d5ce3394d00487fed31626d`。历史完整性封存原有行，并非禁止辅助表未来任何追加；额外探针未证明新增旧ID关联行能改变当前费用或发送权限，保留这个限定，不泛化为本机数据库防攻击保证。
+
+独立预算复审实际命令：
+
+```sh
+env -u DASHSCOPE_API_KEY -u OPENAI_API_KEY PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. \
+  /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest -q -p no:cacheprovider \
+  tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_delivery_budget.py \
+  tests/integration/test_priority_thin_runtime.py tests/integration/test_contract_repair_session.py \
+  tests/unit/test_stage_window_funding.py tests/unit/test_relation_budget.py
+```
+
+最终冻结组合覆盖48个适用测试文件，**1133 passed in 75.54s**，无失败。临时包装器删除真实provider变量并拒绝socket连接，多进程入口有`__main__`保护；测试路径、实际包装器、代码hash及JUnit/log hash见[最终测试收据](gate_a_priority_final_tests.json)。包含新旧预算、StageLedger跨进程、thin/纠错/恢复、relation graph/runner、Gate A route/recovery/delivery及验收边界，不把重叠的局部测试数字累加。专门实际差异Review仍在提交后单独登记。
+
+## 容量、标准Schema与资金
+
+[标准Schema报告](gate_a_thin_native_contract_audit.json)使用审计专用的 `jsonschema==4.23.0` Draft202012Validator，35组native/host向量全部按预期，host合法候选可经thin往返保持完全一致。网络禁用，不改变仓库或共享环境依赖；它不是供应商解码器兼容性证明。
+
+[最终模块容量报告](gate_a_priority_capacity_audit.json)保留49项普通输入、58项完整纠错、13项反馈超限终止。历史34条只作容量压力、不作新运行种子。普通后续160k及唯一纠错190k的测量夹具可容纳；100k/部分120k失败、[去重前失败](gate_a_priority_capacity_before_interning.json)和[最终重跑前快照](gate_a_priority_capacity_pre_final_20261025T112934Z_f5a56b87c9d1.json)均保留。进一步代码变更须更新容量hash或明确适用范围。
+
+[原账本只读核算](gate_a_priority_budget_audit.json)：48runs/393requests，391SETTLED估算¥21.815982，2UNKNOWN预留¥0.303264，0PENDING；占用¥22.119246，剩余¥17.880754。读取采用mode=ro、query_only与BEGIN一致快照，所有表hash不变。
+
+2026-10-25再次核读[官方计价](https://help.aliyun.com/zh/model-studio/model-pricing)：北京固定 `qwen3.7-plus-2026-05-26` 输入≤256k时¥2/百万输入、¥8/百万输出（含思考）。不计折扣/赠金。新路线最坏¥17.857584，历史加新路线最高¥39.976830，仅余¥0.023170。该价格核对不是平台账单核销，也不是请求成功保证；首次付费前仍须核价。
+
+## 保留限制
+
+新窗口的账本准入、逐位预留、冻结配置和已有Graph已完成离线接线；标准付费入口未启用，原账本未迁移，授权常量仍为空。原八条款Docker软件探针使用静态测试账本；新窗口另有真实临时SQLite/Graph融合测试，不能混称生产模式已经完整运行。后续还须冻结中性接口材料和独立资格案例、执行清单及其审查记录，再取得恢复付费的明确授权。新模式的自主模型需求质量、模拟负责人真实响应、同版真实沙盒/独立验收闭环，以及GA-AC-03/07/08/10剩余证据尚未通过。本轮不要求负责人再次选择路线；只有准入包和实际差异审查完成后，才提出恢复付费的最后决定。
+
+语义失败时停止窗口、分析能力或任务拆分；不修改标准、回灌答案或继续扩纠错器。没有合并PR、关闭Issue #30或启动Gate B/C。

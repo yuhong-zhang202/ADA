@@ -4,6 +4,9 @@ from ada.adapters.knowledge import KNOWLEDGE_TOOLS,KNOWLEDGE_PHASES
 
 
 def check(action,state):
+    from ada.state.gate_a_delivery import enabled as delivery_enabled
+    if delivery_enabled(state) and state['tool_calls']>=40:
+        return False,'tool_budget_exhausted'
     from ada.state.relation_reasoning import gate
     decision=gate(action,state)
     if decision is not None: return decision

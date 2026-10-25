@@ -7,7 +7,7 @@ from ada.domain.requirement_drafting import append_clause_batch
 
 
 def enabled(state):
-    return state['manifest'].get('relation_reasoning') in {contract.VERSION,'relation-reasoning-v2'}
+    return state.get('manifest',{}).get('relation_reasoning') in {contract.VERSION,'relation-reasoning-v2'}
 
 
 def validate(manifest):
@@ -56,7 +56,11 @@ def gate(action, state):
     if not enabled(state):
         return (False, 'relation_mode_required') if action.tool in contract.TOOLS else None
     expected = contract.PHASE_TO_TOOL.get(state['phase'])
-    if not expected: return False, 'relation_prefix_closed'
+    if not expected:
+        from ada.state.gate_a_delivery import enabled as delivery_enabled
+        if delivery_enabled(state) and state.get('delivery_review'):
+            return (False, 'relation_prefix_closed') if action.tool in contract.TOOLS else None
+        return False, 'relation_prefix_closed'
     if action.tool != expected: return False, 'relation_stage_required'
     # Normal spec is source material, not fabricated host Evidence.
     if action.evidence_ids: return False, 'relation_no_evidence_aliases_exposed'

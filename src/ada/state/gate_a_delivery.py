@@ -1,0 +1,417 @@
+"""Opt-in same-run delivery and host-only requirement review registration.
+
+A registered external review is an operator attestation, never a model tool or
+actual-data PASS. Source/permission checks and the existing external artifact
+acceptance remain mandatory. Legacy relation experiments are unchanged.
+"""
+import copy
+import json
+from hashlib import sha256
+
+from ada.adapters.catalog import digest
+from ada.domain.contracts import Action
+from ada.domain.readiness import DataRequirement, merge_revision, validate_scope
+from ada.state import reference_delivery
+
+VERSION = 'gate-a-delivery-v1'
+WAITING = 'WAITING_INDEPENDENT_REQUIREMENT_REVIEW'
+PHASE = 'delivery_requirement_review'
+LINEAGE = ('relation_plan', 'relation_mappings', 'relation_mapping_receipt',
+           'relation_basis_receipt', 'relation_critique', 'relation_critique_receipt',
+           'relation_dispositions', 'relation_versions', 'relation_initial_draft')
+
+
+class Identity:
+    id = 'gate-a-delivery-review'
+    version = VERSION
+
+
+def enabled(state):
+    return state.get('manifest', {}).get('gate_a_delivery') == VERSION
+
+
+def validate(manifest, source):
+    if 'gate_a_delivery' not in manifest:
+        return
+    plan = manifest.get('plan', {})
+    if (manifest['gate_a_delivery'] != VERSION
+            or manifest.get('relation_reasoning') != 'relation-reasoning-v2'
+            or manifest.get('candidate_lineage')
+            or manifest.get('recovery_review') != 'requirement-recovery-v1'
+            or manifest.get('execute_approved_plan') is not True
+            or manifest.get('independent_acceptance_required') is not True
+            or len(source.specification['clauses']) != 8
+            or type(plan.get('max_owner_calls_per_run')) is not int
+            or not 1 <= plan['max_owner_calls_per_run'] <= 4
+            or plan.get('max_tool_calls_per_run') != 40):
+        raise ValueError('delivery_configuration_invalid')
+
+
+def candidate_ready(state):
+    """Called only after the model's final relation candidate validates."""
+    if enabled(state):
+        state.update(phase=PHASE, done=False, stop_reason=WAITING,
+                     delivery_resume_phase='discovery')
+
+
+def _current(source, state, knowledge):
+    source.check_unchanged()
+    if state['source_version'] != source.version:
+        raise ValueError('delivery_source_changed')
+    if state['manifest'].get('knowledge'):
+        if knowledge is None or knowledge.identity != state['manifest']['knowledge']['session']:
+            raise ValueError('delivery_knowledge_required')
+        knowledge.check_current()
+    reference_delivery.verify(state, knowledge)
+
+
+def candidate(source, state):
+    """Business content and provenance only; external review text is never a model input."""
+    return {'version': VERSION, 'manifest_sha256': digest(state['manifest']),
+            'source_version': source.version, 'specification_sha256': digest(source.specification),
+            'rules_sha256': digest(source.rules), 'conditions_sha256': digest(source.conditions),
+            'method_sha256': digest(state.get('method_reference')),
+            'requirements': copy.deepcopy(state['requirements']),
+            'relation_lineage': {k: copy.deepcopy(state[k]) for k in LINEAGE if k in state}}
+
+
+def _replay(source, state, events, original_request_reader=None, *, require_complete=True):
+    """Rebuild definitions, evidence and control state from ordered host records.
+
+    Paid request count remains the stage ledger's responsibility. model_calls is
+    the count of accepted primary proposals, not correction or owner requests.
+    """
+    from ada.state import relation_reasoning as relations
+    from ada.domain.relation_reasoning import TOOLS
+    from ada.agent.readiness import resolve_references
+    if not callable(original_request_reader):
+        raise ValueError('delivery_original_request_reader_required')
+    replay = {'manifest': state['manifest'], 'phase': 'relation_plan', 'requirements': [],
+              'model_calls': 0, 'tool_calls': 0, 'method_reference': state.get('method_reference'),
+              'evidence': [], 'discovered': False, 'alignments': 0, 'contract_errors': 0,
+              'gate_denials': 0}
+    actions = {}; gates = {}; responses = {}; bindings = {}; executions = {}
+    usages = {}; used_usage = set(); fixture = False
+    used_responses = set(); used_actions = set(); evidenced = set(); completed = False
+    refs = {c['id'] for c in source.specification['clauses']}
+    for index,event in enumerate(events):
+        p = event['payload']; kind = event['kind']
+        if kind == 'model_usage':
+            usages[event['id']] = p
+        elif kind == 'model_response':
+            if p.get('usage_event_id') not in usages or p['usage_event_id'] in used_usage:
+                raise ValueError('delivery_response_usage_binding')
+            used_usage.add(p['usage_event_id'])
+            responses[event['id']] = p
+        elif kind == 'model_action_bound':
+            bindings[event['id']] = p
+        elif kind == 'action':
+            if p.get('origin') == 'model' or p.get('tool') in {*TOOLS, 'refine_requirements'}:
+                binding = bindings.get(p.get('response_binding_event_id'))
+                response = responses.get(binding.get('response_event_id')) if binding else None
+                if (not response or binding['request_id'] != response.get('request_id')
+                        or binding['action_sha256'] != digest({k:p[k] for k in ('tool','parameters','reason','evidence_ids')})
+                        or binding['response_event_id'] in used_responses):
+                    raise ValueError('delivery_response_action_binding')
+                original = original_request_reader(response['request_id'],response.get('envelope'))
+                if (not original or original.get('status') != 'SETTLED' or original.get('error')
+                        or original.get('id') != response['request_id']
+                        or not isinstance(original.get('response'), str)):
+                    raise ValueError('delivery_original_request_not_settled')
+                fixture = fixture or original.get('offline_fixture') is True
+                raw = original['response']
+                if (sha256(raw.encode()).hexdigest() != response.get('raw_wire_sha256')
+                        or original.get('projection') != response.get('projection_sha256')):
+                    raise ValueError('delivery_original_request_binding')
+                # The trusted reader may provide a deterministic reconstruction
+                # from its fixed model configuration; never trust event hashes as
+                # the source of an expanded response.
+                expected = original.get('host_interpretation', {})
+                if (response.get('thin_binding') != expected.get('thin_binding')
+                        or response.get('raw_is_host_interpretation') != bool(expected.get('thin_binding'))):
+                    raise ValueError('delivery_original_thin_binding')
+                if expected.get('thin_binding'):
+                    if expected.get('envelope_sha256') != digest(response.get('envelope')):
+                        raise ValueError('delivery_original_thin_binding')
+                    raw = expected['raw']
+                if sha256(raw.encode()).hexdigest() != response.get('host_action_sha256'):
+                    raise ValueError('delivery_host_response_changed')
+                reconstructed = resolve_references(Action.parse(json.loads(raw)), replay)
+                if vars(reconstructed) != {k:p[k] for k in ('tool','parameters','reason','evidence_ids')}:
+                    raise ValueError('delivery_response_action_binding')
+                replay['model_calls'] += 1
+                if p.get('call') != replay['model_calls']:
+                    raise ValueError('delivery_model_call_sequence')
+                used_responses.add(binding['response_event_id'])
+            actions[event['id']] = p
+        elif kind == 'gate':
+            if p.get('action_id') not in actions:
+                raise ValueError('delivery_gate_action_missing')
+            gates[event['id']] = p
+            replay['gate_denials'] += int(not p.get('allowed'))
+        elif kind == 'execution':
+            action = actions.get(p.get('action_id')); gate = gates.get(p.get('gate_id'))
+            if (not action or not gate or not gate.get('allowed')
+                    or gate.get('action_id') != p['action_id'] or p['action_id'] in used_actions
+                    or p.get('tool') != action.get('tool')):
+                raise ValueError('delivery_action_chain_invalid')
+            used_actions.add(p['action_id']); executions[event['id']] = p
+            replay['tool_calls'] += 1
+            if not p.get('success'):
+                replay['contract_errors'] += 1
+                # Owner response may have completed before a subsequent host
+                # before-state check fails. The host records that increment.
+                increment = p.get('owner_calls_completed', 0)
+                if (type(increment) is not int or increment not in (0,1)
+                        or (increment and p['tool'] not in {'align_plan','clarify_rules'})):
+                    raise ValueError('delivery_owner_counter_invalid')
+                replay['alignments'] += increment
+                phase = p.get('phase_after',replay['phase'])
+                if phase != replay['phase'] and not (p['tool']=='align_plan' and phase=='resolution'):
+                    raise ValueError('delivery_failure_phase_invalid')
+                replay['phase'] = phase
+                continue
+            tool = action['tool']
+            if tool in TOOLS:
+                parsed = Action.parse({k: action[k] for k in ('tool','parameters','reason','evidence_ids')})
+                # The gate sees the count before this execution.
+                replay['tool_calls'] -= 1
+                if completed or not relations.gate(parsed, replay)[0]:
+                    raise ValueError('delivery_relation_replay_order')
+                relations.apply(replay, parsed, source.specification)
+                replay['tool_calls'] += 1
+                completed = tool == 'repair_relations'
+            elif tool == 'refine_requirements':
+                if not completed:
+                    raise ValueError('delivery_revision_before_candidate')
+                updates = [DataRequirement.parse(r, refs).record() for r in action['parameters']['requirements']]
+                replay['requirements'] = merge_revision(replay['requirements'], updates)
+                validate_scope(replay['requirements'], state['manifest'].get('validation_scope'))
+                replay['phase'] = 'investigation'
+            elif tool == 'discover_sources':
+                replay.update(discovered=True, phase='investigation')
+            elif tool == 'clarify_rules':
+                replay['alignments'] += 1
+            elif tool == 'prepare_view':
+                replay['phase'] = 'validating'
+            elif tool == 'accept_requirements':
+                replay['phase'] = 'reporting'
+        elif kind == 'evidence':
+            execution = executions.get(p.get('execution_id'))
+            if (not execution or not execution.get('success') or p['execution_id'] in evidenced
+                    or execution['tool'] != p.get('tool') or p.get('source_version') != source.version
+                    or index == 0 or events[index-1]['id'] != p['execution_id']):
+                raise ValueError('delivery_evidence_execution_binding')
+            action = actions[execution['action_id']]
+            if p['tool'] in {'inspect_source','profile_source','test_relationship','read_requirement',
+                             'search_knowledge','read_knowledge','read_knowledge_document'}:
+                if p.get('parameters') != action['parameters']:
+                    raise ValueError('delivery_evidence_parameters_changed')
+            if (p['tool'] == 'read_knowledge_document'
+                    and p.get('reference_search_evidence_ids') != action['evidence_ids']):
+                raise ValueError('delivery_evidence_parameters_changed')
+            entry = {k:copy.deepcopy(v) for k,v in p.items() if k not in {'execution_id','source_version'}}
+            replay['evidence'].append(dict(entry,id=event['id'])); evidenced.add(p['execution_id'])
+            if p['tool'] == 'align_plan':
+                observation = p['observation']
+                replay['phase'] = 'resolution'
+                if not observation.get('independent_recovery_review_required'):
+                    replay['alignments'] += 1
+                    if observation.get('approved'): replay['phase'] = 'ready_for_sandbox'
+        elif kind == 'delivery_review_consumed':
+            if replay['phase'] != PHASE:
+                raise ValueError('delivery_review_transition_invalid')
+            replay['phase'] = 'investigation' if replay['discovered'] else 'discovery'
+        elif kind == 'delivery_review_invalidated':
+            replay['phase'] = PHASE
+    if {key for key,value in executions.items() if value.get('success')} != evidenced:
+        raise ValueError('delivery_execution_evidence_missing')
+    for field in ('evidence','discovered','phase','model_calls','tool_calls','alignments','contract_errors','gate_denials'):
+        if digest(replay[field]) != digest(state.get(field, 0)):
+            raise ValueError('delivery_checkpoint_' + field + '_changed')
+    if state['phase'] == PHASE:
+        expected_resume = 'investigation' if replay['discovered'] else 'discovery'
+        if state.get('delivery_resume_phase') != expected_resume or state.get('done'):
+            raise ValueError('delivery_waiting_control_changed')
+    if require_complete and not completed:
+        raise ValueError('delivery_candidate_not_from_actions')
+    if digest(replay['requirements']) != digest(state['requirements']):
+        raise ValueError('delivery_candidate_not_from_actions')
+    for key in LINEAGE:
+        if digest(replay.get(key)) != digest(state.get(key)):
+            raise ValueError('delivery_relation_lineage_changed')
+    return 'offline_fixture_only' if fixture else 'stage_ledger_settled'
+
+
+def verify(source, state, store, knowledge=None, original_request_reader=None):
+    if not enabled(state):
+        return
+    _current(source, state, knowledge)
+    evidence_class = _replay(source, state, store.events(), original_request_reader, require_complete=False)
+    frozen = state.get('delivery_snapshot')
+    from ada.domain.relation_reasoning import PHASE_TO_TOOL
+    if state['phase'] not in {*PHASE_TO_TOOL,PHASE} and not state.get('delivery_review'):
+        raise ValueError('delivery_requirement_review_required')
+    if frozen is None:
+        if state.get('delivery_review'):
+            raise ValueError('delivery_freeze_registration_missing')
+        return
+    if frozen.get('evidence_class') != evidence_class:
+        raise ValueError('delivery_evidence_class_changed')
+    events = store.events(); count = frozen['event_count']
+    if (type(count) is not int or count < 1 or count > len(events)
+            or digest(events[:count]) != frozen['events_sha256']
+            or digest(candidate(source, state)) != frozen['candidate_sha256']
+            or digest(frozen['candidate']) != frozen['candidate_sha256']):
+        raise ValueError('delivery_checkpoint_changed')
+    records = [e for e in events if e['kind'] == 'delivery_candidate_frozen'
+               and digest(e['payload']) == digest(frozen)]
+    if len(records) != 1 or events.index(records[0]) != count:
+        raise ValueError('delivery_freeze_registration_missing')
+    if state.get('delivery_review'):
+        registered = _registered(state, events)
+        if registered is None or registered != state['delivery_review']:
+            raise ValueError('delivery_review_registration_changed')
+
+
+def _waiting(source, state, store, knowledge, original_request_reader):
+    if (not enabled(state) or state.get('phase') != PHASE or state.get('done')
+            or state.get('pending_effect') or state.get('artifact') or state.get('action')):
+        raise ValueError('delivery_review_checkpoint_required')
+    verify(source, state, store, knowledge, original_request_reader)
+    if not state.get('delivery_snapshot'):
+        raise ValueError('delivery_candidate_not_frozen')
+
+
+def review_packet(source, store, knowledge=None, original_request_reader=None):
+    state = store.load(); _waiting(source, state, store, knowledge, original_request_reader)
+    return {'candidate': copy.deepcopy(state['delivery_snapshot']['candidate']),
+            'candidate_sha256': state['delivery_snapshot']['candidate_sha256'],
+            'events_sha256': state['delivery_snapshot']['events_sha256'],
+            'specification': source.specification, 'rules': source.rules,
+            'method': state.get('method_reference'),
+            'evidence_class': state['delivery_snapshot']['evidence_class'],
+            'limitation': 'Requirement semantics only; never actual-data PASS or repair authority.'}
+
+
+def begin_review(source, store, task_id, knowledge=None, original_request_reader=None):
+    state = store.load(); _waiting(source, state, store, knowledge, original_request_reader)
+    if not isinstance(task_id, str) or not task_id.strip() or len(task_id) > 200:
+        raise ValueError('delivery_review_task_id')
+    frozen = state['delivery_snapshot']
+    payload = {'task_id': task_id, 'candidate_sha256': frozen['candidate_sha256'],
+               'events_sha256': frozen['events_sha256']}
+    prior = [e for e in store.events() if e['kind'] == 'delivery_review_started'
+             and e['payload']['task_id'] == task_id]
+    if prior:
+        if len(prior) != 1 or prior[0]['payload'] != payload:
+            raise ValueError('delivery_review_task_reused')
+        return prior[0]['id']
+    return store.append(Identity(), 'delivery_review_started', payload)
+
+
+def _report(record, start):
+    if (not isinstance(record, dict) or record.get('task_id') != start['task_id']
+            or record.get('candidate_sha256') != start['candidate_sha256']
+            or record.get('events_sha256') != start['events_sha256']
+            or record.get('reviewer_kind') != 'independent_semantic_review'
+            or record.get('decision') not in {'PASS', 'NOT_MET'}
+            or type(record.get('unresolved')) is not int or record['unresolved'] < 0
+            or not isinstance(record.get('findings'), list)):
+        raise ValueError('delivery_review_report_contract')
+    if record['decision'] == 'PASS' and (record['unresolved'] or record['findings']):
+        raise ValueError('delivery_review_has_unresolved_findings')
+
+
+def complete_review(source, store, task_id, report_bytes, *, expected_report_sha256, knowledge=None, original_request_reader=None):
+    """Host operator only, after observing the external task complete."""
+    state = store.load(); _waiting(source, state, store, knowledge, original_request_reader)
+    if (not isinstance(report_bytes, bytes) or not 1 <= len(report_bytes) <= 1048576
+            or sha256(report_bytes).hexdigest() != expected_report_sha256):
+        raise ValueError('delivery_review_report_hash')
+    starts = [e for e in store.events() if e['kind'] == 'delivery_review_started'
+              and e['payload']['task_id'] == task_id]
+    if len(starts) != 1:
+        raise ValueError('delivery_review_task_not_registered')
+    start = starts[0]['payload']; frozen = state['delivery_snapshot']
+    if any(start[k] != frozen[k] for k in ('candidate_sha256', 'events_sha256')):
+        raise ValueError('delivery_review_candidate_changed')
+    record = json.loads(report_bytes); _report(record, start)
+    payload = {'task_id': task_id, 'started_event_id': starts[0]['id'],
+               'candidate_sha256': start['candidate_sha256'], 'events_sha256': start['events_sha256'],
+               'report_sha256': expected_report_sha256, 'report_text': report_bytes.decode(),
+               'decision': record['decision'], 'authority': 'host_operator_attested_external_task_completion'}
+    prior = [e for e in store.events() if e['kind'] == 'delivery_review_registered'
+             and e['payload']['task_id'] == task_id]
+    if prior:
+        if len(prior) != 1 or prior[0]['payload'] != payload:
+            raise ValueError('delivery_review_completion_changed')
+        return prior[0]['id']
+    return store.append(Identity(), 'delivery_review_registered', payload)
+
+
+def _registered(state, events):
+    frozen = state['delivery_snapshot']
+    starts = {e['id']: (i, e['payload']) for i, e in enumerate(events)
+              if e['kind'] == 'delivery_review_started'}
+    for i, event in reversed(list(enumerate(events))):
+        if event['kind'] != 'delivery_review_registered':
+            continue
+        p = event['payload']
+        if any(p.get(k) != frozen[k] for k in ('candidate_sha256', 'events_sha256')):
+            continue
+        item = starts.get(p.get('started_event_id'))
+        if (item is None or item[0] >= i or item[0] <= frozen['event_count']
+                or any(item[1].get(k) != p.get(k) for k in ('task_id', 'candidate_sha256', 'events_sha256'))
+                or p.get('authority') != 'host_operator_attested_external_task_completion'
+                or sha256(p.get('report_text', '').encode()).hexdigest() != p.get('report_sha256')):
+            raise ValueError('delivery_review_registration_corrupt')
+        record = json.loads(p['report_text']); _report(record, item[1])
+        if p['decision'] != record['decision']:
+            raise ValueError('delivery_review_registration_corrupt')
+        return {'event_id': event['id'], 'candidate_sha256': frozen['candidate_sha256'],
+                'report_sha256': p['report_sha256']} if p['decision'] == 'PASS' else None
+    return None
+
+
+def advance(source, state, store, knowledge=None, original_request_reader=None):
+    """Freeze a candidate or consume a registered review without a model request."""
+    if not enabled(state) or state.get('phase') != PHASE or state.get('done') or state.get('action'):
+        raise ValueError('delivery_review_checkpoint_required')
+    _current(source, state, knowledge)
+    if not state.get('delivery_snapshot'):
+        evidence_class = _replay(source, state, store.events(), original_request_reader)
+        refs = {c['id'] for c in source.specification['clauses']}
+        if len(refs) != 8 or {r for q in state['requirements'] for r in q['specification_refs']} != refs:
+            raise ValueError('delivery_full_scope_required')
+        events = store.events(); value = candidate(source, state)
+        frozen = {'candidate': value, 'candidate_sha256': digest(value), 'evidence_class': evidence_class,
+                  'event_count': len(events), 'events_sha256': digest(events)}
+        store.append(Identity(), 'delivery_candidate_frozen', frozen)
+        state['delivery_snapshot'] = frozen
+        state['stop_reason'] = WAITING; store.save(state)
+    verify(source, state, store, knowledge, original_request_reader)
+    review = _registered(state, store.events())
+    if review is None:
+        state['stop_reason'] = WAITING; state['done'] = False; store.save(state)
+        return False
+    state['delivery_review'] = review
+    state['phase'] = state.pop('delivery_resume_phase', 'discovery')
+    state.pop('stop_reason', None)
+    store.append(Identity(), 'delivery_review_consumed', review)
+    store.save(state)
+    return True
+
+
+def revised(state, store, previous_requirements_sha256):
+    if not enabled(state) or not state.get('delivery_review'):
+        return
+    if digest(state['requirements']) == previous_requirements_sha256:
+        return
+    prior = state.pop('delivery_review'); state.pop('delivery_snapshot', None)
+    store.append(Identity(), 'delivery_review_invalidated',
+                 {'prior_review': prior, 'requirements_sha256': digest(state['requirements'])})
+    state['delivery_resume_phase'] = state['phase']
+    state.update(phase=PHASE, done=False, stop_reason=WAITING)
+    for key in ('plan', 'approval', 'acceptance_plan', 'acceptance', 'before', 'artifact'):
+        state.pop(key, None)

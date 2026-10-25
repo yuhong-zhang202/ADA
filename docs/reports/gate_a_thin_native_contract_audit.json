@@ -1,0 +1,260 @@
+{
+  "jsonschema_version": "4.23.0",
+  "kind": "offline_contract_audit",
+  "limitations": [
+    "Not a provider decoder test.",
+    "Host validation remains mandatory.",
+    "No requirement semantic quality or data acceptance is established."
+  ],
+  "paid_requests": 0,
+  "passed": true,
+  "results": [
+    {
+      "fixture_sha256": "ccb94c370b43e15b66975c307d7b20e7f1fb3c3b45f92b992c49341407771016",
+      "host_valid": true,
+      "name": "plan-valid",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "28521f7d6a03f9f6532d111dc9d2327f21286e09937bf66e568198cb61e48701",
+      "host_valid": false,
+      "name": "plan-blank",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "a33a065ac545c296d4980a400682fc6363db2bdd921d1300a54df6ababde0034",
+      "host_valid": false,
+      "name": "plan-unknown-source",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "5e13dcf8ff7c874c8d2811d29bdf6e55fd99ced11068380e9e5bd9697b0d4843",
+      "host_valid": false,
+      "name": "plan-duplicate-id",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "8f8b1c0ae03f978acb8dde978536f5463ced1d9a7b7f21e3530c2dc81c601ad6",
+      "host_valid": false,
+      "name": "plan-missing-clause",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "93bb6de5d36cd926e04ee2279a6ca4ba961bb1bd42466febe859a9998c9da725",
+      "host_valid": false,
+      "name": "plan-unknown-operation",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "4d0b7e5caaa2aacacf0d54adb87c21c016d1b1f3ccbd7ab3fbe5b420d87a37a3",
+      "host_valid": false,
+      "name": "plan-duplicate-source",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "175c2dfa225b0ea8d992358f54bd5b06401a488abe6b696256bc9ecd46b55866",
+      "host_valid": true,
+      "name": "draft-TASK-A",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "2771b1d3c2ab894608e23e8fe097af6497f394c38a491a5c8024e829d53d42a3",
+      "host_valid": false,
+      "name": "draft-wrong-clause-TASK-A",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "b70933cda45edecd021d1af21df2a300301814921296d4942c8d7135c04b49f1",
+      "host_valid": false,
+      "name": "draft-self-dependency-TASK-A",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "2b2f2a6ab5abfbce4d6d149b8866cc84323596661fd6cfa42cf79b42adb06878",
+      "host_valid": false,
+      "name": "draft-empty-definition-TASK-A",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "2ef36bc843fa39e43f24851b4fa4914f0035f43fd2df15cfbe521eee0496ad7d",
+      "host_valid": true,
+      "name": "draft-TASK-B",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "b2316c7f0a1fb7191110c398e696937b45c49f382d6e67c2ec89123518455da2",
+      "host_valid": false,
+      "name": "draft-wrong-clause-TASK-B",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "b7ed9ccadc2fb126a77c9293014c29693a253b9218164d3aeffab1a528214fc3",
+      "host_valid": false,
+      "name": "draft-self-dependency-TASK-B",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "cef588205fef2a4fa350262708cbd54c3e33dbfc6d40007b07b588b7bfe72a13",
+      "host_valid": false,
+      "name": "draft-empty-definition-TASK-B",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "bfb38ebe36b12094dcc0953e01d44921846228d4b52348a5285c7b8c9ca8c7b1",
+      "host_valid": false,
+      "name": "draft-existing-id",
+      "native_valid": false,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "28318d2ee3932d64255ecabd415bdb9cc42e5798e045ddbc32ab927462a24cbc",
+      "host_valid": true,
+      "name": "critique-valid",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "b8cd811f6bd376457f8ac788c4250001c2441758facdb48026f178cd923663a2",
+      "host_valid": false,
+      "name": "critique-index-null",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "ba2364b779316cfb47253da7e466eaeeb8b6eb507427dd9ccfb1ab1323e6b1c6",
+      "host_valid": false,
+      "name": "critique-index-negative",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "c90de5cdd37e3b9a24ed0f66e546b37fbb70a77f46cfad6e9d97cf08efcb4da7",
+      "host_valid": false,
+      "name": "critique-index-out-of-range",
+      "native_valid": false,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "6119aa3aa957ba5b1c266ce91e9d47605a520bb29b4cee8542601241bc64a860",
+      "host_valid": false,
+      "name": "critique-index-boolean",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "d4d0ce2e1ed251019d0afb5a66e19020cc4ae905ae36ecc3df6c8d644c540e3b",
+      "host_valid": false,
+      "name": "critique-unknown-id",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "0e3720aa44df71ebce47b9e21200c7f7378f542659fd39674b7c01f031de4554",
+      "host_valid": false,
+      "name": "critique-required-target",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "57dac83eec33bc5dc63415dc513befaac7bc48f2adbc5c651b26baee555c967d",
+      "host_valid": false,
+      "name": "critique-stale",
+      "native_valid": false,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "e8de6fbfccac9c4882a8b44310a8555b4ff9c8110c4e5f4459eeca0412151862",
+      "host_valid": true,
+      "name": "critique-entirely-missing",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "53eea1dc06ff87bbe28b564cd929faa4eda81579c1b33f1b17e4b76bca105b9e",
+      "host_valid": true,
+      "name": "repair-retain-unresolved",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "09fe5a347be60d52e5858eb40f0c3dbc996000a88dd196f17c3bfb477edbda35",
+      "host_valid": true,
+      "name": "repair-actual-change",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "5571bc668cd68ad9dd8e89d81f738cdd1f677e0054eb7875e1d0e9c62cf53ffa",
+      "host_valid": false,
+      "name": "repair-immutable-coverage",
+      "native_valid": false,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "1e3e7d186bcfd484356b8fc560e7ece208245c55657b8c2a843d3b5d39a3390f",
+      "host_valid": false,
+      "name": "repair-immutable-refs",
+      "native_valid": false,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "ac37627d86d8b8ca47ed7fb178848e942045d4110bb2147c5ad53f99a0218a99",
+      "host_valid": false,
+      "name": "repair-accept-no-target",
+      "native_valid": false,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "04edc18d40746692c651989a90548147b8df5f097e29b99d2d443a73c2700aad",
+      "host_valid": false,
+      "name": "repair-accept-no-change",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "5ffc75991e712558e247b07caea783bf4d2c4a9b24a2966d8889a817ded6b0c8",
+      "host_valid": false,
+      "name": "repair-missing-mapping",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "ded0e80150c4d581574df11fcda445753c959fef61e5c604c518f1cbb8394663",
+      "host_valid": false,
+      "name": "repair-duplicate-target",
+      "native_valid": true,
+      "thin_native_valid": true
+    },
+    {
+      "fixture_sha256": "c28d6cd7cb24a61551dadbb2a2e2d8043a1c8170ea15547059e5141ecd638884",
+      "host_valid": false,
+      "name": "repair-missing-disposition",
+      "native_valid": false,
+      "thin_native_valid": false
+    },
+    {
+      "fixture_sha256": "1cebb64c5a5c4f207e7bd45e524aa0b25a0160cbfdab3aa9494ca5db039b7384",
+      "host_valid": false,
+      "name": "repair-unknown-disposition",
+      "native_valid": false,
+      "thin_native_valid": false
+    }
+  ],
+  "validator": "Draft202012Validator",
+  "vectors": 35
+}

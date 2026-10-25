@@ -1,0 +1,301 @@
+"""Pure, deliberately disabled v30 delivery-window admission policy.
+
+No database, credentials, network or mutation API. Host callers must obtain the
+snapshot and records under the original ledger's transaction/sender guard. This
+module validates proposed accounting; it does not confer execution authority.
+"""
+import copy
+import hashlib
+import json
+import re
+
+VERSION = 'gate-a-stage-plan-v30-priority-delivery'
+PRIOR_PLAN_SHA256 = '76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda'
+PRIOR_LEDGER_FINGERPRINT = '230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9'
+BASELINE = {'runs':48, 'requests':393, 'occupied_micros':22119246,
+            'input_tokens':2161743, 'output_tokens':1175967}
+BUDGET = 40000000
+MODEL = 'qwen3.7-plus-2026-05-26'
+OUTPUT = 12298
+CORRECTION_CAP = 190000
+QUALIFICATION = 'priority-qualification'
+FULL = 'priority-full-eight'
+COMPATIBILITY = tuple('priority-interface-'+x for x in
+    ('plan','draft','critique','repair','correction','investigation','owner'))
+UNITS = COMPATIBILITY + (QUALIFICATION,FULL)
+SCHEDULES = {**{u:(20000,) for u in COMPATIBILITY},
+    QUALIFICATION:(20000,100000,120000,100000,160000),
+    FULL:(20000,)+(120000,)*8+(100000,160000)+(160000,)*26}
+# Whitelist hashes bind the two old unknown rows, not just their combined cost.
+OLD_UNKNOWNS = (
+    {'id':'1d777451f3774261a53707a6ef0511d8:ada:0','status':'UNKNOWN',
+     'reserve_cost':114768,'actual_cost':None,'error':'timeout_unknown'},
+    {'id':'3301180a21464a029e8046ff6256359d:ada:9','status':'UNKNOWN',
+     'reserve_cost':188496,'actual_cost':None,'error':'http_failure'},
+)
+
+
+def sha(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+
+def _hash(value):
+    return isinstance(value,str) and re.fullmatch('[a-f0-9]{64}',value) is not None
+
+
+def _integer(value, name):
+    if type(value) is not int or value < 0:
+        raise ValueError('priority_invalid_'+name)
+    return value
+
+
+UNKNOWN_HASHES = frozenset(sha(row) for row in OLD_UNKNOWNS)
+
+
+def check_unknowns(rows):
+    if not isinstance(rows,list) or len(rows)!=2 or {sha(r) for r in rows} != UNKNOWN_HASHES:
+        raise ValueError('priority_new_or_changed_unknown')
+
+
+def amount(cap):
+    if type(cap) is not int or cap not in {20000,100000,120000,160000,CORRECTION_CAP}:
+        raise ValueError('priority_input_cap_invalid')
+    return {'input_tokens':cap,'output_tokens':OUTPUT,'cost_micros':cap*2+OUTPUT*8}
+
+
+def proposal(prior_snapshot):
+    """Build an inert proposal bound to one immutable historical ledger state."""
+    if (not isinstance(prior_snapshot,dict)
+            or any(prior_snapshot.get(k)!=v or type(prior_snapshot.get(k)) is not int for k,v in BASELINE.items())
+            or prior_snapshot.get('plan_sha256')!=PRIOR_PLAN_SHA256
+            or prior_snapshot.get('ledger_fingerprint')!=PRIOR_LEDGER_FINGERPRINT):
+        raise ValueError('priority_historical_baseline_changed')
+    check_unknowns(prior_snapshot.get('unknowns'))
+    total=sum(amount(cap)['cost_micros'] for caps in SCHEDULES.values() for cap in caps)+2*amount(CORRECTION_CAP)['cost_micros']
+    return {'version':VERSION,'baseline':copy.deepcopy(prior_snapshot),
+        'model':MODEL,'input_price_micros_per_token':2,'output_price_micros_per_token':8,
+        'max_output_tokens':12288,'output_reservation_tokens':OUTPUT,
+        'max_input_bytes':262144,'thinking_budget':2048,'timeout_seconds':360,
+        'temperature':0.6,'transport_retries':0,'seed':1729,
+        'max_runs':57,'max_stage_requests':444,'max_stage_cost_micros':BUDGET,
+        'max_tool_calls_per_run':40,'max_full_owner_requests':4,
+        'ordinary_schedules':{u:list(caps) for u,caps in SCHEDULES.items()},
+        'correction_windows':[QUALIFICATION,FULL],
+        'new_request_cap':51,'new_input_reservation':6420000,'new_output_reservation':627198,
+        'max_stage_input_tokens':BASELINE['input_tokens']+6420000,
+        'max_stage_output_tokens':BASELINE['output_tokens']+627198,
+        'new_cost_reservation_micros':total,'max_cumulative_cost_micros':BASELINE['occupied_micros']+total,
+        'paid_authorization_receipt':None,'paid_enabled':False,
+        'capacity_and_review_receipt':None,
+        'closure_sufficiency':'UNVERIFIED_FINITE_ATTEMPT'}
+
+
+def _plan(plan):
+    if not isinstance(plan,dict) or plan!=proposal(plan.get('baseline')):
+        raise ValueError('priority_proposal_changed_or_unapproved')
+
+
+def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_requests=0):
+    """Caps describe a slot; they never create a run, request or authorization."""
+    if unit not in SCHEDULES:
+        raise ValueError('priority_unknown_unit')
+    _integer(ordinary_index,'ordinary_index');_integer(owner_requests,'owner_requests')
+    if role not in {'ada','owner'}:
+        raise ValueError('priority_role_invalid')
+    if kind=='correction':
+        if unit not in {QUALIFICATION,FULL} or not 1<=ordinary_index<=len(SCHEDULES[unit]):
+            raise ValueError('priority_correction_not_available')
+        cap=CORRECTION_CAP
+    elif kind=='ordinary':
+        if ordinary_index>=len(SCHEDULES[unit]):
+            raise ValueError('priority_ordinary_slot_exhausted')
+        cap=SCHEDULES[unit][ordinary_index]
+    else:
+        raise ValueError('priority_request_kind_invalid')
+    if unit in COMPATIBILITY:
+        expected='owner' if unit==COMPATIBILITY[-1] else 'ada'
+        if role!=expected:raise ValueError('priority_interface_role_mismatch')
+    elif role=='owner':
+        # Corrections consume the same owner cap and full-run shared request pool.
+        if unit!=FULL or ordinary_index<11 or owner_requests>=4:
+            raise ValueError('priority_owner_slot_unavailable')
+    return amount(cap)
+
+
+def validate_sequence(plan, runs, *, unknowns=None):
+    """Validate original-ledger new-window records, including failed attempts.
+
+    A run has unit/run_id/requests. Each request has id, kind, role, reservation,
+    status, actual_input/output/cost (settled only), and error (None on success).
+    Corrections additionally bind target_request_id and host correction receipt.
+    """
+    _plan(plan)
+    check_unknowns(plan['baseline']['unknowns'] if unknowns is None else unknowns)
+    if not isinstance(runs,list) or len(runs)>len(UNITS):
+        raise ValueError('priority_runs_invalid')
+    units=set(); run_ids=set(); request_ids=set(); summaries={}; occupied=0
+    occupied_input=BASELINE['input_tokens']; occupied_output=BASELINE['output_tokens']
+    for run in runs:
+        if not isinstance(run,dict):raise ValueError('priority_run_record_invalid')
+        unit=run.get('unit');run_id=run.get('run_id')
+        if unit not in UNITS or unit in units:
+            raise ValueError('priority_duplicate_or_unknown_unit')
+        if not isinstance(run_id,str) or not run_id or run_id in run_ids:
+            raise ValueError('priority_duplicate_or_invalid_run_id')
+        units.add(unit);run_ids.add(run_id)
+        rows=run.get('requests')
+        if not isinstance(rows,list):raise ValueError('priority_request_records_required')
+        normal=0; corrections=0; owners=0; accounted=0; by_id={}; pending=False
+        failed=set()
+        for row in rows:
+            if not isinstance(row,dict):raise ValueError('priority_request_record_invalid')
+            rid=row.get('id');kind=row.get('kind');role=row.get('role')
+            if not isinstance(rid,str) or not rid.startswith(run_id+':') or rid in request_ids:
+                raise ValueError('priority_request_identity_invalid')
+            if pending:raise ValueError('priority_pending_request_blocks_send')
+            caps=request_caps(unit,normal,kind=kind,role=role,owner_requests=owners)
+            if row.get('reservation')!=caps:
+                raise ValueError('priority_request_reservation_mismatch')
+            if kind=='correction':
+                target=by_id.get(row.get('target_request_id'))
+                if (corrections or target is None or target['kind']!='ordinary'
+                        or target['id'] not in failed or target['role']!=role
+                        or target.get('repair_eligible') is not True
+                        or not _hash(row.get('correction_receipt_sha256'))):
+                    raise ValueError('priority_correction_not_bound_or_exhausted')
+                corrections+=1
+            else:
+                if failed:raise ValueError('priority_failed_request_blocks_progress')
+                normal+=1
+            owners+=int(role=='owner')
+            status=row.get('status')
+            if status=='UNKNOWN':raise ValueError('priority_new_or_changed_unknown')
+            if status=='PENDING':
+                if any(row.get(k) is not None for k in ('actual_input','actual_output','actual_cost')):
+                    raise ValueError('priority_pending_has_actual_usage')
+                cost=caps['cost_micros'];pending=True
+                inp=caps['input_tokens'];out=caps['output_tokens']
+            elif status=='SETTLED':
+                inp=_integer(row.get('actual_input'),'actual_input')
+                out=_integer(row.get('actual_output'),'actual_output')
+                cost=_integer(row.get('actual_cost'),'actual_cost')
+                if inp>caps['input_tokens'] or out>caps['output_tokens'] or cost!=inp*2+out*8:
+                    raise ValueError('priority_settlement_invalid')
+                if row.get('error'):
+                    failed.add(rid)
+                elif kind=='correction':
+                    failed.remove(row['target_request_id'])
+            else:raise ValueError('priority_request_status_invalid')
+            accounted+=cost;occupied_input+=inp;occupied_output+=out
+            request_ids.add(rid);by_id[rid]=row
+        if len(rows)>len(SCHEDULES[unit])+int(unit in {QUALIFICATION,FULL}):
+            raise ValueError('priority_run_request_limit')
+        summaries[unit]={'ordinary':normal,'corrections':corrections,'owner_requests':owners,
+                         'accounted_micros':accounted,'pending':pending,'failed':sorted(failed)}
+        occupied+=accounted
+    return {'units':summaries,'new_requests':len(request_ids),'new_runs':len(runs),
+            'accounted_micros':BASELINE['occupied_micros']+occupied,
+            'input_tokens':occupied_input,'output_tokens':occupied_output}
+
+
+def future_reservation(plan, runs):
+    """Protect every unconsumed route slot, separately from accounted expense.
+
+    Already reserved pending slots and settled slots are excluded. Unused future
+    correction slots remain protected; settlement savings do not create slots.
+    """
+    state=validate_sequence(plan,runs);cost=0;calls=0
+    for unit in UNITS:
+        used=state['units'].get(unit,{'ordinary':0,'corrections':0})
+        caps=SCHEDULES[unit][used['ordinary']:]
+        cost+=sum(amount(c)['cost_micros'] for c in caps);calls+=len(caps)
+        if unit in {QUALIFICATION,FULL} and used['corrections']==0:
+            cost+=amount(CORRECTION_CAP)['cost_micros'];calls+=1
+    return {'protected_micros':cost,'protected_requests':calls}
+
+
+def check_affordability(accounted_micros, request_reservation_micros, protected_micros):
+    for name,value in (('accounted',accounted_micros),('reservation',request_reservation_micros),
+                       ('protected',protected_micros)):
+        _integer(value,name)
+    total=accounted_micros+request_reservation_micros+protected_micros
+    if total>BUDGET:raise ValueError('priority_complete_future_route_unfunded')
+    return total
+
+
+def validate_ledger_totals(plan, runs, current_totals):
+    """Compare all new-window records with totals read under the ledger lock.
+
+    Unrelated requests, replaced ledgers or omitted rows cannot be hidden by
+    sending a convenient subset of this window's request history.
+    """
+    state=validate_sequence(plan,runs)
+    expected={'runs':BASELINE['runs']+state['new_runs'],
+        'requests':BASELINE['requests']+state['new_requests'],
+        'occupied_micros':state['accounted_micros'],
+        'input_tokens':state['input_tokens'],'output_tokens':state['output_tokens'],
+        'historical_plan_sha256':PRIOR_PLAN_SHA256,'historical_ledger_fingerprint':PRIOR_LEDGER_FINGERPRINT}
+    if current_totals!=expected:raise ValueError('priority_live_ledger_totals_changed')
+    return expected
+
+
+def _prerequisites(unit, state, admissions):
+    if unit in COMPATIBILITY:return
+    for name in COMPATIBILITY:
+        old=state['units'].get(name)
+        if not old or old['ordinary']!=1 or old['failed'] or old['pending']:
+            raise ValueError('priority_interfaces_incomplete')
+    receipt=admissions.get('interfaces')
+    if not _hash(receipt):raise ValueError('priority_interface_review_required')
+    if unit==FULL:
+        old=state['units'].get(QUALIFICATION)
+        if not old or old['ordinary']!=5 or old['failed'] or old['pending']:
+            raise ValueError('priority_qualification_incomplete')
+        receipt=admissions.get('qualification')
+        if (not isinstance(receipt,dict) or receipt.get('decision')!='PASS'
+                or receipt.get('unresolved')!=0 or receipt.get('material_findings')!=0
+                or not _hash(receipt.get('candidate_sha256'))
+                or not isinstance(receipt.get('independent_reviews'),list)
+                or len(set(receipt['independent_reviews']))!=2
+                or any(not _hash(v) for v in receipt['independent_reviews'])):
+            raise ValueError('priority_independent_qualification_required')
+
+
+def assess_admission(plan, runs, *, unit, run_id, request_id, role='ada', kind='ordinary',
+                     target_request_id=None, correction_receipt_sha256=None,
+                     unknowns=None, admissions=None, current_totals=None):
+    """Offline send decision. Financial eligibility is not paid permission."""
+    state=validate_sequence(plan,runs,unknowns=unknowns)
+    if current_totals is not None:validate_ledger_totals(plan,runs,current_totals)
+    _prerequisites(unit,state,admissions or {})
+    if any(x['pending'] for x in state['units'].values()):
+        raise ValueError('priority_pending_request_blocks_send')
+    staged=copy.deepcopy(runs)
+    matching=[r for r in staged if r['unit']==unit]
+    if matching:
+        run=matching[0]
+        if run['run_id']!=run_id:raise ValueError('priority_run_restart_forbidden')
+    else:
+        if any(r['run_id']==run_id for r in staged):raise ValueError('priority_run_id_reused')
+        run={'unit':unit,'run_id':run_id,'requests':[]};staged.append(run)
+    old=state['units'].get(unit,{'ordinary':0,'owner_requests':0})
+    caps=request_caps(unit,old['ordinary'],kind=kind,role=role,owner_requests=old['owner_requests'])
+    row={'id':request_id,'kind':kind,'role':role,'reservation':caps,'status':'PENDING',
+         'target_request_id':target_request_id,'correction_receipt_sha256':correction_receipt_sha256}
+    run['requests'].append(row)
+    after=validate_sequence(plan,staged,unknowns=unknowns)
+    protected=future_reservation(plan,staged)
+    total=check_affordability(state['accounted_micros'],caps['cost_micros'],protected['protected_micros'])
+    if (total>BUDGET or BASELINE['requests']+after['new_requests']+protected['protected_requests']>444
+            or BASELINE['runs']+after['new_runs']>57):
+        raise ValueError('priority_complete_future_route_unfunded')
+    return {'can_send':False,'reason':'priority_paid_window_not_authorized',
+            'accounted_micros':state['accounted_micros'],'request_reservation':caps,
+            **protected,'projected_cumulative_micros':total,
+            'paid_authorization_receipt':None,'paid_enabled':False,
+            'live_ledger_totals_checked':current_totals is not None}
+
+
+def require_send(*args, **kwargs):
+    assess_admission(*args, **kwargs)
+    raise PermissionError('priority_paid_window_not_authorized')

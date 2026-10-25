@@ -1,0 +1,369 @@
+"""V30 hooks for the existing StageLedger, with paid authorization absent.
+
+No separate ledger or sender. All admissions run inside StageLedger's existing
+transaction and sender lock. Only a later reviewed, explicit human receipt may
+replace AUTHORIZATION; run manifests and model outputs cannot supply it.
+"""
+import copy
+from datetime import datetime,timezone
+import hashlib
+import json
+import re
+
+from ada.adapters.catalog import digest
+from ada.state import priority_delivery_budget as policy
+from ada.state.control import Reservation
+
+VERSION=policy.VERSION
+AUTHORIZATION=None
+
+
+def _authorized(ledger=None,evidence=None):
+    if AUTHORIZATION is None:
+        raise PermissionError('priority_paid_window_not_authorized')
+    if evidence is not None and evidence!=AUTHORIZATION:
+        raise PermissionError('priority_authorization_changed')
+    if ledger is not None and ledger.plan.get('priority_authorization')!=AUTHORIZATION:
+        raise PermissionError('priority_authorization_changed')
+
+
+def snapshot(ledger):
+    """Hash original SQLite contents without exporting response/source material."""
+    body=ledger.db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0]
+    hashes={};historical_tables={}
+    for (name,) in ledger.db.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").fetchall():
+        quoted='"'+name.replace('"','""')+'"'
+        rows=ledger.db.execute('SELECT * FROM '+quoted+' ORDER BY rowid').fetchall()
+        hashes[name]=hashlib.sha256(json.dumps(rows,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        rowids=[row[0] for row in ledger.db.execute('SELECT rowid FROM '+quoted+' ORDER BY rowid')]
+        historical_tables[name]={'rowids':rowids,'sha256':hashes[name]}
+    usage=ledger.usage()
+    return {'runs':ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0],
+        'requests':usage[0],'input_tokens':usage[1],'output_tokens':usage[2],'occupied_micros':usage[3],
+        'plan_sha256':hashlib.sha256(body.encode()).hexdigest(),
+        'ledger_fingerprint':policy.sha(hashes),'historical_tables':historical_tables,'unknowns':unknowns(ledger)}
+
+
+def unknowns(ledger):
+    return [dict(zip(('id','status','reserve_cost','actual_cost','error'),row)) for row in
+        ledger.db.execute("SELECT id,status,reserve_cost,actual_cost,error FROM requests WHERE status='UNKNOWN' ORDER BY id")]
+
+
+def upgrade_plan(previous,prior_snapshot):
+    if hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest()!=policy.PRIOR_PLAN_SHA256:
+        raise ValueError('priority_prior_plan_changed')
+    proposed=policy.proposal(prior_snapshot)
+    _history_descriptor(prior_snapshot)
+    value=copy.deepcopy(previous)
+    value.update(version=VERSION,priority_policy=proposed,priority_authorization=copy.deepcopy(AUTHORIZATION),
+        max_runs=57,max_proposals_per_run=37,max_owner_calls_per_run=4,max_tool_calls_per_run=40,
+        format_repairs=0,max_input_bytes=262144,max_input_tokens=190000,
+        reservation_policy='v30_all_unconsumed_priority_slots',unknown_billing_policy='retain_reservation_and_continue')
+    full=policy.SCHEDULES[policy.FULL]
+    limits={'calls':38,'input_tokens':sum(full)+policy.CORRECTION_CAP,'output_tokens':38*policy.OUTPUT,
+        'cost_micros':sum(policy.amount(c)['cost_micros'] for c in full)+policy.amount(policy.CORRECTION_CAP)['cost_micros']}
+    value['limits']={'stage':{'calls':444,'input_tokens':proposed['max_stage_input_tokens'],
+        'output_tokens':proposed['max_stage_output_tokens'],'cost_micros':policy.BUDGET},
+        'run':dict(limits),'requirement':dict(limits)}
+    return value
+
+
+def amend(ledger,new_plan,evidence):
+    _authorized(evidence=evidence)
+    with ledger.sender_guard(),ledger.transaction():
+        ledger._check_plan();prior=snapshot(ledger)
+        if new_plan!=upgrade_plan(ledger.plan,prior):raise ValueError('priority_amendment_changed')
+        old=json.dumps(ledger.plan,sort_keys=True);new=json.dumps(new_plan,sort_keys=True)
+        ledger.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
+            (old,new,json.dumps(evidence,sort_keys=True),datetime.now(timezone.utc).isoformat()))
+        ledger.db.execute('CREATE TABLE IF NOT EXISTS priority_admissions(kind TEXT PRIMARY KEY,body TEXT NOT NULL)')
+        ledger.db.execute('UPDATE plan SET body=? WHERE singleton=1',(new,))
+    ledger.plan=json.loads(new)
+
+
+def _history_descriptor(baseline):
+    tables=baseline.get('historical_tables')
+    if (not isinstance(tables,dict) or not {'plan','plan_amendments','requests','runs'}<=set(tables)
+            or any(not isinstance(name,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*',name)
+                or not isinstance(value,dict) or set(value)!={'rowids','sha256'}
+                or not isinstance(value['rowids'],list)
+                or any(type(i) is not int for i in value['rowids'])
+                or value['rowids']!=sorted(set(value['rowids']))
+                or not policy._hash(value['sha256']) for name,value in tables.items())
+            or policy.sha({name:value['sha256'] for name,value in tables.items()})!=baseline['ledger_fingerprint']):
+        raise ValueError('priority_historical_descriptor_invalid')
+    return tables
+
+
+def verify_history(ledger):
+    """Recompute every pre-window row; new append-only rows are excluded.
+
+    The plan row is the one intentional replacement: its old contents must be
+    preserved by the exact v30 amendment record, whose predecessor hash is pinned.
+    """
+    baseline=ledger.plan.get('priority_policy',{}).get('baseline',{})
+    tables=_history_descriptor(baseline)
+    amendments=ledger.db.execute('SELECT previous_plan FROM plan_amendments WHERE new_plan=?',
+        (json.dumps(ledger.plan,sort_keys=True),)).fetchall()
+    if len(amendments)!=1 or hashlib.sha256(amendments[0][0].encode()).hexdigest()!=baseline['plan_sha256']:
+        raise ValueError('priority_historical_amendment_changed')
+    hashes={}
+    for name,value in tables.items():
+        quoted='"'+name+'"';maximum=max(value['rowids'],default=0)
+        if name=='plan':
+            if value['rowids']!=[1]:raise ValueError('priority_historical_plan_changed')
+            rows=[(1,amendments[0][0])]
+        else:
+            current=ledger.db.execute('SELECT rowid,* FROM '+quoted+' WHERE rowid<=? ORDER BY rowid',(maximum,)).fetchall()
+            if [row[0] for row in current]!=value['rowids']:
+                raise ValueError('priority_historical_rows_changed')
+            rows=[tuple(row[1:]) for row in current]
+        hashes[name]=hashlib.sha256(json.dumps(rows,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+        if hashes[name]!=value['sha256']:raise ValueError('priority_historical_content_changed')
+    fingerprint=policy.sha(hashes)
+    if fingerprint!=baseline['ledger_fingerprint']:raise ValueError('priority_historical_fingerprint_changed')
+    return baseline['plan_sha256'],fingerprint
+
+
+def expected_config(cap):
+    from ada.state.relation_budget import expected_config as prior_config
+    policy.amount(cap)
+    return dict(prior_config(cap),version=VERSION)
+
+
+def bind_run_store(ledger,store):
+    """Host-only binding to the existing run journal; no new correction registry."""
+    if not ledger.db.execute('SELECT 1 FROM runs WHERE id=?',(store.run_id,)).fetchone():
+        raise ValueError('run_unregistered')
+    stores=getattr(ledger,'_priority_run_stores',{});stores[store.run_id]=store
+    ledger._priority_run_stores=stores
+
+
+def _claim(ledger,run_id):
+    store=getattr(ledger,'_priority_run_stores',{}).get(run_id)
+    if store is None:return None
+    from ada.state.contract_repair_session import SESSION_KEY,_check_session
+    state=store.load();session=state.get(SESSION_KEY) if state else None
+    if session is None:return None
+    expected={k:v for k,v in session.items() if k not in {'claim_event_id','rejection_event_id'}}
+    _check_session(store,state,expected)
+    parent=ledger.request(expected.get('parent_request_id'))
+    if (expected.get('origin')!='host.contract_repair_session.v1'
+            or not parent or parent['run_id']!=run_id or parent['status']!='SETTLED'
+            or digest(parent)!=expected.get('parent_row_sha256')
+            or expected.get('repair_request_id')!=parent['id']+':contract:1'
+            or not policy._hash(expected.get('repair_payload_sha256'))):
+        raise ValueError('priority_correction_claim_changed')
+    return expected
+
+
+def _validated_correction(ledger,run_id,claim,child):
+    """Billing settlement is not the host's final contract-validation outcome."""
+    from ada.adapters.contract_repair import RepairPlan,validate_replacement
+    from ada.state.contract_repair_session import OUTCOME_KEY
+    store=getattr(ledger,'_priority_run_stores',{}).get(run_id)
+    if store is None or child['status']!='SETTLED' or child.get('error') is not None:return False
+    events=store.events();state=store.load()
+    if any(e['kind']=='contract_repair_stopped' and e['payload'].get('terminal')
+            for e in events):return False
+    results=[e['payload'] for e in events if e['kind']=='contract_repair_validated']
+    receipt=state.get(OUTCOME_KEY)
+    if len(results)!=1 or not isinstance(receipt,dict) or results[0]!=receipt:return False
+    parent=ledger.request(claim['parent_request_id'])
+    expected={'origin':'host.contract_repair_session.v1','version':'contract-repair-session-v1',
+        'run_id':run_id,'parent_request_id':parent['id'],'repair_request_id':child['id'],
+        'parent_raw_sha256':hashlib.sha256(parent['response'].encode()).hexdigest(),
+        'repair_raw_sha256':hashlib.sha256(child['response'].encode()).hexdigest(),
+        'repair_payload_sha256':child['projection'],'plan_sha256':claim['plan']['plan_sha256'],
+        'business_checkpoint_sha256':claim['business_checkpoint_sha256'],'formal_acceptance':False,
+        'input_tokens':child['actual_input'],'output_tokens':child['actual_output'],
+        'estimated_cost_micros':child['actual_cost']}
+    if digest({k:receipt.get(k) for k in expected})!=digest(expected) or set(receipt)!=set(expected)|{'candidate_sha256'}:
+        return False
+    try:
+        plan=RepairPlan(**claim['plan'])
+        if digest(json.loads(plan.candidate_json))!=digest(json.loads(parent['response'])):return False
+        candidate=validate_replacement(plan,child['response'],claim=claim['claim'],
+            current_snapshot_sha256=plan.snapshot_sha256,full_validate=lambda value:[])
+    except (ValueError,TypeError,KeyError):return False
+    return receipt['candidate_sha256']==digest(candidate)
+
+
+def _manifest(ledger,run_id):
+    row=ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(run_id,)).fetchone()
+    if not row:raise ValueError('run_unregistered')
+    return json.loads(row[0])
+
+
+def _unit(ledger,manifest):
+    unit=manifest.get('budget_window')
+    if (unit not in policy.UNITS or manifest.get('plan')!=ledger.plan
+            or manifest.get('model_config')!=expected_config(policy.SCHEDULES[unit][0])
+            or not policy._hash(manifest.get('priority_workflow_freeze'))
+            or manifest.get('candidate_lineage')):
+        raise ValueError('priority_run_manifest_changed')
+    if unit==policy.FULL and (manifest.get('gate_a_delivery')!='gate-a-delivery-v1'
+            or manifest.get('relation_reasoning')!='relation-reasoning-v2'
+            or manifest.get('validation_scope')!={'deep_clause_ids':['S1','S2']}
+            or manifest.get('reference_delivery',{}).get('arm')!='B'
+            or manifest.get('execute_approved_plan') is not True
+            or manifest.get('independent_acceptance_required') is not True):
+        raise ValueError('priority_full_route_required')
+    return unit
+
+
+def _frozen_pricing(ledger,unit,request,prefix):
+    """Check a persisted slot without requiring later host outcomes to exist."""
+    correction=request['id'].endswith(':contract:1')
+    role='owner' if request['role']=='planning_owner' else request['role']
+    cap=policy.request_caps(unit,sum(item['kind']=='ordinary' for item in prefix),
+        kind='correction' if correction else 'ordinary',role=role,
+        owner_requests=sum(item['role']=='owner' for item in prefix))
+    saved=ledger.db.execute('SELECT model_config,budget_window FROM request_pricing WHERE request_id=?',
+        (request['id'],)).fetchone()
+    expected=expected_config(cap['input_tokens'])
+    if (not saved or saved[1]!=unit or json.loads(saved[0])!=expected
+            or request['role'] not in {'ada','planning_owner'}
+            or any(request[key]!=cap[name] for key,name in
+                (('reserve_input','input_tokens'),('reserve_output','output_tokens'),('reserve_cost','cost_micros')))):
+        raise ValueError('priority_request_pricing_missing_or_changed')
+    return expected
+
+
+def records(ledger):
+    """Map authoritative ledger rows to the pure policy without changing them."""
+    result=[]
+    for run_id,body in ledger.db.execute('SELECT id,manifest FROM runs ORDER BY rowid').fetchall():
+        manifest=json.loads(body)
+        if manifest.get('budget_window') not in policy.UNITS:continue
+        unit=_unit(ledger,manifest);claim=_claim(ledger,run_id);rows=[]
+        ids=[r[0] for r in ledger.db.execute('SELECT id FROM requests WHERE run_id=? ORDER BY rowid',(run_id,))]
+        for rid in ids:
+            r=ledger.request(rid);correction=rid.endswith(':contract:1')
+            if ':contract:' in rid and not correction:raise ValueError('priority_correction_identity_invalid')
+            _frozen_pricing(ledger,unit,r,rows)
+            role='owner' if r['role']=='planning_owner' else r['role']
+            row={'id':rid,'role':role,'kind':'correction' if correction else 'ordinary',
+                'reservation':{'input_tokens':r['reserve_input'],'output_tokens':r['reserve_output'],'cost_micros':r['reserve_cost']},
+                'status':r['status'],'actual_input':r['actual_input'],'actual_output':r['actual_output'],
+                'actual_cost':r['actual_cost'],'error':r['error']}
+            if claim and rid==claim['parent_request_id']:
+                row.update(error='host_contract_rejected',repair_eligible=True)
+            if correction:
+                if not claim or rid!=claim['repair_request_id'] or r['projection']!=claim['repair_payload_sha256']:
+                    raise ValueError('priority_correction_registry_required')
+                row.update(target_request_id=claim['parent_request_id'],correction_receipt_sha256=digest(claim))
+                if r['status']=='SETTLED' and not _validated_correction(ledger,run_id,claim,r):
+                    row['error']='host_correction_not_validated'
+            rows.append(row)
+        result.append({'unit':unit,'run_id':run_id,'requests':rows})
+    return result
+
+
+def current_totals(ledger):
+    plan_sha,fingerprint=verify_history(ledger)
+    usage=ledger.usage()
+    return {'runs':ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0],
+        'requests':usage[0],'input_tokens':usage[1],'output_tokens':usage[2],'occupied_micros':usage[3],
+        'historical_plan_sha256':plan_sha,
+        'historical_ledger_fingerprint':fingerprint}
+
+
+def _checked(ledger):
+    ledger._check_plan();plan=ledger.plan.get('priority_policy');policy._plan(plan)
+    values=records(ledger);state=policy.validate_sequence(plan,values,unknowns=unknowns(ledger))
+    policy.validate_ledger_totals(plan,values,current_totals(ledger))
+    return plan,values,state
+
+
+def _admissions(ledger):
+    names={r[0] for r in ledger.db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    return {k:json.loads(v) for k,v in ledger.db.execute('SELECT kind,body FROM priority_admissions')} if 'priority_admissions' in names else {}
+
+
+def record_admission(ledger,kind,receipt):
+    """Host review registration only; does not grant paid authority."""
+    if kind not in {'interfaces','qualification'}:raise ValueError('priority_admission_kind_invalid')
+    with ledger.sender_guard(),ledger.transaction():
+        _,_,state=_checked(ledger)
+        proposed=_admissions(ledger);proposed[kind]=receipt
+        policy._prerequisites(policy.QUALIFICATION if kind=='interfaces' else policy.FULL,state,proposed)
+        body=json.dumps(receipt,sort_keys=True)
+        old=ledger.db.execute('SELECT body FROM priority_admissions WHERE kind=?',(kind,)).fetchone()
+        if old and old[0]!=body:raise ValueError('priority_admission_immutable')
+        ledger.db.execute('INSERT OR IGNORE INTO priority_admissions VALUES(?,?)',(kind,body))
+
+
+def _slot(ledger,run_id,request_id,role=None):
+    unit=_unit(ledger,_manifest(ledger,run_id))
+    match=re.fullmatch(re.escape(run_id)+r':(ada|owner):(0|[1-9][0-9]*)(:contract:1)?',request_id or '')
+    if not match:raise ValueError('priority_request_identity_invalid')
+    logical_role=match[1];correction=bool(match[3]);index=int(match[2])
+    if role is not None and role!=('planning_owner' if logical_role=='owner' else 'ada'):
+        raise ValueError('priority_request_role_changed')
+    existing=ledger.request(request_id)
+    run_rows=[r for r in records(ledger) if r['run_id']==run_id][0]['requests']
+    if not existing and not correction and any(item.get('error')=='host_correction_not_validated' for item in run_rows):
+        raise ValueError('priority_correction_not_validated')
+    ordinary=[r for r in run_rows if r['kind']=='ordinary']
+    owner_count=sum(r['role']=='owner' for r in run_rows)
+    if existing:
+        prefix=run_rows[:next(i for i,item in enumerate(run_rows) if item['id']==request_id)]
+        expected=_frozen_pricing(ledger,unit,existing,prefix)
+        if existing['role']!=('planning_owner' if logical_role=='owner' else 'ada'):
+            raise ValueError('priority_request_role_changed')
+        return unit,expected,logical_role,correction
+    if correction:
+        parent=ledger.request(request_id[:-11]);claim=_claim(ledger,run_id)
+        if (not parent or not claim or claim['repair_request_id']!=request_id
+                or parent['role']!=('planning_owner' if logical_role=='owner' else 'ada')):
+            raise ValueError('priority_correction_registry_required')
+    elif index!=sum(r['role']==logical_role for r in ordinary):
+        raise ValueError('priority_request_out_of_order')
+    caps=policy.request_caps(unit,len(ordinary),kind='correction' if correction else 'ordinary',
+        role=logical_role,owner_requests=owner_count)
+    return unit,expected_config(caps['input_tokens']),logical_role,correction
+
+
+def request_config(ledger,run_id,request_id):
+    return _slot(ledger,run_id,request_id)[1]
+
+
+def register(ledger,manifest):
+    _authorized(ledger)
+    unit=_unit(ledger,manifest);plan,values,state=_checked(ledger)
+    if unit in state['units']:raise ValueError('priority_run_restart_forbidden')
+    if values and any(_manifest(ledger,r['run_id'])['priority_workflow_freeze']!=manifest['priority_workflow_freeze'] for r in values):
+        raise ValueError('priority_workflow_freeze_changed')
+    policy._prerequisites(unit,state,_admissions(ledger))
+    future=policy.future_reservation(plan,values)
+    policy.check_affordability(state['accounted_micros'],0,future['protected_micros'])
+
+
+def preview_pricing(ledger,run_id,manifest,request_id,role,reservation):
+    """Read-only financial check; even success is not authorization to send."""
+    plan,values,state=_checked(ledger)
+    if manifest!=_manifest(ledger,run_id):raise ValueError('priority_run_manifest_changed')
+    unit,config,logical_role,correction=_slot(ledger,run_id,request_id,role)
+    caps=policy.amount(config['max_input_tokens'])
+    if reservation!=Reservation(**caps):raise ValueError('priority_request_reservation_mismatch')
+    claim=_claim(ledger,run_id) if correction else None
+    decision=policy.assess_admission(plan,values,unit=unit,run_id=run_id,request_id=request_id,
+        role=logical_role,kind='correction' if correction else 'ordinary',
+        target_request_id=claim['parent_request_id'] if claim else None,
+        correction_receipt_sha256=digest(claim) if claim else None,
+        unknowns=unknowns(ledger),admissions=_admissions(ledger),current_totals=current_totals(ledger))
+    return (request_id,json.dumps(config,sort_keys=True),unit),decision
+
+
+def pricing(ledger,run_id,manifest,request_id,role,reservation):
+    _authorized(ledger)
+    row,_=preview_pricing(ledger,run_id,manifest,request_id,role,reservation)
+    return row
+
+
+def check_projection(ledger,run_id,request_id,projection):
+    if request_id.endswith(':contract:1'):
+        claim=_claim(ledger,run_id)
+        if not claim or projection!=claim['repair_payload_sha256']:
+            raise ValueError('priority_correction_payload_changed')

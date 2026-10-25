@@ -1,0 +1,67 @@
+{
+  "label": "SOFTWARE_FIXTURE_NOT_GATE_A_PASS",
+  "real_business_acceptance": false,
+  "api_calls": 0,
+  "model_and_semantic_review": "explicit software doubles",
+  "sandbox": "real Docker",
+  "source_type": "CatalogSource",
+  "specification_clauses": 8,
+  "run_id": "2d95bb342f654a94b26969b68c4d6aad",
+  "milestones": [
+    "WAITING_INDEPENDENT_REQUIREMENT_REVIEW",
+    "WAITING_INDEPENDENT_ACCEPTANCE_REVIEW",
+    "REQUIREMENT_ACCEPTANCE_COMPLETE"
+  ],
+  "fake_transport_calls": 21,
+  "ada_proposals": 20,
+  "tool_executions": 22,
+  "owner_responses": 1,
+  "ledger_requests": 21,
+  "original_source_unchanged": true,
+  "stop_reason": "REQUIREMENT_ACCEPTANCE_COMPLETE",
+  "failure_variant": null,
+  "date": "2026-10-25",
+  "original_receipt_sha256": "5bfba187db426b7946df955a668a7d0f3234da17593a5eff2228e56332857dfb",
+  "external_data_passed": true,
+  "external_data_check_count": 23,
+  "records_conserved": true,
+  "formal_outcome_in_software_fixture": "PASS",
+  "boundary": "NONROOT_NO_KEYS_NO_SOCKET_READONLY_NETWORK_NONE",
+  "artifact_hashes": {
+    "mapping_path": "4de5d6356c46e5df8f1031eb4fdf4094daf4c1f9090a703c7925ea1d5a74320f",
+    "view_path": "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea"
+  },
+  "code_hashes": {
+    "scripts/priority_delivery_offline_probe.py": "48a14a474d2e26b084d41d801049a080935b22a09190a350859a8168dc57c5d9",
+    "src/ada/adapters/readiness_model.py": "7364eddf32848b76c332d88abab1c76e926d9dbff92a26252c6c0b4dca2af970",
+    "src/ada/agent/readiness.py": "56ed0718743696743986feb24e30ca9e8c97130dbc3ac58159f521c85ecf3e98",
+    "src/ada/state/gate_a_delivery.py": "807b9951fec5167cbe9332810e3f01b7544eefbff5dccf521f3909f90e496185",
+    "src/ada/tools/readiness.py": "8d335aba0baad3e083df9251256803e0206fb12db4f37b87002898c3456bfffc",
+    "src/ada/tools/sandbox/runner.py": "1f4706548ebc5a07642391273142dd4f9a326106e4ed9d7ea375c1b7c919c21c",
+    "src/ada/tools/validation/readiness.py": "b1bbfa6eb76c392b9f2a6ace2a7dd37ee9924b2d1e2c677e14ae0a18eb00afe9"
+  },
+  "limitations": [
+    "Static 190k software fixture budget is not the new production stage budget.",
+    "Model and semantic/coverage reviews are scripted test doubles.",
+    "No new business model, requirement quality or Gate A acceptance is established.",
+    "Only the saved source hashes are covered; later correction-path edits need their own verification."
+  ],
+  "earlier_successful_software_probe": {
+    "run_id": "48a35de8af724a8282d34d50ee20224f",
+    "receipt_sha256": "71b43c7f79cb02ec5b1e145a8859eb1bfd23ac1626da0630fa24bd8cd3938671",
+    "code_hashes": {
+      "scripts/priority_delivery_offline_probe.py": "48a14a474d2e26b084d41d801049a080935b22a09190a350859a8168dc57c5d9",
+      "src/ada/adapters/readiness_model.py": "d587ec0604d757216ee0ec5739b16b741618f983d74cdf99685e510474ae3cf0",
+      "src/ada/agent/readiness.py": "f04491f16494cdb4ce0795785d4be3ecc8691e36068836cd58279f40227a4bf7",
+      "src/ada/state/gate_a_delivery.py": "807b9951fec5167cbe9332810e3f01b7544eefbff5dccf521f3909f90e496185",
+      "src/ada/tools/readiness.py": "8d335aba0baad3e083df9251256803e0206fb12db4f37b87002898c3456bfffc",
+      "src/ada/tools/sandbox/runner.py": "1f4706548ebc5a07642391273142dd4f9a326106e4ed9d7ea375c1b7c919c21c",
+      "src/ada/tools/validation/readiness.py": "b1bbfa6eb76c392b9f2a6ace2a7dd37ee9924b2d1e2c677e14ae0a18eb00afe9"
+    }
+  },
+  "previous_verified_adapter_receipt": {
+    "run_id": "22e5b7bfd4e443d4803d00bc2c25db20",
+    "receipt_sha256": "98b7a1ee79d2355abb0011016d99608f54ba312dce0b48ec14663d20145be66b",
+    "adapter_sha256": "19dcf488ac0a38ce824429a00047377cf4d82f86d274846961fe48c44e19b7cb"
+  }
+}
