@@ -1,0 +1,22 @@
+{
+  "version": "priority-activation-dedicated-review-v1",
+  "base_commit": "361dbae9afd178bb77bd9d6ddb715025450534e2",
+  "reviewed_commit": "53c0951",
+  "mode": "codex review actual diff and direct dependencies",
+  "thread_id": "01a173a7-d0e6-7421-9bc3-16f9d85ec9f2",
+  "exit_code": 0,
+  "raw_log_sha256": "214a938f01c645fae1c2c416128b2f2e9e9ec34bd6ef31641446e4565871d828",
+  "completed_report": "定向检查了实际差异、授权与准入调用路径；申请文件的 SHA-256 与授权收据一致，未发现本次提交引入的权限扩大、门槛绕过或重置回归。未重跑测试；158 项通过仅依据提交中的测试报告。",
+  "business_api_calls": 0,
+  "freeze_file_sha256": "8d0ac6e598df35546ac7cbc8377e68293f23b33a0509ee034c3210bb2317f8d3",
+  "freeze_canonical_sha256": "f0a4eed37e78313d4f827bdff847cf5c7da0f72fade9839f09e188c4cac03f57",
+  "preflight_blockers": [],
+  "prior_stage_usage": [
+    393,
+    2161743,
+    1175967,
+    22119246
+  ],
+  "docker_readonly_check": "aarch64 29.5.2 on existing Colima ada socket",
+  "qualification_materials_unchanged": true
+}
