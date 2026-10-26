@@ -1,0 +1,41 @@
+{
+  "version": "gate-a-mapping-dedicated-review-v1",
+  "base_commit": "ef0a7c2eb302990b74c194d6550a10e6cce02e64",
+  "reviewed_commit": "e3646baae86d6025de5a7bdee579b88aec20d4d7",
+  "method": "local codex review actual fixed diff and necessary related source",
+  "session": "01a17998-6ca0-7381-9c9e-a99a9e7043d2",
+  "completed": true,
+  "exit_code": 0,
+  "raw_log_sha256": "9dc1a80992fee9ba85de54c7443df112256531c0beaa60b7fbd98e65b69377e0",
+  "tests_rerun_by_reviewer": false,
+  "model_api_calls": 0,
+  "gate_a_pass": false,
+  "new_paid_authorization": false,
+  "findings": [
+    {
+      "id": "nonthin-canonical-replay",
+      "priority": "P2",
+      "file": "src/ada/adapters/readiness_model.py",
+      "line": 753,
+      "finding": "Nonthin grouped response is normalized but Graph raw-wire digest and delivery host-action replay still follow legacy raw response; valid handoff rejected.",
+      "status": "FIXED_TESTED_TARGETED_REVIEW_PENDING",
+      "reproduction": "Two audit-policy variants both fail with delivery_original_request_binding before fix."
+    },
+    {
+      "id": "nonthin-duplicate-json-keys",
+      "priority": "P2",
+      "file": "src/ada/adapters/readiness_model.py",
+      "line": 873,
+      "finding": "Grouped plus legacy audit nonthin JSON parser silently overwrites duplicate keys before normalization; require duplicate-key rejection on all grouped raw interpretation paths.",
+      "status": "FIXED_TESTED_TARGETED_REVIEW_PENDING"
+    }
+  ],
+  "scope": "Committed source, software fixtures and sanitized reports; excludes .local, credentials, actual raw business/model outputs and evaluation answers. Capacity/history standalone scripts prepared separately; separate evidence review pending.",
+  "fix_verification": {
+    "passed": 734,
+    "seconds": 78.7,
+    "report": "gate_a_mapping_offline_verification.json",
+    "tests_overlap_with_prior_counts": true,
+    "original_nonthin_replay_reproduction_log_sha256": "466f1a80e800220822a678f0b3a8f6a76c22b1cdffcea915a3ef7e0dbb0d53bd"
+  }
+}

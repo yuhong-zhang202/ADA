@@ -9,10 +9,10 @@ from ada.domain.readiness import (TOOLS, VERSION, tool_contract, condition_revie
 from ada.state.control import Reservation
 from ada.domain.relation_reasoning import TOOLS as RELATION_TOOLS
 from ada.domain.action_audit import (LEGACY, SEPARATED, validate_policy, policy_from_manifest,
-                                     audit_metadata, action_json)
+                                     audit_metadata)
 from ada.domain.mapping_representation import (STRICT, normalize,
     validate_policy as validate_mapping_policy, policy_from_manifest as mapping_policy_from_manifest)
-from ada.adapters.mapping_representation import metadata as mapping_metadata
+from ada.adapters.mapping_representation import metadata as mapping_metadata, parse_raw_action
 
 SYSTEM = (
  'You are ADA, a data-readiness investigator, not the target business agent. '
@@ -163,7 +163,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 value=json.loads(raw,object_pairs_hook=_unique_object,
                     parse_constant=lambda _: (_ for _ in ()).throw(ValueError('invalid_json_constant')))
                 if not isinstance(value,dict):raise ValueError('invalid_wire_object')
-            else:Action.parse(action_json(raw,self.audit_policy),audit_policy=self.audit_policy)
+            else:Action.parse(parse_raw_action(raw,audit_policy=self.audit_policy,
+                mapping_policy=self.mapping_policy),audit_policy=self.audit_policy)
         except (ValueError, TypeError):
             metered.setdefault('error','invalid_proposal')
         return raw, metered
@@ -747,7 +748,7 @@ class StageAccountedModel:
                     interpretation['mapping_raw_action']=expand_action(row['response'],binding,envelope,
                         request_id=request_id,audit_policy=policy,mapping_policy=self.mapping_policy)
             else:
-                value=action_json(row['response'],policy)
+                value=parse_raw_action(row['response'],audit_policy=policy,mapping_policy=self.mapping_policy)
                 Action.parse(value,audit_policy=policy)
                 normalized,receipt=normalize(value,self.mapping_policy)
                 interpretation={'raw':row['response'] if self.mapping_policy==STRICT else canonical(normalized).decode(),
@@ -772,7 +773,10 @@ class StageAccountedModel:
                 if not original or original['status']!='SETTLED' or original['error']!='invalid_proposal': raise
                 # A format-only retry must have verifiable original semantics.
                 # Malformed/truncated JSON cannot safely be reconstructed.
-                try: previous=json.loads(original['response'])
+                try:
+                    previous=(json.loads(original['response']) if self.mapping_policy==STRICT else
+                              parse_raw_action(original['response'],audit_policy=self.audit_policy,
+                                               mapping_policy=self.mapping_policy))
                 except (ValueError,TypeError): previous=None
                 if (not isinstance(previous,dict) or not isinstance(previous.get('tool'),str)
                         or (previous['tool'] not in TOOLS and previous['tool']!='owner_response'
@@ -870,13 +874,17 @@ class StageAccountedModel:
         policy=self._check_audit_policy()
         if getattr(self.model,'interface_version',None)!='thin-contract-v1':
             if policy==LEGACY and self.mapping_policy==STRICT:return raw,usage
-            value=action_json(raw,policy)
-            if self.mapping_policy!=STRICT:
-                # Settled replay skips propose_projected; retain its original
-                # Action checks before a separate canonical form can be made.
-                from ada.domain.contracts import Action
-                Action.parse(value,audit_policy=policy)
-            normalized,receipt=normalize(value,self.mapping_policy)
+            try:
+                value=parse_raw_action(raw,audit_policy=policy,mapping_policy=self.mapping_policy)
+                if self.mapping_policy!=STRICT:
+                    # Settled replay skips propose_projected; retain its original
+                    # Action checks before a separate canonical form can be made.
+                    from ada.domain.contracts import Action
+                    Action.parse(value,audit_policy=policy)
+                normalized,receipt=normalize(value,self.mapping_policy)
+            except ValueError as exc:
+                if self.mapping_policy==STRICT:raise
+                raise ModelCallError(str(exc)) from None
             return (raw if self.mapping_policy==STRICT else canonical(normalized).decode(),
                     dict(usage,**audit_metadata(value,policy),**mapping_metadata(self.mapping_policy,receipt)))
         from dataclasses import asdict

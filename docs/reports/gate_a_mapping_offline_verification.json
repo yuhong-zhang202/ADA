@@ -1,0 +1,80 @@
+{
+  "version": "gate-a-mapping-offline-verification-v1",
+  "date": "2026-10-26",
+  "implementation_commit": "e3646baae86d6025de5a7bdee579b88aec20d4d7",
+  "approval": {
+    "scope": "offline implementation, tests, actual-diff review only",
+    "proposal_commit": "ef0a7c2eb302990b74c194d6550a10e6cce02e64",
+    "proposal_sha256": "f221633220643ae6f6cb1c2de9299107d4c7057f606b1b943a8f2fae28e3458e",
+    "response": "批准离线实现（建议）"
+  },
+  "tests": [
+    {
+      "passed": 692,
+      "failed": 0,
+      "seconds": 75.23,
+      "scope": "broad affected suite before final nonthin replay shape guard",
+      "log_sha256": "d4f3cd34d6f79f68b4c1bdc3d25f61edbe6ab4ad3a5f73a41d8544a545afa584",
+      "log_basename": "ada-mapping-combined-tests.log",
+      "counts_overlap_do_not_add": true
+    },
+    {
+      "passed": 128,
+      "failed": 0,
+      "seconds": 14.66,
+      "scope": "final source: adapter, grouped full handoff, two audit policies and owners, legacy thin regressions",
+      "log_sha256": "fc67193f77cbbdd818cea7c11c371323da56d5e3372d699b30f4993ec4f01870",
+      "log_basename": "ada-mapping-final-adapter-tests.log",
+      "counts_overlap_do_not_add": true
+    },
+    {
+      "passed": 734,
+      "failed": 0,
+      "seconds": 78.7,
+      "scope": "final complete affected suite including new ambiguous JSON and capacity tests",
+      "log_sha256": "390bec179b41c50cbf12fc5ef1cb0a7bd79c777033f10e45817be5fa73df4a6b",
+      "log_basename": "ada-mapping-final-combined-tests.log",
+      "counts_overlap_do_not_add": true
+    }
+  ],
+  "model_api_calls": 0,
+  "original_ledger_mutation": false,
+  "new_paid_authorization": false,
+  "semantic_or_gate_a_acceptance": false,
+  "pending_separate_evidence": [
+    "dedicated targeted review closure"
+  ],
+  "commands": {
+    "combined": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q tests/unit/test_priority* tests/unit/test_bound_reference* tests/unit/test_audit* tests/unit/test_thin* tests/unit/test_mapping_representation.py tests/integration/test_priority* tests/integration/test_bound_reference_entry.py tests/integration/test_contract_repair_session.py tests/integration/test_audit* tests/integration/test_gate_a_delivery.py tests/integration/test_thin* tests/integration/test_mapping_representation* tests/test_audit_text_policy.py tests/test_audit_text_policy_runtime.py --tb=short",
+    "final_affected": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q tests/integration/test_mapping_representation_adapter.py tests/integration/test_mapping_representation_handoff.py tests/integration/test_audit_owner_replay.py tests/unit/test_thin_model_adapter.py tests/unit/test_thin_contract.py tests/integration/test_thin_contract_runtime.py tests/test_audit_text_policy_runtime.py --tb=short",
+    "final_combined": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q tests/unit/test_priority* tests/unit/test_bound_reference* tests/unit/test_audit* tests/unit/test_thin* tests/unit/test_mapping* tests/integration/test_priority* tests/integration/test_bound_reference_entry.py tests/integration/test_contract_repair_session.py tests/integration/test_audit* tests/integration/test_gate_a_delivery.py tests/integration/test_thin* tests/integration/test_mapping* tests/test_audit_text_policy.py tests/test_audit_text_policy_runtime.py --tb=short"
+  },
+  "initial_source_sha256": {
+    "src/ada/domain/mapping_representation.py": "e0914de98b9e4a09dcdf20d0ed1390792ed6c249fdfac5740f16d5dcf917b260",
+    "src/ada/adapters/mapping_representation.py": "a7ccc195b5949bbcf0b9eabe8cbb62b2feb20193f5095a8504a1c786d5db3e51",
+    "src/ada/adapters/readiness_model.py": "29edfe48389d5cc755b62e81093d27f8bbb4c07735f8ac17757ab4381bc6d039",
+    "src/ada/adapters/thin_contract.py": "2b5720abfde3d333251c2f37f6d7c9491bac2ec1ef9d5f030f37f6221370f02b",
+    "src/ada/agent/readiness.py": "af3b82a738e0b1463e8905a138450fbd8fc9b2578f50209e6655171b1a062e6a",
+    "src/ada/state/gate_a_delivery.py": "6e7eaf8da3f8f47c3e9943f39b1566042d6e41a2422df114a182a2f86f5c472e",
+    "src/ada/cli_gate_a_priority.py": "7e786a55884cd0e6fe5f6dfde0fa3c7c856984e2965afca1eb92db24c137bb1d",
+    "tests/unit/test_mapping_representation.py": "02daf7cf1d0eb76e8679fc673111b8adf477f6cb7278427ab57a320705e526cf",
+    "tests/integration/test_mapping_representation_adapter.py": "b2db5460ccb23118585aa3c9ef693974de33f2fe953ab1166c75590fbc8e7032",
+    "tests/integration/test_mapping_representation_handoff.py": "e16c7adcd498b1c0ab28fa0dc61b1213f0655e82532aa9a751892efe65d0464e"
+  },
+  "final_source_sha256": {
+    "src/ada/domain/mapping_representation.py": "e0914de98b9e4a09dcdf20d0ed1390792ed6c249fdfac5740f16d5dcf917b260",
+    "src/ada/adapters/mapping_representation.py": "c40a819023df0d705ad8077a298699984895cb37ae242ede72c2653a704e8323",
+    "src/ada/adapters/readiness_model.py": "6a3214d16d346f99b644e0c63eb1360c8482acdc111855c942e6099d46b71882",
+    "src/ada/adapters/thin_contract.py": "2b5720abfde3d333251c2f37f6d7c9491bac2ec1ef9d5f030f37f6221370f02b",
+    "src/ada/agent/readiness.py": "628585e874285d844c7b609f7f1cd0d3354c0a2622d72b531ddb0e42881783a0",
+    "src/ada/state/gate_a_delivery.py": "ecefcd12a7b664ec8fc4661658bacaf06b0ef4154c6fb49bfa8c0fb6811e25f7",
+    "src/ada/cli_gate_a_priority.py": "7e786a55884cd0e6fe5f6dfde0fa3c7c856984e2965afca1eb92db24c137bb1d",
+    "tests/unit/test_mapping_representation.py": "02daf7cf1d0eb76e8679fc673111b8adf477f6cb7278427ab57a320705e526cf",
+    "tests/integration/test_mapping_representation_adapter.py": "b2db5460ccb23118585aa3c9ef693974de33f2fe953ab1166c75590fbc8e7032",
+    "tests/integration/test_mapping_representation_handoff.py": "bc9c71b32aa7042dca34c4de54f73571facd650771a69120dc811b1f2eccea90",
+    "tests/integration/test_mapping_ambiguous_json.py": "93eb12f8ebb8c2056fdd5d79f3570d6a06a9fdc0439842772a50207fd4575844",
+    "tests/unit/test_mapping_representation_capacity.py": "6a60f5c580b81fa778a0b2b0e69424085d22da628d4e45384d2e7aec8ae8e615",
+    "scripts/mapping_representation_capacity_preflight.py": "6ff7656e6e8a0ac57edcb38a81a4c35f0d1832b3137171f4a1ad68f1cbf36f07",
+    "scripts/mapping_history_compatibility.py": "7283af8923c7844619ee282a0723e7813fcdcc4711b93ff0935c1ad848ba0d76"
+  }
+}

@@ -280,10 +280,11 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             audit_keys = ('audit_policy', 'audit_warnings')
             if {k: p[k] for k in audit_keys if k in p} != {k: expected[k] for k in audit_keys if k in expected}:
                 raise ValueError('delivery_response_audit_metadata_changed')
+            interpreted = bool(expected.get('thin_binding')) or mapping_policy != STRICT
             if (p.get('thin_binding') != expected.get('thin_binding')
-                    or p.get('raw_is_host_interpretation') != bool(expected.get('thin_binding'))):
+                    or p.get('raw_is_host_interpretation') != interpreted):
                 raise ValueError('delivery_original_thin_binding')
-            if expected.get('thin_binding'):
+            if interpreted:
                 if expected.get('envelope_sha256') != digest(p.get('envelope')):
                     raise ValueError('delivery_original_thin_binding')
                 raw = expected['raw']

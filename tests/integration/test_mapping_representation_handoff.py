@@ -15,7 +15,7 @@ from ada import cli_gate_a_priority as entry
 from ada.adapters.catalog import digest
 from ada.adapters.readiness_model import ReadinessModel, StageAccountedModel
 from ada.agent.readiness import run
-from ada.domain.action_audit import SEPARATED
+from ada.domain.action_audit import LEGACY, SEPARATED
 from ada.domain.mapping_representation import GROUPED, STRICT, normalize
 from ada.state import gate_a_delivery as delivery
 from ada.state import priority_delivery_budget as priority
@@ -44,7 +44,7 @@ def selected_rows(parameters, *, split=True):
 @pytest.fixture
 def mapping_case(case,tmp_path,monkeypatch):
     created=[]
-    def build(*,policy=GROUPED,split=True,defect=None):
+    def build(*,policy=GROUPED,split=True,defect=None,thin=True,audit_policy=SEPARATED):
         cfg=replace(configuration(190000),credential_ref='env:ADA_MAPPING_HANDOFF_TEST_KEY')
         monkeypatch.setenv('ADA_MAPPING_HANDOFF_TEST_KEY','SOFTWARE-FAKE-NO-PROVIDER-KEY')
         limits={'calls':40,'input_tokens':7600000,
@@ -54,7 +54,7 @@ def mapping_case(case,tmp_path,monkeypatch):
               'limits':{scope:dict(limits) for scope in ('stage','run','requirement')}}
         ledger=StageLedger(tmp_path/('mapping-ledger-'+str(len(created))),plan)
         manifest=copy.deepcopy(case.manifest)
-        manifest.update(model_config=asdict(cfg),audit_policy=SEPARATED)
+        manifest.update(model_config=asdict(cfg),audit_policy=audit_policy)
         if policy is not None:
             manifest['mapping_policy']=policy
         manifest['plan']['max_proposals_per_run']=37
@@ -84,11 +84,12 @@ def mapping_case(case,tmp_path,monkeypatch):
                         del action['parameters']['mappings'][1]
                 self.actions.append(copy.deepcopy(action))
                 self.calls.append(envelope['state']['phase'])
-                bound=json.loads(adapter._thin_bindings[adapter._thin_request_id].fields_json)
-                for key in bound['action']:
-                    action.pop(key)
-                for key in bound['parameters']:
-                    action['parameters'].pop(key)
+                if thin:
+                    bound=json.loads(adapter._thin_bindings[adapter._thin_request_id].fields_json)
+                    for key in bound['action']:
+                        action.pop(key)
+                    for key in bound['parameters']:
+                        action['parameters'].pop(key)
                 raw=json.dumps(action,ensure_ascii=False)
                 self.raw.append(raw)
                 return {'model':config.model_id,
@@ -99,8 +100,9 @@ def mapping_case(case,tmp_path,monkeypatch):
                 self.captured=copy.deepcopy(envelope)
                 return super().project(envelope)
         transport=Transport();adapter=Capturing(cfg,transport)
-        adapter.interface_version='thin-contract-v1';adapter.bind_knowledge(case.knowledge)
-        adapter.bind_audit_policy(SEPARATED)
+        if thin:adapter.interface_version='thin-contract-v1'
+        adapter.bind_knowledge(case.knowledge)
+        adapter.bind_audit_policy(audit_policy)
         adapter.bind_mapping_policy(STRICT if policy is None else policy)
         ledger.register_run(case.store.run_id,manifest)
         model=StageAccountedModel(adapter,ledger,case.store.run_id,lambda:None)
@@ -179,6 +181,30 @@ def test_grouped_full_candidate_readonly_export_and_resume_send_nothing(mapping_
     assert c.transport.calls==calls and c.ledger.usage()==usage
     assert delivery.review_packet(c.case.source,c.case.store,c.case.knowledge,
                                   c.model.original_request_reader)==packet
+
+
+@pytest.mark.parametrize('audit_policy',[LEGACY,SEPARATED])
+def test_nonthin_grouped_candidate_keeps_raw_hash_and_replays_host_action(mapping_case,monkeypatch,audit_policy):
+    c=mapping_case(thin=False,audit_policy=audit_policy)
+    packet=frozen(c)
+    responses=[e['payload'] for e in c.case.store.events() if e['kind']=='model_response']
+    for response in responses:
+        original=c.ledger.request(response['request_id'])
+        assert response['thin_binding'] is None
+        assert response['raw_is_host_interpretation'] is True
+        assert response['raw_wire_sha256']==sha256(original['response'].encode()).hexdigest()
+        interpreted=c.model.original_request_reader(response['request_id'],response['envelope'])
+        assert response['host_action_sha256']==sha256(interpreted['host_interpretation']['raw'].encode()).hexdigest()
+    reopen(c,readonly=True)
+    before=(list(c.ledger.db.iterdump()),list(c.case.store.connection.iterdump()))
+    assert delivery.review_packet(c.case.source,c.case.store,c.case.knowledge,c.model.original_request_reader)==packet
+    assert before==(list(c.ledger.db.iterdump()),list(c.case.store.connection.iterdump()))
+    reopen(c,readonly=False)
+    def forbidden(*args,**kwargs):raise AssertionError('nonthin grouped resume attempted transport')
+    monkeypatch.setattr(c.transport,'post',forbidden)
+    result=run(c.case.source,c.model,c.case.tools,c.case.store,c.manifest)
+    assert result['stop_reason']==delivery.WAITING
+    assert c.ledger.usage()==(11,1100,550,6600)
 
 
 def test_grouped_candidate_revision_invalidates_review_and_requires_new_handoff(mapping_case):

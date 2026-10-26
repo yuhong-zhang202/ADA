@@ -11,6 +11,31 @@ from ada.adapters.contract_repair import ContractError, ErrorReport, report_erro
 from ada.domain.mapping_representation import STRICT, validate_policy, raw_path
 
 
+def parse_raw_action(raw, *, audit_policy, mapping_policy):
+    """Never let JSON parsing discard explicit choices before grouping.
+
+    Strict mapping-row runs keep their historical audit-version parser. A new
+    grouping run rejects ambiguous JSON independently of the reason-text policy.
+    """
+    validate_policy(mapping_policy)
+    if mapping_policy == STRICT:
+        from ada.domain.action_audit import action_json
+        return action_json(raw,audit_policy)
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise ValueError('mapping_duplicate_json_key')
+            result[key] = value
+        return result
+    def constant(_):
+        raise ValueError('mapping_non_json_constant')
+    try:
+        return json.loads(raw,object_pairs_hook=pairs,parse_constant=constant)
+    except (json.JSONDecodeError,TypeError,RecursionError):
+        raise ValueError('mapping_invalid_json') from None
+
+
 def apply_payload(payload, policy):
     validate_policy(policy)
     if policy == STRICT:

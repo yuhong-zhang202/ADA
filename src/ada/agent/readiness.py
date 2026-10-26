@@ -528,12 +528,13 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 original=original_request_reader(request_id,envelope)
                 # Handoff evidence is reconstructed from the settled ledger;
                 # transient provider-envelope hashes are not ledger receipts.
-                usage_event=store.append(identity,'model_usage',full_delivery.canonical_settled_usage(original))
+                settled_usage=full_delivery.canonical_settled_usage(original)
+                usage_event=store.append(identity,'model_usage',settled_usage)
                 raw_sha=sha256(raw.encode()).hexdigest()
                 response_event=store.append(identity,'model_response',{'request_id':request_id,
-                    'raw_wire_sha256':usage.get('raw_wire_sha256',raw_sha),
+                    'raw_wire_sha256':settled_usage['raw_wire_sha256'],
                     'host_action_sha256':raw_sha,'thin_binding':usage.get('thin_binding'),
-                    'raw_is_host_interpretation':bool(usage.get('thin_binding')),
+                    'raw_is_host_interpretation':bool(usage.get('thin_binding')) or mapping_policy!=STRICT,
                     'projection_sha256':original['projection'],'envelope':envelope,
                     'usage_event_id':usage_event,**full_delivery.mapping_usage_metadata(original),
                     **(audit_metadata(action_json(raw,audit_policy),audit_policy)
