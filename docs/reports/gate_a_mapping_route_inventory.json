@@ -1,0 +1,346 @@
+{
+  "version": "mapping-route-inventory-v1",
+  "scope": "Offline source review and required regression map, not implementation acceptance or semantic proof",
+  "api_calls": 0,
+  "original_ledger_read": false,
+  "local_runtime_data_read": false,
+  "evaluation_answers_read": false,
+  "permission_or_budget_amendment": false,
+  "source_snapshot_sha256": {
+    "src/ada/domain/relation_contract_v2.py": "6ef0dd6b6c89faa0b5d1ecf1fc780fc91b0f86084db32159895b216ca3ffef11",
+    "src/ada/domain/relation_reasoning.py": "3b0711cb3fa40e6b390d22d2532b3e0dcefa35135d73247dc864c4520a73650c",
+    "src/ada/domain/readiness.py": "df4a49cafd4ad8a8eeb2c04cb4176501f301a0b272efae94b51fb6442e0ab398",
+    "src/ada/domain/requirement_drafting.py": "137bba94460965b274c3dfe1baaad84ba5ae27d84fbcdc7095675d9bc459521b",
+    "src/ada/state/relation_contract_v2.py": "b14d6ee841944ff7677d15fb9b6aa186b94c0ec471518f9543fe8c6e2cac2851",
+    "src/ada/adapters/relation_reference_checks.py": "f69cae7c431be9a0f4d3ebfc5c60e627c877d22bcdad46abc54fdd19624c1fdd",
+    "src/ada/adapters/public_contract_checks.py": "e08cf2fb3119be89827c97137c3af87ed2ba7910dcca4792e706278cea2edc2b",
+    "src/ada/tools/readiness.py": "50324bb9dc7894f782b15538aa0ce38accbe6a4d6db49b3a532307b1b644817e",
+    "src/ada/state/readiness_recovery.py": "4966b0a72dbcfbd21df47848a25abc6357404d1067eb77a0984eb83d8d3ba150",
+    "src/ada/state/readiness_review.py": "af89996d6805b2947c0ccb7d28ffb6e3b0dfb6cf40276c5244e7d91702ace23f",
+    "src/ada/state/priority_admission.py": "538c78418c10410c9c75d2553feb49f692c61efebc55643ffee2b4076e7ff636",
+    "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md": "f221633220643ae6f6cb1c2de9299107d4c7057f606b1b943a8f2fae28e3458e",
+    "docs/reports/gate_a_mapping_representation_design_review.json": "5515d8b381f38bea36d8dcc7d3def0bf718323b6fe02934c7064f95d09447e58"
+  },
+  "rows": [
+    {
+      "id": "M01",
+      "phase": "draft/repair",
+      "classification": "representation_normalizable",
+      "invariant": "Within one complete response, equal item_id rows concatenate exact existing targets in first-item/first-target occurrence order.",
+      "authorized_program_behavior": "Group only mappings under trusted mapping-groups-v1; no case folding, target inference, deletion, sorting, or previous-state union.",
+      "source": "domain/mapping_representation.py:normalize",
+      "required_regressions": "single versus split; interleaved rows; identical first occurrence order; idempotent canonical output; both tools"
+    },
+    {
+      "id": "M02",
+      "phase": "draft/repair",
+      "classification": "hard_resource_or_structure_rejection",
+      "invariant": "Strict JSON and raw row/target shape are enforced before grouping: <=96 rows, each 1..8 targets; every resulting group 1..8 unique complete triples.",
+      "authorized_program_behavior": "Reject 97 raw rows, 9 grouped targets, duplicate targets, wrong keys/types, boolean indices, unknown policy. Never truncate or deduplicate.",
+      "source": "domain/relation_contract_v2.py:shape; domain/mapping_representation.py:normalize",
+      "required_regressions": "1/8/9 targets; 96/97 raw rows; duplicate target within/across rows; raw response limits"
+    },
+    {
+      "id": "M03",
+      "phase": "draft/repair",
+      "classification": "model_decision_required",
+      "invariant": "Every item ID must exist in the plan; requirement IDs, fields and indices select actual current requirement values.",
+      "authorized_program_behavior": "Reject unknown or invalid references; existing bounded reference correction may offer public domains but must not select meaning for the model.",
+      "source": "domain/relation_contract_v2.py:bind_target,validate_mappings",
+      "required_regressions": "unknown item; unknown requirement; scalar/list mismatch; out-of-range index; unchanged requirement-version quotes"
+    },
+    {
+      "id": "M04",
+      "phase": "draft",
+      "classification": "model_decision_required",
+      "invariant": "Later batch mapping submission replaces that item complete target list; omitted existing items are retained.",
+      "authorized_program_behavior": "Normalize the current action only, then retain original replace semantics; no automatic union.",
+      "source": "state/relation_contract_v2.py:apply",
+      "required_regressions": "two consecutive clause submissions to same item; retained targets rechecked; old target not silently preserved"
+    },
+    {
+      "id": "M05",
+      "phase": "repair",
+      "classification": "model_decision_required",
+      "invariant": "Final mapping set covers every merged plan item exactly once, including new model-added items.",
+      "authorized_program_behavior": "Missing items remain missing; representation grouping does not fill coverage.",
+      "source": "domain/relation_contract_v2.py:apply_repair,validate_mappings",
+      "required_regressions": "missing final item; new plan item without mapping; full grouped final coverage"
+    },
+    {
+      "id": "P01",
+      "phase": "plan/repair",
+      "classification": "model_decision_required",
+      "invariant": "Plan operation/relation IDs are unique across both collections; each declared clause is covered; operation references exist and are unique.",
+      "authorized_program_behavior": "Keep unchanged full host validation.",
+      "source": "domain/relation_contract_v2.py:validate_plan",
+      "required_regressions": "duplicate IDs in other arrays; missing clause; unknown/duplicate operation references"
+    },
+    {
+      "id": "P02",
+      "phase": "plan/repair",
+      "classification": "hard_resource_or_structure_rejection",
+      "invariant": "At most 32 operations and 64 relations; exact item shapes and all nested text/list limits remain hard.",
+      "authorized_program_behavior": "No grouping or deduplication outside mappings.",
+      "source": "domain/relation_reasoning.py:OPERATION,RELATION; domain/relation_contract_v2.py:PLAN,shape",
+      "required_regressions": "limits; nested business-text oversize; unexpected fields"
+    },
+    {
+      "id": "P03",
+      "phase": "repair",
+      "classification": "model_decision_required",
+      "invariant": "Plan updates have unique IDs per category and cannot remove existing plan items.",
+      "authorized_program_behavior": "Keep original merge/replacement and no-drop checks.",
+      "source": "domain/relation_contract_v2.py:apply_repair,validate_plan",
+      "required_regressions": "duplicate patch IDs; attempted removal; added legal item persists"
+    },
+    {
+      "id": "B01",
+      "phase": "plan/critic/repair",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Business bases select unique authorized normal specification/rule IDs, with provenance and exact original text/version binding; method docs are not business authority.",
+      "authorized_program_behavior": "Reject unknown, duplicate, ambiguous or altered basis; do not invent source text.",
+      "source": "domain/relation_contract_v2.py:sources,bind_basis",
+      "required_regressions": "unknown/duplicate basis; modified rule provenance; method used as business fact"
+    },
+    {
+      "id": "R01",
+      "phase": "draft",
+      "classification": "model_decision_required",
+      "invariant": "Clause batches follow declared order, append new unique requirement IDs, cover only current clause with correct deep/not_evaluated scope.",
+      "authorized_program_behavior": "Keep append_clause_batch unchanged.",
+      "source": "domain/requirement_drafting.py:append_clause_batch",
+      "required_regressions": "duplicate/reused IDs; wrong clause/coverage; out-of-order batch"
+    },
+    {
+      "id": "R02",
+      "phase": "draft/repair/refine",
+      "classification": "hard_resource_or_structure_rejection",
+      "invariant": "At most 40 full requirements; dynamic batch capacity reserves one slot per remaining clause; scalar <=800, list <=20 with item <=300, required lists nonempty.",
+      "authorized_program_behavior": "No cutting necessary definitions to satisfy limits; capacity failure remains explicit.",
+      "source": "domain/readiness.py:DataRequirement,MAX_REQUIREMENTS; domain/requirement_drafting.py:clause_capacity",
+      "required_regressions": "dynamic remaining slots; 40/41 total; missing required fields; empty required lists; text/list limits"
+    },
+    {
+      "id": "R03",
+      "phase": "draft/repair/refine",
+      "classification": "model_decision_required",
+      "invariant": "Dependencies refer to available merged requirement IDs and never self; requirement versions reflect exact body.",
+      "authorized_program_behavior": "No automatic dependency inference or removal.",
+      "source": "state/relation_contract_v2.py:apply; domain/relation_contract_v2.py:apply_repair; domain/readiness.py:DataRequirement",
+      "required_regressions": "missing/self dependency; changed body changes version; mapping receipt pins current version"
+    },
+    {
+      "id": "R04",
+      "phase": "repair/refine",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Existing requirement IDs cannot disappear or change coverage/clause references; every authorized deep clause stays covered.",
+      "authorized_program_behavior": "Keep validate_revision and validate_scope unchanged; hold status cannot remove scope.",
+      "source": "domain/readiness.py:validate_revision,validate_scope,merge_revision",
+      "required_regressions": "drop ID; deep-to-not_evaluated; changed references; omitted deep update"
+    },
+    {
+      "id": "R05",
+      "phase": "refine",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Updating a summarized not_evaluated definition requires cited current-version read_requirement evidence.",
+      "authorized_program_behavior": "No reconstruction from summaries or stale evidence.",
+      "source": "domain/readiness.py:validate_revision_access",
+      "required_regressions": "missing/full/stale read requirement; old semantic review invalidated after substantive revision"
+    },
+    {
+      "id": "C01",
+      "phase": "critic",
+      "classification": "model_decision_required",
+      "invariant": "Finding IDs are unique; non-missing/non-uncertain findings cite requirement targets; sources and pointers remain valid.",
+      "authorized_program_behavior": "No automatic finding merge or semantic conclusion.",
+      "source": "domain/relation_contract_v2.py:validate_critique",
+      "required_regressions": "duplicate finding; missing required target; invalid business basis"
+    },
+    {
+      "id": "C02",
+      "phase": "repair",
+      "classification": "model_decision_required",
+      "invariant": "Exactly one disposition per frozen finding; affected IDs unique/existing; accepted issue requires an actual changed affected definition.",
+      "authorized_program_behavior": "Do not fabricate changes or clear unresolved findings.",
+      "source": "domain/relation_contract_v2.py:apply_repair",
+      "required_regressions": "missing/extra/duplicate issue dispositions; accepted-with-no-change; unknown affected ID"
+    },
+    {
+      "id": "V01",
+      "phase": "critic/repair",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Candidate/plan/critique hashes must match frozen current state.",
+      "authorized_program_behavior": "No silent stale hash rewriting except existing trusted thin constant binding.",
+      "source": "domain/relation_contract_v2.py:apply_repair; state/relation_contract_v2.py:apply; adapters/thin_contract.py:prepare",
+      "required_regressions": "stale hash; changed plan/context between parent and child"
+    },
+    {
+      "id": "V02",
+      "phase": "all model entry/replay",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Mapping version is trusted manifest/config, pinned in full wire/binding, interpretation, usage, action events and handoff; missing selects strict, unknown/mixed rejects.",
+      "authorized_program_behavior": "Preserve legacy request bytes and historical failures; model cannot opt in.",
+      "source": "adapters/readiness_model.py; adapters/thin_contract.py; agent/readiness.py; state/gate_a_delivery.py",
+      "required_regressions": "absent/strict/grouped/unknown/null; mismatched adapter/manifest/binding; legacy raw response replay"
+    },
+    {
+      "id": "V03",
+      "phase": "all model entry/replay",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Original raw response and costs remain immutable; canonical action and receipt are recomputed from original response.",
+      "authorized_program_behavior": "Compare raw/canonical digests, grouping positions, state/action/usage, never accept self-signed receipt hashes.",
+      "source": "adapters/readiness_model.py:original_request_reader; state/gate_a_delivery.py:canonical_settled_usage,_replay",
+      "required_regressions": "raw mutation preserving semantics; canonical mutation; receipt/positions mutation; event and checkpoint changed together"
+    },
+    {
+      "id": "X01",
+      "phase": "bounded correction",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Error paths and masks refer to exact raw wire candidate; each canonical target leaf has unique reversible raw origin.",
+      "authorized_program_behavior": "Map canonical leaf back, or mark nonrepairable. Ambiguous repeated-item ID selection cannot choose a row for the model.",
+      "source": "adapters/relation_reference_checks.py; adapters/contract_repair.py; domain/mapping_representation.py:raw_path",
+      "required_regressions": "interleaved item groups; invalid leaf before/inside/after merge; ambiguous item ID; child regroup invalidates old positions"
+    },
+    {
+      "id": "X02",
+      "phase": "bounded correction",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Only existing approved mechanical/reference edits; no row merge/delete/add or meaning changes through correction mask; at most existing one correction.",
+      "authorized_program_behavior": "Grouping itself uses zero paid correction; normalize each complete child separately, then full host validation.",
+      "source": "adapters/contract_repair.py:prepare_plan,repair_once; adapters/readiness_model.py:propose_checked",
+      "required_regressions": "frozen parent candidate/mask; changed other field; raw/normalized coordinate divergence; settled child replay zero sends"
+    },
+    {
+      "id": "X03",
+      "phase": "capacity/budget",
+      "classification": "hard_resource_or_structure_rejection",
+      "invariant": "Raw parent/candidate/feedback/child serialized payloads, original response/HTTP/output and position-specific input limits retain >=10% planned headroom.",
+      "authorized_program_behavior": "Price/admit full raw requests, never substitute shorter canonical body. Stop actual over-limit.",
+      "source": "adapters/cloud.py; adapters/readiness_model.py:_check_frozen_request; state/priority_delivery_budget.py",
+      "required_regressions": "2/8 clause draft/repair; repeated rows; full raw correction context; longest owner questions; input/byte/token limits"
+    },
+    {
+      "id": "I01",
+      "phase": "investigation",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Read-only tools use authorized/current source and knowledge with actual executed evidence; IDs and query parameters remain bound to actions.",
+      "authorized_program_behavior": "Reject stale/revoked/unobserved evidence; preserve unknown as unknown.",
+      "source": "adapters/catalog.py; adapters/knowledge.py; state/gate_a_delivery.py:_replay",
+      "required_regressions": "source/grants mutation; evidence/action mismatch; unread document/full-definition access"
+    },
+    {
+      "id": "I02",
+      "phase": "investigation",
+      "classification": "model_decision_required",
+      "invariant": "Profile and relationship keys are nonempty; source and target key lists align in length; results show exact tuple relation, not semantic identity.",
+      "authorized_program_behavior": "Do not convert shape or naming coincidence into trusted identity evidence.",
+      "source": "adapters/catalog.py; policies/readiness.py; tools/readiness.py",
+      "required_regressions": "empty/mismatched keys; invalid fields; relation result does not authorize repair"
+    },
+    {
+      "id": "O01",
+      "phase": "owner",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Owner envelope is isolated normal rules plus selected questions and current exact plan scope; actor/document IDs/decision scopes are bounded.",
+      "authorized_program_behavior": "No generated prose becomes a fact or approval; compare owner receipt to settled request and source rules.",
+      "source": "tools/readiness.py:align,clarify; state/gate_a_delivery.py:_owner_receipt",
+      "required_regressions": "mapping policy None receipt for owner; counts before/after clarify; recover pause has no owner call; failed owner/host step retains failure"
+    },
+    {
+      "id": "H01",
+      "phase": "recovery",
+      "classification": "permission_evidence_rejection",
+      "invariant": "BLOCKED needs observed data/access/system evidence; DEFERRED needs exact human authorization and cannot remove Gate A; repair dependency closure must be unaffected.",
+      "authorized_program_behavior": "No invented block, omission, or independent-review-as-permission substitute.",
+      "source": "state/readiness_recovery.py:validate_report,verify_observations",
+      "required_regressions": "unverified versus blocked; missing observed basis; dependency interference; wrong deferral version"
+    },
+    {
+      "id": "A01",
+      "phase": "approval/execution",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Plan binds every deep requirement and current check, exact data/mapping sources, already inspected data and unique authoritative identity tuples.",
+      "authorized_program_behavior": "No guessing or normalizing product identifiers; current mapping-row change only concerns model requirement references.",
+      "source": "tools/readiness.py:plan,prepare",
+      "required_regressions": "ambiguous authority; uninspected source; incomplete bindings; wrong sources; unknown identity"
+    },
+    {
+      "id": "A02",
+      "phase": "independent acceptance",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Reviews bind exact candidates, requirements, execution plan, materials and raw reports; changed definitions invalidate previous review.",
+      "authorized_program_behavior": "Requirement or mapping representation structure is not semantic PASS; preserve unresolved/disputed outcomes.",
+      "source": "state/priority_admission.py; state/gate_a_delivery.py; state/readiness_review.py; domain/acceptance_plan.py",
+      "required_regressions": "readonly export no writes; missing freeze reject; two independent qualification reports; changed candidate/trace/report; revision invalidation"
+    },
+    {
+      "id": "A03",
+      "phase": "sandbox/data acceptance",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Approved version-bound plan only; source readonly, no credentials/socket/network, actual output conservation and canonical identity checked outside container.",
+      "authorized_program_behavior": "No model or normalization receipt signs PASS/FIXED.",
+      "source": "tools/readiness.py:TRANSFORM,prepare; tools/validation/readiness.py",
+      "required_regressions": "source mutation; dropped/extra/changed rows; wrong identity; changed artifact; no secret/container authority"
+    },
+    {
+      "id": "S01",
+      "phase": "resume/ledger",
+      "classification": "permission_evidence_rejection",
+      "invariant": "Same frozen run/manifest/source and settled raw requests reconstruct state; failed/PENDING/UNKNOWN and reserved total remain visible; no new send for settled replay.",
+      "authorized_program_behavior": "No new paid window, migration, reset, or old failed-run upgrade in this offline task.",
+      "source": "state/stage.py; state/priority_delivery_runtime.py; adapters/readiness_model.py:original_request_reader; agent/readiness.py:run",
+      "required_regressions": "close/reopen DB/journal; zero-send resume; strict old failure preserved; no ledger mutation on readonly export"
+    },
+    {
+      "id": "S02",
+      "phase": "audit explanation",
+      "classification": "representation_preserved_not_changed",
+      "invariant": "Only top-level reason uses approved audit policy; nested business text and mapping choices retain existing hard limits.",
+      "authorized_program_behavior": "Preserve full audit prose and warning metadata; grouping does not rewrite audit or business text.",
+      "source": "domain/action_audit.py; domain/contracts.py",
+      "required_regressions": "mapping plus long reason; invalid nested text still rejects; raw/canonical reason unchanged"
+    }
+  ],
+  "implementation_seams": [
+    "Normalize after thin constant expansion and before full host interpretation/action binding; raw candidate remains separately fixed for correction.",
+    "Persist/rebuild GROUPED policy and receipt (including None for non-mapping tools) at ADA, owner, usage, response, original reader, recovery and independent handoff.",
+    "Legacy strict requests/failed runs never gain grouped interpretation on replay.",
+    "Capacity and seven-history-interface compatibility remain independent mandatory gates; this inventory does not attest them."
+  ],
+  "limits": [
+    "No evaluation of requirement semantics, selected relationship correctness, provider capability or production reliability.",
+    "No real ledger or provider price verification.",
+    "Cross-field checks must be covered jointly with grouping; no new autonomous semantic repair is authorized."
+  ],
+  "verification_utc": "2026-10-26T18:58:12.905630+00:00",
+  "handoff_implementation_sha256": {
+    "src/ada/domain/mapping_representation.py": "e0914de98b9e4a09dcdf20d0ed1390792ed6c249fdfac5740f16d5dcf917b260",
+    "src/ada/adapters/readiness_model.py": "de139d0998988e3ee818c1c6cdf37bd7933bc9657b2afdadc7257838f31fa517",
+    "src/ada/adapters/thin_contract.py": "2b5720abfde3d333251c2f37f6d7c9491bac2ec1ef9d5f030f37f6221370f02b",
+    "src/ada/agent/readiness.py": "af3b82a738e0b1463e8905a138450fbd8fc9b2578f50209e6655171b1a062e6a",
+    "src/ada/state/gate_a_delivery.py": "010b1dd113e2b584a01b2faa8bc995d25d017ee6ba046a2bd9b5cc9744d2f3fd",
+    "src/ada/cli_gate_a_priority.py": "7e786a55884cd0e6fe5f6dfde0fa3c7c856984e2965afca1eb92db24c137bb1d",
+    "tests/integration/test_mapping_representation_handoff.py": "e16c7adcd498b1c0ab28fa0dc61b1213f0655e82532aa9a751892efe65d0464e"
+  },
+  "verification": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest tests/integration/test_mapping_representation_handoff.py tests/integration/test_gate_a_delivery.py tests/integration/test_audit_successor_review_handoff.py -q",
+    "new_mapping_handoff_tests": 20,
+    "combined_passed": 64,
+    "failed": 0,
+    "seconds": 17.49,
+    "git_diff_check": "PASS",
+    "local_provider_transport": "explicit software test double with network denied",
+    "model_api_calls": 0,
+    "sandbox": "OfflineRunner test double in combined downstream probe",
+    "business_or_gate_a_acceptance": false,
+    "real_ledger_or_budget_migration": false,
+    "still_separate_gates": [
+      "current seven historical interface compatibility",
+      "full raw parent/candidate/feedback/child capacity and 10 percent margin",
+      "dedicated actual-diff code review",
+      "separately approved future live window and exact live ledger/price validation",
+      "real model semantic qualification and actual Docker plus external artifact acceptance"
+    ]
+  }
+}

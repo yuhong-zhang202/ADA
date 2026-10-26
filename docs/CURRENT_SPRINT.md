@@ -1,5 +1,7 @@
 # 当前阶段：Gate A / Issue #30
 
+2026-10-26最新授权：负责人已批准[关系映射无损归组方案](GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md)的离线实现、整体测试和专门 Review。新增版本只归组本次模型明确选择的同编号目标，保留原响应、费用、全部目标与原纠错坐标；业务／权限／资源及独立验收不降。正在完成容量和七历史接口兼容核验，详见[离线实施记录](GATE_A_MAPPING_REPRESENTATION_EXECUTION.md)。本轮不新增百炼调用、不改原总账或付费窗口；Gate A仍约77%，此前失败不改判。以下为此前节点记录。
+
 2026-10-26当前结果：审计分层实现及专门Review已闭合，唯一资格run f950c3e 第1请求规划通过，第2请求因同一关系编号分成5条mapping而触发公开唯一性规则，按不可修合同错误停止。无纠错／最终候选／语义通过／完整run。新增2请求¥0.100724；累计407请求、57 runs、占用¥22.579296／¥40，2旧UNKNOWN预留不变、0PENDING。Gate A仍约77%；只读内存归组可过结构检查，不是正式验收，未新增运行授权。[实际执行](GATE_A_AUDIT_TEXT_SEPARATION_EXECUTION.md)、[费用](reports/gate_a_audit_text_actual_result.json)、[诊断](reports/gate_a_audit_text_qualification_diagnostic.json)。下文均为此前节点记录。
 
 2026-10-26后续授权：负责人已明确批准审计说明分层方案及四项独立审核条件，已完成离线实现、592项回归、完整容量与真实账本副本演练；专门Review发现的负责人审计回放P2已修复，54项相关回归通过，定向专门Review确认已解决。四项前置条件闭合，准备唯一新资格。新资格最多6请求、达标后完整Gate A最多38请求，累计仍¥40，最多449请求／58 runs；历史失败和费用保留。当前未追加付费调用或改原账本，工程进度仍约77%。见[本次授权与执行记录](GATE_A_AUDIT_TEXT_SEPARATION_EXECUTION.md)。下文为此前节点记录。

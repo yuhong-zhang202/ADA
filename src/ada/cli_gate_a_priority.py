@@ -473,6 +473,8 @@ def bind_context(ledger, freeze, store, unit, *, transport=None):
     adapter.interface_version = 'thin-contract-v1'
     saved = runtime._manifest(ledger, store.run_id)
     adapter.bind_audit_policy(policy_from_manifest(saved))
+    from ada.domain.mapping_representation import policy_from_manifest as mapping_from_manifest
+    adapter.bind_mapping_policy(mapping_from_manifest(saved))
     if knowledge is not None:
         adapter.bind_knowledge(knowledge)
     if case is not None:

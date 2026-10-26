@@ -75,6 +75,35 @@ def candidate(source, state):
             'relation_lineage': {k: copy.deepcopy(state[k]) for k in LINEAGE if k in state}}
 
 
+MAPPING_METADATA_KEYS = ('mapping_policy', 'mapping_receipt', 'mapping_parent_receipt')
+
+
+def mapping_usage_metadata(original):
+    """Verify temporary reconstruction from original wire before durable copy.
+
+    Raw Action is available only from the trusted reader; do not persist or send
+    this second copy. Correction parent metadata is independently reconstructed
+    by that reader from the validated parent/child chain, never event labels.
+    """
+    from ada.domain.mapping_representation import STRICT, validate_policy, verify_receipt
+    interpretation = original.get('host_interpretation', {})
+    policy = validate_policy(interpretation.get('mapping_policy', STRICT))
+    metadata = {k: copy.deepcopy(interpretation[k]) for k in MAPPING_METADATA_KEYS if k in interpretation}
+    if policy == STRICT:
+        if metadata or 'mapping_raw_action' in interpretation:
+            raise ValueError('delivery_legacy_mapping_metadata_changed')
+        return {}
+    if 'mapping_receipt' not in interpretation or 'mapping_raw_action' not in interpretation:
+        raise ValueError('delivery_mapping_provenance_missing')
+    raw_action = interpretation['mapping_raw_action']
+    host_action = json.loads(interpretation.get('raw', original['response']))
+    verify_receipt(raw_action, host_action, interpretation['mapping_receipt'], policy)
+    repaired = interpretation.get('contract_repair') is not None
+    if repaired != ('mapping_parent_receipt' in interpretation):
+        raise ValueError('delivery_mapping_parent_receipt_binding')
+    return metadata
+
+
 def canonical_settled_usage(original):
     """Derive handoff usage solely from the trusted settled-request reader.
 
@@ -113,6 +142,7 @@ def canonical_settled_usage(original):
     if {k: interpretation[k] for k in ('audit_policy', 'audit_warnings') if k in interpretation} != expected_audit:
         raise ValueError('delivery_usage_audit_metadata_changed')
     usage.update(expected_audit)
+    usage.update(mapping_usage_metadata(original))
     repair=interpretation.get('contract_repair')
     if repair is not None:
         if (not isinstance(repair,dict) or repair.get('repair_request_id')!=original['id']
@@ -129,7 +159,7 @@ def canonical_settled_usage(original):
 
 
 def _owner_receipt(source, action, observation, plan, owner_index, audit_policy,
-                   original_request_reader, run_id):
+                   original_request_reader, run_id, mapping_policy):
     """Rebuild the owner input from host records, never from audit labels.
 
     No owner context is added to observations (and hence future model inputs).
@@ -169,10 +199,14 @@ def _owner_receipt(source, action, observation, plan, owner_index, audit_policy,
             or original.get('role') != 'planning_owner'):
         raise ValueError('delivery_owner_request_binding')
     expected = canonical_settled_usage(original)
-    if expected.get('audit_policy') != audit_policy:
+    from ada.domain.action_audit import LEGACY
+    if expected.get('audit_policy', LEGACY) != audit_policy:
         raise ValueError('delivery_owner_audit_policy_changed')
+    from ada.domain.mapping_representation import STRICT
+    if expected.get('mapping_policy', STRICT) != mapping_policy:
+        raise ValueError('delivery_owner_mapping_policy_changed')
     for key in ('audit_policy', 'audit_warnings', 'thin_binding', 'raw_wire_sha256',
-                'host_action_sha256', 'input_tokens', 'output_tokens'):
+                'host_action_sha256', 'input_tokens', 'output_tokens', *MAPPING_METADATA_KEYS):
         # Non-thin responses have no wire/host digests or thin binding in usage.
         if key in ('raw_wire_sha256', 'host_action_sha256') and 'thin_binding' not in expected:
             continue
@@ -192,6 +226,8 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
     from ada.agent.readiness import resolve_references
     from ada.domain.action_audit import LEGACY, policy_from_manifest, action_json
     audit_policy = policy_from_manifest(state['manifest'])
+    from ada.domain.mapping_representation import STRICT, policy_from_manifest as mapping_from_manifest
+    mapping_policy = mapping_from_manifest(state['manifest'])
     if not callable(original_request_reader):
         raise ValueError('delivery_original_request_reader_required')
     replay = {'manifest': state['manifest'], 'phase': 'relation_plan', 'requirements': [],
@@ -222,7 +258,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             if digest(usages[p['usage_event_id']])!=digest(canonical_settled_usage(original)):
                 raise ValueError('delivery_original_usage_binding')
             fixture = fixture or original.get('offline_fixture') is True
-            if audit_policy != LEGACY and original.get('run_id') is not None:
+            if (audit_policy != LEGACY or mapping_policy != STRICT) and original.get('run_id') is not None:
                 if settled_run_id is not None and settled_run_id != original['run_id']:
                     raise ValueError('delivery_original_run_changed')
                 settled_run_id = original['run_id']
@@ -234,6 +270,11 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             # from its fixed model configuration; never trust event hashes as
             # the source of an expanded response.
             expected = original.get('host_interpretation', {})
+            if expected.get('mapping_policy', STRICT) != mapping_policy:
+                raise ValueError('delivery_original_mapping_policy_changed')
+            if ({k: p[k] for k in MAPPING_METADATA_KEYS if k in p}
+                    != mapping_usage_metadata(original)):
+                raise ValueError('delivery_response_mapping_metadata_changed')
             if expected.get('audit_policy', LEGACY) != audit_policy:
                 raise ValueError('delivery_original_audit_policy_changed')
             audit_keys = ('audit_policy', 'audit_warnings')
@@ -277,7 +318,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             gates[event['id']] = p
             current_gate = p
             replay['gate_denials'] += int(not p.get('allowed'))
-        elif kind == 'plan' and audit_policy != LEGACY:
+        elif kind == 'plan' and (audit_policy != LEGACY or mapping_policy != STRICT):
             if (not current_gate or not current_gate.get('allowed')
                     or actions[current_gate['action_id']]['tool'] != 'align_plan'
                     or current_gate['action_id'] in owner_plans):
@@ -346,7 +387,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             if (p['tool'] == 'read_knowledge_document'
                     and p.get('reference_search_evidence_ids') != action['evidence_ids']):
                 raise ValueError('delivery_evidence_parameters_changed')
-            if audit_policy != LEGACY and p['tool'] in {'align_plan', 'clarify_rules'}:
+            if (audit_policy != LEGACY or mapping_policy != STRICT) and p['tool'] in {'align_plan', 'clarify_rules'}:
                 observation = p['observation']; plan = owner_plans.get(execution['action_id'])
                 if p['tool'] == 'align_plan' and observation.get('independent_recovery_review_required'):
                     expected_pause = {'independent_recovery_review_required': True,
@@ -364,7 +405,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
                         raise ValueError('delivery_owner_recovery_proposal_changed')
                     owner_index = replay['alignments'] - int(p['tool'] == 'clarify_rules')
                     original = _owner_receipt(source, action, observation, plan, owner_index,
-                        audit_policy, original_request_reader, settled_run_id)
+                        audit_policy, original_request_reader, settled_run_id, mapping_policy)
                     settled_run_id = original['run_id']
                     fixture = fixture or original.get('offline_fixture') is True
             entry = {k:copy.deepcopy(v) for k,v in p.items() if k not in {'execution_id','source_version'}}

@@ -328,6 +328,13 @@ def validate_candidate_seed(seed,manifest,source):
 
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None,candidate_seed=None,acceptance_review=None):
     audit_policy=policy_from_manifest(manifest)
+    from ada.domain.mapping_representation import STRICT, policy_from_manifest as mapping_from_manifest
+    mapping_policy = mapping_from_manifest(manifest)
+    if getattr(model, 'mapping_policy', STRICT) != mapping_policy:
+        raise ValueError('mapping_run_policy_mismatch')
+    if not offline_owner and getattr(tools, 'owner_model', None) is not None:
+        if getattr(tools.owner_model, 'mapping_policy', STRICT) != mapping_policy:
+            raise ValueError('mapping_owner_policy_mismatch')
     if getattr(model,'audit_policy',LEGACY)!=audit_policy:
         raise ValueError('action_audit_run_policy_mismatch')
     if not offline_owner and getattr(tools,'owner_model',None) is not None:
@@ -528,7 +535,8 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     'host_action_sha256':raw_sha,'thin_binding':usage.get('thin_binding'),
                     'raw_is_host_interpretation':bool(usage.get('thin_binding')),
                     'projection_sha256':original['projection'],'envelope':envelope,
-                    'usage_event_id':usage_event,**(audit_metadata(action_json(raw,audit_policy),audit_policy)
+                    'usage_event_id':usage_event,**full_delivery.mapping_usage_metadata(original),
+                    **(audit_metadata(action_json(raw,audit_policy),audit_policy)
                                                   if audit_policy!=LEGACY else {})})
             else:store.append(identity,'model_usage',usage)
             # Settled request can be replayed after interruption before this checkpoint.

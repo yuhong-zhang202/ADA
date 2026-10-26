@@ -10,6 +10,9 @@ from ada.state.control import Reservation
 from ada.domain.relation_reasoning import TOOLS as RELATION_TOOLS
 from ada.domain.action_audit import (LEGACY, SEPARATED, validate_policy, policy_from_manifest,
                                      audit_metadata, action_json)
+from ada.domain.mapping_representation import (STRICT, normalize,
+    validate_policy as validate_mapping_policy, policy_from_manifest as mapping_policy_from_manifest)
+from ada.adapters.mapping_representation import metadata as mapping_metadata
 
 SYSTEM = (
  'You are ADA, a data-readiness investigator, not the target business agent. '
@@ -55,6 +58,16 @@ class _RequestNotSent(ModelCallError):
 
 
 class ReadinessModel(OpenAICompatibleProposalModel):
+    @property
+    def mapping_policy(self):
+        return validate_mapping_policy(getattr(self, '_mapping_policy', STRICT))
+
+    def bind_mapping_policy(self, version):
+        validate_mapping_policy(version)
+        if hasattr(self, '_mapping_policy') and self._mapping_policy != version:
+            raise ModelCallError('mapping_policy_rebind_denied')
+        self._mapping_policy = version
+
     @property
     def audit_policy(self):
         return validate_policy(getattr(self, '_audit_policy', LEGACY))
@@ -115,6 +128,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             bound=json.loads(binding.fields_json)
             if validate_policy(bound.get('audit_policy',LEGACY))!=self.audit_policy:
                 raise _RequestNotSent('thin_audit_policy_mismatch')
+            if validate_mapping_policy(bound.get('mapping_policy',STRICT))!=self.mapping_policy:
+                raise _RequestNotSent('thin_mapping_policy_mismatch')
         try:
             self._check_knowledge()  # After reservation, but before entering transport.
         except ModelCallError as exc:
@@ -177,7 +192,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         from dataclasses import replace
         full=self._project_full(envelope,thin=True)
         from ada.adapters.thin_contract import prepare
-        try:payload,binding=prepare(envelope,full,request_id=request_id,audit_policy=self.audit_policy)
+        try:payload,binding=prepare(envelope,full,request_id=request_id,audit_policy=self.audit_policy,
+                                    mapping_policy=self.mapping_policy)
         except ValueError as exc:raise ModelCallError(str(exc)) from None
         # Owner payload repeats the schema in the user message; replace the
         # duplicate with the actual wire schema, not the old four-field action.
@@ -201,9 +217,11 @@ class ReadinessModel(OpenAICompatibleProposalModel):
 
     def _project_full(self, envelope, *, thin=False):
         from ada.adapters.audit_text_policy import apply_payload
+        from ada.adapters.mapping_representation import apply_payload as apply_mapping_payload
         # Keep the historical builder byte-for-byte available. New policy only
         # changes the detached public contract and audit guidance afterwards.
-        return apply_payload(self._project_full_legacy(envelope,thin=thin),self.audit_policy)
+        return apply_mapping_payload(apply_payload(self._project_full_legacy(envelope,thin=thin),
+                                                   self.audit_policy), self.mapping_policy)
 
     def _project_full_legacy(self, envelope, *, thin=False):
         if self.config.data_rule != 'readiness_projection_v1':
@@ -430,8 +448,24 @@ class StageAccountedModel:
     def audit_policy(self):
         return self.model.audit_policy
 
+    @property
+    def mapping_policy(self):
+        return self.model.mapping_policy
+
+    def _check_mapping_policy(self):
+        row=self.ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(self.run_id,)).fetchone()
+        try:
+            if row is None:raise ValueError('mapping_run_missing')
+            policy=mapping_policy_from_manifest(json.loads(row[0]))
+            if policy!=self.model.mapping_policy:
+                raise ValueError('mapping_run_policy_mismatch')
+            return policy
+        except (ValueError,TypeError) as exc:
+            raise ModelCallError(str(exc)) from None
+
     def _check_audit_policy(self):
         """Compare trusted run provenance with the selected adapter policy."""
+        self._check_mapping_policy()
         row=self.ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(self.run_id,)).fetchone()
         try:
             if row is None:raise ValueError('action_audit_run_missing')
@@ -500,9 +534,28 @@ class StageAccountedModel:
             original_payload_sha256=digest(build_repair_payload(full,plan)))
         return payload,binding
 
+    def _mapping_repair_metadata(self,request_id,binding,envelope):
+        """Parent canonical provenance is rebuilt from its unchanged raw wire."""
+        if self.mapping_policy==STRICT or not request_id.endswith(':contract:1'):
+            return {}
+        from dataclasses import replace
+        from ada.adapters.thin_contract import interpret
+        parent_id=request_id[:-len(':contract:1')]
+        parent=self.ledger.request(parent_id)
+        if not parent or not isinstance(parent.get('response'),str):
+            raise ModelCallError('mapping_repair_parent_missing')
+        try:
+            _,receipt=interpret(parent['response'],replace(binding,request_id=parent_id),envelope,
+                request_id=parent_id,audit_policy=self.audit_policy,mapping_policy=self.mapping_policy)
+        except ValueError:
+            # A mechanical parent shape error may precede any canonical form.
+            # None is explicit absence, not permission to repair or omit raw text.
+            receipt=None
+        return {'mapping_parent_receipt':receipt}
+
     def _read_repair(self,request_id,envelope):
         from dataclasses import asdict
-        from ada.adapters.thin_contract import expand
+        from ada.adapters.thin_contract import interpret,expand_action
         from ada.state.contract_repair_session import validated_record
         if self._repair_store is None:
             raise ModelCallError('contract_repair_store_required')
@@ -526,10 +579,16 @@ class StageAccountedModel:
         self._check_frozen_request(child,child_config,payload)
         self.model._check_knowledge(envelope)
         policy=self._check_audit_policy()
-        host=expand(child['response'],binding,envelope,request_id=request_id,audit_policy=policy)
+        host,mapping_receipt=interpret(child['response'],binding,envelope,request_id=request_id,
+                                      audit_policy=policy,mapping_policy=self.mapping_policy)
+        mapping=mapping_metadata(self.mapping_policy,mapping_receipt)
+        if mapping:
+            mapping['mapping_raw_action']=expand_action(child['response'],binding,envelope,
+                request_id=request_id,audit_policy=policy,mapping_policy=self.mapping_policy)
+            mapping.update(self._mapping_repair_metadata(request_id,binding,envelope))
         return dict(child,host_interpretation={'raw':host,'thin_binding':asdict(binding),
             'envelope_sha256':digest(envelope),'contract_repair':receipt,
-            **audit_metadata(json.loads(host),policy)})
+            **audit_metadata(json.loads(host),policy),**mapping})
 
     @staticmethod
     def _check_repair_config(parent,child):
@@ -549,7 +608,8 @@ class StageAccountedModel:
         """
         import copy
         from ada.adapters.public_contract_checks import diagnose
-        from ada.adapters.thin_contract import expand,_unique_object
+        from ada.adapters.thin_contract import interpret,_unique_object
+        from ada.adapters.mapping_representation import wire_diagnostics
         from ada.adapters.contract_repair import prepare_plan
         from ada.state.contract_repair_session import repair_once
         if self._repair_store is None or getattr(self.model,'interface_version',None)!='thin-contract-v1':
@@ -570,9 +630,9 @@ class StageAccountedModel:
         binding=self.model._thin_bindings[request_id]
         schema=json.loads(binding.schema_json)
         def complete(candidate):
-            host=json.loads(expand(json.dumps(candidate,ensure_ascii=False),binding,envelope,
-                                   request_id=request_id,audit_policy=self.audit_policy))
-            return host_validate(host)
+            host,receipt=interpret(json.dumps(candidate,ensure_ascii=False),binding,envelope,
+                request_id=request_id,audit_policy=self.audit_policy,mapping_policy=self.mapping_policy)
+            return wire_diagnostics(host_validate(json.loads(host)),receipt)
         report=diagnose(value,schema,host_validate=complete)
         if not report.errors and not report.skipped_checks:
             if failure is not None:raise failure
@@ -583,6 +643,13 @@ class StageAccountedModel:
         from hashlib import sha256
         diagnostic={'parent_request_id':request_id,'parent_raw_sha256':sha256(row['response'].encode()).hexdigest(),
                     'report':json.loads(report.feedback_json),'formal_acceptance':False}
+        if self.mapping_policy!=STRICT:
+            try:
+                _,receipt=interpret(row['response'],binding,envelope,request_id=request_id,
+                    audit_policy=self.audit_policy,mapping_policy=self.mapping_policy)
+            except ValueError:receipt=None
+            diagnostic.update(mapping_metadata(self.mapping_policy,receipt))
+            if failure is not None:diagnostic['host_failure_category']=failure.category
         prior=[e['payload'] for e in self._repair_store.events() if e['kind']=='contract_diagnostics'
                and e['payload'].get('parent_request_id')==request_id]
         if prior and prior!=[diagnostic]:raise ModelCallError('contract_diagnostics_changed')
@@ -668,17 +735,25 @@ class StageAccountedModel:
                 raise ModelCallError('original_request_config_changed_by_projection')
             self.model._check_knowledge(envelope)
             if getattr(self.model,'interface_version',None)=='thin-contract-v1':
-                from ada.adapters.thin_contract import expand
+                from ada.adapters.thin_contract import interpret,expand_action
                 from dataclasses import asdict
                 binding=self.model._thin_bindings[request_id]
-                host=expand(row['response'],binding,envelope,request_id=request_id,audit_policy=policy)
+                host,receipt=interpret(row['response'],binding,envelope,request_id=request_id,
+                    audit_policy=policy,mapping_policy=self.mapping_policy)
                 interpretation={'raw':host,'thin_binding':asdict(binding),'envelope_sha256':digest(envelope),
-                                **audit_metadata(json.loads(host),policy)}
+                                **audit_metadata(json.loads(host),policy),
+                                **mapping_metadata(self.mapping_policy,receipt)}
+                if self.mapping_policy!=STRICT:
+                    interpretation['mapping_raw_action']=expand_action(row['response'],binding,envelope,
+                        request_id=request_id,audit_policy=policy,mapping_policy=self.mapping_policy)
             else:
                 value=action_json(row['response'],policy)
                 Action.parse(value,audit_policy=policy)
-                interpretation={'raw':row['response'],'envelope_sha256':digest(envelope),
-                                **audit_metadata(value,policy)}
+                normalized,receipt=normalize(value,self.mapping_policy)
+                interpretation={'raw':row['response'] if self.mapping_policy==STRICT else canonical(normalized).decode(),
+                                'envelope_sha256':digest(envelope),**audit_metadata(value,policy),
+                                **mapping_metadata(self.mapping_policy,receipt)}
+                if self.mapping_policy!=STRICT:interpretation['mapping_raw_action']=value
             return dict(row,host_interpretation=interpretation)
         except ValueError as exc:
             raise ModelCallError('original_request_invalid_host_interpretation') from exc
@@ -794,15 +869,25 @@ class StageAccountedModel:
     def _host_response(self,raw,usage,envelope,request_id):
         policy=self._check_audit_policy()
         if getattr(self.model,'interface_version',None)!='thin-contract-v1':
-            if policy==LEGACY:return raw,usage
-            return raw,dict(usage,**audit_metadata(action_json(raw,policy),policy))
+            if policy==LEGACY and self.mapping_policy==STRICT:return raw,usage
+            value=action_json(raw,policy)
+            if self.mapping_policy!=STRICT:
+                # Settled replay skips propose_projected; retain its original
+                # Action checks before a separate canonical form can be made.
+                from ada.domain.contracts import Action
+                Action.parse(value,audit_policy=policy)
+            normalized,receipt=normalize(value,self.mapping_policy)
+            return (raw if self.mapping_policy==STRICT else canonical(normalized).decode(),
+                    dict(usage,**audit_metadata(value,policy),**mapping_metadata(self.mapping_policy,receipt)))
         from dataclasses import asdict
-        from ada.adapters.thin_contract import expand
+        from ada.adapters.thin_contract import interpret
         self.model._check_knowledge(envelope)  # Including settled replay.
         binding=getattr(self.model,'_thin_bindings',{}).get(request_id)
-        try:host=expand(raw,binding,envelope,request_id=request_id,audit_policy=policy)
+        try:host,receipt=interpret(raw,binding,envelope,request_id=request_id,audit_policy=policy,
+                                  mapping_policy=self.mapping_policy)
         except ValueError as exc:raise ModelCallError(str(exc)) from None
         import hashlib
         return host,dict(usage,raw_wire_sha256=hashlib.sha256(raw.encode()).hexdigest(),
             host_action_sha256=hashlib.sha256(host.encode()).hexdigest(),thin_binding=asdict(binding),
-            **audit_metadata(json.loads(host),policy))
+            **audit_metadata(json.loads(host),policy),**mapping_metadata(self.mapping_policy,receipt),
+            **self._mapping_repair_metadata(request_id,binding,envelope))
