@@ -1,0 +1,34 @@
+{
+  "version": "gate-a-reference-dedicated-review-v1",
+  "status": "COMPLETED_NO_ACTIONABLE_P0_P2",
+  "method": "Local Codex dedicated review against fixed actual diff",
+  "session_id": "01a17a29-0fb6-7ce0-86e1-6f9f1e72096f",
+  "reviewed_base": "a1f53bfe43b51edfb9a870d3aa9965edb779909a",
+  "reviewed_head": "949d0a13d3e23540d8a84ed8598a323b7a852d53",
+  "implementation_sha256": "b742dfa5de2b57b763913a4255897219866c426089f2f9b29523f40deaf99b27",
+  "cli_version": "0.164.0-alpha.11.1",
+  "model": "gpt-6-sol",
+  "reasoning_effort": "high",
+  "sandbox": "read-only",
+  "log_sha256": "d08aad58c7e8abbe1267dc31cb05943f4667a79116d0c9b663fdf98f16d530f9",
+  "final_response": "No actionable P0–P2 issue found in the specified diff, related call paths, tests, or published evidence summaries. I did not rerun tests. The recorded mandatory correction-capacity result remains NO-GO; this review does not treat it as an authorized bypass or as semantic acceptance.",
+  "findings": [],
+  "unresolved_actionable_findings": 0,
+  "reviewer_reran_tests": false,
+  "business_model_api_calls": 0,
+  "real_business_acceptance": false,
+  "mandatory_capacity_status": "NO_GO",
+  "scope": [
+    "actual production diff",
+    "related call paths",
+    "tests and deidentified evidence summaries"
+  ],
+  "excluded": [
+    "credentials and .local data",
+    "source/customer data and raw historical candidates",
+    "evaluation/rubric answers",
+    "semantic acceptance",
+    "new paid calls or ledger changes"
+  ],
+  "post_review_changes": "Documentation/evidence only; production implementation unchanged."
+}

@@ -1,0 +1,72 @@
+{
+  "version": "gate-a-reference-capacity-budget-arithmetic-v1",
+  "status": "PROPOSAL_NOT_IMPLEMENTED_NOT_AUTHORIZED",
+  "independently_checked": true,
+  "reviewer": "audit_successor_budget_impl",
+  "observed_occupied_micros": 22748548,
+  "unknown_retained_micros": 303264,
+  "rate_assumptions": {
+    "input_micros_per_token": 2,
+    "output_micros_per_token": 8,
+    "input_tier_ceiling_tokens": 256000,
+    "new_official_price_check": true,
+    "checked_date": "2026-10-26",
+    "official_source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "model": "qwen3.7-plus-2026-05-26",
+    "region": "cn-beijing",
+    "discount_cache_or_credit_used": false
+  },
+  "correction_cap_before": 190000,
+  "correction_cap_proposed": 200000,
+  "additional_requests": 0,
+  "additional_input_tokens": 20000,
+  "additional_cost_micros": 40000,
+  "qualification": {
+    "max_requests": 6,
+    "input": 700000,
+    "output": 73788,
+    "cost_micros": 1990304
+  },
+  "full_route": {
+    "max_requests": 38,
+    "input": 5600000,
+    "output": 467324,
+    "cost_micros": 14938592
+  },
+  "future": {
+    "max_requests": 44,
+    "input": 6300000,
+    "output": 541112,
+    "cost_micros": 16928896
+  },
+  "cumulative": {
+    "requests": 455,
+    "runs": 60,
+    "input": 8517370,
+    "input_cap": 8581743,
+    "output": 1781835,
+    "output_cap": 1803165,
+    "occupied_micros": 39677444,
+    "cap_micros": 40000000,
+    "remaining_micros": 322556
+  },
+  "pressure_inputs": {
+    "actual_conservative_tokens": [
+      173300,
+      175150
+    ],
+    "old_90_percent_threshold": 171000,
+    "minimum_integer_cap": 194612,
+    "proposed_90_percent_threshold": 180000,
+    "proposed_remaining": [
+      6700,
+      4850
+    ]
+  },
+  "constraints": [
+    "No ledger or configuration changed.",
+    "No extra retry, iteration, owner role or correction granted.",
+    "Actual standard 190k capacity result remains NO-GO.",
+    "Future capacity, wire, accounting copy, supplier pricing and explicit authorization required."
+  ]
+}
