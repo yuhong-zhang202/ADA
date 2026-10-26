@@ -128,6 +128,59 @@ def canonical_settled_usage(original):
     return usage
 
 
+def _owner_receipt(source, action, observation, plan, owner_index, audit_policy,
+                   original_request_reader, run_id):
+    """Rebuild the owner input from host records, never from audit labels.
+
+    No owner context is added to observations (and hence future model inputs).
+    The reader checks the rebuilt payload against the settled ledger projection.
+    """
+    from ada.adapters.cloud import ModelCallError
+    tool = action['tool']; rules = source.rules
+    usage = observation.get('usage')
+    if not isinstance(usage, dict):
+        raise ValueError('delivery_owner_usage_missing')
+    binding = usage.get('thin_binding')
+    request_id = binding.get('request_id') if isinstance(binding, dict) else None
+    if request_id is None and run_id is not None:
+        request_id = f'{run_id}:owner:{owner_index}'
+    if not isinstance(request_id, str):
+        raise ValueError('delivery_owner_request_binding_missing')
+    owner_state = {'questions': action['parameters']['questions'],
+                   'requested_scope': ('approve_sandbox_identity_view' if tool == 'align_plan'
+                                       else 'clarify_documented_rules')}
+    if tool == 'align_plan':
+        if (not isinstance(plan, dict) or plan.get('id') != observation.get('plan_id')
+                or plan.get('source_version') != source.version
+                or not all(k in plan for k in ('id', 'transformation', 'source_version'))):
+            raise ValueError('delivery_owner_plan_binding')
+        owner_state['plan'] = {k: plan[k] for k in ('id', 'transformation', 'source_version')}
+    envelope = {'role': 'planning_owner', 'specification': {}, 'observations': [],
+                'state': owner_state,
+                'documents': {'facts': rules['facts'], 'actor': rules['actor'], 'version': rules['version']}}
+    try:
+        original = original_request_reader(request_id, envelope)
+    except (ModelCallError, ValueError) as exc:
+        raise ValueError('delivery_owner_original_request_invalid') from exc
+    if (not isinstance(original, dict) or original.get('id') != request_id
+            or not isinstance(original.get('run_id'), str)
+            or request_id != f'{original["run_id"]}:owner:{owner_index}'
+            or (run_id is not None and original['run_id'] != run_id)
+            or original.get('role') != 'planning_owner'):
+        raise ValueError('delivery_owner_request_binding')
+    expected = canonical_settled_usage(original)
+    if expected.get('audit_policy') != audit_policy:
+        raise ValueError('delivery_owner_audit_policy_changed')
+    for key in ('audit_policy', 'audit_warnings', 'thin_binding', 'raw_wire_sha256',
+                'host_action_sha256', 'input_tokens', 'output_tokens'):
+        # Non-thin responses have no wire/host digests or thin binding in usage.
+        if key in ('raw_wire_sha256', 'host_action_sha256') and 'thin_binding' not in expected:
+            continue
+        if (key in usage) != (key in expected) or usage.get(key) != expected.get(key):
+            raise ValueError('delivery_owner_usage_' + key + '_changed')
+    return original
+
+
 def _replay(source, state, events, original_request_reader=None, *, require_complete=True):
     """Rebuild definitions, evidence and control state from ordered host records.
 
@@ -149,6 +202,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
     usages = {}; used_usage = set(); fixture = False
     response_raw = {}; verified_usage = {}
     used_responses = set(); used_actions = set(); evidenced = set(); completed = False
+    owner_plans = {}; current_gate = None; settled_run_id = None; recovery_proposal = None
     refs = {c['id'] for c in source.specification['clauses']}
     for index,event in enumerate(events):
         p = event['payload']; kind = event['kind']
@@ -168,6 +222,10 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             if digest(usages[p['usage_event_id']])!=digest(canonical_settled_usage(original)):
                 raise ValueError('delivery_original_usage_binding')
             fixture = fixture or original.get('offline_fixture') is True
+            if audit_policy != LEGACY and original.get('run_id') is not None:
+                if settled_run_id is not None and settled_run_id != original['run_id']:
+                    raise ValueError('delivery_original_run_changed')
+                settled_run_id = original['run_id']
             raw = original['response']
             if (sha256(raw.encode()).hexdigest() != p.get('raw_wire_sha256')
                     or original.get('projection') != p.get('projection_sha256')):
@@ -217,7 +275,14 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             if p.get('action_id') not in actions:
                 raise ValueError('delivery_gate_action_missing')
             gates[event['id']] = p
+            current_gate = p
             replay['gate_denials'] += int(not p.get('allowed'))
+        elif kind == 'plan' and audit_policy != LEGACY:
+            if (not current_gate or not current_gate.get('allowed')
+                    or actions[current_gate['action_id']]['tool'] != 'align_plan'
+                    or current_gate['action_id'] in owner_plans):
+                raise ValueError('delivery_owner_plan_order')
+            owner_plans[current_gate['action_id']] = p
         elif kind == 'execution':
             action = actions.get(p.get('action_id')); gate = gates.get(p.get('gate_id'))
             if (not action or not gate or not gate.get('allowed')
@@ -225,6 +290,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
                     or p.get('tool') != action.get('tool')):
                 raise ValueError('delivery_action_chain_invalid')
             used_actions.add(p['action_id']); executions[event['id']] = p
+            current_gate = None
             replay['tool_calls'] += 1
             if not p.get('success'):
                 replay['contract_errors'] += 1
@@ -280,6 +346,27 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             if (p['tool'] == 'read_knowledge_document'
                     and p.get('reference_search_evidence_ids') != action['evidence_ids']):
                 raise ValueError('delivery_evidence_parameters_changed')
+            if audit_policy != LEGACY and p['tool'] in {'align_plan', 'clarify_rules'}:
+                observation = p['observation']; plan = owner_plans.get(execution['action_id'])
+                if p['tool'] == 'align_plan' and observation.get('independent_recovery_review_required'):
+                    expected_pause = {'independent_recovery_review_required': True,
+                        'uncertainties': action['parameters'].get('unresolved'),
+                        'status': 'INVESTIGATING', 'approval': False}
+                    if (state['manifest'].get('recovery_review') != 'requirement-recovery-v1'
+                            or not expected_pause['uncertainties'] or plan is not None or recovery_proposal is not None
+                            or action.get('origin') == 'harness_recovery' or observation != expected_pause):
+                        raise ValueError('delivery_owner_recovery_pause_invalid')
+                    recovery_proposal = action
+                else:
+                    if p['tool'] == 'align_plan' and ((action.get('origin') == 'harness_recovery' and recovery_proposal is None)
+                            or (recovery_proposal is not None
+                                and action['parameters'] != recovery_proposal['parameters'])):
+                        raise ValueError('delivery_owner_recovery_proposal_changed')
+                    owner_index = replay['alignments'] - int(p['tool'] == 'clarify_rules')
+                    original = _owner_receipt(source, action, observation, plan, owner_index,
+                        audit_policy, original_request_reader, settled_run_id)
+                    settled_run_id = original['run_id']
+                    fixture = fixture or original.get('offline_fixture') is True
             entry = {k:copy.deepcopy(v) for k,v in p.items() if k not in {'execution_id','source_version'}}
             replay['evidence'].append(dict(entry,id=event['id'])); evidenced.add(p['execution_id'])
             if p['tool'] == 'align_plan':

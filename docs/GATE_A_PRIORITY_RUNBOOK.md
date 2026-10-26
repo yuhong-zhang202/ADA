@@ -1,5 +1,11 @@
 # Gate A 优先交付：运行与停点交接
 
+2026-10-26当前授权：[审计说明分层执行记录](GATE_A_AUDIT_TEXT_SEPARATION_EXECUTION.md)取代下文旧窗口的计数和启动方式。负责人批准先闭合四项离线条件和专门Review，再唯一新资格5普通＋1纠错、两份独立语义达标后完整37普通＋1纠错；累计¥40／449请求／58 runs。旧405请求、56 runs、失败资格和UNKNOWN保留。新入口为 `prepare-audit-successor --previous-freeze <原bound冻结>`，不是重新调用普通prepare或旧prepare-recovery。原八run目录和共享总账必须沿用；首次真实execute才追加受审迁移。
+
+本轮新资格完成时先在写会话冻结候选；`review --kind qualification --review-operation export`只读，缺freeze则拒绝。导出是权威host packet，并非匿名首轮包：先另行派生仅含完整最终需求和正常材料的匿名视图给两个独立评审，之后才给轨迹；原packet/hash用于最终报告绑定。评分不回传业务模型。两份完整原始报告登记begin/complete后才admit；完整run后续仅resume，不再新建。
+
+以下2026-10-25叙述是历史记录，不是当前窗口状态。
+
 2026-10-25追加授权：负责人已明确“确认批准”[绑定原失败的有限接续](GATE_A_BOUND_REFERENCE_RECOVERY_EXECUTION.md)。新增 `prepare-recovery` 入口保留原四响应及原检查，唯一第四父请求21k纠错后接续原路线；累计帽改为445请求，仍57 runs／¥40。下文51新增／444累计为此前已终止窗口的历史值，本次以新执行记录为准。
 
 2026-10-25最新：负责人已明确批准[有限恢复](GATE_A_PRIORITY_AUTHORIZED_WINDOW.md)，运行前授权/源码审查/只读前检完成；真实七接口在第四项 `relation_mapping_coverage` 失败后停止，不能继续本窗口。前三项通过，后三项未运行；资格与完整Gate A未启动，进度仍75%。[实际运行与费用](reports/gate_a_priority_live_interfaces.json)保留原结果。下述固定顺序和停止标准未变；离线引用诊断修复及专门Review已完成（[结果与限制](GATE_A_PRIORITY_INTERFACE_RESULT.md)），不赋予新run或纠错槽位。

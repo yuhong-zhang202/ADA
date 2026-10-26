@@ -32,3 +32,11 @@
 [独立接线检查](reports/gate_a_audit_successor_integration_review.json)发现的三项实质问题已修复并回归；它不是专门Codex Review，部分哈希为检查时快照。最终差异仍须专门审查。[全路线约束清单](reports/gate_a_audit_full_route_limit_inventory.json)保留31类规则和两处原有规则公开不足的修正。
 
 2026-10-26重查[官方计价](https://help.aliyun.com/zh/model-studio/model-pricing)和[输出参数口径](https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions)：北京固定快照在输入≤256k档为输入¥2、输出含思考¥8／百万token；max_completion_tokens覆盖思考及回答，额外10token仍计入预留。未采用优惠、缓存或赠金；[核价收据](reports/gate_a_audit_text_price_verification.json)。
+
+## 专门Review首轮
+
+`de59556031056722a20aa6d3185b218751fec95d` 相对 `a10e3f7` 的专门本地Codex Review已完成，发现一项P2：负责人回复的审计警告位于工具observation.usage，回放未与原已结算owner响应核对。当前在付费前修复并补篡改回归；[首轮原意见](reports/gate_a_audit_text_dedicated_review.json)保留，不把592项旧快照测试当作修复后证据。
+
+运行环境只读前检：2026-10-26远端main仍为`0ce33b22bfb4355b7165cf5761702ede9b3b3ff7`。默认Docker socket不存在，但程序绑定的ADA专用`colima-ada`正常，Docker29.5.2、linux/aarch64，固定Alpine摘要镜像已存在且为arm64；未更改默认上下文、未拉取镜像或启动容器，不计作真实业务沙盒验收。
+
+P2修复后54项相关回归通过（10.34秒，其中21项新增）；不得与旧592项相加。两入口从当时action、plan和正常规则重建owner请求，由原结算响应重新生成审计元数据；覆盖计数差异、独立恢复首停/继续、负责人回复后工具失败、完整软件Graph及恢复零发送。没有新持久字段或模型输入。当前源码哈希下容量和真实账本副本复核再次通过，原账本不变；正在提交修复后的定向专门Review，业务调用尚未开始。

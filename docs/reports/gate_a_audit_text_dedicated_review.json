@@ -1,0 +1,48 @@
+{
+  "version": "gate-a-audit-text-dedicated-review-v1",
+  "base_commit": "a10e3f766e7130ce7f7d2f5fc9b25f1ac4194ea7",
+  "reviewed_commit": "de59556031056722a20aa6d3185b218751fec95d",
+  "method": "local codex review actual fixed-commit diff and necessary related source",
+  "review_session": "01a17961-2457-7f12-a1ec-8e47b96b0cc8",
+  "completed": true,
+  "exit_code": 0,
+  "raw_log_sha256": "bf54f00358011649813b0c49d57963d260fde8c2ab5f3915837b0e5c9a358583",
+  "findings": [
+    {
+      "id": "owner-audit-replay",
+      "priority": "P2",
+      "file": "src/ada/state/gate_a_delivery.py",
+      "line": 178,
+      "finding": "Owner warning metadata in align_plan/clarify_rules observation usage is not checked against the immutable settled owner response; altered event plus checkpoint could survive replay.",
+      "status": "FIXED_AND_TESTED_PENDING_TARGETED_REVIEW"
+    }
+  ],
+  "tests_rerun_by_reviewer": false,
+  "paid_business_calls": 0,
+  "scope": "Actual source, software tests and sanitized reports only; no .local, raw model/business records, rubrics or credentials.",
+  "gate_a_pass": false,
+  "followup_required": true,
+  "fix": {
+    "files": [
+      "src/ada/state/gate_a_delivery.py",
+      "tests/integration/test_audit_owner_replay.py"
+    ],
+    "summary": "Reconstruct original owner envelope from verified action, contemporaneous plan and normal rules; compare immutable settled identity/role/counter and regenerated audit metadata. Preserve legacy behavior, no new durable or model-input fields.",
+    "pre_fix_reproduction": "pytest -q tests/integration/test_audit_owner_replay.py -k missing_warning -x --tb=short: DID NOT RAISE for simultaneous align_plan event/checkpoint warning removal.",
+    "verification": {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q tests/integration/test_audit_owner_replay.py tests/integration/test_priority_delivery_closure.py tests/integration/test_priority_owner_failclosed.py tests/integration/test_audit_response_replay.py tests/integration/test_audit_successor_review_handoff.py tests/test_audit_text_policy_runtime.py --tb=short",
+      "passed": 54,
+      "seconds": 10.34,
+      "executed_by": "/root/audit_text_policy_impl",
+      "new_tests": 21,
+      "does_not_add_to_prior_592_due_to_overlap": true,
+      "model_api_calls": 0,
+      "scope": "Two owner entrypoints, tampering event plus checkpoint, original settled reads, no-owner recovery pause/continuation, later failed tool, and complete graph/file-artifact software fixture; not live business acceptance."
+    },
+    "source_sha256": {
+      "src/ada/state/gate_a_delivery.py": "8862c9eed2948251b5d2e26ac3fca3243aac4d69d14a39f205a671a1c3d8824e",
+      "tests/integration/test_audit_owner_replay.py": "f40bb98d049f5d8bf22116cd10b92e74784056ca2752b5e8322b889aa79a8d6b"
+    },
+    "post_fix_capacity_and_actual_copy": "Both rerun; current source hashes match capacity report; original ledger unchanged."
+  }
+}

@@ -18,8 +18,8 @@
   "prepared": {
     "status": "AUDIT_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "386b11d14c68bbe982063cf6717d03ce6d6d8609c7e8f2e8fc814853c1e36695",
-    "bridge_sha256": "8eec3c616ac3b206525e3e65007909a6a89903fd1186ab370dfbd5a8fec2c439",
+    "freeze_sha256": "c1abe0300d3215ea8a746822cfd62f4ee85f09c4a987820cc4b6afd13b227815",
+    "bridge_sha256": "4f1dccb938b630ca24e6d3c8a835ca4953e32649e43050017768e63c32ecaebc",
     "historical_v1_compatible_interfaces": 7,
     "new_v2_provider_interface_calls": 0,
     "max_stage_requests": 449,
@@ -36,7 +36,7 @@
       1213047,
       22478572
     ],
-    "freeze_sha256": "386b11d14c68bbe982063cf6717d03ce6d6d8609c7e8f2e8fc814853c1e36695",
-    "bridge_sha256": "8eec3c616ac3b206525e3e65007909a6a89903fd1186ab370dfbd5a8fec2c439"
+    "freeze_sha256": "c1abe0300d3215ea8a746822cfd62f4ee85f09c4a987820cc4b6afd13b227815",
+    "bridge_sha256": "4f1dccb938b630ca24e6d3c8a835ca4953e32649e43050017768e63c32ecaebc"
   }
 }
