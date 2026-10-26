@@ -1,7 +1,7 @@
 {
   "version": "mapping-history-and-copy-rehearsal-v1",
   "status": "PASS_READONLY_COMPATIBILITY_AND_COPY_REOPEN_NOT_GATE_A",
-  "time_utc": "2026-10-26T19:13:20.546408+00:00",
+  "time_utc": "2026-10-26T19:19:20.917467+00:00",
   "model_api_calls": 0,
   "original_stage_write": false,
   "migration_attempted": false,
@@ -11,22 +11,22 @@
   "gate_a_pass": false,
   "scope": "Original SQLite plus exactly nine run directories; no credentials, rubric or evaluation answers copied.",
   "original_local_receipt": {
-    "name": "ada-mapping-history-final-original.json",
-    "sha256": "16d83a43969a1e0bc5e8fdc8ce89cd56c81cdf5399d2c73b7cbc22e6f827fe44"
+    "name": "ada-mapping-history-p2-original.json",
+    "sha256": "eedd9b1c79d5429b3a15a3c52709786b19b17a741f9c3246d282494b370634e0"
   },
   "copy_local_receipts": [
     {
       "name": "first-replay.json",
-      "sha256": "b859c3ee08036f710a7ae206ab4a23a4c24d48f1063cab657cd5a88469d140c2"
+      "sha256": "b0958e6489f6b189ac817e5e35d52bb66ad9d0b0c45b88ba0ee5266b1e35858f"
     },
     {
       "name": "reopened-replay.json",
-      "sha256": "53cb6cbb74dc651504837b7fc8a31a95171a8bbc9d4e44975917307b923a37b4"
+      "sha256": "398c4258d625fca3257ded2c2c9135158310748adbe31796be7fbfa00bdd4509"
     }
   ],
   "original": {
     "version": "mapping-history-compatibility-v1",
-    "time_utc": "2026-10-26T19:13:09.608076+00:00",
+    "time_utc": "2026-10-26T19:19:10.190004+00:00",
     "status": "READ_ONLY_HISTORICAL_COMPATIBILITY_PASS_NOT_PROVIDER_OR_GATE_A_PASS",
     "paid_authorized": false,
     "gate_a_pass": false,
@@ -578,7 +578,7 @@
   },
   "copy_first_replay": {
     "version": "mapping-history-compatibility-v1",
-    "time_utc": "2026-10-26T19:13:19.336969+00:00",
+    "time_utc": "2026-10-26T19:19:19.813218+00:00",
     "status": "READ_ONLY_HISTORICAL_COMPATIBILITY_PASS_NOT_PROVIDER_OR_GATE_A_PASS",
     "paid_authorized": false,
     "gate_a_pass": false,
@@ -1130,7 +1130,7 @@
   },
   "copy_second_reopen": {
     "version": "mapping-history-compatibility-v1",
-    "time_utc": "2026-10-26T19:13:19.932018+00:00",
+    "time_utc": "2026-10-26T19:19:20.372136+00:00",
     "status": "READ_ONLY_HISTORICAL_COMPATIBILITY_PASS_NOT_PROVIDER_OR_GATE_A_PASS",
     "paid_authorized": false,
     "gate_a_pass": false,
@@ -2162,10 +2162,10 @@
   "final_frozen_source_verification": {
     "same_implementation_in_original_and_both_copy_reopens": true,
     "implementation_sha256": "bdf2e9a50eb1176548fa09cd86963f783cffaa83ab3da1a755b2c68b994f7d65",
-    "git_head": "e3646baae86d6025de5a7bdee579b88aec20d4d7",
+    "git_head": "456ab46d9d800a0458f2d0d9f687157f0f35172f",
     "checker_source": "scripts/mapping_history_compatibility.py",
-    "checker_source_sha256": "7283af8923c7844619ee282a0723e7813fcdcc4711b93ff0935c1ad848ba0d76",
-    "raw_local_public_receipt_sha256": "01fc7a27ca6d3f99021fc202d900ee77d1bd446a1fd12edde99600f400541570"
+    "checker_source_sha256": "adcf035d39a03654fee823b83706aa3aa7ca6a8410f9516f4e1bf9aa8e20fb62",
+    "raw_local_public_receipt_sha256": "e9c50dce53367578083a38ff2d26c066415fcbabec893c4d3f6c7e1e216d95a3"
   },
   "reproduction": {
     "working_directory": "The reviewed ADA worktree",
@@ -2183,5 +2183,23 @@
     ],
     "copy_method": "The checked-in script validates the exact file allowlist, copies only the SQLite database plus nine run directories into a new local temporary directory, invokes the identical read-only checker twice, then compares every copied file and all source/copy tables. Normal business materials remain at the original read-only freeze-bound paths. No migration is executed.",
     "published_material": "Only path aliases, hashes, counts and compatibility results; raw ledger/journals remain local."
+  },
+  "checker_review_fix": {
+    "finding": "P2: copies previously compared only with each other; source-version drift from original could be incorrectly accepted.",
+    "change": "Require original/current equality before runtime record access or copy, then require original/first/second equality after both reopens.",
+    "regression_tests": "tests/unit/test_mapping_history_compatibility.py",
+    "regression_test_sha256": "5f3e8ce693ba31178c287be26649c6cd67aa6ea74e28bbf5ff88e13115972df4",
+    "test_command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. \"$ADA_PYTHON\" -m pytest tests/unit/test_mapping_history_compatibility.py -q",
+    "passed": 5,
+    "failed": 0,
+    "seconds": 0.3,
+    "coverage": [
+      "original A and both copies B reject",
+      "only first or second copy differs reject",
+      "original and both copies equal pass",
+      "current/original mismatch rejects before runtime file reads or copying"
+    ],
+    "prior_report_sha256": "6d464b24b36a3a4a68fcd68cf49e7032ad3251384850859f7dedf227ff237398",
+    "new_script_actual_rechecks": "one original plus two copied reopens; all same implementation and unchanged records"
   }
 }

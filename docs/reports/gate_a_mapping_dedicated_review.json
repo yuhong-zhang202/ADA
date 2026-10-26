@@ -18,7 +18,7 @@
       "file": "src/ada/adapters/readiness_model.py",
       "line": 753,
       "finding": "Nonthin grouped response is normalized but Graph raw-wire digest and delivery host-action replay still follow legacy raw response; valid handoff rejected.",
-      "status": "FIXED_TESTED_TARGETED_REVIEW_PENDING",
+      "status": "FIXED_TESTED_TARGETED_REVIEW_RESOLVED",
       "reproduction": "Two audit-policy variants both fail with delivery_original_request_binding before fix."
     },
     {
@@ -27,7 +27,7 @@
       "file": "src/ada/adapters/readiness_model.py",
       "line": 873,
       "finding": "Grouped plus legacy audit nonthin JSON parser silently overwrites duplicate keys before normalization; require duplicate-key rejection on all grouped raw interpretation paths.",
-      "status": "FIXED_TESTED_TARGETED_REVIEW_PENDING"
+      "status": "FIXED_TESTED_TARGETED_REVIEW_RESOLVED"
     }
   ],
   "scope": "Committed source, software fixtures and sanitized reports; excludes .local, credentials, actual raw business/model outputs and evaluation answers. Capacity/history standalone scripts prepared separately; separate evidence review pending.",
@@ -37,5 +37,33 @@
     "report": "gate_a_mapping_offline_verification.json",
     "tests_overlap_with_prior_counts": true,
     "original_nonthin_replay_reproduction_log_sha256": "466f1a80e800220822a678f0b3a8f6a76c22b1cdffcea915a3ef7e0dbb0d53bd"
+  },
+  "targeted_review": {
+    "base_commit": "e3646baae86d6025de5a7bdee579b88aec20d4d7",
+    "reviewed_commit": "456ab46d9d800a0458f2d0d9f687157f0f35172f",
+    "session": "01a179a3-7c85-70b2-ac5c-f37847281cd9",
+    "completed": true,
+    "exit_code": 0,
+    "raw_log_sha256": "7ffbef7195c2fb0b712029a2e51722dc74b2fea8bcf34e3f690c3bd728bc862c",
+    "tests_rerun": false,
+    "original_two_p2_resolved": true,
+    "new_findings": [
+      {
+        "id": "history-original-copy-code-binding",
+        "priority": "P2",
+        "file": "scripts/mapping_history_compatibility.py",
+        "line": 261,
+        "finding": "Copy rehearsal compares first and second replay implementation hashes but does not enforce equality with the original check implementation; current recorded three hashes match, so current observed evidence is not invalidated.",
+        "status": "FIXED_TESTED_TARGETED_REVIEW_PENDING",
+        "fix": "Compare original core implementation with current code before copying, then compare original plus both copy reopen results; new pure regression rejects matching copies on a different original version.",
+        "verification": {
+          "passed": 5,
+          "seconds": 0.3,
+          "actual_original_and_two_copy_reopens_repeated": true,
+          "capacity_remeasured_for_current_script_hash": true,
+          "production_source_unchanged": true
+        }
+      }
+    ]
   }
 }

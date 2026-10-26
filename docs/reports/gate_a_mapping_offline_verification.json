@@ -35,6 +35,15 @@
       "log_sha256": "390bec179b41c50cbf12fc5ef1cb0a7bd79c777033f10e45817be5fa73df4a6b",
       "log_basename": "ada-mapping-final-combined-tests.log",
       "counts_overlap_do_not_add": true
+    },
+    {
+      "passed": 5,
+      "failed": 0,
+      "seconds": 0.3,
+      "scope": "pure original/copy implementation identity regression after standalone evidence-script fix",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q tests/unit/test_mapping_history_compatibility.py",
+      "model_api_calls": 0,
+      "production_source_changed": false
     }
   ],
   "model_api_calls": 0,
@@ -75,6 +84,8 @@
     "tests/integration/test_mapping_ambiguous_json.py": "93eb12f8ebb8c2056fdd5d79f3570d6a06a9fdc0439842772a50207fd4575844",
     "tests/unit/test_mapping_representation_capacity.py": "6a60f5c580b81fa778a0b2b0e69424085d22da628d4e45384d2e7aec8ae8e615",
     "scripts/mapping_representation_capacity_preflight.py": "6ff7656e6e8a0ac57edcb38a81a4c35f0d1832b3137171f4a1ad68f1cbf36f07",
-    "scripts/mapping_history_compatibility.py": "7283af8923c7844619ee282a0723e7813fcdcc4711b93ff0935c1ad848ba0d76"
-  }
+    "scripts/mapping_history_compatibility.py": "adcf035d39a03654fee823b83706aa3aa7ca6a8410f9516f4e1bf9aa8e20fb62",
+    "tests/unit/test_mapping_history_compatibility.py": "5f3e8ce693ba31178c287be26649c6cd67aa6ea74e28bbf5ff88e13115972df4"
+  },
+  "capacity_remeasured_after_script_fix": true
 }

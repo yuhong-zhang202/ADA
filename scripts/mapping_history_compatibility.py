@@ -230,6 +230,16 @@ def check(root,ledger_directory,runs,freeze_path,output):
     return receipt
 
 
+def require_same_implementation(original,*replays):
+    """Every replay must match the original check, not only the other copies."""
+    expected=original.get('current_implementation_sha256')
+    if not isinstance(expected,str) or not re.fullmatch('[0-9a-f]{64}',expected):
+        raise ValueError('original_implementation_identity_required')
+    if any(replay.get('current_implementation_sha256')!=expected for replay in replays):
+        raise ValueError('implementation_changed_since_original_check')
+    return expected
+
+
 def copied_rehearsal(root,ledger_directory,runs,freeze_path,original_report,output):
     """Copy only specified runtime records, then twice reopen them read-only.
 
@@ -239,6 +249,7 @@ def copied_rehearsal(root,ledger_directory,runs,freeze_path,original_report,outp
     raw=original_report.read_bytes();original=json.loads(raw)
     if original['status']!='READ_ONLY_HISTORICAL_COMPATIBILITY_PASS_NOT_PROVIDER_OR_GATE_A_PASS':
         raise ValueError('successful_original_readonly_receipt_required')
+    require_same_implementation(original,{'current_implementation_sha256':digest(entry.implementation(root))})
     before=file_hashes(ledger_directory,runs,freeze_path)
     if before!=original['record_file_hashes_after']:
         raise ValueError('original_records_changed_before_copy')
@@ -258,8 +269,7 @@ def copied_rehearsal(root,ledger_directory,runs,freeze_path,original_report,outp
     first_path=copy_root/'first-replay.json';second_path=copy_root/'reopened-replay.json'
     first=check(root,copy_ledger,copy_runs,freeze_path,first_path)
     second=check(root,copy_ledger,copy_runs,freeze_path,second_path)
-    if first['current_implementation_sha256']!=second['current_implementation_sha256']:
-        raise ValueError('implementation_changed_between_copy_reopens')
+    require_same_implementation(original,first,second)
     after=file_hashes(ledger_directory,runs,freeze_path)
     source=entry.ReadOnlyLedger(ledger_directory)
     try:source_tables=table_hashes(source.db)
