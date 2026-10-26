@@ -1,0 +1,18 @@
+{
+  "version": "gate-a-mapping-window-dedicated-review-v1",
+  "date": "2026-10-26",
+  "mode": "Codex CLI dedicated review",
+  "base": "2171dcd3bc5cc6e1922cdb48207bb8f909ff84d5",
+  "head": "157762f80d2a9820d0a5f0195a8d37992c1084b9",
+  "session_id": "01a179ee-82e5-7910-ae97-5ab951d11607",
+  "exit_code": 0,
+  "verdict": "NO_ACTIONABLE_FINDINGS",
+  "findings": [],
+  "reviewer_reran_author_tests": false,
+  "reviewer_inspected_actual_source_and_callers": true,
+  "scope": "new mapping window CLI, runtime, budget, historical bridge and copy rehearsal",
+  "raw_log_sha256": "081e166fe229274e60e8cd2ffbdc4a8c90b7ca8af999ba8fb7468001f9907842",
+  "raw_log_basename": "ada-mapping-window-review.log",
+  "business_acceptance": false,
+  "paid_authority_source": "direct human approval of fixed finite window, not this review"
+}
