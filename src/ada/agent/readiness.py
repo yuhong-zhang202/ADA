@@ -19,6 +19,8 @@ from ada.state import readiness_recovery as recovery
 from ada.state import reference_delivery as delivery
 from ada.state import relation_reasoning as relations
 from ada.state import gate_a_delivery as full_delivery
+from ada.domain.reference_policy import (LEGACY as LEGACY_REFERENCE,
+    policy_from_manifest as reference_from_manifest)
 
 
 class GraphState(TypedDict):
@@ -63,21 +65,25 @@ def resolve_references(action,state):
     return action
 
 
-def validate_correction_candidate(value, state, specification):
+def validate_correction_candidate(value, state, specification, *, source=None):
     """Validate a detached proposal, exposing only safely localized references.
 
     A diagnostic is never a state transition or acceptance result. No initial
     or corrected proposal is admitted without the original complete validators.
     """
     candidate=copy.deepcopy(state)
-    action=resolve_references(Action.parse(copy.deepcopy(value),
-        audit_policy=policy_from_manifest(candidate.get('manifest',{}))),candidate)
+    selected=Action.parse(copy.deepcopy(value),audit_policy=policy_from_manifest(candidate.get('manifest',{})))
+    action=resolve_references(copy.deepcopy(selected),candidate)
     allowed,reason=check(action,candidate)
     if not allowed:raise ValueError('host_policy_rejected')
-    if (action.tool=='repair_relations'
+    if reference_from_manifest(candidate.get('manifest',{}))!=LEGACY_REFERENCE:
+        from ada.adapters.readiness_reference_checks import diagnose_readiness_references
+        diagnostic=diagnose_readiness_references(selected,candidate,specification,source=source)
+        if diagnostic.errors or diagnostic.skipped_checks:return diagnostic
+    if (action.tool in relations.contract.TOOLS
             and candidate.get('manifest',{}).get('relation_reasoning')=='relation-reasoning-v2'):
-        from ada.adapters.relation_reference_checks import diagnose_repair_references
-        diagnostic=diagnose_repair_references(action.parameters,candidate,specification)
+        from ada.adapters.relation_reference_checks import diagnose_references
+        diagnostic=diagnose_references(action,candidate,specification)
         if diagnostic.errors or diagnostic.skipped_checks:
             return diagnostic
     candidate['tool_calls']+=1
@@ -328,6 +334,12 @@ def validate_candidate_seed(seed,manifest,source):
 
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None,candidate_seed=None,acceptance_review=None):
     audit_policy=policy_from_manifest(manifest)
+    reference_policy=reference_from_manifest(manifest)
+    if getattr(model,'reference_policy',LEGACY_REFERENCE)!=reference_policy:
+        raise ValueError('reference_run_policy_mismatch')
+    if not offline_owner and getattr(tools,'owner_model',None) is not None:
+        if getattr(tools.owner_model,'reference_policy',LEGACY_REFERENCE)!=reference_policy:
+            raise ValueError('reference_owner_policy_mismatch')
     from ada.domain.mapping_representation import STRICT, policy_from_manifest as mapping_from_manifest
     mapping_policy = mapping_from_manifest(manifest)
     if getattr(model, 'mapping_policy', STRICT) != mapping_policy:
@@ -511,7 +523,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     if knowledge is not None:knowledge.check_current()
                     delivery.verify(d,knowledge)
                 def pure_host(value):
-                    return validate_correction_candidate(value,d,source.specification)
+                    return validate_correction_candidate(value,d,source.specification,source=source)
                 try:
                     raw,usage=model.propose_checked(envelope,request_id,req,host_validate=pure_host,
                         live_check=live,repair_tools=set(relations.contract.TOOLS)|{
@@ -537,6 +549,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     'raw_is_host_interpretation':bool(usage.get('thin_binding')) or mapping_policy!=STRICT,
                     'projection_sha256':original['projection'],'envelope':envelope,
                     'usage_event_id':usage_event,**full_delivery.mapping_usage_metadata(original),
+                    **full_delivery.reference_usage_metadata(original),
                     **(audit_metadata(action_json(raw,audit_policy),audit_policy)
                                                   if audit_policy!=LEGACY else {})})
             else:store.append(identity,'model_usage',usage)
@@ -711,9 +724,13 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                 d['requirement_analysis_done']=True;d['phase']='requirements' if d['manifest'].get('clause_drafting') else 'requirement_review'
             elif tool=='discover_sources':
                 observation=source.discover(); d['discovered']=True; d['phase']='investigation'
-            elif tool=='inspect_source': observation=source.inspect(p['source'],p['where'])
-            elif tool=='profile_source': observation=source.profile(p['source'],p['keys'])
-            elif tool=='test_relationship': observation=source.relationship(p['source'],p['target'],p['keys'],p['target_keys'])
+            elif tool in {'inspect_source','profile_source','test_relationship'}:
+                if reference_policy!=LEGACY_REFERENCE:
+                    from ada.adapters.source_reference_checks import check_source_parameters
+                    check_source_parameters(source,tool,p)
+                if tool=='inspect_source': observation=source.inspect(p['source'],p['where'])
+                elif tool=='profile_source': observation=source.profile(p['source'],p['keys'])
+                else: observation=source.relationship(p['source'],p['target'],p['keys'],p['target_keys'])
             elif tool=='read_requirement':
                 matches=[r for r in d['requirements'] if r['id']==p['requirement_id']]
                 if len(matches)!=1: raise ValueError('requirement_missing')
@@ -809,12 +826,17 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                         not d.get('requirement_draft_reviewed')):
                     d['phase']='requirement_review'
         except Exception as exc:
+            from ada.adapters.source_reference_checks import SourceReferenceError,SourceAccessReferenceError
+            reference_errors=(copy.deepcopy(exc.reference_errors)
+                if reference_policy!=LEGACY_REFERENCE and isinstance(exc,(SourceReferenceError,SourceAccessReferenceError)) else None)
             reason=exc.category if isinstance(exc,ModelCallError) else str(exc) if isinstance(exc,(ValueError,PermissionError)) else type(exc).__name__
             # Tools use categorical errors only; never persist transport exception text.
             category='ACCESS_BLOCKED' if isinstance(exc,PermissionError) else 'TOOL_CONTRACT_OR_SYSTEM'
             store.append(identity,'execution',{'action_id':d['action_id'],'gate_id':d['gate_id'],'tool':tool,'success':False,'category':category,'reason':reason[:120],
-                'owner_calls_completed':d['alignments']-previous_alignments,'phase_after':d['phase']})
+                'owner_calls_completed':d['alignments']-previous_alignments,'phase_after':d['phase'],
+                **({'reference_errors':reference_errors} if reference_errors is not None else {})})
             d['last_error']={'category':category,'tool':tool,'reason':reason[:120]}
+            if reference_errors is not None:d['last_error']['reference_errors']=reference_errors
             d['rejected_proposal']=d['action']
             d['contract_errors']=d.get('contract_errors',0)+1
             if (d['pending_effect'] or owner_requested or d.get('action_origin') in {'harness','parent_query_revalidation','harness_recovery'}

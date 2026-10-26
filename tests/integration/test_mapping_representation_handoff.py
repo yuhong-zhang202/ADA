@@ -17,6 +17,7 @@ from ada.adapters.readiness_model import ReadinessModel, StageAccountedModel
 from ada.agent.readiness import run
 from ada.domain.action_audit import LEGACY, SEPARATED
 from ada.domain.mapping_representation import GROUPED, STRICT, normalize
+from ada.domain.reference_policy import LEGACY as LEGACY_REFERENCE
 from ada.state import gate_a_delivery as delivery
 from ada.state import priority_delivery_budget as priority
 from ada.state.readiness_store import ReadinessStore, ReadOnlyReadinessStore
@@ -44,7 +45,8 @@ def selected_rows(parameters, *, split=True):
 @pytest.fixture
 def mapping_case(case,tmp_path,monkeypatch):
     created=[]
-    def build(*,policy=GROUPED,split=True,defect=None,thin=True,audit_policy=SEPARATED):
+    def build(*,policy=GROUPED,split=True,defect=None,thin=True,audit_policy=SEPARATED,
+              reference_policy=LEGACY_REFERENCE,action_transform=None):
         cfg=replace(configuration(190000),credential_ref='env:ADA_MAPPING_HANDOFF_TEST_KEY')
         monkeypatch.setenv('ADA_MAPPING_HANDOFF_TEST_KEY','SOFTWARE-FAKE-NO-PROVIDER-KEY')
         limits={'calls':40,'input_tokens':7600000,
@@ -55,6 +57,7 @@ def mapping_case(case,tmp_path,monkeypatch):
         ledger=StageLedger(tmp_path/('mapping-ledger-'+str(len(created))),plan)
         manifest=copy.deepcopy(case.manifest)
         manifest.update(model_config=asdict(cfg),audit_policy=audit_policy)
+        if reference_policy!=LEGACY_REFERENCE:manifest['reference_policy']=reference_policy
         if policy is not None:
             manifest['mapping_policy']=policy
         manifest['plan']['max_proposals_per_run']=37
@@ -82,6 +85,7 @@ def mapping_case(case,tmp_path,monkeypatch):
                             action['parameters']['mappings'][0]['targets'][0])
                     elif defect=='missing_final_mapping' and action['tool']=='repair_relations':
                         del action['parameters']['mappings'][1]
+                if action_transform is not None:action_transform(action,envelope)
                 self.actions.append(copy.deepcopy(action))
                 self.calls.append(envelope['state']['phase'])
                 if thin:
@@ -104,6 +108,7 @@ def mapping_case(case,tmp_path,monkeypatch):
         adapter.bind_knowledge(case.knowledge)
         adapter.bind_audit_policy(audit_policy)
         adapter.bind_mapping_policy(STRICT if policy is None else policy)
+        adapter.bind_reference_policy(reference_policy)
         ledger.register_run(case.store.run_id,manifest)
         model=StageAccountedModel(adapter,ledger,case.store.run_id,lambda:None)
         case.model=model;case.manifest=manifest

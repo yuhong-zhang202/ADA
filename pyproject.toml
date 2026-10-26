@@ -13,7 +13,10 @@ dependencies = ["langgraph>=1.0,<2.0"]
 ada = "ada.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8,<10"]
+dev = [
+    "jsonschema==4.25.1",
+    "pytest>=8,<10",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

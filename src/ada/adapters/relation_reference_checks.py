@@ -14,6 +14,7 @@ from ada.adapters.contract_repair import ContractError, RepairTarget, report_err
 from ada.adapters.relation_reasoning import requirement_shape
 from ada.domain import relation_contract_v2 as contract
 from ada.domain.readiness import DataRequirement, MAX_REQUIREMENTS, validate_revision, validate_scope
+from ada.domain.reference_policy import LEGACY, ANCHORED, policy_from_manifest
 
 
 def _relaxed_reference_shape():
@@ -80,6 +81,10 @@ def diagnose_repair_references(parameters, state, specification, *, path_prefix=
     gates and the complete original host validator, including after correction.
     This validates declared contracts and references, never business necessity.
     """
+    if (isinstance(state,dict) and isinstance(state.get('manifest'),dict)
+            and 'reference_policy' in state['manifest']
+            and policy_from_manifest(state['manifest'])==ANCHORED):
+        return _diagnose_anchored('repair_relations',parameters,state,specification,path_prefix)
     errors = []
     skipped = []
 
@@ -253,3 +258,258 @@ def diagnose_repair_references(parameters, state, specification, *, path_prefix=
             terminal('remaining_host_contract_failure',
                      'The complete original host contract rejected this candidate; no safe local reference correction was established.')
     return report_errors(errors, skipped_checks=skipped)
+
+
+def diagnose_references(action, state, specification):
+    """Versioned detached host diagnostics, never a permission or transition."""
+    version=policy_from_manifest(state.get('manifest',{}))
+    tool=action.tool if hasattr(action,'tool') else action['tool']
+    parameters=action.parameters if hasattr(action,'parameters') else action['parameters']
+    if version==LEGACY:
+        return (diagnose_repair_references(parameters,state,specification)
+                if tool=='repair_relations' else report_errors([]))
+    return _diagnose_anchored(tool,parameters,state,specification,('parameters',))
+
+
+class _ReferenceDiagnostics:
+    """Explicit checks derive paths from fields, never exception text."""
+    def __init__(self):self.errors=[];self.skipped=[]
+
+    def terminal(self,code,rule,path):
+        self.errors.append(ContractError(path,code,rule,'global'))
+
+    def reference(self,value,domain,path,code):
+        domain=tuple(domain)
+        if any(type(value) is type(item) and value==item for item in domain):return True
+        if not domain:
+            self.terminal('reference_domain_empty','This reference has no existing legal value; no local replacement is possible.',path)
+        else:
+            self.errors.append(ContractError(path,code,
+                'Choose explicitly from the complete public domain; the full host contract is rechecked after correction.',
+                'reference',RepairTarget(path,'reference',domain)))
+        return False
+
+    def unique(self,values,path,code):
+        if len(values)!=len(set(values)):
+            self.terminal(code,'Repeated selections cannot be silently removed or rewritten.',path)
+            return False
+        return True
+
+    def references(self,values,domain,path,code,*,unique=True):
+        if unique:self.unique(values,path,'duplicate_'+code)
+        if unique and len(values)>len(domain):
+            self.terminal('reference_selection_unsatisfiable',
+                'There are more existing reference slots than distinct values in the complete public domain.',path)
+        for i,value in enumerate(values):self.reference(value,domain,path+(i,),code)
+
+    def targets(self,targets,requirements,path,*,unique=True):
+        identifiers=tuple(r['id'] for r in requirements);by_id={r['id']:r for r in requirements}
+        if unique:self.unique([(t['requirement_id'],t['field'],t['index']) for t in targets],path,'content_target_duplicate')
+        possible=[]
+        for index,target in enumerate(targets):
+            location=path+(index,);rid,field,item=target['requirement_id'],target['field'],target['index']
+            known=self.reference(rid,identifiers,location+('requirement_id',),'unknown_target_requirement')
+            if field not in contract.old.FIELDS:
+                self.reference(field,tuple(sorted(contract.old.FIELDS)),location+('field',),'unknown_target_field')
+                self.terminal('target_index_depends_on_unknown_field',
+                    'The supplied field does not determine a legal index domain.',location)
+                self.skipped.append('target_index:unknown_field');continue
+            selected=[by_id[rid]] if known else requirements
+            domains=[tuple(range(len(r[field]))) if isinstance(r[field],list) else (None,) for r in selected]
+            if not known:
+                if not domains or not all(any(type(item) is type(v) and item==v for v in domain) for domain in domains):
+                    self.terminal('target_index_depends_on_unknown_requirement',
+                        'The fixed field/index does not work throughout the complete unresolved requirement domain.',location)
+                    self.skipped.append('target_index:unknown_requirement')
+                else:possible.append({(r['id'],field,item) for r in selected})
+                continue
+            valid=self.reference(item,domains[0],location+('index',),'invalid_target_index')
+            possible.append({(rid,field,i) for i in ((item,) if valid else domains[0])})
+        if unique and len(possible)==len(targets) and not _distinct_selection_exists(possible):
+            self.terminal('content_targets_have_no_distinct_selection',
+                'No distinct assignment exists for all current target rows in their complete public domains.',path)
+
+    def report(self):return report_errors(self.errors,skipped_checks=self.skipped)
+
+
+def _new_reference_shape(tool):
+    schema=copy.deepcopy(contract.parameters_schema(tool,requirement_shape(),reference_policy=ANCHORED))
+    text={'type':'string','minLength':1,'maxLength':300}
+    arrays={'source_ids','clause_refs','operation_ids','specification_refs','dependencies',
+            'affected_requirement_ids','requirement_anchors'}
+    def relax(node):
+        if not isinstance(node,dict):return
+        props=node.get('properties',{})
+        for key in arrays & props.keys():props[key]['items']=copy.deepcopy(text)
+        for key in ('item_id','issue_id','requirement_id'):
+            if key in props:props[key]=copy.deepcopy(text)
+        if set(props)=={'requirement_id','field','index'}:
+            props['field']=copy.deepcopy(text)
+            props['index']={'type':['integer','null'],'minimum':-(2**53-1),'maximum':2**53-1}
+        for child in node.values():
+            if isinstance(child,dict):relax(child)
+            elif isinstance(child,list):
+                for item in child:relax(item)
+    relax(schema);return schema
+
+
+def _diagnose_anchored(tool,parameters,state,specification,path):
+    """All four stages share complete public domains and terminal global checks."""
+    d=_ReferenceDiagnostics()
+    try:
+        if (not isinstance(path,tuple) or not path
+                or state.get('manifest',{}).get('relation_reasoning')!=contract.VERSION
+                or policy_from_manifest(state['manifest'])!=ANCHORED
+                or contract.PHASE_TO_TOOL.get(state.get('phase'))!=tool):
+            raise ValueError('reference_context_required')
+        canonical([parameters,state,specification])
+        p,frozen,spec=copy.deepcopy((parameters,state,specification))
+        contract.shape(p,_new_reference_shape(tool))
+        catalog=contract.sources(spec);sources=tuple(catalog)
+        clauses=tuple(c['id'] for c in spec['clauses'])
+        old_requirements=_records(frozen['requirements'],spec) if frozen['requirements'] else []
+        if tool in {'draft_related_requirements','repair_relations'}:
+            contract.validate_plan(frozen['relation_plan'],spec)
+        if tool=='repair_relations':
+            receipt=contract.validate_critique(frozen['relation_critique'],old_requirements,spec,reference_policy=ANCHORED)
+            if receipt!=frozen.get('relation_critique_receipt'):
+                raise ValueError('frozen_critique_receipt_changed')
+    except (ValueError,KeyError,TypeError,AttributeError,OverflowError):
+        d.terminal('reference_context_not_safe',
+            'The complete shape, frozen definitions, source provenance or reference policy cannot be validated.',path)
+        return d.report()
+
+    def basis(item,location):
+        d.references(item['basis']['source_ids'],sources,location+('basis','source_ids'),'unknown_source_reference')
+
+    def plan_checks(plan,locations):
+        ids=[item['id'] for kind in ('operations','relations') for item in plan[kind]]
+        if not d.unique(ids,path+locations['container'],'plan_identity_duplicate'):return None
+        if not 1<=len(plan['operations'])<=32 or len(plan['relations'])>64:
+            d.terminal('merged_plan_count_invalid','The complete plan exceeds its fixed row bounds.',path+locations['container'])
+        op_ids=tuple(item['id'] for item in plan['operations']);covered=set();unresolved=False
+        for kind in ('operations','relations'):
+            for i,item in enumerate(plan[kind]):
+                location=locations.get((kind,item['id']))
+                if location is None:continue  # Unchanged frozen items were validated above.
+                location=path+location;basis(item,location)
+                if kind=='operations':
+                    refs=item['clause_refs'];d.references(refs,clauses,location+('clause_refs',),'unknown_clause_reference')
+                else:d.references(item['operation_ids'],op_ids,location+('operation_ids',),'unknown_operation_reference')
+        for item in plan['operations']:
+            covered.update(item['clause_refs']);unresolved|=not set(item['clause_refs'])<=set(clauses)
+        if not unresolved and covered!=set(clauses):
+            d.terminal('plan_clause_coverage_missing','The existing operations do not cover every normal clause; no row is added by diagnostics.',path+locations['container']+('operations',))
+        return ids
+
+    def parse_candidates(values,key):
+        result=[]
+        for i,body in enumerate(values):
+            try:
+                # Defer only supplied clause IDs. All business fields still use
+                # the actual requirement parser and complete public shape.
+                result.append(DataRequirement.parse(body,set(clauses)|set(body['specification_refs'])).record())
+            except (ValueError,KeyError,TypeError):
+                d.terminal('requirement_definition_invalid','The complete definition cannot be admitted by a reference-only edit.',path+(key,i))
+        return result
+
+    def mappings(values,plan,requirements,*,complete):
+        ids=tuple(item['id'] for kind in ('operations','relations') for item in plan[kind])
+        selected=[item['item_id'] for item in values]
+        d.unique(selected,path+('mappings',),'mapping_reference_duplicate')
+        if complete and len(selected)!=len(ids):
+            d.terminal('mapping_rows_missing_or_extra','Exactly one mapping row per merged plan item is required.',path+('mappings',))
+        for i,item in enumerate(values):
+            d.reference(item['item_id'],ids,path+('mappings',i,'item_id'),'unknown_mapping_item_id')
+            d.targets(item['targets'],requirements,path+('mappings',i,'targets'))
+
+    if tool=='plan_relations':
+        plan=p['plan'];locations={'container':('plan',)}
+        locations.update({(kind,item['id']):('plan',kind,i) for kind in ('operations','relations') for i,item in enumerate(plan[kind])})
+        plan_checks(plan,locations)
+    elif tool=='draft_related_requirements':
+        new=parse_candidates(p['requirements'],'requirements')
+        if len(new)!=len(p['requirements']):return d.report()
+        identifiers=[r['id'] for r in old_requirements+new]
+        if not d.unique(identifiers,path+('requirements',),'requirement_identity_duplicate'):return d.report()
+        if len(identifiers)>MAX_REQUIREMENTS:
+            d.terminal('merged_requirement_count_invalid','The merged candidate exceeds the fixed requirement cap.',path+('requirements',))
+        try:
+            completed=frozen.get('drafted_clause_ids',[])
+            from ada.domain.requirement_drafting import clause_capacity
+            current=clauses[len(completed)]
+            if len(new)>clause_capacity(spec,completed,old_requirements):
+                d.terminal('draft_clause_capacity_exceeded','This batch does not reserve the required later-clause capacity.',path+('requirements',))
+        except (ValueError,IndexError,TypeError):
+            d.terminal('draft_clause_context_invalid','The frozen clause position or capacity is invalid.',path);return d.report()
+        merged=old_requirements+new
+        for i,item in enumerate(new):
+            d.references(item['specification_refs'],(current,),path+('requirements',i,'specification_refs'),'invalid_draft_clause_reference')
+            d.references(item['dependencies'],tuple(rid for rid in identifiers if rid!=item['id']),
+                path+('requirements',i,'dependencies'),'invalid_requirement_dependency',unique=False)
+            deep=(frozen['manifest'].get('validation_scope') or {}).get('deep_clause_ids',clauses)
+            if item['coverage']!=('deep' if current in deep else 'not_evaluated'):
+                d.terminal('draft_coverage_mismatch','Coverage must follow the authorized current clause.',path+('requirements',i,'coverage'))
+        mappings(p['mappings'],frozen['relation_plan'],merged,complete=False)
+    elif tool=='critique_relations':
+        if p['requirements_sha256']!=digest(old_requirements):
+            d.terminal('frozen_requirements_hash_changed','The critique must bind the exact frozen candidate.',path+('requirements_sha256',))
+        findings=p['critique']['findings'];d.unique([f['id'] for f in findings],path+('critique','findings'),'finding_identity_duplicate')
+        for i,item in enumerate(findings):
+            location=path+('critique','findings',i);basis(item,location)
+            anchors=item['requirement_anchors'];targets=item['requirement_targets']
+            d.references(anchors,tuple(r['id'] for r in old_requirements),location+('requirement_anchors',),'unknown_requirement_anchor')
+            d.targets(targets,old_requirements,location+('requirement_targets',),unique=False)
+            if len(anchors)+len(targets)>8:
+                d.terminal('finding_reference_limit','Anchors and content targets together may occupy at most eight rows.',location)
+            if item['kind']=='missing_relation' and not anchors and not targets:
+                d.terminal('missing_relation_reference_required','A missing relation needs a requirement anchor or actual content target.',location)
+            if item['kind']=='unsupported_condition' and not targets:
+                d.terminal('unsupported_condition_content_required','An unsupported condition needs actual content; an anchor cannot replace it.',location+('requirement_targets',))
+    else:
+        for key,value in (('requirements_sha256','requirements'),('plan_sha256','relation_plan'),('critique_sha256','relation_critique')):
+            if p[key]!=digest(frozen[value]):
+                d.terminal('frozen_repair_hash_changed','A repair must bind the exact frozen input.',path+(key,))
+        try:
+            plan={kind:_merge(frozen['relation_plan'][kind],p['plan_updates'][kind]) for kind in ('operations','relations')}
+            new=parse_candidates(p['updates'],'updates')
+            if len(new)!=len(p['updates']):return d.report()
+            merged=_merge(old_requirements,new)
+        except (ValueError,KeyError,TypeError):
+            d.terminal('upsert_identity_duplicate','Upsert identities must be unambiguous.',path);return d.report()
+        locations={'container':('plan_updates',)}
+        locations.update({(kind,item['id']):('plan_updates',kind,i) for kind in ('operations','relations') for i,item in enumerate(p['plan_updates'][kind])})
+        if plan_checks(plan,locations) is None:return d.report()
+        identifiers=tuple(r['id'] for r in merged)
+        if not 1<=len(merged)<=MAX_REQUIREMENTS:
+            d.terminal('merged_requirement_count_invalid','The merged requirement count is outside its fixed bounds.',path+('updates',))
+        for i,item in enumerate(new):
+            d.references(item['specification_refs'],clauses,path+('updates',i,'specification_refs'),'unknown_clause_reference',unique=False)
+            d.references(item['dependencies'],tuple(rid for rid in identifiers if rid!=item['id']),path+('updates',i,'dependencies'),'invalid_requirement_dependency',unique=False)
+        try:validate_revision(old_requirements,merged);validate_scope(merged,frozen['manifest'].get('validation_scope'))
+        except (ValueError,KeyError,TypeError):
+            d.terminal('requirement_revision_scope_changed','Repair must preserve identities, prior coverage and all authorized deep clauses.',path+('updates',))
+        mappings(p['mappings'],plan,merged,complete=True)
+        finding_ids=tuple(f['id'] for f in frozen['relation_critique']['findings'])
+        dispositions=p['dispositions'];selected=[item['issue_id'] for item in dispositions]
+        d.unique(selected,path+('dispositions',),'disposition_issue_duplicate')
+        if len(selected)!=len(finding_ids):
+            d.terminal('disposition_rows_missing_or_extra','Every frozen finding requires exactly one disposition row.',path+('dispositions',))
+        old_by_id={r['id']:r for r in old_requirements};changed={r['id'] for r in new if r!=old_by_id.get(r['id'])}
+        for i,item in enumerate(dispositions):
+            location=path+('dispositions',i);basis(item,location)
+            d.reference(item['issue_id'],finding_ids,location+('issue_id',),'unknown_disposition_issue')
+            affected=item['affected_requirement_ids']
+            d.references(affected,identifiers,location+('affected_requirement_ids',),'unknown_affected_requirement')
+            if item['decision']=='accept' and not set(affected)&changed:
+                if not affected or not changed or all(rid in identifiers for rid in affected):
+                    d.terminal('accepted_issue_change_not_established','Acceptance needs an actually changed affected definition.',location)
+    if not d.errors and not d.skipped:
+        try:
+            from ada.domain.contracts import Action
+            from ada.state.relation_contract_v2 import apply
+            apply(copy.deepcopy(frozen),Action(tool=tool,parameters=copy.deepcopy(p),
+                  reason='Check complete public contract.',evidence_ids=[]),spec)
+        except (ValueError,KeyError,TypeError,AttributeError):
+            d.terminal('remaining_host_contract_failure','The complete authoritative host contract rejected this candidate.',path)
+    return d.report()

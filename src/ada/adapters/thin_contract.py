@@ -12,6 +12,7 @@ from ada.adapters.catalog import canonical, digest
 from ada.domain.contracts import Action
 from ada.domain.action_audit import LEGACY, validate_policy
 from ada.domain.mapping_representation import STRICT, normalize, validate_policy as validate_mapping_policy
+from ada.domain.reference_policy import LEGACY as LEGACY_REFERENCE, validate_policy as validate_reference_policy
 
 VERSION = 'thin-contract-v1'
 HASH_FIELDS = ('requirements_sha256', 'plan_sha256', 'critique_sha256')
@@ -73,7 +74,7 @@ def _action_schema(schema):
 
 
 def prepare(envelope, full_payload, *, request_id, version=VERSION, audit_policy=LEGACY,
-            mapping_policy=STRICT):
+            mapping_policy=STRICT, reference_policy=LEGACY_REFERENCE):
     """Detach a payload and bind only proven constant management fields.
 
     The feature flag belongs to the caller: do not call for legacy requests.
@@ -83,6 +84,7 @@ def prepare(envelope, full_payload, *, request_id, version=VERSION, audit_policy
         raise ValueError('thin_identity_required')
     validate_policy(audit_policy)
     validate_mapping_policy(mapping_policy)
+    validate_reference_policy(reference_policy)
     if not isinstance(envelope, dict) or not isinstance(envelope.get('state'), dict):
         raise ValueError('thin_envelope_required')
     payload = copy.deepcopy(full_payload)
@@ -99,6 +101,8 @@ def prepare(envelope, full_payload, *, request_id, version=VERSION, audit_policy
         bound['audit_policy'] = audit_policy
     if mapping_policy != STRICT:
         bound['mapping_policy'] = mapping_policy
+    if reference_policy != LEGACY_REFERENCE:
+        bound['reference_policy'] = reference_policy
     tools = props['tool'].get('enum', [])
     if len(tools) == 1:
         bound['action']['tool'] = tools[0]
@@ -203,7 +207,7 @@ def _unique_object(pairs):
 
 
 def expand_action(raw, binding, current_envelope, *, request_id, audit_policy=LEGACY,
-                  mapping_policy=STRICT):
+                  mapping_policy=STRICT, reference_policy=LEGACY_REFERENCE):
     """Expand and shape-check the original Action before any grouping.
 
     Full host tool validation MUST run after this function before committing.
@@ -215,12 +219,15 @@ def expand_action(raw, binding, current_envelope, *, request_id, audit_policy=LE
         raise ValueError('thin_stale_binding')
     validate_policy(audit_policy)
     validate_mapping_policy(mapping_policy)
+    validate_reference_policy(reference_policy)
     bound = json.loads(binding.fields_json)
     bound_policy = validate_policy(bound['audit_policy'] if 'audit_policy' in bound else LEGACY)
     if bound_policy != audit_policy:
         raise ValueError('thin_audit_policy_mismatch')
     if validate_mapping_policy(bound.get('mapping_policy', STRICT)) != mapping_policy:
         raise ValueError('thin_mapping_policy_mismatch')
+    if validate_reference_policy(bound.get('reference_policy', LEGACY_REFERENCE)) != reference_policy:
+        raise ValueError('thin_reference_policy_mismatch')
     try:
         value = json.loads(raw, object_pairs_hook=_unique_object,
                            parse_constant=lambda _: (_ for _ in ()).throw(ValueError('thin_non_json_number')))
@@ -240,16 +247,16 @@ def expand_action(raw, binding, current_envelope, *, request_id, audit_policy=LE
 
 
 def interpret(raw, binding, current_envelope, *, request_id, audit_policy=LEGACY,
-              mapping_policy=STRICT):
+              mapping_policy=STRICT, reference_policy=LEGACY_REFERENCE):
     """One post-expansion normalization boundary, with original-position receipt."""
     value = expand_action(raw, binding, current_envelope, request_id=request_id,
-                          audit_policy=audit_policy, mapping_policy=mapping_policy)
+                          audit_policy=audit_policy, mapping_policy=mapping_policy, reference_policy=reference_policy)
     value, receipt = normalize(value, mapping_policy)
     return canonical(value).decode(), receipt
 
 
 def expand(raw, binding, current_envelope, *, request_id, audit_policy=LEGACY,
-           mapping_policy=STRICT):
+           mapping_policy=STRICT, reference_policy=LEGACY_REFERENCE):
     """Return the canonical Action; the ledger retains the original wire text."""
     return interpret(raw, binding, current_envelope, request_id=request_id,
-                     audit_policy=audit_policy, mapping_policy=mapping_policy)[0]
+                     audit_policy=audit_policy, mapping_policy=mapping_policy, reference_policy=reference_policy)[0]

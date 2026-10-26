@@ -4,6 +4,7 @@ from ada.adapters.catalog import digest
 from ada.domain import relation_contract_v2 as contract
 from ada.domain.readiness import DataRequirement,MAX_REQUIREMENTS,validate_scope
 from ada.domain.requirement_drafting import append_clause_batch,clause_capacity
+from ada.domain.reference_policy import LEGACY, policy_from_manifest
 
 
 def context(source, state):
@@ -20,6 +21,9 @@ def context(source, state):
             'calls_remaining': state['manifest']['plan']['max_proposals_per_run'] - state['model_calls']},
         'observations': [], 'documents': {}}
     s = result['state']
+    reference_policy = policy_from_manifest(state['manifest'])
+    if reference_policy != LEGACY:
+        s['reference_policy'] = reference_policy
     # Deliberate whitelist. The critic cannot see prior plans or self-review/evidence.
     if phase in {'relation_draft', 'relation_repair'}:
         s['relation_plan'] = copy.deepcopy(state['relation_plan'])
@@ -36,7 +40,8 @@ def context(source, state):
 def apply(state, action, specification):
     """Compute in a detached state; failed validations never mutate live definitions."""
     from ada.adapters.relation_reasoning import requirement_shape
-    schema = contract.parameters_schema(action.tool, requirement_shape())
+    reference_policy = policy_from_manifest(state['manifest'])
+    schema = contract.parameters_schema(action.tool, requirement_shape(), reference_policy=reference_policy)
     contract.shape(action.parameters, schema)
     s = copy.deepcopy(state); p = action.parameters; tool = action.tool
     if tool == 'plan_relations':
@@ -64,7 +69,8 @@ def apply(state, action, specification):
         if complete: s['relation_initial_draft'] = copy.deepcopy(merged)
     elif tool == 'critique_relations':
         if p['requirements_sha256'] != digest(s['requirements']): raise ValueError('relation_stale_critique')
-        s['relation_critique_receipt']=contract.validate_critique(p['critique'], s['requirements'], specification)
+        s['relation_critique_receipt']=contract.validate_critique(p['critique'], s['requirements'], specification,
+                                                              reference_policy=reference_policy)
         s['relation_critique'] = copy.deepcopy(p['critique']); s['phase'] = 'relation_repair'
     elif tool == 'repair_relations':
         reqs, plan, mapping, dispositions, basis = contract.apply_repair(s, p, specification)

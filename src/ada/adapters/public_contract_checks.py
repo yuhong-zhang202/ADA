@@ -122,9 +122,9 @@ def _error(path, code, rule, category='structure', target=None, skip=False):
     return ContractError(path, code, rule, category, target, skip)
 
 
-def _reference_target(path, schema, value):
+def _reference_target(path, schema, value, reference_fields=_REFERENCES):
     field = path[-2] if len(path) > 1 and type(path[-1]) is int else path[-1] if path else None
-    if field not in _REFERENCES or value is not None and type(value) not in (str, int, float, bool):
+    if field not in reference_fields or value is not None and type(value) not in (str, int, float, bool):
         return None
     values = schema.get('enum', [schema['const']] if 'const' in schema else [])
     if not values or any(item is not None and type(item) not in (str, int) for item in values):
@@ -184,7 +184,7 @@ def _unique_branch(value, branches):
     return next(iter(identified)) if len(identified) == 1 else None
 
 
-def _walk(value, schema, path=(), *, repairs=True):
+def _walk(value, schema, path=(), *, repairs=True, reference_fields=_REFERENCES):
     if schema is True:
         return []
     if schema is False:
@@ -192,7 +192,7 @@ def _walk(value, schema, path=(), *, repairs=True):
     errors = []
     if 'anyOf' in schema:
         branches = schema['anyOf']
-        inspected = [_walk(value, branch, path, repairs=repairs) for branch in branches]
+        inspected = [_walk(value, branch, path, repairs=repairs, reference_fields=reference_fields) for branch in branches]
         if not any(not result for result in inspected):
             selected = _unique_branch(value, branches)
             if selected is None:
@@ -204,7 +204,7 @@ def _walk(value, schema, path=(), *, repairs=True):
     kinds = schema.get('type')
     kinds = kinds if isinstance(kinds, list) else [kinds] if kinds else []
     if kinds and not any(_is_type(value, kind) for kind in kinds):
-        target = _reference_target(path, schema, value) if repairs else None
+        target = _reference_target(path, schema, value, reference_fields) if repairs else None
         target = target or (_mechanical_target(value, schema, path) if repairs else None)
         errors.append(_error(path, 'type_mismatch', 'Expected public type: ' + ', '.join(kinds) + '.',
                              'reference' if target and target.mode == 'reference' else 'type', target, True))
@@ -214,7 +214,7 @@ def _walk(value, schema, path=(), *, repairs=True):
             continue
         choices = schema[keyword] if keyword == 'enum' else [schema[keyword]]
         if not any(_same(value, item) for item in choices):
-            target = _reference_target(path, schema, value) if repairs else None
+            target = _reference_target(path, schema, value, reference_fields) if repairs else None
             target = target or (_mechanical_target(value, schema, path) if repairs else None)
             errors.append(_error(path, 'public_' + keyword + '_mismatch',
                 'Value must match the public ' + keyword + ' constraint.',
@@ -227,11 +227,11 @@ def _walk(value, schema, path=(), *, repairs=True):
         additional = schema.get('additionalProperties', True)
         for name in sorted(value):
             if name in properties:
-                errors.extend(_walk(value[name], properties[name], path + (name,), repairs=repairs))
+                errors.extend(_walk(value[name], properties[name], path + (name,), repairs=repairs, reference_fields=reference_fields))
             elif additional is False:
                 errors.append(_error(path + (name,), 'unexpected_field', 'The public schema does not allow this field.'))
             elif isinstance(additional, dict):
-                errors.extend(_walk(value[name], additional, path + (name,), repairs=repairs))
+                errors.extend(_walk(value[name], additional, path + (name,), repairs=repairs, reference_fields=reference_fields))
         for key, failed in [('minProperties', len(value) < schema.get('minProperties', 0)),
                             ('maxProperties', len(value) > schema.get('maxProperties', math.inf))]:
             if failed:
@@ -244,7 +244,7 @@ def _walk(value, schema, path=(), *, repairs=True):
         if schema.get('uniqueItems') and any(_same(item, earlier) for index, item in enumerate(value) for earlier in value[:index]):
             errors.append(_error(path, 'duplicate_array_item', 'Array items must be unique; do not silently delete original values.'))
         for index, item in enumerate(value):
-            errors.extend(_walk(item, schema.get('items', {}), path + (index,), repairs=repairs))
+            errors.extend(_walk(item, schema.get('items', {}), path + (index,), repairs=repairs, reference_fields=reference_fields))
     elif isinstance(value, str):
         for key, failed in [('minLength', len(value) < schema.get('minLength', 0)),
                             ('maxLength', len(value) > schema.get('maxLength', math.inf))]:
@@ -258,7 +258,7 @@ def _walk(value, schema, path=(), *, repairs=True):
     return errors
 
 
-def diagnose(wire_value, thin_schema, *, host_validate=None):
+def diagnose(wire_value, thin_schema, *, host_validate=None, reference_policy='content-references-v1'):
     """Return all safely checkable public errors, with conservative repair masks.
 
     Structural errors defer the complete host callback with an explicit skip;
@@ -274,7 +274,10 @@ def diagnose(wire_value, thin_schema, *, host_validate=None):
     except (ValueError, TypeError, RecursionError, OverflowError):
         return report_errors([_error((), 'unsupported_public_schema_or_json',
             'The public schema or JSON value cannot be checked completely by this diagnostic version.', 'global')])
-    errors = _walk(wire_value, thin_schema)
+    from ada.domain.reference_policy import ANCHORED, validate_policy
+    selected=validate_policy(reference_policy)
+    fields=_REFERENCES | {'requirement_anchors'} if selected==ANCHORED else _REFERENCES
+    errors = _walk(wire_value, thin_schema, reference_fields=fields)
     if errors:
         return report_errors(errors, skipped_checks=('complete_host_validation:public_contract_errors',) if host_validate else ())
     if host_validate is None:

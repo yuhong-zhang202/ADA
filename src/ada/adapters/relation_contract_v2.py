@@ -3,6 +3,7 @@ import copy
 from ada.adapters.cloud import ModelCallError
 from ada.domain import relation_contract_v2 as c
 from ada.domain.requirement_drafting import clause_capacity
+from ada.domain.reference_policy import LEGACY, ANCHORED, validate_policy
 
 INSTRUCTIONS={
  'relation_plan': 'Derive an operation and relationship plan for EVERY normal specification clause. Separate input facts from target-agent computed outcomes; reason about applicable quantities, units, timing, conditions and alternatives. Each operation has clause_refs for the clauses it covers, separately from basis.source_ids identifying its actual normal authorities. Across operations cover every clause; one operation may cover several. Choose all source IDs yourself; the host binds exact full source text, never infers a missing source or the semantic relevance. Normal rules may justify any operation without replacing clause_refs. Method material is guidance, not authority. Unique IDs across operations/relations; relationship operation_ids must exist. Unknown rules remain unknown.',
@@ -32,6 +33,60 @@ INSTRUCTIONS['relation_repair'] += (
     'an actually changed definition. Mappings cover the complete merged plan exactly once.')
 
 
+def instructions_for_policy(version=LEGACY):
+    """Keep every legacy prompt byte; new anchors require an explicit policy."""
+    validate_policy(version)
+    if version==LEGACY:return INSTRUCTIONS
+    result=dict(INSTRUCTIONS)
+    result['relation_critique']=(
+        'Independently derive all necessary inputs and relationships from the complete normal specification and ALL candidate definitions. '
+        'No prior operation plan or self-review is available. Find grounded omissions, unjustified prerequisites, branch errors or uncertainty; '
+        'do not demand favorable business outcomes or invent findings. Select normal authority using basis.source_ids. '
+        'Select existing requirements as a whole using requirement_anchors (their IDs), and actual existing content using requirement_targets '
+        'with requirement_id, field and index (null for scalar, integer for a nonempty list). '
+        'missing_relation requires at least one requirement anchor or valid content target. unsupported_condition requires at least one actual '
+        'content target; anchors cannot replace the condition being questioned. missing_requirement and uncertain may have neither. '
+        'An empty field has no valid content target; choose an anchor explicitly when referring to a whole requirement with missing content. '
+        'The host never converts invalid pointers to anchors. Each finding has at most eight anchors plus targets combined; anchor IDs must be '
+        'unique. An anchor and a content target may refer to the same requirement and each counts separately. Every supplied target must be '
+        'valid even if a valid anchor is also present. Empty findings are allowed with coverage_note. IDs must be unique. '
+        'This is fallible critique, not acceptance.' + COMMON_RULES)
+    result['relation_repair'] += (
+        ' Critique requirement_anchors identify complete frozen requirements; requirement_targets identify actual frozen content. '
+        'Both were explicitly selected by the critic and bound to frozen versions. Recheck the original finding before deciding; '
+        'an anchor does not establish that its criticism is correct.')
+    return result
+
+
+def _frozen_target_branches(node, requirements, requirement_schema):
+    """Group only equal field/length domains; never form new valid triples."""
+    ids=[r['id'] for r in requirements]
+    if len(ids)!=len(set(ids)):
+        raise ModelCallError('relation_frozen_requirement_identity_ambiguous')
+    groups={}
+    for record in requirements:
+        shapes={}
+        for field in node['properties']['field']['enum']:
+            value=record[field];kind=requirement_schema['properties'][field]['type']
+            if kind=='string' and isinstance(value,str):key=('string',None)
+            elif kind=='array' and isinstance(value,list) and len(value)<=20:
+                if not value:continue
+                key=('array',len(value))
+            else:raise ModelCallError('relation_frozen_pointer_field_shape')
+            shapes.setdefault(key,[]).append(field)
+        for (kind,length),fields in shapes.items():
+            groups.setdefault((kind,length,tuple(fields)),[]).append(record['id'])
+    variants=[]
+    for (kind,length,fields),identifiers in groups.items():
+        variant=copy.deepcopy(node)
+        variant['properties']['requirement_id']={'enum':identifiers}
+        variant['properties']['field']={'enum':list(fields)}
+        variant['properties']['index']=({'type':'null'} if kind=='string'
+            else {'type':'integer','minimum':0,'maximum':length-1})
+        variants.append(variant)
+    return variants
+
+
 def draft_limit(envelope):
     s=envelope['state'];clauses=envelope['specification']['clauses']
     ids=[x['id'] for x in clauses]
@@ -46,8 +101,9 @@ def draft_limit(envelope):
 def schema(envelope):
     from ada.adapters.relation_reasoning import requirement_shape
     s=envelope['state'];phase=s['phase'];tool=c.PHASE_TO_TOOL[phase]
+    reference_policy=validate_policy(s.get('reference_policy',LEGACY))
     requirement=requirement_shape(envelope)
-    p=copy.deepcopy(c.parameters_schema(tool,requirement))
+    p=copy.deepcopy(c.parameters_schema(tool,requirement,reference_policy=reference_policy))
     sources=list(c.sources(envelope['specification']));clauses=[x['id'] for x in envelope['specification']['clauses']]
     def bind(node):
         if not isinstance(node,dict):return
@@ -58,6 +114,14 @@ def schema(envelope):
         # host shape rejects whitespace-only text without changing the answer.
         props=node.get('properties',{})
         if set(props)=={'requirement_id','field','index'}:
+            if phase=='relation_critique' and reference_policy==ANCHORED:
+                variants=_frozen_target_branches(node,s['requirements'],requirement)
+                if variants:
+                    node.clear();node['anyOf']=variants
+                # No candidate: the containing target array is maxItems=0.
+                # Leave an ordinary unreachable item schema, never an empty
+                # anyOf/enum, boolean items or a stripped `not` constraint.
+                return
             # Express the existing host rule jointly, rather than allowing every
             # field with either index type. Never choose an item for the model.
             variants=[]
@@ -109,11 +173,28 @@ def schema(envelope):
         if old_ids:p['properties']['requirements']['items']['properties']['id']['not']={'enum':old_ids}
     if phase=='relation_critique':
         field=p['properties']['critique']['properties']['findings'];base=field['items']
-        optional=copy.deepcopy(base);required=copy.deepcopy(base)
-        optional['properties']['kind']={'enum':['missing_requirement','uncertain']}
-        required['properties']['kind']={'enum':['missing_relation','unsupported_condition']}
-        required['properties']['requirement_targets']['minItems']=1
-        field['items']={'anyOf':[optional,required]}
+        if reference_policy==ANCHORED:
+            ids=[r['id'] for r in s['requirements']]
+            anchors=base['properties']['requirement_anchors']
+            if ids:anchors['items']={'enum':ids}
+            else:
+                anchors['maxItems']=0
+                base['properties']['requirement_targets']['maxItems']=0
+            optional=copy.deepcopy(base);unsupported=copy.deepcopy(base)
+            missing_anchor=copy.deepcopy(base);missing_target=copy.deepcopy(base)
+            optional['properties']['kind']={'enum':['missing_requirement','uncertain']}
+            unsupported['properties']['kind']={'enum':['unsupported_condition']}
+            unsupported['properties']['requirement_targets']['minItems']=1
+            for variant in (missing_anchor,missing_target):variant['properties']['kind']={'enum':['missing_relation']}
+            missing_anchor['properties']['requirement_anchors']['minItems']=1
+            missing_target['properties']['requirement_targets']['minItems']=1
+            field['items']={'anyOf':[optional,unsupported,missing_anchor,missing_target]}
+        else:
+            optional=copy.deepcopy(base);required=copy.deepcopy(base)
+            optional['properties']['kind']={'enum':['missing_requirement','uncertain']}
+            required['properties']['kind']={'enum':['missing_relation','unsupported_condition']}
+            required['properties']['requirement_targets']['minItems']=1
+            field['items']={'anyOf':[optional,required]}
     if phase=='relation_repair':
         issues=s['relation_critique']['findings'];d=p['properties']['dispositions']
         d['minItems']=d['maxItems']=len(issues)

@@ -1,0 +1,68 @@
+{
+  "version": "gate-a-reference-capacity-manifest-v1",
+  "declared_before_measurement": true,
+  "declared_date": "2026-10-26",
+  "reference_policy": "requirement-anchors-v1",
+  "audit_policy": "action-audit-v2",
+  "mapping_policy": "mapping-groups-v1",
+  "purpose": "Fixed offline pressure geometry. No supplier, semantic qualification or paid authorization.",
+  "limits": {
+    "http_bytes": 262144,
+    "margin_percent": 10,
+    "conservative_tokens": "canonical UTF-8 payload bytes plus 512",
+    "qualification_ordinary_caps": [20000, 100000, 120000, 100000, 160000],
+    "full_prefix_ordinary_caps": [20000, 120000, 120000, 120000, 120000, 120000, 120000, 120000, 120000, 100000, 160000],
+    "full_suffix_cap": 160000,
+    "correction_cap": 190000,
+    "parent_response_character_cap": 65536,
+    "ordinary_request_cap": 37,
+    "full_tool_call_cap": 40,
+    "additional_correction_slots_per_run": 1
+  },
+  "inherited_geometry": {
+    "source": "scripts/mapping_representation_capacity_preflight.py and scripts/audit_text_capacity_preflight.py",
+    "requirements_per_case": 40,
+    "requirement_padding_characters": 300,
+    "clause_counts": [2, 8],
+    "plan_families": [
+      {"id": "maximum_plan", "operations": 32, "relations": 64, "mapping_targets_per_item": 1},
+      {"id": "interleaved_two_targets", "operations": 16, "relations": 32, "mapping_targets_per_item": 2},
+      {"id": "interleaved_eight_targets", "operations": 8, "relations": 4, "mapping_targets_per_item": 8}
+    ],
+    "correction_reason_variants": ["english_2048", "chinese_2048", "english_8192", "chinese_8192"],
+    "normal_source": "Unmodified synthetic normal manufacturing material generated in a temporary directory; no source argument, historical candidate, freeze or ledger",
+    "normal_method_and_rules": "Existing build_requirement_knowledge builder and complete normal source rules; no evaluation directory access"
+  },
+  "mandatory_routes": {
+    "qualification": "Complete five-step relation prefix for two clauses, all 40 neutral requirements, all plan families, each anchor profile",
+    "full": "Complete eleven-step relation prefix for eight clauses and 40 neutral requirements, then discovery, 22 distinct normal read-only queries, refinement, align proposal and owner response",
+    "suffix_request_count": {"prefix": 11, "discovery": 1, "queries": 22, "refinement": 1, "align_proposal": 1, "owner_response": 1, "total": 37},
+    "suffix_tool_calls_after_host_prepare_and_accept": 38,
+    "owner_question_variants": ["one_normal_question", "20_questions_800_chinese"],
+    "findings": 40,
+    "anchor_profiles": [
+      {"id": "one_anchor_one_target", "anchors_per_finding": 1, "content_targets_per_finding": 1},
+      {"id": "eight_anchors", "anchors_per_finding": 8, "content_targets_per_finding": 0},
+      {"id": "eight_content_targets", "anchors_per_finding": 0, "content_targets_per_finding": 8}
+    ],
+    "corrections": "Every measured prefix action plus refinement uses complete parent payload, unnormalized original wire candidate and feedback. Four inherited reason variants; each is an independent software branch, never an additional live correction slot.",
+    "mandatory_result": "All required ordinary and eligible correction payloads must pass actual adapter admission and both 10 percent margins. Any required missing measurement, invalid baseline or overrun is NO-GO."
+  },
+  "separate_noncompletion_stress": [
+    {"id": "24_queries_no_owner_slots_left", "queries": 24, "classification": "budget_legal_incomplete_suffix", "not_complete_route_evidence": true},
+    {"id": "27_queries_extra_stress", "queries": 27, "classification": "unreachable_extra_stress", "not_complete_route_evidence": true},
+    {"id": "27_queries_rejected_refinement_extra_stress", "queries": 27, "classification": "unreachable_extra_stress", "not_complete_route_evidence": true}
+  ],
+  "syntax_extremes": [
+    {"id": "heterogeneous_frozen_domains", "requirements": 40, "scalar_characters": 800, "list_item_characters": 300, "nonempty_list_lengths": "1 + ((requirement_index + field_index) modulo 20)", "optional_list_lengths": "(requirement_index + field_index) modulo 21", "phases": ["relation_critique", "relation_repair"]},
+    {"id": "maximum_text_frozen_domains", "requirements": 40, "scalar_characters": 800, "list_item_characters": 300, "non_dependency_lists": 20, "dependencies": 20, "phases": ["relation_critique", "relation_repair"]}
+  ],
+  "extreme_result_rule": "Measure unchanged and report explicit capacity-not-covered/NO-GO on rejection. An extreme rejection is not counted as successful capacity coverage; mandatory-route status is reported separately.",
+  "immutable_fixture_rule": "Do not reduce counts, text lengths, context, reference combinations or original-wire correction material after a failure. A changed required geometry needs a new manifest and decision; preserve original reports.",
+  "validation_boundaries": [
+    "Neutral request geometry is not proof that actual frozen qualification material fits.",
+    "Full-route suffix envelopes are detached capacity states, not semantic approval or a completed Docker run.",
+    "JSON Schema validation is claimed only when the standard dependency actually runs and its version is recorded.",
+    "No paid call, credential read, existing ledger access, raw candidate or rubric/evaluation read."
+  ]
+}

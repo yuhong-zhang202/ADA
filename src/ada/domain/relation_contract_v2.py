@@ -7,6 +7,7 @@ import copy
 from ada.adapters.catalog import digest
 from ada.domain import relation_reasoning as old
 from ada.domain.readiness import DataRequirement,MAX_REQUIREMENTS,validate_revision,validate_scope
+from ada.domain.reference_policy import LEGACY, ANCHORED, validate_policy, policy_from_manifest
 
 VERSION='relation-reasoning-v2'
 PHASE_TO_TOOL=old.PHASE_TO_TOOL
@@ -47,10 +48,22 @@ def shape(value,schema):
     else:old.shape(value,schema)
 
 
-def parameters_schema(tool,requirement_schema):
+def critique_schema(*, reference_policy=LEGACY):
+    validate_policy(reference_policy)
+    if reference_policy == LEGACY:
+        return CRITIQUE
+    result = copy.deepcopy(CRITIQUE)
+    finding = result['properties']['findings']['items']
+    finding['properties']['requirement_anchors'] = arr(IDENT, 8)
+    finding['required'].append('requirement_anchors')
+    return result
+
+
+def parameters_schema(tool,requirement_schema,*,reference_policy=LEGACY):
+    validate_policy(reference_policy)
     if tool=='plan_relations':return obj(plan=PLAN)
     if tool=='draft_related_requirements':return obj(requirements=arr(requirement_schema,MAX_REQUIREMENTS,1),mappings=arr(MAPPING,96))
-    if tool=='critique_relations':return obj(requirements_sha256=txt(64),critique=CRITIQUE)
+    if tool=='critique_relations':return obj(requirements_sha256=txt(64),critique=critique_schema(reference_policy=reference_policy))
     if tool=='repair_relations':
         return obj(requirements_sha256=txt(64),plan_sha256=txt(64),critique_sha256=txt(64),
                    plan_updates=PLAN_PATCH,updates=arr(requirement_schema,MAX_REQUIREMENTS),
@@ -135,21 +148,56 @@ def validate_mappings(mappings,plan,requirements,*,complete):
     return {'mappings':bound,'plan_sha256':digest(plan),'requirements_sha256':digest(requirements),'formal_acceptance':False}
 
 
-def validate_critique(critique,requirements,spec):
-    shape(critique,CRITIQUE);ids=[x['id'] for x in critique['findings']]
+def bind_anchor(requirement_id,requirements):
+    """Bind the chosen whole requirement without inventing missing content."""
+    shape(requirement_id, IDENT)
+    matches = [r for r in requirements if r['id'] == requirement_id]
+    if len(matches) != 1:
+        raise ValueError('relation_anchor_requirement_missing_or_ambiguous')
+    requirement = matches[0]
+    body = {k: v for k, v in requirement.items() if k != 'version'}
+    if requirement.get('version') != digest(body):
+        raise ValueError('relation_anchor_requirement_version_changed')
+    return {'requirement_id': requirement_id, 'requirement_version': requirement['version'],
+            'requirement_sha256': digest(requirement), 'requirement': copy.deepcopy(requirement),
+            'origin': 'host_selected_requirement_anchor_binding'}
+
+
+def validate_critique(critique,requirements,spec,*,reference_policy=LEGACY):
+    validate_policy(reference_policy)
+    shape(critique,critique_schema(reference_policy=reference_policy));ids=[x['id'] for x in critique['findings']]
     if len(ids)!=len(set(ids)):raise ValueError('relation_issue_duplicate')
     receipts=[]
     for issue in critique['findings']:
-        if not issue['requirement_targets'] and issue['kind'] not in {'missing_requirement','uncertain'}:
+        anchors = issue['requirement_anchors'] if reference_policy == ANCHORED else []
+        if reference_policy == ANCHORED:
+            if len(anchors) != len(set(anchors)):
+                raise ValueError('relation_anchor_duplicate')
+            if len(anchors) + len(issue['requirement_targets']) > 8:
+                raise ValueError('relation_issue_reference_count')
+        if (not issue['requirement_targets'] and issue['kind'] not in {'missing_requirement','uncertain'}
+                and not (reference_policy == ANCHORED and issue['kind'] == 'missing_relation' and anchors)):
             raise ValueError('relation_issue_reference_required')
-        receipts.append({'issue_id':issue['id'],'basis':bind_basis(issue['basis'],spec),
-            'targets':[bind_target(t,requirements) for t in issue['requirement_targets']]})
-    return {'findings':receipts,'requirements_sha256':digest(requirements),'formal_acceptance':False}
+        receipt = {'issue_id':issue['id'],'basis':bind_basis(issue['basis'],spec),
+            'targets':[bind_target(t,requirements) for t in issue['requirement_targets']]}
+        if reference_policy == ANCHORED:
+            receipt['anchors'] = [bind_anchor(identifier, requirements) for identifier in anchors]
+        receipts.append(receipt)
+    result = {'findings':receipts,'requirements_sha256':digest(requirements),'formal_acceptance':False}
+    if reference_policy == ANCHORED:
+        result['reference_policy'] = reference_policy
+    return result
 
 
 def apply_repair(state,p,spec):
+    reference_policy = policy_from_manifest(state['manifest'])
     if any(p[k]!=digest(state[v]) for k,v in [('requirements_sha256','requirements'),('plan_sha256','relation_plan'),('critique_sha256','relation_critique')]):
         raise ValueError('relation_stale_patch')
+    if reference_policy == ANCHORED:
+        critique_receipt = validate_critique(state['relation_critique'], state['requirements'], spec,
+                                            reference_policy=reference_policy)
+        if state.get('relation_critique_receipt') != critique_receipt:
+            raise ValueError('relation_critique_receipt_changed')
     plan=copy.deepcopy(state['relation_plan'])
     for category in ('operations','relations'):
         patch=p['plan_updates'][category]
