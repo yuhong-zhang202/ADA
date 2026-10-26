@@ -1,0 +1,42 @@
+{
+  "version": "gate-a-reference-contract-design-review-v1",
+  "date": "2026-10-26",
+  "base_commit": "fa73e8dbaddbcdc93d127f2dfd520d2078eb8e17",
+  "proposal_sha256": "6a291b4be201602f627ba88d5f6effc0f4320701781eff2a0e9f6c5d6356c113",
+  "reviewer_task": "/root/reference_design_independent_review",
+  "review_mode": "independent delegated design/source review; not production implementation acceptance",
+  "verdict": "CONDITIONALLY_APPROVED_FOR_OWNER_OFFLINE_IMPLEMENTATION_DECISION",
+  "unresolved_P1_P2": [],
+  "review_rounds": 2,
+  "findings_closed": [
+    {
+      "id": "evidence-layer-P2",
+      "finding": "Initial text attributed all invalid rejections to the complete host validator, although some stop during thin expansion.",
+      "resolution": "Script and report distinguish end-to-end result, complete check reachability, and thin versus complete errors; corrected plan wording; independently rerun."
+    },
+    {
+      "id": "anyof-design-condition",
+      "finding": "Single-field discriminator cannot always select a unique joint requirement/field branch.",
+      "resolution": "Plan requires joint-domain tests or explicit ambiguity stop, complete public domains, no easiest-branch choice and version isolation."
+    },
+    {
+      "id": "capacity-design-condition",
+      "finding": "Syntactically maximal candidates may exceed the fixed request cap.",
+      "resolution": "Predeclare mandatory reachable shapes and extreme syntax bounds; retain NO-GO/uncovered cases; forbid shortening fixtures after seeing failures."
+    }
+  ],
+  "reviewer_independently_reproduced_audit_in_memory": true,
+  "reviewer_reported_exact_report_match": true,
+  "audit": {
+    "valid": 4,
+    "invalid": 24,
+    "rejected_before_complete_host": 10,
+    "rejected_by_complete_host": 14,
+    "global_fallback": 9
+  },
+  "product_implemented": false,
+  "live_qualification_verified": false,
+  "model_api_calls": 0,
+  "paid_authority": false,
+  "original_ledger_changed": false
+}

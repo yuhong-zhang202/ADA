@@ -1,0 +1,1009 @@
+{
+  "version": "current-reference-contract-audit-v1",
+  "software_only": true,
+  "model_api_calls": 0,
+  "credentials_read": false,
+  "ledger_read": false,
+  "evaluation_or_real_candidate_read": false,
+  "product_behavior_changed": false,
+  "semantic_acceptance": false,
+  "vectors": [
+    {
+      "family": "plan",
+      "case": "valid",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": true,
+      "complete_host_check_reached": true,
+      "complete_host_valid": true,
+      "complete_host_error": null,
+      "thin_expansion_error": null,
+      "public_errors": [],
+      "pure_repair_eligibility": null,
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "plan",
+      "case": "unknown_source",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_choice",
+      "public_errors": [
+        {
+          "category": "reference",
+          "code": "public_enum_mismatch",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "plan",
+            "operations",
+            0,
+            "basis",
+            "source_ids",
+            0
+          ],
+          "pointer": "/parameters/plan/operations/0/basis/source_ids/0",
+          "repair": {
+            "destination": null,
+            "mode": "reference",
+            "path": [
+              "parameters",
+              "plan",
+              "operations",
+              0,
+              "basis",
+              "source_ids",
+              0
+            ],
+            "values": [
+              "TASK-A",
+              "RULE-A",
+              "RULE-B"
+            ]
+          },
+          "rule": "Value must match the public enum constraint."
+        }
+      ],
+      "pure_repair_eligibility": "eligible_in_pure_helper_only",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "plan",
+      "case": "duplicate_source",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": "relation_basis_reference",
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "plan",
+      "case": "missing_clause_coverage",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_array_size",
+      "public_errors": [
+        {
+          "category": "structure",
+          "code": "minItems_violated",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "plan",
+            "operations",
+            0,
+            "clause_refs"
+          ],
+          "pointer": "/parameters/plan/operations/0/clause_refs",
+          "repair": null,
+          "rule": "Array length must satisfy minItems=1."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "plan",
+      "case": "duplicate_operation",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": "relation_duplicate_item",
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "draft",
+      "case": "valid",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": true,
+      "complete_host_check_reached": true,
+      "complete_host_valid": true,
+      "complete_host_error": null,
+      "thin_expansion_error": null,
+      "public_errors": [],
+      "pure_repair_eligibility": null,
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "draft",
+      "case": "unknown_requirement",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": "relation_target_missing",
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "draft",
+      "case": "out_of_range",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": "relation_pointer_index",
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "draft",
+      "case": "empty_list",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": "relation_pointer_index",
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "draft",
+      "case": "scalar_index",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_shape",
+      "public_errors": [
+        {
+          "category": "type",
+          "code": "type_mismatch",
+          "dependent_checks_skipped": true,
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "targets",
+            0,
+            "index"
+          ],
+          "pointer": "/parameters/mappings/0/targets/0/index",
+          "repair": null,
+          "rule": "Expected public type: null."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "draft",
+      "case": "unknown_mapping",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_choice",
+      "public_errors": [
+        {
+          "category": "reference",
+          "code": "public_enum_mismatch",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "item_id"
+          ],
+          "pointer": "/parameters/mappings/0/item_id",
+          "repair": {
+            "destination": null,
+            "mode": "reference",
+            "path": [
+              "parameters",
+              "mappings",
+              0,
+              "item_id"
+            ],
+            "values": [
+              "OP-A"
+            ]
+          },
+          "rule": "Value must match the public enum constraint."
+        }
+      ],
+      "pure_repair_eligibility": "eligible_in_pure_helper_only",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "draft",
+      "case": "self_dependency",
+      "native_conditional_nodes": 0,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": "clause_batch_dependency_unavailable",
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "critique",
+      "case": "valid",
+      "native_conditional_nodes": 16,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": true,
+      "complete_host_check_reached": true,
+      "complete_host_valid": true,
+      "complete_host_error": null,
+      "thin_expansion_error": null,
+      "public_errors": [],
+      "pure_repair_eligibility": null,
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "critique",
+      "case": "unknown_requirement",
+      "native_conditional_nodes": 16,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_shape",
+      "public_errors": [
+        {
+          "category": "reference",
+          "code": "public_enum_mismatch",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "critique",
+            "findings",
+            0,
+            "requirement_targets",
+            0,
+            "requirement_id"
+          ],
+          "pointer": "/parameters/critique/findings/0/requirement_targets/0/requirement_id",
+          "repair": {
+            "destination": null,
+            "mode": "reference",
+            "path": [
+              "parameters",
+              "critique",
+              "findings",
+              0,
+              "requirement_targets",
+              0,
+              "requirement_id"
+            ],
+            "values": [
+              "REQ-A"
+            ]
+          },
+          "rule": "Value must match the public enum constraint."
+        }
+      ],
+      "pure_repair_eligibility": "eligible_in_pure_helper_only",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "critique",
+      "case": "out_of_range",
+      "native_conditional_nodes": 16,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": "relation_pointer_index",
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "critique",
+      "case": "empty_list",
+      "native_conditional_nodes": 16,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": "relation_pointer_index",
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "critique",
+      "case": "scalar_index",
+      "native_conditional_nodes": 16,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_shape",
+      "public_errors": [
+        {
+          "category": "type",
+          "code": "type_mismatch",
+          "dependent_checks_skipped": true,
+          "path": [
+            "parameters",
+            "critique",
+            "findings",
+            0,
+            "requirement_targets",
+            0,
+            "index"
+          ],
+          "pointer": "/parameters/critique/findings/0/requirement_targets/0/index",
+          "repair": null,
+          "rule": "Expected public type: null."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "critique",
+      "case": "missing_target",
+      "native_conditional_nodes": 16,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_shape",
+      "public_errors": [
+        {
+          "category": "structure",
+          "code": "minItems_violated",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "critique",
+            "findings",
+            0,
+            "requirement_targets"
+          ],
+          "pointer": "/parameters/critique/findings/0/requirement_targets",
+          "repair": null,
+          "rule": "Array length must satisfy minItems=1."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "critique",
+      "case": "duplicate_finding",
+      "native_conditional_nodes": 16,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": "relation_issue_duplicate",
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "critique",
+      "case": "unknown_source",
+      "native_conditional_nodes": 16,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_shape",
+      "public_errors": [
+        {
+          "category": "reference",
+          "code": "public_enum_mismatch",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "critique",
+            "findings",
+            0,
+            "basis",
+            "source_ids",
+            0
+          ],
+          "pointer": "/parameters/critique/findings/0/basis/source_ids/0",
+          "repair": {
+            "destination": null,
+            "mode": "reference",
+            "path": [
+              "parameters",
+              "critique",
+              "findings",
+              0,
+              "basis",
+              "source_ids",
+              0
+            ],
+            "values": [
+              "TASK-A",
+              "RULE-A",
+              "RULE-B"
+            ]
+          },
+          "rule": "Value must match the public enum constraint."
+        }
+      ],
+      "pure_repair_eligibility": "eligible_in_pure_helper_only",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "repair",
+      "case": "valid",
+      "native_conditional_nodes": 6,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": true,
+      "complete_host_check_reached": true,
+      "complete_host_valid": true,
+      "complete_host_error": null,
+      "thin_expansion_error": null,
+      "public_errors": [],
+      "pure_repair_eligibility": null,
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "repair",
+      "case": "unknown_requirement",
+      "native_conditional_nodes": 6,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": null,
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "reference",
+          "code": "unknown_target_requirement",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "targets",
+            0,
+            "requirement_id"
+          ],
+          "pointer": "/parameters/mappings/0/targets/0/requirement_id",
+          "repair": {
+            "destination": null,
+            "mode": "reference",
+            "path": [
+              "parameters",
+              "mappings",
+              0,
+              "targets",
+              0,
+              "requirement_id"
+            ],
+            "values": [
+              "REQ-A"
+            ]
+          },
+          "rule": "Choose from all merged final requirement identifiers; no identifier is recommended."
+        }
+      ],
+      "pure_repair_eligibility": "eligible_in_pure_helper_only",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "repair",
+      "case": "out_of_range",
+      "native_conditional_nodes": 6,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": null,
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "reference",
+          "code": "invalid_target_index",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "targets",
+            0,
+            "index"
+          ],
+          "pointer": "/parameters/mappings/0/targets/0/index",
+          "repair": {
+            "destination": null,
+            "mode": "reference",
+            "path": [
+              "parameters",
+              "mappings",
+              0,
+              "targets",
+              0,
+              "index"
+            ],
+            "values": [
+              0,
+              1
+            ]
+          },
+          "rule": "Use any index in the complete current field range, or null for a scalar. Empty fields have no valid index."
+        }
+      ],
+      "pure_repair_eligibility": "eligible_in_pure_helper_only",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "repair",
+      "case": "empty_list",
+      "native_conditional_nodes": 6,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": null,
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "mapping_targets_have_no_distinct_selection",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "targets"
+          ],
+          "pointer": "/parameters/mappings/0/targets",
+          "repair": null,
+          "rule": "The existing target rows cannot all select distinct tuples from their complete public domains; a local reference edit cannot satisfy uniqueness."
+        },
+        {
+          "category": "global",
+          "code": "reference_domain_empty",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "targets",
+            0,
+            "index"
+          ],
+          "pointer": "/parameters/mappings/0/targets/0/index",
+          "repair": null,
+          "rule": "No existing value is available for this reference."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "repair",
+      "case": "scalar_index",
+      "native_conditional_nodes": 6,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_shape",
+      "public_errors": [
+        {
+          "category": "type",
+          "code": "type_mismatch",
+          "dependent_checks_skipped": true,
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "targets",
+            0,
+            "index"
+          ],
+          "pointer": "/parameters/mappings/0/targets/0/index",
+          "repair": null,
+          "rule": "Expected public type: null."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "repair",
+      "case": "unknown_mapping",
+      "native_conditional_nodes": 6,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": null,
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "reference",
+          "code": "unknown_mapping_item_id",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "mappings",
+            0,
+            "item_id"
+          ],
+          "pointer": "/parameters/mappings/0/item_id",
+          "repair": {
+            "destination": null,
+            "mode": "reference",
+            "path": [
+              "parameters",
+              "mappings",
+              0,
+              "item_id"
+            ],
+            "values": [
+              "OP-A"
+            ]
+          },
+          "rule": "Choose an identifier from the entire merged plan; preserve every row. The host rechecks exact coverage and uniqueness."
+        }
+      ],
+      "pure_repair_eligibility": "eligible_in_pure_helper_only",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "repair",
+      "case": "unknown_issue",
+      "native_conditional_nodes": 6,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 1,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": false,
+      "complete_host_valid": null,
+      "complete_host_error": null,
+      "thin_expansion_error": "thin_wire_choice",
+      "public_errors": [
+        {
+          "category": "reference",
+          "code": "public_enum_mismatch",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "dispositions",
+            0,
+            "issue_id"
+          ],
+          "pointer": "/parameters/dispositions/0/issue_id",
+          "repair": {
+            "destination": null,
+            "mode": "reference",
+            "path": [
+              "parameters",
+              "dispositions",
+              0,
+              "issue_id"
+            ],
+            "values": [
+              "ISSUE-A"
+            ]
+          },
+          "rule": "Value must match the public enum constraint."
+        }
+      ],
+      "pure_repair_eligibility": "eligible_in_pure_helper_only",
+      "source_and_candidate_unchanged": true
+    },
+    {
+      "family": "repair",
+      "case": "accept_without_change",
+      "native_conditional_nodes": 6,
+      "wire_conditional_nodes": 0,
+      "wire_schema_error_count": 0,
+      "end_to_end_valid": false,
+      "complete_host_check_reached": true,
+      "complete_host_valid": false,
+      "complete_host_error": null,
+      "thin_expansion_error": null,
+      "public_errors": [
+        {
+          "category": "global",
+          "code": "accepted_issue_change_not_established",
+          "dependent_checks_skipped": false,
+          "path": [
+            "parameters",
+            "dispositions",
+            0
+          ],
+          "pointer": "/parameters/dispositions/0",
+          "repair": null,
+          "rule": "An accepted finding requires an actually changed affected definition; the existing references do not establish that invariant."
+        }
+      ],
+      "pure_repair_eligibility": "nonrepairable_contract_error",
+      "source_and_candidate_unchanged": true
+    }
+  ],
+  "external_jsonschema_validator_run": false,
+  "all_invalid_vectors_rejected": true,
+  "invalid_rejected_by_complete_check": 14,
+  "invalid_rejected_before_complete_check": 10,
+  "valid_baseline_count": 4,
+  "invalid_count": 24,
+  "global_fallback_count": 9,
+  "source_sha256": {
+    "src/ada/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/adapters/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/adapters/accounted.py": "026e49f594472931deb4c6df511e6502b144a3c32174cee7b5c00e6b2b347d32",
+    "src/ada/adapters/audit_text_policy.py": "112c540488bed11d8f7d78937b9a851d0af7eec982be09a104b4e0ddbea36c44",
+    "src/ada/adapters/base.py": "d346567d7aecc3cb549eeb47f61e2218190b7630343b6c52cb282cf39b2273d5",
+    "src/ada/adapters/catalog.py": "4b5cd11e1be86410b243c7f1c6815cdde8c538ff3504fe12133df9e6a115a74b",
+    "src/ada/adapters/cloud.py": "f4829fd7e556dd269af869fd7c900cf2400ea0adf7dd81419950fbade30df988",
+    "src/ada/adapters/contract_repair.py": "d8349ecf7720f2aad162d64ca932f3ab9a7eee0fba54f751aba873b855534b52",
+    "src/ada/adapters/knowledge.py": "9aa0a2f7c6d81d818b4b9d61e2e1f72e42fd56ef6b4e3c656421974f7e9e6234",
+    "src/ada/adapters/mapping_representation.py": "c40a819023df0d705ad8077a298699984895cb37ae242ede72c2653a704e8323",
+    "src/ada/adapters/mock.py": "2db2cb63a8b2f194bd0180047b206b59a74617323a57eb051e6290c847f7c85a",
+    "src/ada/adapters/ollama.py": "1761f85a56bf6aba7dfbffa5964a1528af0e28e499f67de54a70c6329a17d9b2",
+    "src/ada/adapters/public_contract_checks.py": "e08cf2fb3119be89827c97137c3af87ed2ba7910dcca4792e706278cea2edc2b",
+    "src/ada/adapters/readiness_model.py": "6a3214d16d346f99b644e0c63eb1360c8482acdc111855c942e6099d46b71882",
+    "src/ada/adapters/readiness_projection.py": "28f3b3664c14c219df6687ca743df51859935977a32d8b8430d734ea25f9f78e",
+    "src/ada/adapters/readiness_schema.py": "d6626040213f389ea07be030d9e792fb6d4f388840e0526e4367d259b58e543f",
+    "src/ada/adapters/relation_contract_v2.py": "0389e806a33f25092638436a078cb9995c36976fee82dbf3923e79a52a1d0e0e",
+    "src/ada/adapters/relation_reasoning.py": "261481378e45bee0a5a20fefcbef3be7d1c86a70407e3e93e143b625fc3f90d9",
+    "src/ada/adapters/relation_reference_checks.py": "f69cae7c431be9a0f4d3ebfc5c60e627c877d22bcdad46abc54fdd19624c1fdd",
+    "src/ada/adapters/tables.py": "5be6824aa40fa4c5793ef842b523bbe1e0d52b3dc1b07937f21a408e5e8ff08b",
+    "src/ada/adapters/thin_contract.py": "2b5720abfde3d333251c2f37f6d7c9491bac2ec1ef9d5f030f37f6221370f02b",
+    "src/ada/agent/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/agent/orchestrator.py": "8014478d4b19e6b04b4d95c4e8b86cadec573c64a7c07b9680d3874684134d75",
+    "src/ada/agent/readiness.py": "628585e874285d844c7b609f7f1cd0d3354c0a2622d72b531ddb0e42881783a0",
+    "src/ada/agent/recovery.py": "4027e1accc36f66d1e669599da955ae6757d56771f7f434de96f18f145e8b4ff",
+    "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
+    "src/ada/cli.py": "849958541cf3c0b42a62f684e66f6966539f9245590323670a14e984c7aeec9e",
+    "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
+    "src/ada/cli_gate_a_priority.py": "3bcefb2beda956d2a746e0a3582dca04e3c35547194169a64beafb00f90909a9",
+    "src/ada/cli_gate_a_recovery.py": "a6303f7a253ca2652a1a2f288eafde22679c1167d675cb80813dc700f0a8d313",
+    "src/ada/cli_gate_a_recovery_run.py": "98508a433102edd6ac51fc8ad05d77f37462a1b36c910ef7a49c1173e302091f",
+    "src/ada/cli_gate_a_review.py": "3f0d1eb0d7d8dff5716294bec90e4a73771aff6ba66c9602c7597195442bd601",
+    "src/ada/context/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/context/build.py": "561bf4e71a0b14210e5c2388e673fbf01675a613815aa520edb196544d07fbef",
+    "src/ada/domain/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/domain/acceptance_plan.py": "a71d27728d8776446908b581613fced8ff8fb60ef028cb0292d0cd894a124dc0",
+    "src/ada/domain/action_audit.py": "555692e8ff2f1ad5e24ba5b00b183cbaadd587699786d76dad6a4802218224ec",
+    "src/ada/domain/contracts.py": "a4881771bd6364c9f445a53a3da37b9a8529174d075c8df03116e7e53c8661a9",
+    "src/ada/domain/decisions.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/domain/evidence.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/domain/mapping_representation.py": "e0914de98b9e4a09dcdf20d0ed1390792ed6c249fdfac5740f16d5dcf917b260",
+    "src/ada/domain/readiness.py": "df4a49cafd4ad8a8eeb2c04cb4176501f301a0b272efae94b51fb6442e0ab398",
+    "src/ada/domain/relation_contract_v2.py": "6ef0dd6b6c89faa0b5d1ecf1fc780fc91b0f86084db32159895b216ca3ffef11",
+    "src/ada/domain/relation_reasoning.py": "3b0711cb3fa40e6b390d22d2532b3e0dcefa35135d73247dc864c4520a73650c",
+    "src/ada/domain/requirement_drafting.py": "137bba94460965b274c3dfe1baaad84ba5ae27d84fbcdc7095675d9bc459521b",
+    "src/ada/domain/requirement_review.py": "a9860d65a1802057003b512d34ae32a775b1a39fbfb0c0e10b0505d934b80729",
+    "src/ada/domain/requirement_trace.py": "ce6623754038a909414e0fcd22c0f9abdb43d16def65aeade831dd68adaa2e59",
+    "src/ada/domain/requirements.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/domain/states.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/domain/use_case.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/evidence/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/policies/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/policies/gate.py": "c3c18d06aa775cd0c9cd19eecd175f390ee6f07b5ae5a1790c88f2ff15417b68",
+    "src/ada/policies/readiness.py": "d8b1c4f9051b41923058515da529499949ed342096059654308f5854d62d5b7a",
+    "src/ada/reporting/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/reporting/readiness.py": "88ecb05ec381e9a521a22241749393d75670984d12a7700e6fb4ca820378b341",
+    "src/ada/state/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/state/audit_text_successor_bridge.py": "43ec4393a9c45dd982f0cfee2d455e006f937ebcb230e7195f16d8fc69044ab8",
+    "src/ada/state/bound_reference_bridge.py": "82ea6e90e6124abb38e11266d416636e98a0594ac1a947cd59dd0e600ee4bdbd",
+    "src/ada/state/contract_repair_session.py": "01db874dc3c2b1e0023c502272fbfa16234f055d8a00ea59649865296e1e5423",
+    "src/ada/state/control.py": "5a37c27c8c92cf8f74659428a147088ee9f920efa2e876f7aa429f424fa29ac2",
+    "src/ada/state/delivery_comparison_budget.py": "ba27058ddb0785109d86d564dd8a19480bc78a6e772bfd70d76332cc84ae491c",
+    "src/ada/state/gate_a_budget.py": "b036a5710ebaccc1d8753621dd9663d045d523762959c6e3cb459b1021b2bc55",
+    "src/ada/state/gate_a_delivery.py": "ecefcd12a7b664ec8fc4661658bacaf06b0ef4154c6fb49bfa8c0fb6811e25f7",
+    "src/ada/state/gate_a_pilot_budget.py": "ad50b64b228f69c11a0ffc8750856409d24416b4eeb5f480e3952a6999b2e0c3",
+    "src/ada/state/gate_a_pilot_resume_budget.py": "55f4e6b8bce02d25597b41933339f2adc8c2c629da0c04c5e074a7b4086ee793",
+    "src/ada/state/gate_a_recovery_budget.py": "6e2cfedaffb519158d780cc7adace0e39b9876dc4d52e4d338f29fd4906d304b",
+    "src/ada/state/mapping_successor_bridge.py": "127082d70b6db08657b432c8910841ac795721d907e826e631f1a8ce389e4e32",
+    "src/ada/state/priority_admission.py": "538c78418c10410c9c75d2553feb49f692c61efebc55643ffee2b4076e7ff636",
+    "src/ada/state/priority_delivery_budget.py": "46f8aa3e286c34d9a029074f4e7162d5a46c64ee03620ad1d9b1a8506cd0503d",
+    "src/ada/state/priority_delivery_runtime.py": "f02f3f4f4bc9b36a47e4c75ba1daee81456284baa3698702a8481487bbf4167e",
+    "src/ada/state/priority_interface_recovery.py": "7f128d80ca5429e59fa46de2660da27764630570b8cddcd67241a6abae25271e",
+    "src/ada/state/readiness_recovery.py": "4966b0a72dbcfbd21df47848a25abc6357404d1067eb77a0984eb83d8d3ba150",
+    "src/ada/state/readiness_review.py": "af89996d6805b2947c0ccb7d28ffb6e3b0dfb6cf40276c5244e7d91702ace23f",
+    "src/ada/state/readiness_seed.py": "9103910b699f3fcf85d0f791a22bda9f16393405507a3a966b2f7e4e3a23ac9f",
+    "src/ada/state/readiness_store.py": "bb0fc4f3ff7ad41fb5e67ffef524ba8022fb68afa9e7952a23ec354a32310da7",
+    "src/ada/state/recovery_store.py": "db947308675b19864c0dc99cf38aaeec92c5c0d6833bcff0e07b9bcdc5e5abc7",
+    "src/ada/state/reference_delivery.py": "5b5eb04bc4c702be2f01367f3412113dcb4648a70674b0c88d82df50ab56c16b",
+    "src/ada/state/relation_budget.py": "7d885752fb7d156119548e66a457c7dfc64387a586014b8136ea7dcbe028b67c",
+    "src/ada/state/relation_contract_v2.py": "b14d6ee841944ff7677d15fb9b6aa186b94c0ec471518f9543fe8c6e2cac2851",
+    "src/ada/state/relation_reasoning.py": "9745b84a682bf45d2ca27f9f7c1b5cf3d731ae6def964c6aa9835010e9d0ca31",
+    "src/ada/state/relation_schema_recovery.py": "04dd60cd04ecce0b57381701f718d31f00d497d82d829efccd7a2accd0a61169",
+    "src/ada/state/relation_v2_recalibration.py": "1f48e9ba8d8051973e09242a4e4b6379d2cf907cbae6b78ef0dc48c83b7437bc",
+    "src/ada/state/relation_v2_window.py": "1c3aae3883600cf3bf8af2bb6ef19af966b30973eff05bbd6b45fb974ad9d94c",
+    "src/ada/state/stage.py": "dde5c1615e0e4cd68d55c6931e8bd049aca66b5898b5c7007002551f69689a45",
+    "src/ada/state/store.py": "75994b1ed42cdd109e640a332e0f7cdbd7a1285f88dbccbf4939fa3c7de9cb2f",
+    "src/ada/tools/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/tools/discovery/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/tools/hitl/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/tools/investigation/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/tools/investigation/read_only.py": "2e186b7b02ad8dd23429ac9e65bfabced0a21cd4b0b989e0f3423bf432a58ca4",
+    "src/ada/tools/readiness.py": "50324bb9dc7894f782b15538aa0ce38accbe6a4d6db49b3a532307b1b644817e",
+    "src/ada/tools/sandbox/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/tools/sandbox/runner.py": "1f4706548ebc5a07642391273142dd4f9a326106e4ed9d7ea375c1b7c919c21c",
+    "src/ada/tools/validation/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/ada/tools/validation/artifacts.py": "229fc9cbcf8caace18c2577cb77385b53a742c5311e36865a6aab96a91b36ec0",
+    "src/ada/tools/validation/conditions.py": "b0a3a04cc3fb2fde82be3536decc1f61581f4d1ce70858cd5e12a22614fce24a",
+    "src/ada/tools/validation/readiness.py": "b1bbfa6eb76c392b9f2a6ace2a7dd37ee9924b2d1e2c677e14ae0a18eb00afe9",
+    "docs/audits/gate_a_reference_contract_audit.py": "eaa1584c7744ac66dee0413d40b7044c8f479d0815a7065490cb333e3b62ffac",
+    "scripts/priority_interface_preflight.py": "da0b92044efd6b1931e685ef0cfc39011877f38424ddfdc005bdd2843f7ca6b4",
+    "tests/integration/test_priority_interface_preflight.py": "307b40ed8ff2e3741691457b3027c2bf1238d16545981a4820c4687e2a79d0b4"
+  },
+  "limitation": "Finite neutral vectors, not exhaustive, no model quality or paid eligibility proof."
+}
