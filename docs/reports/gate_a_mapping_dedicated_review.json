@@ -54,7 +54,7 @@
         "file": "scripts/mapping_history_compatibility.py",
         "line": 261,
         "finding": "Copy rehearsal compares first and second replay implementation hashes but does not enforce equality with the original check implementation; current recorded three hashes match, so current observed evidence is not invalidated.",
-        "status": "FIXED_TESTED_TARGETED_REVIEW_PENDING",
+        "status": "FIXED_TESTED_TARGETED_REVIEW_RESOLVED",
         "fix": "Compare original core implementation with current code before copying, then compare original plus both copy reopen results; new pure regression rejects matching copies on a different original version.",
         "verification": {
           "passed": 5,
@@ -65,5 +65,18 @@
         }
       }
     ]
-  }
+  },
+  "evidence_script_targeted_review": {
+    "base_commit": "456ab46d9d800a0458f2d0d9f687157f0f35172f",
+    "reviewed_commit": "2c7d01ecd20059554f77dce8c8e47f783f0a6107",
+    "session": "01a179a8-e9ee-7510-9faf-e448743d91e0",
+    "completed": true,
+    "exit_code": 0,
+    "raw_log_sha256": "9b358c781d21c983e92bd2b1b14209181416ddfaafbb34f3938dbff3cb7020c3",
+    "tests_rerun": false,
+    "verdict": "REMAINING_P2_RESOLVED_NO_NEW_SUBSTANTIVE_FINDING_IN_BOUNDED_SCOPE",
+    "review_text": "The remaining P2 is resolved: the guard rejects copies that match each other but not the original receipt, and it checks for implementation drift before reading or copying runtime records. The committed regression tests and sanitized evidence are consistent with the change; I reviewed them but did not rerun tests or the history/capacity checks. I found no new substantive issue within the requested scope. This is not a business or semantic PASS."
+  },
+  "all_reported_findings_resolved": true,
+  "followup_required": false
 }

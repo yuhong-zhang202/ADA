@@ -1,6 +1,6 @@
 # 当前阶段：Gate A / Issue #30
 
-2026-10-26最新授权：负责人已批准[关系映射无损归组方案](GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md)的离线实现、整体测试和专门 Review。新增版本只归组本次模型明确选择的同编号目标，保留原响应、费用、全部目标与原纠错坐标；业务／权限／资源及独立验收不降。正在完成容量和七历史接口兼容核验，详见[离线实施记录](GATE_A_MAPPING_REPRESENTATION_EXECUTION.md)。本轮不新增百炼调用、不改原总账或付费窗口；Gate A仍约77%，此前失败不改判。以下为此前节点记录。
+2026-10-26最新结果：已完成获批[关系映射无损归组方案](GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md)的离线实现、734项最终相关测试、完整原wire容量、七实际历史接口兼容与真实账本副本双重开。专门Review两项生产P2及一项证据脚本P2均已修复、复测和限定复审闭合；最后脚本新增5项测试，生产源码未再改变。详见[离线实施记录](GATE_A_MAPPING_REPRESENTATION_EXECUTION.md)。本轮零新增百炼调用，原账本仍407请求／57runs、占用¥22.579296／¥40；旧失败和UNKNOWN保留。Gate A仍约77%，未验收。后续[一次6＋38有限窗口](GATE_A_MAPPING_FINITE_WINDOW_DECISION.md)仍待负责人决定，最高估算累计¥39.468192；未改原限额、未实现未来迁移或启用新付费。以下为此前节点记录。
 
 2026-10-26当前结果：审计分层实现及专门Review已闭合，唯一资格run f950c3e 第1请求规划通过，第2请求因同一关系编号分成5条mapping而触发公开唯一性规则，按不可修合同错误停止。无纠错／最终候选／语义通过／完整run。新增2请求¥0.100724；累计407请求、57 runs、占用¥22.579296／¥40，2旧UNKNOWN预留不变、0PENDING。Gate A仍约77%；只读内存归组可过结构检查，不是正式验收，未新增运行授权。[实际执行](GATE_A_AUDIT_TEXT_SEPARATION_EXECUTION.md)、[费用](reports/gate_a_audit_text_actual_result.json)、[诊断](reports/gate_a_audit_text_qualification_diagnostic.json)。下文均为此前节点记录。
 

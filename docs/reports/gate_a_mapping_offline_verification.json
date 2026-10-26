@@ -50,9 +50,7 @@
   "original_ledger_mutation": false,
   "new_paid_authorization": false,
   "semantic_or_gate_a_acceptance": false,
-  "pending_separate_evidence": [
-    "dedicated targeted review closure"
-  ],
+  "pending_separate_evidence": [],
   "commands": {
     "combined": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q tests/unit/test_priority* tests/unit/test_bound_reference* tests/unit/test_audit* tests/unit/test_thin* tests/unit/test_mapping_representation.py tests/integration/test_priority* tests/integration/test_bound_reference_entry.py tests/integration/test_contract_repair_session.py tests/integration/test_audit* tests/integration/test_gate_a_delivery.py tests/integration/test_thin* tests/integration/test_mapping_representation* tests/test_audit_text_policy.py tests/test_audit_text_policy_runtime.py --tb=short",
     "final_affected": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q tests/integration/test_mapping_representation_adapter.py tests/integration/test_mapping_representation_handoff.py tests/integration/test_audit_owner_replay.py tests/unit/test_thin_model_adapter.py tests/unit/test_thin_contract.py tests/integration/test_thin_contract_runtime.py tests/test_audit_text_policy_runtime.py --tb=short",
@@ -87,5 +85,9 @@
     "scripts/mapping_history_compatibility.py": "adcf035d39a03654fee823b83706aa3aa7ca6a8410f9516f4e1bf9aa8e20fb62",
     "tests/unit/test_mapping_history_compatibility.py": "5f3e8ce693ba31178c287be26649c6cd67aa6ea74e28bbf5ff88e13115972df4"
   },
-  "capacity_remeasured_after_script_fix": true
+  "capacity_remeasured_after_script_fix": true,
+  "final_production_commit": "456ab46d9d800a0458f2d0d9f687157f0f35172f",
+  "final_evidence_script_commit": "2c7d01ecd20059554f77dce8c8e47f783f0a6107",
+  "offline_gates_closed": true,
+  "dedicated_review_report": "gate_a_mapping_dedicated_review.json"
 }
