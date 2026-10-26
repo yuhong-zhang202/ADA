@@ -65,6 +65,20 @@ AUDIT_AUTHORIZATION={
 }
 AUDIT_BASELINE={'runs':56,'requests':405,'occupied_micros':22478572,
                 'input_tokens':2193086,'output_tokens':1213047}
+MAPPING_AUTHORIZATION={
+    'approved_at_utc':'2026-10-26',
+    'human_confirmation':'批准有限窗口，按门槛连续推进（建议）',
+    'proposal_commit':'2171dcd3bc5cc6e1922cdb48207bb8f909ff84d5',
+    'proposal_path':'docs/GATE_A_MAPPING_FINITE_WINDOW_DECISION.md',
+    'proposal_sha256':'ec1a959b94296aac8ab187aa6f7c6266daafc4332649fa3c49d1fe3a3996d20a',
+    'policy_version':VERSION,**copy.deepcopy(policy.MAPPING_SUCCESSOR),
+    'version':'priority-mapping-authorization-v1',
+    'max_stage_cost_micros':40000000,'extra_restarts':0,'transport_retries':0,
+    'data_scope':'same approved synthetic materials to Bailian Beijing and bounded '
+                 'candidate, host rubric and sanitized traces to existing ChatGPT Codex reviewers',
+}
+MAPPING_BASELINE={'runs':57,'requests':407,'occupied_micros':22579296,
+                 'input_tokens':2200092,'output_tokens':1223886}
 
 
 def _authorized(ledger=None,evidence=None):
@@ -78,6 +92,8 @@ def _authorized(ledger=None,evidence=None):
         _bound_authorized(ledger)
     if ledger is not None and 'audit_text_successor' in ledger.plan:
         _audit_authorized(ledger)
+    if ledger is not None and 'mapping_successor' in ledger.plan:
+        _mapping_authorized(ledger)
 
 
 def _bound_authorized(ledger=None,evidence=None):
@@ -96,6 +112,15 @@ def _audit_authorized(ledger=None,evidence=None):
         raise PermissionError('priority_audit_successor_authorization_changed')
     if ledger is not None and ledger.plan.get('audit_text_authorization')!=AUDIT_AUTHORIZATION:
         raise PermissionError('priority_audit_successor_authorization_changed')
+
+
+def _mapping_authorized(ledger=None,evidence=None):
+    if MAPPING_AUTHORIZATION is None:
+        raise PermissionError('priority_mapping_successor_not_authorized')
+    if evidence is not None and evidence!=MAPPING_AUTHORIZATION:
+        raise PermissionError('priority_mapping_successor_authorization_changed')
+    if ledger is not None and ledger.plan.get('mapping_authorization')!=MAPPING_AUTHORIZATION:
+        raise PermissionError('priority_mapping_successor_authorization_changed')
 
 
 def snapshot(ledger):
@@ -140,6 +165,8 @@ def upgrade_plan(previous,prior_snapshot):
 
 
 def amend(ledger,new_plan,evidence):
+    if 'mapping_successor' in new_plan:
+        return _amend_mapping_successor(ledger,new_plan,evidence)
     if 'audit_text_successor' in new_plan:
         return _amend_audit_successor(ledger,new_plan,evidence)
     if 'bound_reference_recovery' in new_plan:
@@ -251,6 +278,58 @@ def _amend_audit_successor(ledger,new_plan,evidence):
     ledger.plan=json.loads(new)
 
 
+def _check_mapping_snapshot(prior_snapshot):
+    if (not isinstance(prior_snapshot,dict)
+            or any(prior_snapshot.get(k)!=v or type(prior_snapshot.get(k)) is not int
+                   for k,v in MAPPING_BASELINE.items())
+            or prior_snapshot.get('plan_sha256')!=policy.MAPPING_SUCCESSOR['prior_plan_sha256']
+            or prior_snapshot.get('ledger_fingerprint')!=policy.MAPPING_SUCCESSOR['prior_ledger_fingerprint']):
+        raise ValueError('priority_mapping_successor_baseline_changed')
+    policy.check_unknowns(prior_snapshot.get('unknowns'));_history_descriptor(prior_snapshot)
+
+
+def upgrade_mapping_successor_plan(previous,prior_snapshot,bridge):
+    """Append one approved pair of runs; retain both failed qualifications."""
+    _mapping_authorized()
+    if (hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest()
+            !=policy.MAPPING_SUCCESSOR['prior_plan_sha256']
+            or 'mapping_successor' in previous or previous.get('version')!=VERSION
+            or previous.get('priority_authorization')!=AUTHORIZATION
+            or previous.get('bound_reference_authorization')!=BOUND_AUTHORIZATION
+            or previous.get('audit_text_authorization')!=AUDIT_AUTHORIZATION
+            or not policy.bound_recovery(previous.get('priority_policy'))
+            or not policy.audit_successor(previous.get('priority_policy'))):
+        raise ValueError('priority_mapping_successor_predecessor_changed')
+    _check_mapping_snapshot(prior_snapshot)
+    from ada.state.mapping_successor_bridge import validate_bridge_shape
+    validate_bridge_shape(bridge)
+    value=copy.deepcopy(previous)
+    value['priority_policy']['mapping_successor']=copy.deepcopy(policy.MAPPING_SUCCESSOR)
+    value['mapping_successor']={'baseline':copy.deepcopy(prior_snapshot),'bridge':copy.deepcopy(bridge)}
+    value['mapping_authorization']=copy.deepcopy(MAPPING_AUTHORIZATION)
+    value['limits']['stage']['calls']=policy.MAPPING_SUCCESSOR['max_stage_requests']
+    value['max_runs']=policy.MAPPING_SUCCESSOR['max_stage_runs']
+    return value
+
+
+def _amend_mapping_successor(ledger,new_plan,evidence):
+    _authorized(ledger);_mapping_authorized(evidence=evidence)
+    from ada.state.mapping_successor_bridge import verify_bridge
+    with ledger.sender_guard(),ledger.transaction():
+        ledger._check_plan();verify_history(ledger);prior=snapshot(ledger)
+        bridge=new_plan.get('mapping_successor',{}).get('bridge')
+        if new_plan!=upgrade_mapping_successor_plan(ledger.plan,prior,bridge):
+            raise ValueError('priority_mapping_successor_amendment_changed')
+        verify_bridge(ledger,bridge)
+        if ledger.db.execute("SELECT 1 FROM priority_admissions WHERE kind='qualification'").fetchone():
+            raise ValueError('priority_mapping_successor_old_qualification_admission')
+        old=json.dumps(ledger.plan,sort_keys=True);new=json.dumps(new_plan,sort_keys=True)
+        ledger.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
+            (old,new,json.dumps(evidence,sort_keys=True),datetime.now(timezone.utc).isoformat()))
+        ledger.db.execute('UPDATE plan SET body=? WHERE singleton=1',(new,))
+    ledger.plan=json.loads(new)
+
+
 def _history_descriptor(baseline):
     tables=baseline.get('historical_tables')
     if (not isinstance(tables,dict) or not {'plan','plan_amendments','requests','runs'}<=set(tables)
@@ -272,6 +351,19 @@ def verify_history(ledger):
     preserved by the exact v30 amendment record, whose predecessor hash is pinned.
     """
     history_plan=ledger.plan
+    if 'mapping_successor' in history_plan:
+        _mapping_authorized(ledger)
+        prior=ledger.db.execute('SELECT previous_plan,evidence FROM plan_amendments WHERE new_plan=?',
+            (json.dumps(history_plan,sort_keys=True),)).fetchall()
+        if (len(prior)!=1 or json.loads(prior[0][1])!=MAPPING_AUTHORIZATION
+                or hashlib.sha256(prior[0][0].encode()).hexdigest()!=policy.MAPPING_SUCCESSOR['prior_plan_sha256']):
+            raise ValueError('priority_mapping_successor_amendment_changed')
+        baseline=history_plan['mapping_successor']['baseline']
+        bridge=history_plan['mapping_successor']['bridge']
+        if history_plan!=upgrade_mapping_successor_plan(json.loads(prior[0][0]),baseline,bridge):
+            raise ValueError('priority_mapping_successor_plan_changed')
+        _verify_snapshot_rows(ledger,baseline,prior[0][0])
+        history_plan=json.loads(prior[0][0])
     if 'audit_text_successor' in history_plan:
         _audit_authorized(ledger)
         prior=ledger.db.execute('SELECT previous_plan,evidence FROM plan_amendments WHERE new_plan=?',
@@ -401,25 +493,29 @@ def _manifest(ledger,run_id):
 
 def retired_run_ids(ledger):
     """Historical identities are readable, but have no remaining send slots."""
-    successor=ledger.plan.get('audit_text_successor')
+    successor=ledger.plan.get('mapping_successor') or ledger.plan.get('audit_text_successor')
     return frozenset(successor['bridge']['preserved_manifests']) if successor else frozenset()
 
 
 def active_records(ledger):
     """Keep the failed qualification in accounting, not in active admission."""
-    return [item for item in records(ledger) if item['unit']!=policy.RETIRED_QUALIFICATION]
+    return [item for item in records(ledger)
+            if item['unit'] not in {policy.RETIRED_QUALIFICATION,policy.MAPPING_RETIRED_QUALIFICATION}]
 
 
 def _unit(ledger,manifest,run_id=None):
     unit=manifest.get('budget_window')
     same_plan=manifest.get('plan')==ledger.plan
-    successor=ledger.plan.get('audit_text_successor')
+    mapping=ledger.plan.get('mapping_successor')
+    successor=mapping or ledger.plan.get('audit_text_successor')
     historical=False
     if successor:
         bridge=successor['bridge']
         historical=(run_id is not None and bridge['preserved_manifests'].get(run_id)==digest(manifest))
         if historical:
             same_plan=True
+        elif mapping and manifest.get('mapping_policy')!=policy.MAPPING_SUCCESSOR['mapping_policy']:
+            raise ValueError('priority_mapping_successor_manifest_changed')
         elif (manifest.get('audit_policy')!=policy.AUDIT_SUCCESSOR['audit_policy']
                 or unit not in {policy.QUALIFICATION,policy.FULL}
                 or manifest.get('priority_workflow_freeze')!=bridge['current_workflow_freeze']):
@@ -501,6 +597,12 @@ def records(ledger):
                 raise ValueError('priority_retired_qualification_changed')
             rows[-1].update(error='host_contract_rejected',repair_eligible=False)
             unit=policy.RETIRED_QUALIFICATION
+        elif (policy.mapping_successor(ledger.plan.get('priority_policy'))
+                and run_id==policy.MAPPING_SUCCESSOR['retired_qualification_run_id']):
+            if unit!=policy.QUALIFICATION or len(rows)!=2:
+                raise ValueError('priority_mapping_retired_qualification_changed')
+            rows[-1].update(error='host_contract_rejected',repair_eligible=False)
+            unit=policy.MAPPING_RETIRED_QUALIFICATION
         result.append({'unit':unit,'run_id':run_id,'requests':rows})
     return result
 
@@ -522,6 +624,9 @@ def _checked(ledger):
     if 'audit_text_successor' in ledger.plan:
         from ada.state.audit_text_successor_bridge import verify_bridge
         verify_bridge(ledger,ledger.plan['audit_text_successor']['bridge'])
+    if 'mapping_successor' in ledger.plan:
+        from ada.state.mapping_successor_bridge import verify_bridge
+        verify_bridge(ledger,ledger.plan['mapping_successor']['bridge'])
     values=records(ledger);state=policy.validate_sequence(plan,values,unknowns=unknowns(ledger))
     policy.validate_ledger_totals(plan,values,current_totals(ledger))
     return plan,values,state
@@ -605,7 +710,10 @@ def register(ledger,manifest):
     unit=_unit(ledger,manifest);plan,values,state=_checked(ledger)
     if unit in state['units']:raise ValueError('priority_run_restart_forbidden')
     recovery=ledger.plan.get('bound_reference_recovery')
-    if 'audit_text_successor' in ledger.plan:
+    if 'mapping_successor' in ledger.plan:
+        if manifest['priority_workflow_freeze']!=ledger.plan['mapping_successor']['bridge']['current_workflow_freeze']:
+            raise ValueError('priority_workflow_freeze_changed')
+    elif 'audit_text_successor' in ledger.plan:
         if manifest['priority_workflow_freeze']!=ledger.plan['audit_text_successor']['bridge']['current_workflow_freeze']:
             raise ValueError('priority_workflow_freeze_changed')
     elif recovery:

@@ -40,8 +40,19 @@ AUDIT_SUCCESSOR = {
     'max_new_requests':44,'max_new_runs':2,
     'retired_ordinary_slots':1,'retired_correction_slots':1,
 }
+MAPPING_SUCCESSOR = {
+    'version':'priority-mapping-successor-v1',
+    'prior_plan_sha256':'26e472c7227fc863dee0990b7c4a2e5d66feeb27f4d9e4af4a09bcf7af4f7665',
+    'prior_ledger_fingerprint':'1b915811c4db6ebdf8ca56f19ad88a4864f5a69bd110e1859b2d479711fa4bb4',
+    'retired_qualification_run_id':'f950c3e0b5f1482283d6a8219b263dd6',
+    'mapping_policy':'mapping-groups-v1','audit_policy':'action-audit-v2',
+    'max_stage_requests':451,'max_stage_runs':59,
+    'max_new_requests':44,'max_new_runs':2,
+    'retired_ordinary_slots':3,'retired_correction_slots':1,
+}
 QUALIFICATION = 'priority-qualification'
 RETIRED_QUALIFICATION = 'priority-retired-qualification'
+MAPPING_RETIRED_QUALIFICATION = 'priority-mapping-retired-qualification'
 FULL = 'priority-full-eight'
 COMPATIBILITY = tuple('priority-interface-'+x for x in
     ('plan','draft','critique','repair','correction','investigation','owner'))
@@ -123,6 +134,10 @@ def _plan(plan):
         if 'bound_reference_recovery' not in plan:
             raise ValueError('priority_audit_successor_requires_bound_history')
         expected['audit_text_successor']=copy.deepcopy(AUDIT_SUCCESSOR)
+    if 'mapping_successor' in plan:
+        if 'audit_text_successor' not in plan:
+            raise ValueError('priority_mapping_successor_requires_audit_history')
+        expected['mapping_successor']=copy.deepcopy(MAPPING_SUCCESSOR)
     if plan!=expected:
         raise ValueError('priority_proposal_changed_or_unapproved')
 
@@ -136,7 +151,13 @@ def audit_successor(plan):
     return isinstance(plan,dict) and plan.get('audit_text_successor')==AUDIT_SUCCESSOR
 
 
+def mapping_successor(plan):
+    return isinstance(plan,dict) and plan.get('mapping_successor')==MAPPING_SUCCESSOR
+
+
 def _schedule(unit, plan):
+    if unit==MAPPING_RETIRED_QUALIFICATION and mapping_successor(plan):
+        return SCHEDULES[QUALIFICATION][:2]
     if unit==RETIRED_QUALIFICATION and audit_successor(plan):
         return SCHEDULES[QUALIFICATION][:4]
     if unit not in SCHEDULES:
@@ -185,7 +206,8 @@ def validate_sequence(plan, runs, *, unknowns=None):
     """
     _plan(plan)
     check_unknowns(plan['baseline']['unknowns'] if unknowns is None else unknowns)
-    allowed=UNITS+((RETIRED_QUALIFICATION,) if audit_successor(plan) else ())
+    allowed=(UNITS+((RETIRED_QUALIFICATION,) if audit_successor(plan) else ())
+             +((MAPPING_RETIRED_QUALIFICATION,) if mapping_successor(plan) else ()))
     if not isinstance(runs,list) or len(runs)>len(allowed):
         raise ValueError('priority_runs_invalid')
     units=set(); run_ids=set(); request_ids=set(); summaries={}; occupied=0
@@ -204,6 +226,10 @@ def validate_sequence(plan, runs, *, unknowns=None):
                 or len(rows)!=4 or any(not isinstance(row,dict) or row.get('status')!='SETTLED' or row.get('kind')!='ordinary'
                     or row.get('role')!='ada' for row in rows)):
             raise ValueError('priority_retired_qualification_changed')
+        if unit==MAPPING_RETIRED_QUALIFICATION and (run_id!=MAPPING_SUCCESSOR['retired_qualification_run_id']
+                or len(rows)!=2 or any(not isinstance(row,dict) or row.get('status')!='SETTLED' or row.get('kind')!='ordinary'
+                    or row.get('role')!='ada' for row in rows)):
+            raise ValueError('priority_mapping_retired_qualification_changed')
         normal=0; corrections=0; owners=0; accounted=0; by_id={}; pending=False
         failed=set()
         for row in rows:
@@ -306,6 +332,13 @@ def validate_ledger_totals(plan, runs, current_totals):
 
 
 def _prerequisites(unit, state, admissions, plan=None):
+    if mapping_successor(plan):
+        if unit not in {QUALIFICATION,FULL}:
+            raise ValueError('priority_mapping_successor_historical_run_sealed')
+        retired=state['units'].get(MAPPING_RETIRED_QUALIFICATION)
+        if (not retired or retired['ordinary']!=2 or retired['corrections'] or retired['pending']
+                or retired['failed']!=[MAPPING_SUCCESSOR['retired_qualification_run_id']+':ada:1']):
+            raise ValueError('priority_mapping_retired_qualification_required')
     if audit_successor(plan):
         if unit not in {QUALIFICATION,FULL}:
             raise ValueError('priority_audit_successor_historical_run_sealed')
@@ -363,9 +396,11 @@ def assess_admission(plan, runs, *, unit, run_id, request_id, role='ada', kind='
     after=validate_sequence(plan,staged,unknowns=unknowns)
     protected=future_reservation(plan,staged)
     total=check_affordability(state['accounted_micros'],caps['cost_micros'],protected['protected_micros'])
-    request_limit=(AUDIT_SUCCESSOR['max_stage_requests'] if audit_successor(plan)
+    request_limit=(MAPPING_SUCCESSOR['max_stage_requests'] if mapping_successor(plan)
+                   else AUDIT_SUCCESSOR['max_stage_requests'] if audit_successor(plan)
                    else BOUND_RECOVERY['max_stage_requests'] if bound_recovery(plan) else 444)
-    run_limit=AUDIT_SUCCESSOR['max_stage_runs'] if audit_successor(plan) else 57
+    run_limit=(MAPPING_SUCCESSOR['max_stage_runs'] if mapping_successor(plan)
+               else AUDIT_SUCCESSOR['max_stage_runs'] if audit_successor(plan) else 57)
     if (total>BUDGET or BASELINE['requests']+after['new_requests']+protected['protected_requests']>request_limit
             or BASELINE['runs']+after['new_runs']>run_limit
             or after['input_tokens']+protected['protected_input_tokens']>plan['max_stage_input_tokens']

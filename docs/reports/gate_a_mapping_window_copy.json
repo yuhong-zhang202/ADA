@@ -1,0 +1,69 @@
+{
+  "version": "mapping-successor-copy-preflight-v1",
+  "time_utc": "2026-10-26T20:34:14.607156+00:00",
+  "status": "PASS",
+  "model_api_calls": 0,
+  "gate_a_pass": false,
+  "implementation_sha256": "8238418ec36b9689b7b2376117d23046ee69f1cb47497f603bef181e20ca8a9f",
+  "script_sha256": "17cbd508cb7071e7407a9c0c5defb8318a2de49b6b1373676f928f63881c5aab",
+  "original_tables_unchanged": true,
+  "original_files_unchanged": true,
+  "historical_copied_journals_unchanged": true,
+  "reopen_amendment_idempotent": true,
+  "copied_changed_tables": [
+    "plan",
+    "plan_amendments"
+  ],
+  "old_unknown_reservations_preserved": true,
+  "history_run_count": 9,
+  "bridge_sha256": "93b05f31e56f49dbd468c1838e54f699b00f214fcdf5808052f4d2ec439f419b",
+  "prepare": {
+    "status": "MAPPING_SUCCESSOR_PREPARED_NOT_SENT",
+    "model_api_calls": 0,
+    "freeze_sha256": "9ebce6f773b143fbd3b80003cc99d1c5ed8955f5daea3e21b682e116a3c78da1",
+    "bridge_sha256": "93b05f31e56f49dbd468c1838e54f699b00f214fcdf5808052f4d2ec439f419b",
+    "historical_interfaces": 7,
+    "max_stage_requests": 451,
+    "max_stage_runs": 59
+  },
+  "readonly_before": {
+    "status": "MAPPING_SUCCESSOR_READ_ONLY_CHECKED",
+    "model_api_calls": 0,
+    "paid_enabled": false,
+    "gate_a_pass": false,
+    "stage_usage": [
+      407,
+      2200092,
+      1223886,
+      22579296
+    ],
+    "freeze_sha256": "9ebce6f773b143fbd3b80003cc99d1c5ed8955f5daea3e21b682e116a3c78da1",
+    "bridge_sha256": "93b05f31e56f49dbd468c1838e54f699b00f214fcdf5808052f4d2ec439f419b"
+  },
+  "readonly_after": {
+    "status": "MAPPING_SUCCESSOR_READ_ONLY_CHECKED",
+    "model_api_calls": 0,
+    "paid_enabled": false,
+    "gate_a_pass": false,
+    "stage_usage": [
+      407,
+      2200092,
+      1223886,
+      22579296
+    ],
+    "freeze_sha256": "9ebce6f773b143fbd3b80003cc99d1c5ed8955f5daea3e21b682e116a3c78da1",
+    "bridge_sha256": "93b05f31e56f49dbd468c1838e54f699b00f214fcdf5808052f4d2ec439f419b"
+  },
+  "stage": {
+    "requests": 407,
+    "runs": 57,
+    "occupied_micros": 22579296,
+    "input_tokens": 2200092,
+    "output_tokens": 1223886
+  },
+  "new_limits": {
+    "calls": 451,
+    "runs": 59,
+    "cost_micros": 40000000
+  }
+}
