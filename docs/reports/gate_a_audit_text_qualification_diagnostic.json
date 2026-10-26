@@ -1,0 +1,137 @@
+{
+  "run_id": "f950c3e0b5f1482283d6a8219b263dd6",
+  "request_id": "f950c3e0b5f1482283d6a8219b263dd6:ada:1",
+  "original_projection_reconstructed": true,
+  "wire_schema_errors": {
+    "errors": [],
+    "skipped_checks": [],
+    "total_errors": 0,
+    "truncated": false,
+    "version": "contract-repair-v1"
+  },
+  "tool": "draft_related_requirements",
+  "reason_characters": 210,
+  "audit_warnings": [],
+  "candidate_requirement_count": 10,
+  "complete_host_failure": {
+    "type": "ValueError",
+    "message": "relation_mapping_duplicate",
+    "stack": [
+      {
+        "file": "<stdin>",
+        "line": 18,
+        "function": "<module>"
+      },
+      {
+        "file": "readiness.py",
+        "line": 85,
+        "function": "validate_correction_candidate"
+      },
+      {
+        "file": "relation_reasoning.py",
+        "line": 77,
+        "function": "apply"
+      },
+      {
+        "file": "relation_contract_v2.py",
+        "line": 58,
+        "function": "apply"
+      }
+    ]
+  },
+  "original_ledger_and_journal_unchanged": true,
+  "model_api_calls": 0,
+  "mapping_structure": {
+    "mapping_rows": 10,
+    "unique_item_ids": 6,
+    "duplicates": [
+      {
+        "item_id": "REL-06",
+        "occurrences": 5,
+        "row_indices": [
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "row_field_names": [
+          [
+            "item_id",
+            "targets"
+          ],
+          [
+            "item_id",
+            "targets"
+          ],
+          [
+            "item_id",
+            "targets"
+          ],
+          [
+            "item_id",
+            "targets"
+          ],
+          [
+            "item_id",
+            "targets"
+          ]
+        ],
+        "rows_identical": false
+      }
+    ]
+  },
+  "counterfactual_grouping": {
+    "class": "READ_ONLY_COUNTERFACTUAL_DIAGNOSTIC_NOT_ACCEPTANCE_OR_IMPLEMENTATION",
+    "all_existing_selected_targets_preserved": true,
+    "target_counts": [
+      {
+        "item_id": "REL-01",
+        "target_count": 1,
+        "unique_target_records": 1
+      },
+      {
+        "item_id": "REL-02",
+        "target_count": 1,
+        "unique_target_records": 1
+      },
+      {
+        "item_id": "REL-03",
+        "target_count": 1,
+        "unique_target_records": 1
+      },
+      {
+        "item_id": "REL-04",
+        "target_count": 1,
+        "unique_target_records": 1
+      },
+      {
+        "item_id": "REL-05",
+        "target_count": 1,
+        "unique_target_records": 1
+      },
+      {
+        "item_id": "REL-06",
+        "target_count": 5,
+        "unique_target_records": 5
+      }
+    ],
+    "within_existing_capacity_and_unique_targets": true,
+    "no_source_business_or_requirement_fields_changed": true,
+    "no_original_result_reclassified": true,
+    "model_api_calls": 0,
+    "counterfactual_complete_host_check": {
+      "accepted": true,
+      "semantic_acceptance": false
+    },
+    "original_ledger_and_journal_unchanged": true
+  },
+  "actual_frozen_request_public_rule_verified": {
+    "projection_sha256": "9fe73cdbdcd7151064e37fe89f68387ca25cb2ef90198f032088bcd20452e4b7",
+    "mapping_item_ids_unique_rule_present": true,
+    "complete_target_list_instruction_present": true,
+    "checked_actual_request_not_only_latest_source": true,
+    "exact_position_input_cap": 100000,
+    "additional_probe_note": "The first extra prompt probe used adapter initial position cap and was rejected locally; repeated with the actual request frozen configuration and exact projection match. No model send or original state changes."
+  }
+}

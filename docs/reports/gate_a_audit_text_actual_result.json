@@ -1,0 +1,61 @@
+{
+  "version": "gate-a-audit-text-actual-result-v1",
+  "date": "2026-10-26",
+  "execution_head": "45fb698ed5645f9c93cb45fdea4f47d4730ea7ad",
+  "implementation_head": "433428acbda32143fa5d83d0838fcfcedd348ac4",
+  "freeze_sha256": "37eb43604e0172dc849577e0431668a6727ec8f90a5216e4849040e6d579f861",
+  "bridge_sha256": "c5a7f959694a4950962a96a00119e9660dabbde49aeabbd30e327d6574064e04",
+  "run_id": "f950c3e0b5f1482283d6a8219b263dd6",
+  "unit": "priority-qualification",
+  "final_phase": "relation_draft",
+  "done": true,
+  "stop_reason": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+  "accepted_model_proposals": 1,
+  "actual_requests": 2,
+  "requests": [
+    {
+      "id": "f950c3e0b5f1482283d6a8219b263dd6:ada:0",
+      "status": "SETTLED",
+      "input_tokens": 2400,
+      "output_tokens": 5510,
+      "estimated_cost_micros": 48880,
+      "outcome": "PLAN_ACCEPTED_NOT_SEMANTICALLY_REVIEWED"
+    },
+    {
+      "id": "f950c3e0b5f1482283d6a8219b263dd6:ada:1",
+      "status": "SETTLED",
+      "input_tokens": 4606,
+      "output_tokens": 5329,
+      "estimated_cost_micros": 51844,
+      "outcome": "HOST_REJECTED_RELATION_MAPPING_DUPLICATE"
+    }
+  ],
+  "window_cost_micros": 100724,
+  "stage": {
+    "runs": 57,
+    "requests": 407,
+    "settled": 405,
+    "unknown": 2,
+    "pending": 0,
+    "input_tokens": 2200092,
+    "output_tokens": 1223886,
+    "occupied_micros": 22579296,
+    "old_unknown_reserved_micros": 303264,
+    "remaining_micros": 17420704,
+    "budget_micros": 40000000,
+    "request_cap": 449,
+    "run_cap": 58
+  },
+  "correction_children": 0,
+  "final_candidate": false,
+  "independent_semantic_reviews": 0,
+  "full_run_started": false,
+  "sandbox_started": false,
+  "external_actual_artifact_acceptance": false,
+  "gate_a_pass": false,
+  "transport_retries": 0,
+  "paid_shell_authoritatively_exited": true,
+  "credential_check": "PRESENT_ONLY_NOT_CONNECTIVITY_PROBE",
+  "diagnostic": "gate_a_audit_text_qualification_diagnostic.json",
+  "limits": "Counterfactual grouping is read-only diagnosis, not implementation, actual candidate acceptance, semantic sufficiency or new paid authorization."
+}

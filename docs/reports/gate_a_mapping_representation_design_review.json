@@ -1,0 +1,172 @@
+{
+  "version": "mapping-representation-design-review-v1",
+  "date": "2026-10-26",
+  "reviewer": "independent-subagent-audit_full_route_limits",
+  "verdict": "CONDITIONAL_PASS_DESIGN_WITH_EXPLICIT_IMPLEMENTATION_GATES",
+  "implementation_authorized_by_review": false,
+  "paid_authorized": false,
+  "semantic_acceptance": false,
+  "fatal_direction_blockers": [],
+  "conclusion": "The proposal now explicitly specifies raw-wire correction coordinates, per-child remapping, failure on unlocatable edits, and a seven-interface historical compatibility bridge. No unresolved design-direction blocker remains for owner consideration of offline implementation. All implementation, capacity, replay and compatibility evidence is still pending. This review grants no implementation or paid authorization.",
+  "evidence_scope": {
+    "repository_sources_read": true,
+    "sanitized_reports_read": [
+      "docs/reports/gate_a_audit_text_actual_result.json",
+      "docs/reports/gate_a_audit_text_qualification_diagnostic.json"
+    ],
+    "local_runtime_data_read": false,
+    "rubric_or_evaluation_answers_read": false,
+    "credentials_read": false,
+    "original_ledger_read": false,
+    "model_api_calls": 0,
+    "tests_or_experiments_run": false,
+    "writes": [
+      "/private/tmp/ada-mapping-representation-design-review.json"
+    ]
+  },
+  "source_sha256": {
+    "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md": "f221633220643ae6f6cb1c2de9299107d4c7057f606b1b943a8f2fae28e3458e",
+    "docs/reports/gate_a_audit_text_actual_result.json": "20e62c53e3112ce2213fba6bf687751e8cdb1df9c7f9ae5829234e5d80e6340b",
+    "docs/reports/gate_a_audit_text_qualification_diagnostic.json": "70445a439a2e0e2af6c19d26189e108c7727dff1ab27511d7ffd7aaec7d886e4"
+  },
+  "verified_design_properties": [
+    {
+      "property": "No relationship inference or business relaxation in the proposed grouping",
+      "evidence": [
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:15",
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:17",
+        "src/ada/domain/relation_contract_v2.py:23",
+        "src/ada/domain/relation_contract_v2.py:125"
+      ],
+      "detail": "Only same-response rows with exactly equal item_id are concatenated; all targets retain identity, field, index and order. Unique 1..8-target limit, unknown references and full host checks remain."
+    },
+    {
+      "property": "Cross-batch replacement and final complete mapping preserved",
+      "evidence": [
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:19",
+        "src/ada/state/relation_contract_v2.py:53",
+        "src/ada/domain/relation_contract_v2.py:128"
+      ],
+      "detail": "Do not union with prior checkpoint mappings. Canonical submission replaces one existing item exactly as before; final repair still covers the whole merged plan."
+    },
+    {
+      "property": "Limited approval scope and failed-run preservation explicit",
+      "evidence": [
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:35",
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:37",
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:43",
+        "AGENTS.md:11"
+      ],
+      "detail": "Only offline implementation/tests/review requested. No new paid run, budget-ledger amendment, failed-run reinterpretation or semantic PASS is authorized."
+    }
+  ],
+  "mandatory_conditions": [
+    {
+      "id": "C1",
+      "priority": "P1",
+      "kind": "IMPLEMENTATION_ACCEPTANCE_CONDITION",
+      "title": "Separate raw correction coordinates from canonical mapping coordinates",
+      "evidence": [
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:23",
+        "src/ada/adapters/readiness_model.py:566",
+        "src/ada/adapters/readiness_model.py:572",
+        "src/ada/adapters/contract_repair.py:255",
+        "src/ada/adapters/contract_repair.py:404",
+        "src/ada/adapters/relation_reference_checks.py:167",
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:29"
+      ],
+      "requirement": "Choose and document a single normalization boundary. Keep original wire candidate/repair mask frozen; provide exact raw-row/raw-target provenance for every canonical leaf. Diagnostics generated against canonical arrays must map back to the correct original leaf, or remain nonrepairable. Never apply a canonical array index directly to raw wire. Test interleaved repeated IDs plus an unrelated invalid reference before/inside/after the merged group, including correction replay. A pure representation merge consumes no paid correction; model reference correction retains its existing authorization boundary.",
+      "design_status": "EXPLICIT_IN_REVISED_PROPOSAL",
+      "implementation_evidence_status": "NOT_IMPLEMENTED_OR_VALIDATED_BY_THIS_REVIEW"
+    },
+    {
+      "id": "C2",
+      "priority": "P1",
+      "kind": "VERSION_AND_REPLAY_ACCEPTANCE_CONDITION",
+      "title": "Pin the full interpretation pipeline and preserve byte provenance",
+      "evidence": [
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:21",
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:23",
+        "src/ada/adapters/thin_contract.py:200",
+        "src/ada/state/gate_a_delivery.py:229"
+      ],
+      "requirement": "Bind normalization version through trusted manifest, frozen projection/binding, raw response, normalized receipt, action/event and review/handoff reconstruction for both draft and repair. Absent version must retain legacy behavior; unknown/mixed versions reject. Recompute grouping from frozen raw response rather than trusting event hashes. Test idempotence and order explicitly: equality of single-row/multi-row forms assumes identical first-item and target occurrence order, not arbitrary edge permutation. Preserve complete raw response and its original fee, including failed historical runs.",
+      "design_status": "EXPLICIT_IN_REVISED_PROPOSAL",
+      "implementation_evidence_status": "NOT_IMPLEMENTED_OR_VALIDATED_BY_THIS_REVIEW"
+    },
+    {
+      "id": "C3",
+      "priority": "P1",
+      "kind": "CAPACITY_AND_VALIDATION_ACCEPTANCE_CONDITION",
+      "title": "Measure raw multiplicity and enforce limits before grouping",
+      "evidence": [
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:17",
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:29",
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:31",
+        "src/ada/adapters/readiness_model.py:485"
+      ],
+      "requirement": "Apply strict JSON, original response/HTTP limits, raw 96-row limit and per-row shape first; grouped targets remain unique and <=8. Validate both phases with normal 2/8-clause inputs, repeated/interleaved rows, 1/8/9 grouped targets, complete raw parent/candidate/feedback/child serialization and unchanged 10% headroom. Do not use the shorter canonical form to price or admit a raw correction request. A failed capacity branch remains a stop.",
+      "design_status": "EXPLICIT_IN_REVISED_PROPOSAL",
+      "implementation_evidence_status": "NOT_IMPLEMENTED_OR_VALIDATED_BY_THIS_REVIEW"
+    },
+    {
+      "id": "C4",
+      "priority": "P1",
+      "kind": "FUTURE_PAID_WINDOW_PRECONDITION",
+      "title": "Prove compatibility for reused interfaces before relying on the 44-request quote",
+      "evidence": [
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:31",
+        "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:37",
+        "src/ada/state/priority_delivery_budget.py:46"
+      ],
+      "requirement": "The 6+38 estimate contains no new paid interface qualification. Explicitly audit the seven retained interface proofs against the new interpretation and declare which remain compatible; old raw prompts are not evidence that the model followed the new behavior. If paid interface reruns are needed, stop and reprice/re-authorize instead of consuming the complete-route reservation. Under the quoted caps seven additional interface calls would cost 968688 micros and raise cumulative cost to 40436880 micros, above CNY40. New live-window migration must remain separately approved; offline work may only rehearse it on copies.",
+      "design_status": "EXPLICIT_IN_REVISED_PROPOSAL",
+      "implementation_evidence_status": "NOT_IMPLEMENTED_OR_VALIDATED_BY_THIS_REVIEW"
+    }
+  ],
+  "budget": {
+    "classification": "ARITHMETIC_VERIFIED_FROM_REPORT_AND_SOURCE_SCHEDULE_NOT_LIVE_LEDGER_OR_CURRENT_PRICE_VERIFICATION",
+    "occupied_micros": 22579296,
+    "unknown_reserved_micros": 303264,
+    "remaining_micros": 17420704,
+    "qualification_input_tokens": 690000,
+    "full_input_tokens": 5590000,
+    "future_input_tokens": 6280000,
+    "future_output_tokens": 541112,
+    "future_cost_micros": 16888896,
+    "cumulative_cost_micros": 39468192,
+    "remaining_after_maximum_micros": 531808,
+    "cumulative_input_tokens": 8480092,
+    "cumulative_output_tokens": 1764998,
+    "cumulative_requests": 451,
+    "cumulative_runs": 59,
+    "old_input_cap": 8581743,
+    "old_output_cap": 1803165,
+    "all_document_arithmetic_matches": true,
+    "unbudgeted_seven_interface_rerun_cost_micros": 968688,
+    "cumulative_if_seven_interfaces_rerun_micros": 40436880,
+    "seven_interface_over_budget_explicit_in_revised_proposal": true
+  },
+  "not_established": [
+    "No implementation of normalization was reviewed or run.",
+    "No semantic quality of the ten requirements or chosen edges was evaluated.",
+    "No new paid qualification, full Gate A, Docker repair or external actual-data acceptance occurred.",
+    "Provider prices and live ledger were not reread; arithmetic uses the explicitly supplied frozen report and existing schedules."
+  ],
+  "targeted_readback": {
+    "within_same_design_review": true,
+    "original_proposal_sha256": "f221633220643ae6f6cb1c2de9299107d4c7057f606b1b943a8f2fae28e3458e",
+    "revised_proposal_sha256": "f221633220643ae6f6cb1c2de9299107d4c7057f606b1b943a8f2fae28e3458e",
+    "conditions_now_explicit": [
+      "C1",
+      "C4"
+    ],
+    "evidence": [
+      "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:23",
+      "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:29",
+      "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:31",
+      "docs/GATE_A_MAPPING_REPRESENTATION_PROPOSAL.md:37"
+    ],
+    "new_experiment": false
+  }
+}
