@@ -1,0 +1,204 @@
+{
+  "version": "gate-a-mapping-finite-window-result-v1",
+  "date": "2026-10-26",
+  "run_commit": "b142020",
+  "implementation_commit": "157762f80d2a9820d0a5f0195a8d37992c1084b9",
+  "run_id": "dd269a9c2d3945b0b5f150a7047cc2e8",
+  "freeze_sha256": "9ebce6f773b143fbd3b80003cc99d1c5ed8955f5daea3e21b682e116a3c78da1",
+  "bridge_sha256": "93b05f31e56f49dbd468c1838e54f699b00f214fcdf5808052f4d2ec439f419b",
+  "manifest_sha256": "028ecd5610d4d4bc31d2606225a71712918afa557ddf51dce2c5ab629c117717",
+  "implementation_sha256": "8238418ec36b9689b7b2376117d23046ee69f1cb47497f603bef181e20ca8a9f",
+  "status": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+  "phase": "relation_critique",
+  "done": true,
+  "accepted_model_proposals": 3,
+  "paid_requests": 4,
+  "correction_requests": 0,
+  "new_cost_micros": 169252,
+  "stage": {
+    "requests": 411,
+    "runs": 58,
+    "occupied_micros": 22748548,
+    "input_tokens": 2217370,
+    "output_tokens": 1240723,
+    "unknowns": [
+      {
+        "id": "1d777451f3774261a53707a6ef0511d8:ada:0",
+        "status": "UNKNOWN",
+        "reserve_cost": 114768,
+        "actual_cost": null,
+        "error": "timeout_unknown"
+      },
+      {
+        "id": "3301180a21464a029e8046ff6256359d:ada:9",
+        "status": "UNKNOWN",
+        "reserve_cost": 188496,
+        "actual_cost": null,
+        "error": "http_failure"
+      }
+    ],
+    "plan_sha256": "71293188b0977744618f1b3f425f35ffa8c6b60366864015c2d416107618cbd9",
+    "ledger_fingerprint": "b7576104fe918148db293515837e1b94fbee348936c5736fb6acd847ebe8dc85"
+  },
+  "statuses": {
+    "SETTLED": 409,
+    "UNKNOWN": 2
+  },
+  "stage_cost_cap_micros": 40000000,
+  "remaining_micros": 17251452,
+  "caps": {
+    "requests": 451,
+    "runs": 59
+  },
+  "new_unknowns": 0,
+  "pending_requests": 0,
+  "draft_requirement_count": 10,
+  "final_candidate": false,
+  "independent_final_semantic_reviews": 0,
+  "full_gate_a_started": false,
+  "business_acceptance": false,
+  "old_nine_runs_pinned_and_read_only": true,
+  "source_unchanged": true,
+  "budget_reset": false,
+  "requests": [
+    {
+      "id": "dd269a9c2d3945b0b5f150a7047cc2e8:ada:0",
+      "status": "SETTLED",
+      "actual_input": 2396,
+      "actual_output": 4319,
+      "actual_cost_micros": 39344,
+      "response_sha256": "b9e13eafc157adf08bdabffeb77e6b53e68214b2d6ffe0bfe768309ab34d57f2",
+      "projection_sha256": "d8876bb87db7d34e9771bf428b02b70739982ccc8e2d6b97ac6e5599bbcb58b3",
+      "error": null
+    },
+    {
+      "id": "dd269a9c2d3945b0b5f150a7047cc2e8:ada:1",
+      "status": "SETTLED",
+      "actual_input": 3889,
+      "actual_output": 5302,
+      "actual_cost_micros": 50194,
+      "response_sha256": "6fcd0f76c19bd7a140535a0a6ae4783e4974d9cf11da1959e26af902386d44af",
+      "projection_sha256": "a3fb6d2d121f476b9d134a2fbabfad0e9c276a58682908f801601a8ae287888f",
+      "error": null
+    },
+    {
+      "id": "dd269a9c2d3945b0b5f150a7047cc2e8:ada:2",
+      "status": "SETTLED",
+      "actual_input": 5941,
+      "actual_output": 3660,
+      "actual_cost_micros": 41162,
+      "response_sha256": "eef6de80720c98bdc22d20b6c067ecacb272cdd5ad5c474dfa9357b5d8875f44",
+      "projection_sha256": "1a8475ee2ba389422d72d80909d0fd61a77976fd225df1d03757fbcfba3c67ff",
+      "error": null
+    },
+    {
+      "id": "dd269a9c2d3945b0b5f150a7047cc2e8:ada:3",
+      "status": "SETTLED",
+      "actual_input": 5052,
+      "actual_output": 3556,
+      "actual_cost_micros": 38552,
+      "response_sha256": "513941afa299b8416a4b6aae6fbeae340c63ac4d53beac696e5dac7661d2f4ed",
+      "projection_sha256": "1ae877c8cc6bb6a9b71a059b59a0bd991808ef0648b5508873ddbef41fe0e8be",
+      "error": null
+    }
+  ],
+  "diagnosis": {
+    "original_projection_reconstructed_exactly": true,
+    "original_public_schema_errors": 0,
+    "complete_host_error": "relation_pointer_index",
+    "public_diagnostic": {
+      "errors": [
+        {
+          "category": "global",
+          "code": "unlocatable_host_validation_failure",
+          "dependent_checks_skipped": false,
+          "path": [],
+          "pointer": "",
+          "repair": null,
+          "rule": "A complete host check failed without safe public field diagnostics."
+        }
+      ],
+      "skipped_checks": [],
+      "total_errors": 1,
+      "truncated": false,
+      "version": "contract-repair-v1"
+    },
+    "targets": [
+      {
+        "pointer": "/parameters/critique/findings/0/requirement_targets/0",
+        "requirement_id": "req-2",
+        "field": "relationships",
+        "index": 0,
+        "actual_list_length": 2,
+        "index_valid": true
+      },
+      {
+        "pointer": "/parameters/critique/findings/1/requirement_targets/0",
+        "requirement_id": "req-3",
+        "field": "relationships",
+        "index": 0,
+        "actual_list_length": 2,
+        "index_valid": true
+      },
+      {
+        "pointer": "/parameters/critique/findings/2/requirement_targets/0",
+        "requirement_id": "req-4",
+        "field": "relationships",
+        "index": 0,
+        "actual_list_length": 2,
+        "index_valid": true
+      },
+      {
+        "pointer": "/parameters/critique/findings/3/requirement_targets/0",
+        "requirement_id": "req-5",
+        "field": "relationships",
+        "index": 0,
+        "actual_list_length": 3,
+        "index_valid": true
+      },
+      {
+        "pointer": "/parameters/critique/findings/4/requirement_targets/0",
+        "requirement_id": "req-6",
+        "field": "relationships",
+        "index": 0,
+        "actual_list_length": 2,
+        "index_valid": true
+      },
+      {
+        "pointer": "/parameters/critique/findings/5/requirement_targets/0",
+        "requirement_id": "req-7",
+        "field": "relationships",
+        "index": 0,
+        "actual_list_length": 1,
+        "index_valid": true
+      },
+      {
+        "pointer": "/parameters/critique/findings/6/requirement_targets/0",
+        "requirement_id": "req-8",
+        "field": "relationships",
+        "index": 0,
+        "actual_list_length": 0,
+        "index_valid": false
+      }
+    ],
+    "missing_list_items_must_not_be_invented": true,
+    "index_only_correction_has_no_valid_value": true,
+    "reselecting_field_or_inventing_relation_is_not_authorized_local_correction": true,
+    "invalid_target_count": 1,
+    "literal_rule_was_public": true,
+    "structured_critique_reference_diagnostics_implemented": false
+  },
+  "window_terminated": true,
+  "automatic_new_run_authorized": false,
+  "independent_failure_diagnostic": {
+    "reviewer_task": "/root/audit_full_route_limits",
+    "mode": "read-only independent source and failed journal inspection",
+    "finding": "One invalid target into empty list; public rule correct, thin wire omits conditional ranges; critique lacks structured cross-reference diagnostic; index-only repair has no admissible value.",
+    "valid_targets": 6,
+    "invalid_targets": 1,
+    "business_semantics_assessed": false,
+    "code_changed": false,
+    "provider_calls": 0,
+    "state_sha256": "bcb9a81ae23c4e26e69bc58e26b3f49d94ed81a6a42124b68153eb3d92883031"
+  }
+}
