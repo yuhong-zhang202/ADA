@@ -1,0 +1,64 @@
+{
+  "request_id": "f4b3ba5dbd23460ba811bef178333cb5:ada:3",
+  "frozen_implementation_files_checked": 97,
+  "changed_implementation_files": [],
+  "full_payload_matches_ledger": true,
+  "payload_sha256": "3adf99029b6de93b9ed42745f3ce6e14715b17c498abcea8683f5ee6d73d14aa",
+  "schema_sha256": "8a7d9fe39c5cba0f27d75db3e8120bb87e05ddb06b9c73033beae2715ce49e02",
+  "reason_schema": {
+    "maxLength": 600,
+    "minLength": 1,
+    "type": "string"
+  },
+  "reason_length": 718,
+  "reason_bytes": 718,
+  "limit_excess": 118,
+  "raw_response_sha256": "b50726b6a56ec2d9b33ed11bd26e3543edbbeb4d6b74fd9b1986eb83fd9c0191",
+  "original_expansion_error": "thin_wire_text_size",
+  "original_diagnostic_matches_stored": true,
+  "original_diagnostic": {
+    "errors": [
+      {
+        "category": "structure",
+        "code": "maxLength_violated",
+        "dependent_checks_skipped": false,
+        "path": [
+          "reason"
+        ],
+        "pointer": "/reason",
+        "repair": null,
+        "rule": "String length must satisfy maxLength=600."
+      }
+    ],
+    "skipped_checks": [
+      "complete_host_validation:public_contract_errors"
+    ],
+    "total_errors": 1,
+    "truncated": false,
+    "version": "contract-repair-v1"
+  },
+  "counterfactual_only": {
+    "only_top_level_reason_replaced": true,
+    "all_parameters_unchanged": true,
+    "parameters_sha256": "4ad4c96041572b133175bc974ba1521ebf4423960c1dd669b753f32639311959",
+    "diagnostic": {
+      "errors": [],
+      "skipped_checks": [],
+      "total_errors": 0,
+      "truncated": false,
+      "version": "contract-repair-v1"
+    },
+    "complete_host_contract_check_passed": true,
+    "detached_next_phase": "relation_repair",
+    "critique_finding_count": 5,
+    "formal_acceptance": false,
+    "stored_or_accepted": false
+  },
+  "original_db_connections_read_only": true,
+  "api_calls": 0,
+  "script_sha256": "96aef98a7877b79f5bd2ab31a050768486e592d81b1d7b8232906cd582323933",
+  "verified_by": [
+    "independent implementation auditor",
+    "root actual rerun"
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "version": "gate-a-audit-text-separation-independent-design-review-v1",
+  "date": "2026-10-26",
+  "verdict": "PASS_WITH_CONDITIONS",
+  "review_kind": "READ_ONLY_DESIGN_REVIEW_NOT_IMPLEMENTATION_REVIEW_OR_ACCEPTANCE",
+  "reviewed_head": "c9cf5fb535153ca83a2f09f3fc1601cedd418ac7",
+  "proposal": "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md",
+  "proposal_sha256": "d8bb438cdd1cc2dd48ac619f705c243e130e9535450907e884f8a5c21f6182e6",
+  "conclusion": "Changing only the new-version top-level nonblank reason length from a hard contract to an audit warning does not by itself weaken the business, evidence, authority or semantic acceptance gates. Conditional reuse of seven v1 interface results is honest if reported only as historical compatible evidence. This proposal is not paid authorization or proof that v2 works.",
+  "conditions": [
+    {
+      "id": "C1",
+      "severity": "required_before_paid_start",
+      "title": "Bind one audit-policy version across all writers, readers and replay paths",
+      "finding": "The revised proposal explicitly covers the full version propagation list, including owner paths, all Action.parse sites, correction parent/child reading, resume, independent review handoff and gate_a_delivery._replay. This is necessary because Action.parse currently has a global 600-character limit and original_request_reader restores frozen CloudConfig but invokes current projection/interface settings. The detailed implementation must preserve legacy builders and durable policy binding rather than merely change a global limit.",
+      "required_evidence": "Freeze the selected policy in trusted run/request provenance; preserve exact legacy prompt/schema/projection builders for v1; use the recorded version at every parse and replay boundary; reject absent/unknown/mismatched versions and model attempts to select a policy. Test v1 601 rejection, v2 long nonblank acceptance, blank rejection, owner paths, business transition replay, correction child replay, and resume after settlement with zero transport calls. Top-level warnings cannot suppress nested business/reference/authority errors.",
+      "source_refs": [
+        "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md:21",
+        "src/ada/domain/contracts.py:56",
+        "src/ada/adapters/thin_contract.py:196",
+        "src/ada/adapters/readiness_model.py:591",
+        "src/ada/adapters/readiness_model.py:468",
+        "src/ada/agent/readiness.py:526",
+        "src/ada/agent/readiness.py:645",
+        "src/ada/tools/readiness.py:88",
+        "src/ada/tools/readiness.py:121",
+        "src/ada/state/gate_a_delivery.py:124",
+        "src/ada/state/contract_repair_session.py:278"
+      ],
+      "status": "REQUIRED_IMPLEMENTATION_AND_VERIFICATION_GATE"
+    },
+    {
+      "id": "C2",
+      "severity": "required_before_paid_start",
+      "title": "Create an explicit bounded successor window, not a generic qualification restart bypass",
+      "finding": "The revised proposal explicitly requires one reviewed window migration, permanent sealing of the failed qualification unused slots, historical accounting and exactly one new active qualification. This resolves the design omission. The implementation still must satisfy current duplicate-unit and exact-one-qualification constraints through the bound successor record; it cannot merely increase global caps or bypass all restart protection.",
+      "required_evidence": "Append a reviewed migration/successor record binding the proposed baseline plan and ledger fingerprint, historical seven-interface evidence, old failed qualification identity and immutable failure, the sealed one ordinary plus one correction slots, new policy/freeze, and exactly one new qualification plus one full run. Distinguish historical accounting from active prerequisite selection. Transactional/resume tests must reject sends using old manifests or old unused slots, a second successor, duplicate migration, altered history, and stale admission records; current cumulative costs and UNKNOWN reservations remain counted once.",
+      "source_refs": [
+        "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md:37",
+        "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md:57",
+        "src/ada/state/priority_delivery_budget.py:153",
+        "src/ada/state/priority_delivery_runtime.py:310",
+        "src/ada/state/priority_delivery_runtime.py:473",
+        "src/ada/state/priority_admission.py:167"
+      ],
+      "status": "REQUIRED_IMPLEMENTATION_AND_VERIFICATION_GATE"
+    },
+    {
+      "id": "C3",
+      "severity": "required_before_paid_start",
+      "title": "Reuse the fourth interface's complete failed-parent and successful-child chain",
+      "finding": "The seven historical interface successes are not seven independent successful ordinary requests: the fourth success is a single authorized correction child of a preserved failed parent. New compatibility evidence must verify this whole chain, including the edit mask and the old failure, rather than reclassify seven final responses alone. Compatibility replay does not demonstrate v2 provider schema adherence.",
+      "required_evidence": "For all seven interfaces reconstruct the exact old version request/schema/config/response/events and full old host result; separately check detached v2 interpretation and unchanged business/permission results. For the fourth, bind both parent and child plus frozen diagnostics, correction authorization/claim, unchanged fields and successful complete validation. Publish v1 historical compatible labels and preserve absence of new v2 live interface runs. Stop before paid execution if any compatibility claim fails; the seven-rerun alternative exceeds this budget and is outside authorization.",
+      "source_refs": [
+        "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md:31",
+        "docs/reports/gate_a_bound_reference_actual_result.json",
+        "src/ada/state/priority_admission.py:111",
+        "src/ada/adapters/readiness_model.py:468",
+        "src/ada/state/contract_repair_session.py:278"
+      ],
+      "status": "REQUIRED_IMPLEMENTATION_AND_VERIFICATION_GATE"
+    },
+    {
+      "id": "C4",
+      "severity": "required_before_paid_start",
+      "title": "Measure long audit text through the complete correction and downstream payloads",
+      "finding": "Removing the 600-character hard limit permits larger retained responses. A correction request carries the original candidate and parent request, so checking only the formerly short fixtures or each response in isolation does not establish complete serialized capacity. Current wire serialization and conservative token accounting are also different measurements.",
+      "required_evidence": "Include long Chinese/English reason plus a repair-eligible business/reference error in full request/response/correction/replay fixtures at relevant resource boundaries. Measure each scheduled ordinary and possible unique correction position with actual serialization, fixed byte/token caps and 10 percent headroom, without truncation or changing the 190000 correction cap. Preserve explicit stop behavior for inputs outside the admitted envelope and report finite capacity evidence rather than an unconditional full-run guarantee.",
+      "source_refs": [
+        "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md:19",
+        "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md:27",
+        "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md:33",
+        "src/ada/adapters/readiness_model.py:432",
+        "src/ada/adapters/readiness_model.py:454",
+        "src/ada/adapters/readiness_model.py:503",
+        "src/ada/adapters/catalog.py:8"
+      ],
+      "status": "REQUIRED_IMPLEMENTATION_AND_VERIFICATION_GATE"
+    }
+  ],
+  "accepted_design_boundaries": [
+    "Only top-level reason changes classification; nested business text, references, structure, arrays, authority and resources remain hard constraints.",
+    "Original 718-character failure remains a failure and is not resumed or retroactively accepted.",
+    "Repeated S1/S2 case is disclosed as repeated technical qualification, not a new independent holdout or statistical replication.",
+    "Scoring and normal materials stay frozen; no prior draft-derived answer improvements are sent to the business model; two independent semantic reviews and at most one targeted rereview per original reviewer remain required.",
+    "Full eight-clause run retains GA-AC-01 through GA-AC-10, same-run investigation/owner/sandbox/external acceptance/reporting, deep shipping scope and explicit unverified coverage elsewhere.",
+    "New UNKNOWN, source/authority/security change, capacity/budget failure, unrepairable contract error, failed/exhausted correction or semantic failure stops the affected path; balance does not authorize extra runs or retries."
+  ],
+  "budget_recalculation": {
+    "basis": "Published sanitized actual-result receipt and unchanged scheduled caps in source; no direct ledger access and no current price verification.",
+    "input_price_micros_per_token_assumed": 2,
+    "output_price_micros_per_token_assumed": 8,
+    "output_reservation_per_request": 12298,
+    "qualification_requests": 6,
+    "qualification_cost_micros": 1970304,
+    "full_requests": 38,
+    "full_cost_micros": 14918592,
+    "new_requests": 44,
+    "new_runs": 2,
+    "new_cost_micros": 16888896,
+    "existing_occupied_micros": 22478572,
+    "cumulative_cost_micros": 39367468,
+    "remaining_micros": 632532,
+    "cumulative_requests": 449,
+    "cumulative_runs": 58,
+    "cumulative_input_tokens": 8473086,
+    "cumulative_output_tokens": 1754159,
+    "all_seven_rerun_cumulative_cost_micros": 40336156,
+    "arithmetic_consistent": true,
+    "live_ledger_and_price_recheck_required_before_start": true
+  },
+  "review_scope": {
+    "full_documents_read": [
+      "AGENTS.md",
+      "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md",
+      "docs/GATE_A_BOUND_REFERENCE_RECOVERY_EXECUTION.md",
+      "docs/GATE_A_PRIORITY_AUTHORIZED_WINDOW.md",
+      "docs/GATE_A_PRIORITY_RUNBOOK.md",
+      "docs/reports/gate_a_bound_reference_actual_result.json"
+    ],
+    "selected_sections_or_search_hits_inspected": [
+      "docs/GATE_A_BOUND_REFERENCE_RECOVERY_PROPOSAL.md",
+      "docs/reports/gate_a_priority_budget_audit.json",
+      "docs/CURRENT_SPRINT.md",
+      "PRODUCT_SCOPE.md",
+      "docs/ARCHITECTURE.md",
+      "docs/DECISIONS.md",
+      "docs/IMPLEMENTATION_PLAN.md",
+      "docs/GATE_A.md",
+      "src/ada/domain/contracts.py",
+      "src/ada/adapters/catalog.py",
+      "src/ada/adapters/cloud.py",
+      "src/ada/adapters/readiness_model.py",
+      "src/ada/adapters/readiness_schema.py",
+      "src/ada/adapters/thin_contract.py",
+      "src/ada/adapters/relation_reasoning.py",
+      "src/ada/adapters/relation_contract_v2.py",
+      "src/ada/adapters/public_contract_checks.py",
+      "src/ada/adapters/contract_repair.py",
+      "src/ada/agent/readiness.py",
+      "src/ada/policies/readiness.py",
+      "src/ada/tools/readiness.py",
+      "src/ada/state/relation_reasoning.py",
+      "src/ada/state/contract_repair_session.py",
+      "src/ada/state/gate_a_delivery.py",
+      "src/ada/state/priority_admission.py",
+      "src/ada/state/priority_interface_recovery.py",
+      "src/ada/state/priority_delivery_budget.py",
+      "src/ada/state/priority_delivery_runtime.py",
+      "src/ada/state/readiness_recovery.py",
+      "src/ada/cli_gate_a_priority.py"
+    ],
+    "prohibited_material_read": false,
+    "raw_business_records_read": false,
+    "scoring_answers_read": false,
+    "credentials_read": false,
+    "model_api_calls": 0,
+    "tests_executed": false,
+    "code_or_ledger_changes": false,
+    "only_output_written": "/private/tmp/ada-audit-text-design-review.json"
+  },
+  "limitations": [
+    "Ledger totals and historical reconstruction outcomes are taken from the sanitized published receipt; the underlying .local databases, original responses and 97 frozen files were not independently reread.",
+    "The prior overlong-reason count of 4 out of 402 and counterfactual diagnostic are not independently reproduced in this review.",
+    "No provider pricing browse was performed; amounts are arithmetic under the proposal's stated fixed rates, and the proposal already requires live verification before sending.",
+    "This is design review only. Implementation, tests, dedicated code review, authorization, real-model qualification and final business acceptance remain separate."
+  ],
+  "followup_review": "Re-read the updated proposal after explicit version-propagation and bounded successor-window clauses were added. These address the design omissions; remaining conditions are required implementation/verification gates, not additional paid scope.",
+  "unresolved_design_blockers": []
+}

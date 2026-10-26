@@ -1,0 +1,331 @@
+{
+  "version": "gate-a-bound-reference-actual-window-result-v1",
+  "reviewed_code": "ff68b3cce0331edbf1fce45f8c493954ce27cc78",
+  "execution_head": "c9cf5fb535153ca83a2f09f3fc1601cedd418ac7",
+  "freeze_sha256": "cc0e6925262b5a70191fba28eecfc25bb03b3acfb5d3bb556f95e7b7d17f1158",
+  "new_requests": [
+    {
+      "id": "6eaffff9b21d425383657d065fa81797:ada:0:contract:1",
+      "run_id": "6eaffff9b21d425383657d065fa81797",
+      "status": "SETTLED",
+      "reserve_input": 21000,
+      "reserve_output": 12298,
+      "reserve_cost": 140384,
+      "actual_input": 2561,
+      "actual_output": 2426,
+      "actual_cost": 24530,
+      "error": null,
+      "projection": "f374e80e589970f3161772d8a5e161bfea124a1b9f173e98b1b95ca5c6c1affa",
+      "raw_response_sha256": "b01ec6883cecf52fa57f04dd24e2adb2bf5356c9da1217a91e6eac46f94f3218",
+      "unit": "priority-interface-repair"
+    },
+    {
+      "id": "13195270882b45d1b5f8cfb8ee724710:ada:0",
+      "run_id": "13195270882b45d1b5f8cfb8ee724710",
+      "status": "SETTLED",
+      "reserve_input": 20000,
+      "reserve_output": 12298,
+      "reserve_cost": 138384,
+      "actual_input": 1675,
+      "actual_output": 1013,
+      "actual_cost": 11454,
+      "error": null,
+      "projection": "353fec3d2dfba30983eefd5d4fb221caa786fcc5f839c43a66a240eb792db762",
+      "raw_response_sha256": "69c9542c0c7980d07f150e19e411454491185f71e37514796d7a69e1f7317152",
+      "unit": "priority-interface-correction"
+    },
+    {
+      "id": "5215379ce3794a42a0dd98b6c596e1cd:ada:0",
+      "run_id": "5215379ce3794a42a0dd98b6c596e1cd",
+      "status": "SETTLED",
+      "reserve_input": 20000,
+      "reserve_output": 12298,
+      "reserve_cost": 138384,
+      "actual_input": 1580,
+      "actual_output": 938,
+      "actual_cost": 10664,
+      "error": null,
+      "projection": "9ba40b8682e8284bd7547830bbbbc2e911263b12aeb327b9911a5b3aed39136c",
+      "raw_response_sha256": "08a73bb616484174574ccd1d614e7ab90d35bc16281449bea8d1f2eca8b2913e",
+      "unit": "priority-interface-investigation"
+    },
+    {
+      "id": "1eb08e7ef375467c8a82730bc143e302:owner:0",
+      "run_id": "1eb08e7ef375467c8a82730bc143e302",
+      "status": "SETTLED",
+      "reserve_input": 20000,
+      "reserve_output": 12298,
+      "reserve_cost": 138384,
+      "actual_input": 647,
+      "actual_output": 1462,
+      "actual_cost": 12990,
+      "error": null,
+      "projection": "e6930a49c2366a600f413ca0fc239a1af8666e9a6ffef4517fc4a699e136b537",
+      "raw_response_sha256": "73a3194eab995a059446591223e31690940df82df2e686be99994619770e31d7",
+      "unit": "priority-interface-owner"
+    }
+  ],
+  "original_history_verified": [
+    "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+    "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
+  ],
+  "gate_a_pass": false,
+  "interface_admission": {
+    "sha256": "c5a71ee833a54e23d8f4043d57b9003f2d31828bdd62eb5e574c006d066fc183",
+    "count": 7,
+    "checks": [
+      {
+        "unit": "priority-interface-plan",
+        "request_id": "ab74755ff03b489b9892dacedc65c285:ada:0",
+        "checks": {
+          "checks": [
+            "frozen neutral source and exact envelope",
+            "actual native wire schema, fixed fields and thin expansion",
+            "actual relation phase policy and detached full state transition"
+          ],
+          "errors": [],
+          "validator_version": "priority-neutral-interfaces-v1"
+        },
+        "event_id": "da92d0eb0dc946aea3790d42450b1105"
+      },
+      {
+        "unit": "priority-interface-draft",
+        "request_id": "27e3e814458145a5aa93fd5dcec80e72:ada:0",
+        "checks": {
+          "checks": [
+            "frozen neutral source and exact envelope",
+            "actual native wire schema, fixed fields and thin expansion",
+            "actual relation phase policy and detached full state transition"
+          ],
+          "errors": [],
+          "validator_version": "priority-neutral-interfaces-v1"
+        },
+        "event_id": "9a8564bba5f84847b0b41d5873979069"
+      },
+      {
+        "unit": "priority-interface-critique",
+        "request_id": "51389c611b6244f39ce078c9cea14c78:ada:0",
+        "checks": {
+          "checks": [
+            "frozen neutral source and exact envelope",
+            "actual native wire schema, fixed fields and thin expansion",
+            "actual relation phase policy and detached full state transition"
+          ],
+          "errors": [],
+          "validator_version": "priority-neutral-interfaces-v1"
+        },
+        "event_id": "9a06198ba2d243fb9a9c9640c881a0c2"
+      },
+      {
+        "unit": "priority-interface-repair",
+        "request_id": "6eaffff9b21d425383657d065fa81797:ada:0:contract:1",
+        "checks": {
+          "checks": [
+            "frozen neutral source and exact envelope",
+            "actual native wire schema, fixed fields and thin expansion",
+            "actual relation phase policy and detached full state transition"
+          ],
+          "errors": [],
+          "validator_version": "priority-neutral-interfaces-v1"
+        },
+        "event_id": "34f65eb7dfc841858ce133267c962a11"
+      },
+      {
+        "unit": "priority-interface-correction",
+        "request_id": "13195270882b45d1b5f8cfb8ee724710:ada:0",
+        "checks": {
+          "checks": [
+            "frozen neutral source and exact envelope",
+            "actual native wire schema, fixed fields and thin expansion",
+            "actual relation phase policy and detached full state transition",
+            "actual public diagnostics, local edit mask and full revalidation; software fixture only"
+          ],
+          "errors": [],
+          "validator_version": "priority-neutral-interfaces-v1"
+        },
+        "event_id": "d7d5aae90fb34e2ab534403e102c8f38"
+      },
+      {
+        "unit": "priority-interface-investigation",
+        "request_id": "5215379ce3794a42a0dd98b6c596e1cd:ada:0",
+        "checks": {
+          "checks": [
+            "frozen neutral source and exact envelope",
+            "actual native wire schema, fixed fields and thin expansion",
+            "actual dynamic tool phase policy and read-only source/reference contract"
+          ],
+          "errors": [],
+          "validator_version": "priority-neutral-interfaces-v1"
+        },
+        "event_id": "ea8d7f4a2e1242d3b92d5daa3a6b5d7b"
+      },
+      {
+        "unit": "priority-interface-owner",
+        "request_id": "1eb08e7ef375467c8a82730bc143e302:owner:0",
+        "checks": {
+          "checks": [
+            "frozen neutral source and exact envelope",
+            "actual native wire schema, fixed fields and thin expansion",
+            "actual bounded owner authority contract; approval discarded"
+          ],
+          "errors": [],
+          "validator_version": "priority-neutral-interfaces-v1"
+        },
+        "event_id": "225c12b27ef9462d9e76411de4de8a1b"
+      }
+    ]
+  },
+  "new_settled_cost_micros": 59638,
+  "occupied_after_interfaces_micros": 22284776,
+  "audit_date": "2026-10-26",
+  "qualification": {
+    "run_id": "f4b3ba5dbd23460ba811bef178333cb5",
+    "phase": "relation_critique",
+    "completed_model_proposals": 3,
+    "physical_requests": 4,
+    "stop_reason": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+    "done": true,
+    "draft_requirements": 20,
+    "requests": [
+      {
+        "id": "f4b3ba5dbd23460ba811bef178333cb5:ada:0",
+        "status": "SETTLED",
+        "reserve_input": 20000,
+        "reserve_output": 12298,
+        "reserve_cost": 138384,
+        "actual_input": 2323,
+        "actual_output": 5496,
+        "actual_cost": 48614,
+        "error": null,
+        "projection": "14ed404e67e8569eedc61e74f3e822772a9723118fbfe0fc7f46a2e356dae822",
+        "raw_response_sha256": "23ba9d410a98acd8f0560b5e1e3fa98fb0910da1bc1a42c61d9d23f51cdcf600"
+      },
+      {
+        "id": "f4b3ba5dbd23460ba811bef178333cb5:ada:1",
+        "status": "SETTLED",
+        "reserve_input": 100000,
+        "reserve_output": 12298,
+        "reserve_cost": 298384,
+        "actual_input": 4401,
+        "actual_output": 6021,
+        "actual_cost": 56970,
+        "error": null,
+        "projection": "a2a4b30a4b2ba8514e62ea005927b64e04a9021c1055aa9a50678a45eb1a9a56",
+        "raw_response_sha256": "c1e2a109f2f0d2d83e2109d89dea9d193b6fa17612d717215e79f155cca6e8d5"
+      },
+      {
+        "id": "f4b3ba5dbd23460ba811bef178333cb5:ada:2",
+        "status": "SETTLED",
+        "reserve_input": 120000,
+        "reserve_output": 12298,
+        "reserve_cost": 338384,
+        "actual_input": 6106,
+        "actual_output": 4819,
+        "actual_cost": 50764,
+        "error": null,
+        "projection": "4e32f1d97edca887baad6d7c1c8ee33c60fa06a63f02c2b311be7ac620aab2a6",
+        "raw_response_sha256": "0c53ddd8bbecbe65e59812dee54e7ccaecd12247ef3dcc75c2fa06044dc72e74"
+      },
+      {
+        "id": "f4b3ba5dbd23460ba811bef178333cb5:ada:3",
+        "status": "SETTLED",
+        "reserve_input": 100000,
+        "reserve_output": 12298,
+        "reserve_cost": 298384,
+        "actual_input": 5824,
+        "actual_output": 3225,
+        "actual_cost": 37448,
+        "error": null,
+        "projection": "3adf99029b6de93b9ed42745f3ce6e14715b17c498abcea8683f5ee6d73d14aa",
+        "raw_response_sha256": "b50726b6a56ec2d9b33ed11bd26e3543edbbeb4d6b74fd9b1986eb83fd9c0191"
+      }
+    ],
+    "estimated_cost_micros": 193796,
+    "diagnostics": [
+      {
+        "formal_acceptance": false,
+        "parent_raw_sha256": "b50726b6a56ec2d9b33ed11bd26e3543edbbeb4d6b74fd9b1986eb83fd9c0191",
+        "parent_request_id": "f4b3ba5dbd23460ba811bef178333cb5:ada:3",
+        "report": {
+          "errors": [
+            {
+              "category": "structure",
+              "code": "maxLength_violated",
+              "dependent_checks_skipped": false,
+              "path": [
+                "reason"
+              ],
+              "pointer": "/reason",
+              "repair": null,
+              "rule": "String length must satisfy maxLength=600."
+            }
+          ],
+          "skipped_checks": [
+            "complete_host_validation:public_contract_errors"
+          ],
+          "total_errors": 1,
+          "truncated": false,
+          "version": "contract-repair-v1"
+        }
+      }
+    ],
+    "reason_characters": 718,
+    "reason_max_characters": 600,
+    "correction_requests": 0,
+    "independent_semantic_reviews": 0,
+    "full_eight_clause_started": false,
+    "sandbox_started": false,
+    "external_artifact_acceptance": false,
+    "execution_times_utc": [
+      "2026-10-25T17:14:16.379419+00:00",
+      "2026-10-25T17:19:38.830395+00:00"
+    ]
+  },
+  "stage_snapshot": {
+    "runs": 56,
+    "requests": 405,
+    "input_tokens": 2193086,
+    "output_tokens": 1213047,
+    "occupied_micros": 22478572,
+    "plan_sha256": "d84bd978678743d635f1500365527aedee3adec57a7e0658000c59c097c61925",
+    "ledger_fingerprint": "647c6bb9b47d84413170ece4a1db3662e407a47cea835c56108b82137ab78fa6",
+    "unknowns": [
+      {
+        "id": "1d777451f3774261a53707a6ef0511d8:ada:0",
+        "status": "UNKNOWN",
+        "reserve_cost": 114768,
+        "actual_cost": null,
+        "error": "timeout_unknown"
+      },
+      {
+        "id": "3301180a21464a029e8046ff6256359d:ada:9",
+        "status": "UNKNOWN",
+        "reserve_cost": 188496,
+        "actual_cost": null,
+        "error": "http_failure"
+      }
+    ]
+  },
+  "new_total_requests": 8,
+  "new_total_estimated_cost_micros": 253434,
+  "remaining_budget_micros": 17521428,
+  "status_counts": {
+    "SETTLED": 403,
+    "UNKNOWN": 2
+  },
+  "progress_percent": 77,
+  "progress_basis": "engineering milestone estimate; seven interface gates complete, no business qualification or complete Gate A",
+  "actual_terminal": "INCOMPLETE_CONTRACT_LIMIT",
+  "paid_process_exited": true,
+  "counterfactual_diagnostic": {
+    "classification": "OFFLINE_ONLY_NOT_ACCEPTANCE",
+    "changed_field": "top-level reason replaced only in memory",
+    "all_parameters_unchanged": true,
+    "full_program_contract_passed": true,
+    "critique_findings": 5,
+    "would_enter_phase": "relation_repair",
+    "original_result_unchanged": true,
+    "no_business_semantic_conclusion": true,
+    "independent_verification": "bound_recovery_integration_design"
+  }
+}
