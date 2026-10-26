@@ -10,6 +10,7 @@ import json
 
 from ada.adapters.catalog import canonical, digest
 from ada.domain.contracts import Action
+from ada.domain.action_audit import LEGACY, validate_policy
 
 VERSION = 'thin-contract-v1'
 HASH_FIELDS = ('requirements_sha256', 'plan_sha256', 'critique_sha256')
@@ -70,7 +71,7 @@ def _action_schema(schema):
     return {'anyOf': alternatives}
 
 
-def prepare(envelope, full_payload, *, request_id, version=VERSION):
+def prepare(envelope, full_payload, *, request_id, version=VERSION, audit_policy=LEGACY):
     """Detach a payload and bind only proven constant management fields.
 
     The feature flag belongs to the caller: do not call for legacy requests.
@@ -78,6 +79,7 @@ def prepare(envelope, full_payload, *, request_id, version=VERSION):
     """
     if version != VERSION or not isinstance(request_id, str) or not request_id:
         raise ValueError('thin_identity_required')
+    validate_policy(audit_policy)
     if not isinstance(envelope, dict) or not isinstance(envelope.get('state'), dict):
         raise ValueError('thin_envelope_required')
     payload = copy.deepcopy(full_payload)
@@ -90,6 +92,8 @@ def prepare(envelope, full_payload, *, request_id, version=VERSION):
     except (KeyError, TypeError):
         raise ValueError('thin_action_contract') from None
     bound = {'action': {}, 'parameters': {}}
+    if audit_policy != LEGACY:
+        bound['audit_policy'] = audit_policy
     tools = props['tool'].get('enum', [])
     if len(tools) == 1:
         bound['action']['tool'] = tools[0]
@@ -119,7 +123,8 @@ def prepare(envelope, full_payload, *, request_id, version=VERSION):
             parameter['properties'].pop(name)
             parameter['required'].remove(name)
     payload['response_format']['json_schema']['schema'] = schema
-    payload['response_format']['json_schema']['name'] = 'ada_thin_action_v1'
+    payload['response_format']['json_schema']['name'] = ('ada_thin_action_v1' if audit_policy == LEGACY
+                                                       else 'ada_thin_action_audit_v2')
     # Earlier prompts describe the full action. Explicitly state that the wire
     # schema wins for management fields, without rewriting any business prompt.
     omitted = sorted(bound['action']) + ['parameters.' + k for k in sorted(bound['parameters'])]
@@ -192,7 +197,7 @@ def _unique_object(pairs):
     return result
 
 
-def expand(raw, binding, current_envelope, *, request_id):
+def expand(raw, binding, current_envelope, *, request_id, audit_policy=LEGACY):
     """Return a canonical host Action; raw ledger text is never changed.
 
     Full host tool validation MUST run after this function before committing.
@@ -202,13 +207,17 @@ def expand(raw, binding, current_envelope, *, request_id):
     if (not isinstance(binding, Binding) or binding.version != VERSION
             or request_id != binding.request_id or digest(current_envelope) != binding.envelope_sha256):
         raise ValueError('thin_stale_binding')
+    validate_policy(audit_policy)
+    bound = json.loads(binding.fields_json)
+    bound_policy = validate_policy(bound['audit_policy'] if 'audit_policy' in bound else LEGACY)
+    if bound_policy != audit_policy:
+        raise ValueError('thin_audit_policy_mismatch')
     try:
         value = json.loads(raw, object_pairs_hook=_unique_object,
                            parse_constant=lambda _: (_ for _ in ()).throw(ValueError('thin_non_json_number')))
     except (json.JSONDecodeError, TypeError):
         raise ValueError('thin_invalid_json') from None
     _shape(value, json.loads(binding.schema_json))
-    bound = json.loads(binding.fields_json)
     for name, item in bound['action'].items():
         if name in value:
             raise ValueError('thin_bound_field_supplied')
@@ -217,5 +226,5 @@ def expand(raw, binding, current_envelope, *, request_id):
         if name in value['parameters']:
             raise ValueError('thin_bound_field_supplied')
         value['parameters'][name] = item
-    Action.parse(value)
+    Action.parse(value, audit_policy=audit_policy)
     return canonical(value).decode()

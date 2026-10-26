@@ -8,6 +8,8 @@ from ada.domain.readiness import (TOOLS, VERSION, tool_contract, condition_revie
                                  HOST_DISPOSITION_REVIEW_MODE_V2)
 from ada.state.control import Reservation
 from ada.domain.relation_reasoning import TOOLS as RELATION_TOOLS
+from ada.domain.action_audit import (LEGACY, SEPARATED, validate_policy, policy_from_manifest,
+                                     audit_metadata, action_json)
 
 SYSTEM = (
  'You are ADA, a data-readiness investigator, not the target business agent. '
@@ -53,6 +55,17 @@ class _RequestNotSent(ModelCallError):
 
 
 class ReadinessModel(OpenAICompatibleProposalModel):
+    @property
+    def audit_policy(self):
+        return validate_policy(getattr(self, '_audit_policy', LEGACY))
+
+    def bind_audit_policy(self, version):
+        """Select once from trusted host configuration, never model context."""
+        validate_policy(version)
+        if hasattr(self, '_audit_policy') and self._audit_policy != version:
+            raise ModelCallError('action_audit_policy_rebind_denied')
+        self._audit_policy = version
+
     def _thin_enabled(self):
         value=getattr(self,'interface_version',None)
         if value not in (None,'thin-contract-v1'):
@@ -99,6 +112,9 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             binding=getattr(self,'_thin_bindings',{}).get(getattr(self,'_thin_request_id',None))
             if binding is None or binding.wire_payload_sha256!=digest(payload):
                 raise _RequestNotSent('thin_projected_payload_unbound')
+            bound=json.loads(binding.fields_json)
+            if validate_policy(bound.get('audit_policy',LEGACY))!=self.audit_policy:
+                raise _RequestNotSent('thin_audit_policy_mismatch')
         try:
             self._check_knowledge()  # After reservation, but before entering transport.
         except ModelCallError as exc:
@@ -132,7 +148,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                 value=json.loads(raw,object_pairs_hook=_unique_object,
                     parse_constant=lambda _: (_ for _ in ()).throw(ValueError('invalid_json_constant')))
                 if not isinstance(value,dict):raise ValueError('invalid_wire_object')
-            else:Action.parse(json.loads(raw))
+            else:Action.parse(action_json(raw,self.audit_policy),audit_policy=self.audit_policy)
         except (ValueError, TypeError):
             metered.setdefault('error','invalid_proposal')
         return raw, metered
@@ -161,7 +177,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         from dataclasses import replace
         full=self._project_full(envelope,thin=True)
         from ada.adapters.thin_contract import prepare
-        try:payload,binding=prepare(envelope,full,request_id=request_id)
+        try:payload,binding=prepare(envelope,full,request_id=request_id,audit_policy=self.audit_policy)
         except ValueError as exc:raise ModelCallError(str(exc)) from None
         # Owner payload repeats the schema in the user message; replace the
         # duplicate with the actual wire schema, not the old four-field action.
@@ -184,6 +200,12 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         return payload,replace(binding,wire_payload_sha256=digest(payload))
 
     def _project_full(self, envelope, *, thin=False):
+        from ada.adapters.audit_text_policy import apply_payload
+        # Keep the historical builder byte-for-byte available. New policy only
+        # changes the detached public contract and audit guidance afterwards.
+        return apply_payload(self._project_full_legacy(envelope,thin=thin),self.audit_policy)
+
+    def _project_full_legacy(self, envelope, *, thin=False):
         if self.config.data_rule != 'readiness_projection_v1':
             raise ModelCallError('readiness_projection_policy_required')
         if not isinstance(envelope,dict) or set(envelope)!={'role','specification','state','observations','documents'}:
@@ -404,6 +426,22 @@ class StageAccountedModel:
         self.contract_repair_config=contract_repair_config
         self._repair_store=None
 
+    @property
+    def audit_policy(self):
+        return self.model.audit_policy
+
+    def _check_audit_policy(self):
+        """Compare trusted run provenance with the selected adapter policy."""
+        row=self.ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(self.run_id,)).fetchone()
+        try:
+            if row is None:raise ValueError('action_audit_run_missing')
+            policy=policy_from_manifest(json.loads(row[0]))
+            if policy!=self.model.audit_policy:
+                raise ValueError('action_audit_run_policy_mismatch')
+            return policy
+        except (ValueError,TypeError) as exc:
+            raise ModelCallError(str(exc)) from None
+
     def bind_repair_store(self,store):
         from ada.state.readiness_store import ReadinessStore
         if not isinstance(store,ReadinessStore) or store.run_id!=self.run_id:
@@ -487,9 +525,11 @@ class StageAccountedModel:
         self._check_repair_config(self.model.config,child_config)
         self._check_frozen_request(child,child_config,payload)
         self.model._check_knowledge(envelope)
-        host=expand(child['response'],binding,envelope,request_id=request_id)
+        policy=self._check_audit_policy()
+        host=expand(child['response'],binding,envelope,request_id=request_id,audit_policy=policy)
         return dict(child,host_interpretation={'raw':host,'thin_binding':asdict(binding),
-            'envelope_sha256':digest(envelope),'contract_repair':receipt})
+            'envelope_sha256':digest(envelope),'contract_repair':receipt,
+            **audit_metadata(json.loads(host),policy)})
 
     @staticmethod
     def _check_repair_config(parent,child):
@@ -530,7 +570,8 @@ class StageAccountedModel:
         binding=self.model._thin_bindings[request_id]
         schema=json.loads(binding.schema_json)
         def complete(candidate):
-            host=json.loads(expand(json.dumps(candidate,ensure_ascii=False),binding,envelope,request_id=request_id))
+            host=json.loads(expand(json.dumps(candidate,ensure_ascii=False),binding,envelope,
+                                   request_id=request_id,audit_policy=self.audit_policy))
             return host_validate(host)
         report=diagnose(value,schema,host_validate=complete)
         if not report.errors and not report.skipped_checks:
@@ -601,6 +642,7 @@ class StageAccountedModel:
                 or row.get('error') is not None or not isinstance(row.get('response'),str)):
             raise ModelCallError('original_request_not_settled_success')
         frozen=self._frozen_config(request_id)
+        policy=self._check_audit_policy()
         original=dict(self.model.__dict__)
         try:
             self.model.config=frozen
@@ -629,11 +671,14 @@ class StageAccountedModel:
                 from ada.adapters.thin_contract import expand
                 from dataclasses import asdict
                 binding=self.model._thin_bindings[request_id]
-                host=expand(row['response'],binding,envelope,request_id=request_id)
-                interpretation={'raw':host,'thin_binding':asdict(binding),'envelope_sha256':digest(envelope)}
+                host=expand(row['response'],binding,envelope,request_id=request_id,audit_policy=policy)
+                interpretation={'raw':host,'thin_binding':asdict(binding),'envelope_sha256':digest(envelope),
+                                **audit_metadata(json.loads(host),policy)}
             else:
-                Action.parse(json.loads(row['response']))
-                interpretation={'raw':row['response'],'envelope_sha256':digest(envelope)}
+                value=action_json(row['response'],policy)
+                Action.parse(value,audit_policy=policy)
+                interpretation={'raw':row['response'],'envelope_sha256':digest(envelope),
+                                **audit_metadata(value,policy)}
             return dict(row,host_interpretation=interpretation)
         except ValueError as exc:
             raise ModelCallError('original_request_invalid_host_interpretation') from exc
@@ -674,6 +719,7 @@ class StageAccountedModel:
     def _propose_guarded(self,envelope,request_id,requirement_id):
         from dataclasses import asdict
         from ada.state import priority_delivery_runtime as priority
+        self._check_audit_policy()
         version=self.ledger.plan.get('version')
         if version in ('gate-a-stage-plan-v29-relation-reasoning',priority.VERSION):
             if version==priority.VERSION:request_config=priority.request_config
@@ -696,6 +742,7 @@ class StageAccountedModel:
     def _account_payload(self,envelope,request_id,requirement_id,payload):
         """Called only inside the shared ledger sender guard with exact wire data."""
         from dataclasses import asdict
+        self._check_audit_policy()
         cfg=self.model.config
         self.ledger.validate_model(self.run_id,asdict(cfg),request_id)
         # Byte envelope conservatively reserves one token per byte + message framing.
@@ -745,13 +792,17 @@ class StageAccountedModel:
         return proposal,usage
 
     def _host_response(self,raw,usage,envelope,request_id):
-        if getattr(self.model,'interface_version',None)!='thin-contract-v1':return raw,usage
+        policy=self._check_audit_policy()
+        if getattr(self.model,'interface_version',None)!='thin-contract-v1':
+            if policy==LEGACY:return raw,usage
+            return raw,dict(usage,**audit_metadata(action_json(raw,policy),policy))
         from dataclasses import asdict
         from ada.adapters.thin_contract import expand
         self.model._check_knowledge(envelope)  # Including settled replay.
         binding=getattr(self.model,'_thin_bindings',{}).get(request_id)
-        try:host=expand(raw,binding,envelope,request_id=request_id)
+        try:host=expand(raw,binding,envelope,request_id=request_id,audit_policy=policy)
         except ValueError as exc:raise ModelCallError(str(exc)) from None
         import hashlib
         return host,dict(usage,raw_wire_sha256=hashlib.sha256(raw.encode()).hexdigest(),
-            host_action_sha256=hashlib.sha256(host.encode()).hexdigest(),thin_binding=asdict(binding))
+            host_action_sha256=hashlib.sha256(host.encode()).hexdigest(),thin_binding=asdict(binding),
+            **audit_metadata(json.loads(host),policy))

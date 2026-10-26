@@ -1,0 +1,67 @@
+{
+  "version": "audit-text-successor-independent-integration-review-v1",
+  "review_kind": "READ_ONLY_SOURCE_REVIEW_NOT_DEDICATED_CODEX_REVIEW_OR_BUSINESS_ACCEPTANCE",
+  "reviewed_base": "a10e3f766e7130ce7f7d2f5fc9b25f1ac4194ea7",
+  "scope": [
+    "src/ada/state/audit_text_successor_bridge.py",
+    "src/ada/cli_gate_a_priority.py",
+    "src/ada/state/gate_a_delivery.py",
+    "scripts/priority_interface_preflight.py"
+  ],
+  "findings": [
+    {
+      "priority": "P2",
+      "id": "design-review-whole-file-binding",
+      "status": "FIXED_AND_REVIEWED",
+      "problem": "The first load_freeze revision validated only selected review fields, allowing the four approved review conditions to change without rejection.",
+      "fix_observed": "Current load_freeze compares full raw review SHA256 to AUDIT_AUTHORIZATION.required_review_sha256 before parsing.",
+      "verification": "Current load_freeze checks the complete approved review hash before parsing; source inspection, dedicated tamper test remains in author suite."
+    },
+    {
+      "priority": "P2",
+      "id": "readonly-journal-construction",
+      "status": "FIXED_AND_REVIEWED",
+      "problem": "ReadinessStore followed by PRAGMA query_only still created a missing run.lock and opened SQLite read/write.",
+      "reproduced": "Temporary fixture with missing lock gained one run.lock file under the original two-line construction sequence. No real journal or model data was read.",
+      "fix_observed": "Current rebind_runs uses ReadOnlyReadinessStore for all historical journals and readonly sessions; that class requires an existing lock, opens mode=ro/query_only and rejects save/append/artifact. Active mutation sessions reopen the proper writer rather than disabling query_only on an RO handle.",
+      "verification": "Independent temporary probe: missing lock rejected with unchanged file set; valid read-only journal rejects save/append/artifact and SQL dump unchanged. Handoff tests reopen active writer after readonly export. Initial probe used a symlinked /var parent and was correctly rejected; repeated under canonical /private/tmp."
+    },
+    {
+      "priority": "P1",
+      "id": "qualification-first-export-writes",
+      "status": "FIXED_AND_REVIEWED",
+      "problem": "First qualification review export runs in a readonly session, but qualification_packet appends priority_candidate_frozen if not already present. execute_unit did not freeze a successful qualification before closing its writer, so a successful new qualification cannot reach its first independent export.",
+      "required": "Freeze a successful candidate during an authorized writer operation, keep export readonly, and test success to export to review registration to admission/full transition.",
+      "verification": "Six new legacy/v2 integration cases cover absent freeze zero-write rejection, writer freeze, readonly export, two full raw review records, admission/full registration, and completed qualification resume with forbidden transport and idempotent freeze."
+    }
+  ],
+  "verified_by_source": [
+    "Old seven interface evidence is reconstructed through actual original_request_reader and interface_packet; corrected fourth includes the old bound chain separately from v2 compatibility.",
+    "Old failed qualification is pinned by manifest, request rows, whole journal hashes, rebuilt projection/schema and one exact reason diagnostic; it is not retroactively passed.",
+    "New bridge distinguishes legacy evidence from v2 provider calls and compares detached business transitions/authority results.",
+    "Replay verifies manifest-selected audit policy against original reconstruction and checks audit metadata from original action text.",
+    "New registration with a copied old manifest has no legacy preservation bypass when run_id is absent."
+  ],
+  "limitations": [
+    "The actual .local ledger, model outputs and scoring answers were not read by this review.",
+    "No paid calls, credentials, original journal mutations or source edits.",
+    "Whole-route actual-copy CLI validation and dedicated Codex Review remain separate."
+  ],
+  "verdict": "NO_REMAINING_ACTIONABLE_FINDINGS_IN_REVIEWED_SCOPE",
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest -q tests/integration/test_audit_successor_review_handoff.py tests/integration/test_priority_admission.py",
+    "passed": 39,
+    "seconds": 19.85,
+    "new_tests": 6,
+    "model_api_calls": 0
+  },
+  "reviewed_file_sha256": {
+    "src/ada/state/audit_text_successor_bridge.py": "43ec4393a9c45dd982f0cfee2d455e006f937ebcb230e7195f16d8fc69044ab8",
+    "src/ada/cli_gate_a_priority.py": "45919542b7fdbc18dc87c78bc54198001aff6447d4658664c88fdbd3332baf1c",
+    "src/ada/state/gate_a_delivery.py": "c4972e2364f8d250a361925f0d5bd925d15a8372e23cf13330880e31d2b432c2",
+    "scripts/priority_interface_preflight.py": "da0b92044efd6b1931e685ef0cfc39011877f38424ddfdc005bdd2843f7ca6b4",
+    "src/ada/state/readiness_store.py": "bb0fc4f3ff7ad41fb5e67ffef524ba8022fb68afa9e7952a23ec354a32310da7",
+    "src/ada/state/priority_admission.py": "538c78418c10410c9c75d2553feb49f692c61efebc55643ffee2b4076e7ff636",
+    "tests/integration/test_audit_successor_review_handoff.py": "399b0666158e8c87107bff2e3aa9cf02f4a5dcfa172a7ab53d9ba99fa94ceb73"
+  }
+}

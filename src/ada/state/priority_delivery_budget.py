@@ -30,7 +30,18 @@ BOUND_RECOVERY = {
     'max_stage_requests':445,'max_new_requests':48,'max_new_runs':5,
     'correction_input_cap':BOUND_CORRECTION_CAP,
 }
+AUDIT_SUCCESSOR = {
+    'version':'priority-audit-text-successor-v1',
+    'prior_plan_sha256':'d84bd978678743d635f1500365527aedee3adec57a7e0658000c59c097c61925',
+    'prior_ledger_fingerprint':'647c6bb9b47d84413170ece4a1db3662e407a47cea835c56108b82137ab78fa6',
+    'retired_qualification_run_id':'f4b3ba5dbd23460ba811bef178333cb5',
+    'audit_policy':'action-audit-v2',
+    'max_stage_requests':449,'max_stage_runs':58,
+    'max_new_requests':44,'max_new_runs':2,
+    'retired_ordinary_slots':1,'retired_correction_slots':1,
+}
 QUALIFICATION = 'priority-qualification'
+RETIRED_QUALIFICATION = 'priority-retired-qualification'
 FULL = 'priority-full-eight'
 COMPATIBILITY = tuple('priority-interface-'+x for x in
     ('plan','draft','critique','repair','correction','investigation','owner'))
@@ -108,6 +119,10 @@ def _plan(plan):
     expected=proposal(plan.get('baseline'))
     if 'bound_reference_recovery' in plan:
         expected['bound_reference_recovery']=copy.deepcopy(BOUND_RECOVERY)
+    if 'audit_text_successor' in plan:
+        if 'bound_reference_recovery' not in plan:
+            raise ValueError('priority_audit_successor_requires_bound_history')
+        expected['audit_text_successor']=copy.deepcopy(AUDIT_SUCCESSOR)
     if plan!=expected:
         raise ValueError('priority_proposal_changed_or_unapproved')
 
@@ -117,10 +132,21 @@ def bound_recovery(plan):
     return isinstance(plan,dict) and plan.get('bound_reference_recovery')==BOUND_RECOVERY
 
 
-def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_requests=0, plan=None):
-    """Caps describe a slot; they never create a run, request or authorization."""
+def audit_successor(plan):
+    return isinstance(plan,dict) and plan.get('audit_text_successor')==AUDIT_SUCCESSOR
+
+
+def _schedule(unit, plan):
+    if unit==RETIRED_QUALIFICATION and audit_successor(plan):
+        return SCHEDULES[QUALIFICATION][:4]
     if unit not in SCHEDULES:
         raise ValueError('priority_unknown_unit')
+    return SCHEDULES[unit]
+
+
+def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_requests=0, plan=None):
+    """Caps describe a slot; they never create a run, request or authorization."""
+    schedule=_schedule(unit,plan)
     _integer(ordinary_index,'ordinary_index');_integer(owner_requests,'owner_requests')
     if role not in {'ada','owner'}:
         raise ValueError('priority_role_invalid')
@@ -135,9 +161,9 @@ def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_req
             raise ValueError('priority_correction_not_available')
         cap=BOUND_CORRECTION_CAP if special else CORRECTION_CAP
     elif kind=='ordinary':
-        if ordinary_index>=len(SCHEDULES[unit]):
+        if ordinary_index>=len(schedule):
             raise ValueError('priority_ordinary_slot_exhausted')
-        cap=SCHEDULES[unit][ordinary_index]
+        cap=schedule[ordinary_index]
     else:
         raise ValueError('priority_request_kind_invalid')
     if unit in COMPATIBILITY:
@@ -159,20 +185,25 @@ def validate_sequence(plan, runs, *, unknowns=None):
     """
     _plan(plan)
     check_unknowns(plan['baseline']['unknowns'] if unknowns is None else unknowns)
-    if not isinstance(runs,list) or len(runs)>len(UNITS):
+    allowed=UNITS+((RETIRED_QUALIFICATION,) if audit_successor(plan) else ())
+    if not isinstance(runs,list) or len(runs)>len(allowed):
         raise ValueError('priority_runs_invalid')
     units=set(); run_ids=set(); request_ids=set(); summaries={}; occupied=0
     occupied_input=BASELINE['input_tokens']; occupied_output=BASELINE['output_tokens']
     for run in runs:
         if not isinstance(run,dict):raise ValueError('priority_run_record_invalid')
         unit=run.get('unit');run_id=run.get('run_id')
-        if unit not in UNITS or unit in units:
+        if unit not in allowed or unit in units:
             raise ValueError('priority_duplicate_or_unknown_unit')
         if not isinstance(run_id,str) or not run_id or run_id in run_ids:
             raise ValueError('priority_duplicate_or_invalid_run_id')
         units.add(unit);run_ids.add(run_id)
         rows=run.get('requests')
         if not isinstance(rows,list):raise ValueError('priority_request_records_required')
+        if unit==RETIRED_QUALIFICATION and (run_id!=AUDIT_SUCCESSOR['retired_qualification_run_id']
+                or len(rows)!=4 or any(not isinstance(row,dict) or row.get('status')!='SETTLED' or row.get('kind')!='ordinary'
+                    or row.get('role')!='ada' for row in rows)):
+            raise ValueError('priority_retired_qualification_changed')
         normal=0; corrections=0; owners=0; accounted=0; by_id={}; pending=False
         failed=set()
         for row in rows:
@@ -219,7 +250,7 @@ def validate_sequence(plan, runs, *, unknowns=None):
             else:raise ValueError('priority_request_status_invalid')
             accounted+=cost;occupied_input+=inp;occupied_output+=out
             request_ids.add(rid);by_id[rid]=row
-        if len(rows)>len(SCHEDULES[unit])+int(unit in {QUALIFICATION,FULL}
+        if len(rows)>len(_schedule(unit,plan))+int(unit in {QUALIFICATION,FULL}
                 or bound_recovery(plan) and unit==COMPATIBILITY[3]):
             raise ValueError('priority_run_request_limit')
         summaries[unit]={'ordinary':normal,'corrections':corrections,'owner_requests':owners,
@@ -275,6 +306,13 @@ def validate_ledger_totals(plan, runs, current_totals):
 
 
 def _prerequisites(unit, state, admissions, plan=None):
+    if audit_successor(plan):
+        if unit not in {QUALIFICATION,FULL}:
+            raise ValueError('priority_audit_successor_historical_run_sealed')
+        retired=state['units'].get(RETIRED_QUALIFICATION)
+        if (not retired or retired['ordinary']!=4 or retired['corrections'] or retired['pending']
+                or retired['failed']!=[AUDIT_SUCCESSOR['retired_qualification_run_id']+':ada:3']):
+            raise ValueError('priority_retired_qualification_required')
     if bound_recovery(plan) and unit not in COMPATIBILITY[:4]:
         repaired=state['units'].get(COMPATIBILITY[3])
         if (not repaired or repaired['corrections']!=1 or repaired['failed'] or repaired['pending']):
@@ -325,9 +363,11 @@ def assess_admission(plan, runs, *, unit, run_id, request_id, role='ada', kind='
     after=validate_sequence(plan,staged,unknowns=unknowns)
     protected=future_reservation(plan,staged)
     total=check_affordability(state['accounted_micros'],caps['cost_micros'],protected['protected_micros'])
-    request_limit=BOUND_RECOVERY['max_stage_requests'] if bound_recovery(plan) else 444
+    request_limit=(AUDIT_SUCCESSOR['max_stage_requests'] if audit_successor(plan)
+                   else BOUND_RECOVERY['max_stage_requests'] if bound_recovery(plan) else 444)
+    run_limit=AUDIT_SUCCESSOR['max_stage_runs'] if audit_successor(plan) else 57
     if (total>BUDGET or BASELINE['requests']+after['new_requests']+protected['protected_requests']>request_limit
-            or BASELINE['runs']+after['new_runs']>57
+            or BASELINE['runs']+after['new_runs']>run_limit
             or after['input_tokens']+protected['protected_input_tokens']>plan['max_stage_input_tokens']
             or after['output_tokens']+protected['protected_output_tokens']>plan['max_stage_output_tokens']):
         raise ValueError('priority_complete_future_route_unfunded')

@@ -164,7 +164,7 @@ def record_bound_interface_recovery(ledger):
     return store.append(Identity(),'priority_interface_recovery_checked',value)
 
 
-def qualification_packet(ledger):
+def qualification_packet(ledger, *, read_only=False):
     from ada.state import priority_delivery_runtime as runtime
     from ada.state import priority_delivery_budget as policy
     entries=[v for v in runtime.records(ledger) if v['unit']==policy.QUALIFICATION]
@@ -192,7 +192,9 @@ def qualification_packet(ledger):
         'method':state.get('method_reference'),'event_count':count,'events_sha256':digest(events[:count])}
     if frozen and (len(frozen)!=1 or frozen[0]['payload']!=packet):
         raise ValueError('priority_qualification_frozen_candidate_changed')
-    if not frozen:store.append(Identity(),'priority_candidate_frozen',packet)
+    if not frozen:
+        if read_only: raise ValueError('priority_candidate_freeze_required')
+        store.append(Identity(),'priority_candidate_frozen',packet)
     return packet
 
 

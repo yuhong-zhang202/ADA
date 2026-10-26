@@ -7,6 +7,7 @@ from langgraph.graph import StateGraph,START,END
 from ada.adapters.catalog import digest
 from ada.adapters.cloud import ModelCallError
 from ada.domain.contracts import Action
+from ada.domain.action_audit import LEGACY, policy_from_manifest, audit_metadata, action_json
 from ada.domain.readiness import CONDITION_REVIEW_MODES,COUNTEREXAMPLE_REVIEW_MODES,MAX_REQUIREMENTS,DataRequirement,merge_revision,validate_scope,validate_revision_access,validate_revision,validate_analysis
 from ada.domain.requirement_trace import analysis_items,resolve_analysis,resolve_pointer_analysis
 from ada.domain.requirement_drafting import append_clause_batch,clause_capacity
@@ -69,7 +70,8 @@ def validate_correction_candidate(value, state, specification):
     or corrected proposal is admitted without the original complete validators.
     """
     candidate=copy.deepcopy(state)
-    action=resolve_references(Action.parse(copy.deepcopy(value)),candidate)
+    action=resolve_references(Action.parse(copy.deepcopy(value),
+        audit_policy=policy_from_manifest(candidate.get('manifest',{}))),candidate)
     allowed,reason=check(action,candidate)
     if not allowed:raise ValueError('host_policy_rejected')
     if (action.tool=='repair_relations'
@@ -325,6 +327,12 @@ def validate_candidate_seed(seed,manifest,source):
 
 
 def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None,candidate_seed=None,acceptance_review=None):
+    audit_policy=policy_from_manifest(manifest)
+    if getattr(model,'audit_policy',LEGACY)!=audit_policy:
+        raise ValueError('action_audit_run_policy_mismatch')
+    if not offline_owner and getattr(tools,'owner_model',None) is not None:
+        if getattr(tools.owner_model,'audit_policy',LEGACY)!=audit_policy:
+            raise ValueError('action_audit_owner_policy_mismatch')
     if manifest.get('recovery_review') is not None and (
             manifest['recovery_review']!=recovery.VERSION or not manifest.get('independent_acceptance_required')):
         raise ValueError('recovery_requires_independent_acceptance')
@@ -520,10 +528,11 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     'host_action_sha256':raw_sha,'thin_binding':usage.get('thin_binding'),
                     'raw_is_host_interpretation':bool(usage.get('thin_binding')),
                     'projection_sha256':original['projection'],'envelope':envelope,
-                    'usage_event_id':usage_event})
+                    'usage_event_id':usage_event,**(audit_metadata(action_json(raw,audit_policy),audit_policy)
+                                                  if audit_policy!=LEGACY else {})})
             else:store.append(identity,'model_usage',usage)
             # Settled request can be replayed after interruption before this checkpoint.
-            action=resolve_references(Action.parse(json.loads(raw)),d)
+            action=resolve_references(Action.parse(action_json(raw,audit_policy),audit_policy=audit_policy),d)
             d['model_calls']+=1
             d['action']=vars(action)
             d['action_origin']='model'
@@ -642,7 +651,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         return {'data':d,'stop':False}
 
     def gate(s):
-        d=s['data']; action=Action.parse(d['action'])
+        d=s['data']; action=Action.parse(d['action'],audit_policy=audit_policy)
         allowed,reason=check(action,d)
         d['gate_id']=store.append(identity,'gate',{'action_id':d['action_id'],'allowed':allowed,'reason':reason})
         if not allowed:
@@ -655,7 +664,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
     def execute(s):
         d=s['data']
         if not d.get('action'): return {'data':d,'stop':False}
-        action=Action.parse(d['action']); p=action.parameters; tool=action.tool
+        action=Action.parse(d['action'],audit_policy=audit_policy); p=action.parameters; tool=action.tool
         stop=False; owner_requested=False
         previous_requirements_sha256=digest(d['requirements'])
         previous_alignments=d['alignments']

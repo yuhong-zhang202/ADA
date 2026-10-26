@@ -1,0 +1,20 @@
+{
+  "verified_date": "2026-10-26",
+  "method": "Official web pages opened; no provider API calls",
+  "model": "qwen3.7-plus-2026-05-26",
+  "region": "cn-beijing",
+  "input_range": "0 < input_tokens <= 256000",
+  "input_cny_per_million": 2,
+  "output_cny_per_million_including_thinking": 8,
+  "max_completion_tokens": 12288,
+  "extra_output_token_reserve": 10,
+  "reserved_output_tokens": 12298,
+  "max_input_cap": 190000,
+  "sources": [
+    "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions"
+  ],
+  "discounts_cache_credits_assumed": false,
+  "not_provider_invoice": true,
+  "model_api_calls": 0
+}

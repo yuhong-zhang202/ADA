@@ -106,6 +106,13 @@ def canonical_settled_usage(original):
             raise ValueError('delivery_usage_original_accounting_invalid')
     if interpretation.get('thin_binding'):
         usage['thin_binding']=copy.deepcopy(interpretation['thin_binding'])
+    from ada.domain.action_audit import LEGACY, audit_metadata, action_json, validate_policy
+    audit_policy = validate_policy(interpretation.get('audit_policy', LEGACY))
+    expected_audit = (audit_metadata(action_json(host, audit_policy), audit_policy)
+                      if audit_policy != LEGACY else {})
+    if {k: interpretation[k] for k in ('audit_policy', 'audit_warnings') if k in interpretation} != expected_audit:
+        raise ValueError('delivery_usage_audit_metadata_changed')
+    usage.update(expected_audit)
     repair=interpretation.get('contract_repair')
     if repair is not None:
         if (not isinstance(repair,dict) or repair.get('repair_request_id')!=original['id']
@@ -130,6 +137,8 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
     from ada.state import relation_reasoning as relations
     from ada.domain.relation_reasoning import TOOLS
     from ada.agent.readiness import resolve_references
+    from ada.domain.action_audit import LEGACY, policy_from_manifest, action_json
+    audit_policy = policy_from_manifest(state['manifest'])
     if not callable(original_request_reader):
         raise ValueError('delivery_original_request_reader_required')
     replay = {'manifest': state['manifest'], 'phase': 'relation_plan', 'requirements': [],
@@ -167,6 +176,11 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
             # from its fixed model configuration; never trust event hashes as
             # the source of an expanded response.
             expected = original.get('host_interpretation', {})
+            if expected.get('audit_policy', LEGACY) != audit_policy:
+                raise ValueError('delivery_original_audit_policy_changed')
+            audit_keys = ('audit_policy', 'audit_warnings')
+            if {k: p[k] for k in audit_keys if k in p} != {k: expected[k] for k in audit_keys if k in expected}:
+                raise ValueError('delivery_response_audit_metadata_changed')
             if (p.get('thin_binding') != expected.get('thin_binding')
                     or p.get('raw_is_host_interpretation') != bool(expected.get('thin_binding'))):
                 raise ValueError('delivery_original_thin_binding')
@@ -191,7 +205,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
                         or binding['response_event_id'] in used_responses):
                     raise ValueError('delivery_response_action_binding')
                 raw=response_raw[binding['response_event_id']]
-                reconstructed = resolve_references(Action.parse(json.loads(raw)), replay)
+                reconstructed = resolve_references(Action.parse(action_json(raw, audit_policy), audit_policy=audit_policy), replay)
                 if vars(reconstructed) != {k:p[k] for k in ('tool','parameters','reason','evidence_ids')}:
                     raise ValueError('delivery_response_action_binding')
                 replay['model_calls'] += 1
@@ -228,7 +242,8 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
                 continue
             tool = action['tool']
             if tool in TOOLS:
-                parsed = Action.parse({k: action[k] for k in ('tool','parameters','reason','evidence_ids')})
+                parsed = Action.parse({k: action[k] for k in ('tool','parameters','reason','evidence_ids')},
+                                      audit_policy=audit_policy)
                 # The gate sees the count before this execution.
                 replay['tool_calls'] -= 1
                 if completed or not relations.gate(parsed, replay)[0]:

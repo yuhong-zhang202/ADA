@@ -127,13 +127,15 @@ def _seed_critique():
             'coverage_note': 'Prior-stage software fixture; not an independent quality judgment.'}
 
 
-def _offline_adapter():
+def _offline_adapter(audit_policy='action-audit-v1'):
     config = expected_config(20000)
     config['provider_parameters'] = tuple(tuple(x) for x in config['provider_parameters'])
     # Do not even inspect the user's real credential variable during preflight.
     config['credential_ref'] = 'env:ADA_NEUTRAL_PREFLIGHT_NO_CREDENTIAL'
     adapter = ReadinessModel(CloudConfig(**config), None)
     adapter.interface_version = 'thin-contract-v1'
+    if audit_policy != 'action-audit-v1':
+        adapter.bind_audit_policy(audit_policy)
     return adapter
 
 
@@ -143,8 +145,8 @@ def _family(unit):
     return unit.removeprefix('priority-interface-')
 
 
-def _wire(action, binding):
-    value = copy.deepcopy(vars(Action.parse(copy.deepcopy(vars(action)))))
+def _wire(action, binding, *, audit_policy='action-audit-v1'):
+    value = copy.deepcopy(vars(Action.parse(copy.deepcopy(vars(action)), audit_policy=audit_policy)))
     bound = json.loads(binding.fields_json)
     for field, expected in bound['action'].items():
         if value.pop(field) != expected:
@@ -239,7 +241,7 @@ def _investigation_check(action, state, source):
         raise ValueError('neutral_investigation_tool_not_supported')
 
 
-def _owner_check(action, source, envelope):
+def _owner_check(action, source, envelope, audit_policy='action-audit-v1'):
     from ada.tools.readiness import ReadinessTools
 
     class ExistingResponse:
@@ -251,11 +253,13 @@ def _owner_check(action, source, envelope):
     plan = dict(envelope['state']['plan'], requirement_versions={})
     # The genuine host validation runs; any computed software approval is
     # discarded. No model call, sandbox or runtime authority is created.
-    ReadinessTools(source, None, ExistingResponse()).align(
+    response = ExistingResponse()
+    response.audit_policy = audit_policy
+    return ReadinessTools(source, None, response).align(
         {'questions': envelope['state']['questions']}, plan, 'software-owner-check')
 
 
-def build(unit):
+def build(unit, *, audit_policy='action-audit-v1'):
     """Rebuild one neutral source, envelope and authoritative detached checker."""
     family = _family(unit)
     source = NeutralSource()
@@ -264,6 +268,10 @@ def build(unit):
                 'validation_scope': {'deep_clause_ids': ['TASK-A']},
                 'plan': {'max_proposals_per_run': 37},
                 'neutral_interface': VERSION}
+    from ada.domain.action_audit import validate_policy
+    validate_policy(audit_policy)
+    if audit_policy != 'action-audit-v1':
+        manifest['audit_policy'] = audit_policy
     phase = {'plan': 'relation_plan', 'draft': 'relation_draft',
              'critique': 'relation_critique', 'repair': 'relation_repair',
              'correction': 'relation_plan'}.get(family)
@@ -308,13 +316,14 @@ def build(unit):
             if actual_envelope != frozen:
                 raise ValueError('neutral_envelope_changed')
             checks.append('frozen neutral source and exact envelope')
-            adapter = configure_adapter(_offline_adapter(), unit)
+            adapter = configure_adapter(_offline_adapter(audit_policy), unit)
             adapter.bind_thin_request(_REQUEST_ID)
             payload = adapter.project(frozen)
             binding = adapter._thin_bindings[_REQUEST_ID]
-            wire = _wire(action, binding)
+            wire = _wire(action, binding, audit_policy=audit_policy)
             expanded = Action.parse(json.loads(expand(
-                canonical(wire).decode(), binding, frozen, request_id=_REQUEST_ID)))
+                canonical(wire).decode(), binding, frozen, request_id=_REQUEST_ID,
+                audit_policy=audit_policy)), audit_policy=audit_policy)
             if expanded != action:
                 raise ValueError('neutral_action_roundtrip_changed')
             checks.append('actual native wire schema, fixed fields and thin expansion')
@@ -329,7 +338,8 @@ def build(unit):
 
                     def full_validate(value):
                         reconstructed = Action.parse(json.loads(expand(
-                            canonical(value).decode(), binding, frozen, request_id=_REQUEST_ID)))
+                            canonical(value).decode(), binding, frozen, request_id=_REQUEST_ID,
+                            audit_policy=audit_policy)), audit_policy=audit_policy)
                         _relation_check(reconstructed, state, source)
                         return diagnose(value, payload['response_format']['json_schema']['schema'])
 
@@ -338,7 +348,7 @@ def build(unit):
                         full_validate=full_validate)
                     checks.append('actual public diagnostics, local edit mask and full revalidation; software fixture only')
             elif family == 'owner':
-                _owner_check(action, source, frozen)
+                _owner_check(action, source, frozen, audit_policy)
                 checks.append('actual bounded owner authority contract; approval discarded')
             else:
                 _investigation_check(action, state, source)
