@@ -12,7 +12,10 @@ parser.add_argument('--stages', type=Path, required=True)
 parser.add_argument('--stage', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
 a = parser.parse_args()
-s = json.loads(a.stages.read_text())['stages']
+export = json.loads(a.stages.read_text())
+if export['run_id'] != '0c2999a2f1854779ad88889e50c5b19d':
+    raise ValueError('diagnosis_run_mismatch')
+s = export['stages']
 initial = {r['id']: r for r in s['relation_initial_draft']}
 final = {r['id']: r for r in s['requirements']}
 with closing(ReadOnlyLedger(a.stage)) as ledger:
@@ -39,5 +42,6 @@ r = {
     'budget_arithmetic_only': {'current_micros':before['occupied_micros'],'same_caps_qualification':2288688,'same_caps_full':15236976,'hypothetical_total':before['occupied_micros']+2288688+15236976,'cap':41000000},
     'limitations': ['No causal model ablation performed','No semantic correctness inferred from counters','Future changed prompt or contract capacity remains unverified','No new paid window authorized'],
 }
-a.output.write_text(json.dumps(r, ensure_ascii=False, indent=2)+'\n')
+with a.output.open('x') as output:
+    output.write(json.dumps(r, ensure_ascii=False, indent=2)+'\n')
 print(json.dumps(r,ensure_ascii=False))
