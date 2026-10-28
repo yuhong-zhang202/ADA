@@ -51,14 +51,14 @@
   "actual_entry_initial_projections": [
     {
       "unit": "priority-qualification",
-      "wire_bytes": 16172,
+      "wire_bytes": 21934,
       "conservative_input_tokens": 16290,
       "projection_sha256": "2c48445b03ee1a0f55393e2b2b092e464646c1a03b8243f0212861d193e16752",
       "host_history_absent": true
     },
     {
       "unit": "priority-full-eight",
-      "wire_bytes": 15530,
+      "wire_bytes": 19897,
       "conservative_input_tokens": 15633,
       "projection_sha256": "50193c7675157b20f7d33f9040c4523f453613860c6a774a4ce5cf7e2fe45ae7",
       "host_history_absent": true
@@ -82,5 +82,18 @@
     "copy-v1: freeze indentation exceeds original read cap",
     "copy-v2: negative audit fixture still pretty-serialized",
     "copy-v3: audit-only adapter missing transport argument"
-  ]
+  ],
+  "measurement_correction": {
+    "original_projected_bytes": [
+      16172,
+      15530
+    ],
+    "actual_transport_bytes": [
+      21934,
+      19897
+    ],
+    "recomputed_from_same_payload_hashes": true,
+    "reason": "Metadata used UTF-8 readable serialization instead of transport ASCII-escaped compact JSON. Production input checks and earlier 861 matrices already used transport encoding.",
+    "followup_receipt": ".local/gate-a-representation-window-20261028/transport-byte-correction.json"
+  }
 }

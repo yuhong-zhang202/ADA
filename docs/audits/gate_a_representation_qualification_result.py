@@ -44,7 +44,8 @@ def main():
         assert explicit_no_duplicates
         assert len(row['response'])<=65536 and row['actual_output']<=12288
         assert (len(canonical(payload))+512)*10<=20000*9
-        assert len(json.dumps(payload,ensure_ascii=False).encode())*10<=262144*9
+        transport_bytes=len(json.dumps(payload,separators=(',',':')).encode())
+        assert transport_bytes*10<=262144*9
         def complete(value):
             raw,receipt=interpret(canonical(value).decode(),binding,envelope,request_id=rid,
                 audit_policy=adapter.audit_policy,mapping_policy=adapter.mapping_policy,reference_policy=adapter.reference_policy)
@@ -92,7 +93,7 @@ def main():
             'full_run_started':False,'gate_a_pass':False,'new_api_cost_micros':row['actual_cost'],
             'actual_input_tokens':row['actual_input'],'actual_output_tokens':row['actual_output'],
             'read_limit_characters':65536,'response_characters':len(row['response']),
-            'input_cap':20000,'output_cap':12288,'wire_bytes':len(json.dumps(payload,ensure_ascii=False).encode()),
+            'input_cap':20000,'output_cap':12288,'wire_bytes':transport_bytes,
             'conservative_input_tokens':len(canonical(payload))+512,'projection_sha256':row['projection'],
             'raw_response_sha256':recorded[0]['parent_raw_sha256'],'diagnostics_recomputed_exactly':report,
             'first_operation_clause_refs':raw_refs,'public_clause_domain':['S1','S2'],

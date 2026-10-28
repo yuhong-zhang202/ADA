@@ -1,0 +1,12 @@
+{
+  "version": "representation-result-review-v1",
+  "reviewed_commit": "1a6240f",
+  "session_id": "01a18476-f88b-7002-9999-dff5a6e7f088",
+  "status": "INITIAL_REVIEW_COMPLETED_FOLLOWUP_PENDING",
+  "initial_findings": [],
+  "initial_verification": "Network-disabled audit, output captured in memory; exact match to checked-in original JSON; cost/diagnostics/three stop gates independently reproduced.",
+  "initial_log_sha256": "641cebd248725aa2b0d91c778ea9abd0ac0f4be82ab25dbbec5e6c7def9f4ebb",
+  "author_followup": "Correct audit transport-byte metric to match HTTPSJSONTransport; same payload hashes and capacity conclusion.",
+  "followup_status": "PENDING",
+  "business_acceptance": false
+}

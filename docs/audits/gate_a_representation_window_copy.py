@@ -81,7 +81,7 @@ def main():
             adapter.bind_audit_policy(m['audit_policy']);adapter.bind_mapping_policy(m['mapping_policy'])
             adapter.bind_reference_policy(m['reference_policy']);adapter.bind_knowledge(kn)
             adapter.bind_thin_request('offline-projection:ada:0');payload=adapter.project(envelope)
-            body=canonical(payload);wire=len(json.dumps(payload,ensure_ascii=False).encode())
+            body=canonical(payload);wire=len(json.dumps(payload,separators=(',',':')).encode())
             assert (len(body)+512)*10<=20000*9 and wire*10<=262144*9
             for forbidden in ('host-rubric','NOT_MET','priority_authorization','historical_tables','old_freeze'):
                 assert forbidden.encode() not in body

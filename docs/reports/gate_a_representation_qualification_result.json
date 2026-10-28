@@ -21,7 +21,7 @@
   "response_characters": 14331,
   "input_cap": 20000,
   "output_cap": 12288,
-  "wire_bytes": 16172,
+  "wire_bytes": 21934,
   "conservative_input_tokens": 16290,
   "projection_sha256": "2c48445b03ee1a0f55393e2b2b092e464646c1a03b8243f0212861d193e16752",
   "raw_response_sha256": "111e9c02cf6b38af9b5dca0a6aec55880749d19a2dd667111dd90fab77499682",
@@ -116,5 +116,11 @@
     "run": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-priority-paid-20261025/runs/9b441c6fb78647cab983339c2f8dfa7e",
     "freeze": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-representation-paid-20261028/freeze.json",
     "log": ".local/gate-a-representation-paid-20261028/qualification.log"
+  },
+  "measurement_correction": {
+    "previous_wire_bytes": 16172,
+    "correct_wire_bytes": 21934,
+    "reason": "Match HTTPSJSONTransport: compact JSON with default ASCII escaping; canonical input estimate and payload unchanged.",
+    "production_capacity_checks_affected": false
   }
 }
