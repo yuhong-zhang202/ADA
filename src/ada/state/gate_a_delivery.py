@@ -18,7 +18,8 @@ WAITING = 'WAITING_INDEPENDENT_REQUIREMENT_REVIEW'
 PHASE = 'delivery_requirement_review'
 LINEAGE = ('relation_plan', 'relation_mappings', 'relation_mapping_receipt',
            'relation_basis_receipt', 'relation_critique', 'relation_critique_receipt',
-           'relation_dispositions', 'relation_versions', 'relation_initial_draft', 'relation_staging')
+           'relation_dispositions', 'relation_versions', 'relation_initial_draft', 'relation_staging',
+           'source_obligation_plan', 'source_obligation_review')
 
 
 class Identity:

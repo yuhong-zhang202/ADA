@@ -5,6 +5,7 @@ from ada.adapters import relation_contract_v2 as v2
 from ada.adapters.cloud import ModelCallError
 from ada.domain import relation_staging as contract
 from ada.domain.reference_policy import ANCHORED
+from ada.domain import source_obligations as sources
 
 
 def instructions():
@@ -42,6 +43,19 @@ def schema(envelope):
             action['properties']['tool'] = {'enum': ['revise_relation_content']}
             p = action['properties']['parameters']
             p['properties'].pop('mappings'); p['required'].remove('mappings')
+        if s.get(sources.KEY) == sources.POLICY and phase in {'relation_plan','relation_critique'}:
+            tool = contract.PHASE_TO_TOOL[phase]
+            key = sources.PLAN_KEY if phase=='relation_plan' else sources.REVIEW_KEY
+            rows = sources.rows_schema(tool, s['normal_source_ids'])
+            if phase == 'relation_critique':
+                from ada.adapters.relation_reasoning import requirement_shape
+                targets = rows['items']['properties']['requirement_targets']
+                variants = v2._frozen_target_branches(contract.v2.TARGET,s['requirements'],requirement_shape(envelope))
+                if variants: targets['items'] = {'anyOf':variants}
+                else: targets['maxItems'] = 0
+            parameters = result['json_schema']['schema']['properties']['parameters']
+            parameters['properties'][key] = rows
+            parameters['required'].append(key)
         result['json_schema']['name'] = 'ada_relation_action_v3'
         return result
     from ada.adapters.relation_reasoning import requirement_shape

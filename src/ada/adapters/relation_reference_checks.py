@@ -266,6 +266,24 @@ def diagnose_references(action, state, specification):
     version=policy_from_manifest(state.get('manifest',{}))
     tool=action.tool if hasattr(action,'tool') else action['tool']
     parameters=action.parameters if hasattr(action,'parameters') else action['parameters']
+    from ada.domain import source_obligations as sources
+    if (state.get('manifest',{}).get(sources.KEY)==sources.POLICY
+            and tool in {'plan_relations','critique_relations'}):
+        key=sources.PLAN_KEY if tool=='plan_relations' else sources.REVIEW_KEY
+        parameters=copy.deepcopy(parameters)
+        if key not in parameters:
+            return report_errors([ContractError(('parameters',key),'normal_source_rows_required',
+                'Every normal source needs an explicit model assessment; none is inferred.', 'global')])
+        rows=parameters.pop(key)
+        try:
+            sources.bind_rows(tool,rows,parameters,specification,state['requirements'])
+        except ValueError as exc:
+            return report_errors([ContractError(('parameters',key),'normal_source_review_invalid',
+                str(exc), 'global')])
+        # New rows have been checked above. Diagnose the unchanged v3 portion
+        # with its own contract; the actual transition still receives all rows.
+        state=copy.deepcopy(state)
+        state['manifest'].pop(sources.KEY)
     if tool=='select_relation_targets' and state.get('manifest',{}).get('relation_reasoning')==staged.VERSION:
         return _diagnose_slots(parameters,state,specification)
     if version==LEGACY:

@@ -4,6 +4,8 @@ import copy
 from ada.adapters.catalog import digest
 from ada.domain import relation_staging as contract
 from ada.state import relation_contract_v2 as v2
+from ada.domain import source_obligations as sources
+from ada.domain.contracts import Action
 
 
 def context(source, state):
@@ -13,6 +15,13 @@ def context(source, state):
     if phase != 'relation_mapping':
         result = v2.context(source, state)
         result['state']['relation_reasoning'] = contract.VERSION
+        if state['manifest'].get(sources.KEY) == sources.POLICY:
+            result['state'][sources.KEY] = sources.POLICY
+            result['state']['normal_source_ids'] = list(contract.v2.sources(source.specification))
+            if phase in {'relation_draft','relation_repair'}:
+                result['state']['source_obligation_plan'] = copy.deepcopy(state['source_obligation_plan'])
+            if phase == 'relation_repair':
+                result['state']['source_obligation_review'] = copy.deepcopy(state['source_obligation_review'])
         return result
     staged = copy.deepcopy(state['relation_staging'])
     # Internal state was validated at transition or checkpoint import; projection
@@ -28,6 +37,19 @@ def context(source, state):
 
 
 def apply(state, action, specification):
+    if (state['manifest'].get(sources.KEY) == sources.POLICY
+            and action.tool in {'plan_relations','critique_relations'}):
+        key = sources.PLAN_KEY if action.tool == 'plan_relations' else sources.REVIEW_KEY
+        p = copy.deepcopy(action.parameters)
+        if key not in p:
+            raise ValueError('normal_source_rows_required')
+        rows = p.pop(key)
+        detached = copy.deepcopy(state)
+        result = v2.apply(detached, Action(action.tool,p,action.reason,action.evidence_ids), specification)
+        receipt = sources.bind_rows(action.tool, rows, p, specification, state['requirements'])
+        detached['source_obligation_plan' if action.tool=='plan_relations' else 'source_obligation_review'] = receipt
+        state.clear(); state.update(detached)
+        return result
     if action.tool in {'plan_relations', 'draft_related_requirements', 'critique_relations'}:
         return v2.apply(state, action, specification)
     from ada.adapters.relation_reasoning import requirement_shape

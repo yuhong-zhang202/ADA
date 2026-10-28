@@ -40,6 +40,10 @@ def stage(state, parameters, specification):
             'content_parameters': copy.deepcopy(parameters),
             'requirements': requirements, 'plan': plan, 'dispositions': dispositions,
             'basis_receipt': basis, 'slots': slots, 'formal_acceptance': False}
+    from ada.domain.source_obligations import KEY, POLICY
+    if state['manifest'].get(KEY) == POLICY:
+        body['source_review_receipts'] = {key:copy.deepcopy(state[key])
+            for key in ('source_obligation_plan','source_obligation_review')}
     return dict(body, sha256=digest(body))
 
 

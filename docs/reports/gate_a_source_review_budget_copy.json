@@ -1,0 +1,13 @@
+{
+  "status": "PASS_OFFLINE_COPY_DENIAL_ONLY",
+  "model_api_calls": 0,
+  "original_unchanged": true,
+  "copy_unchanged": true,
+  "new_paid_policy_denied": true,
+  "fingerprint": "b0401cb0911cf4e7cea5f61c2f2fa080a9008185be8ba11cfb88d37e3181ba98",
+  "stage_occupied_micros": 23180716,
+  "conditional_same_caps_qualification_micros": 2288688,
+  "conditional_same_caps_full_micros": 15236976,
+  "conditional_worst_total_micros": 40706380,
+  "new_window_authorized": false
+}

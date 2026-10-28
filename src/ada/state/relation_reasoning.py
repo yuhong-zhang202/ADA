@@ -16,6 +16,8 @@ def enabled(state):
 
 
 def validate(manifest):
+    from ada.domain.source_obligations import validate_policy
+    validate_policy(manifest)
     if 'relation_reasoning' not in manifest: return
     if (manifest['relation_reasoning'] not in {contract.VERSION,'relation-reasoning-v2',STAGED} or manifest.get('candidate_lineage')
             or manifest.get('reference_delivery', {}).get('arm') != 'B'

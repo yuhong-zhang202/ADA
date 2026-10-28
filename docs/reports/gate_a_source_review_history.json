@@ -1,0 +1,48 @@
+{
+  "status": "PASS_READONLY_HISTORY_ONLY",
+  "model_api_calls": 0,
+  "original_ledger_unchanged": true,
+  "original_journals_unchanged": true,
+  "contexts_rebound": 12,
+  "replayed_relation_runs": [
+    {
+      "run_id": "f4b3ba5dbd23460ba811bef178333cb5",
+      "stop_reason": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+      "model_calls": 3
+    },
+    {
+      "run_id": "f950c3e0b5f1482283d6a8219b263dd6",
+      "stop_reason": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+      "model_calls": 1
+    },
+    {
+      "run_id": "dd269a9c2d3945b0b5f150a7047cc2e8",
+      "stop_reason": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+      "model_calls": 3
+    },
+    {
+      "run_id": "c0cc14caa8e84ef6a8c93fc58c8680f0",
+      "stop_reason": "INCOMPLETE_MODEL_complete_error_report_required",
+      "model_calls": 4
+    },
+    {
+      "run_id": "0c2999a2f1854779ad88889e50c5b19d",
+      "stop_reason": "RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED",
+      "model_calls": 6
+    }
+  ],
+  "history": [
+    "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+    "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
+  ],
+  "latest_candidate_sha256": "fd409f110e07ac04bf179c16b1e7cab5a847a7ca1b3325052c0421b168483b60",
+  "latest_semantic_failure_preserved": true,
+  "new_paid_window_authorized": false,
+  "stage": {
+    "runs": 60,
+    "requests": 422,
+    "occupied_micros": 23180716,
+    "ledger_fingerprint": "b0401cb0911cf4e7cea5f61c2f2fa080a9008185be8ba11cfb88d37e3181ba98"
+  },
+  "old_unknown_count": 2
+}

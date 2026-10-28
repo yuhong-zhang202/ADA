@@ -1,0 +1,117 @@
+{
+  "label": "SOFTWARE_FIXTURE_NOT_GATE_A_PASS",
+  "real_business_acceptance": false,
+  "api_calls": 0,
+  "model_and_semantic_review": "explicit software doubles",
+  "sandbox": "real Docker",
+  "source_type": "CatalogSource",
+  "specification_clauses": 8,
+  "milestones": [
+    "WAITING_INDEPENDENT_REQUIREMENT_REVIEW",
+    "WAITING_INDEPENDENT_ACCEPTANCE_REVIEW",
+    "REQUIREMENT_ACCEPTANCE_COMPLETE"
+  ],
+  "fake_transport_calls": 22,
+  "owner_responses": 1,
+  "original_source_unchanged": true,
+  "normal_source_review": "normal-source-review-v1",
+  "paid_authorized": false,
+  "raw_receipt_sha256": "424c4f369bd66045cfa3e3a7ccb54fbb99696418d1089d6c3db3c4bd7c3c8a1d",
+  "external_check_count": 23,
+  "external_checks_all_passed": true,
+  "external_checks": [
+    {
+      "check_id": "orders-complete",
+      "passed": true
+    },
+    {
+      "check_id": "orders-identity",
+      "passed": true
+    },
+    {
+      "check_id": "orders-current",
+      "passed": true
+    },
+    {
+      "check_id": "inventory-complete",
+      "passed": true
+    },
+    {
+      "check_id": "inventory-identity",
+      "passed": true
+    },
+    {
+      "check_id": "inventory-current",
+      "passed": true
+    },
+    {
+      "check_id": "production-complete",
+      "passed": true
+    },
+    {
+      "check_id": "production-identity",
+      "passed": true
+    },
+    {
+      "check_id": "production-current",
+      "passed": true
+    },
+    {
+      "check_id": "quality-complete",
+      "passed": true
+    },
+    {
+      "check_id": "quality-identity",
+      "passed": true
+    },
+    {
+      "check_id": "quality-current",
+      "passed": true
+    },
+    {
+      "check_id": "dispatch-complete",
+      "passed": true
+    },
+    {
+      "check_id": "dispatch-identity",
+      "passed": true
+    },
+    {
+      "check_id": "dispatch-current",
+      "passed": true
+    },
+    {
+      "check_id": "stock-conservation",
+      "passed": true
+    },
+    {
+      "check_id": "contract-boundary",
+      "passed": true
+    },
+    {
+      "check_id": "production-plan",
+      "passed": true
+    },
+    {
+      "check_id": "quality-plan",
+      "passed": true
+    },
+    {
+      "check_id": "quality-status",
+      "passed": true
+    },
+    {
+      "check_id": "dispatch-order",
+      "passed": true
+    },
+    {
+      "check_id": "dispatch-status",
+      "passed": true
+    },
+    {
+      "check_id": "release-before-dispatch",
+      "passed": true
+    }
+  ],
+  "artifact_sha256": "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea"
+}
