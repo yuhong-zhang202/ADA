@@ -1,0 +1,43 @@
+{
+  "status": "556_PASSED",
+  "tested_commit": "061ab612a66c921e0efc14bddbf245b80a6380fe",
+  "passed": 556,
+  "failed": 0,
+  "test_files": [
+    "tests/unit/test_relation_representation.py",
+    "tests/unit/test_thin_contract.py",
+    "tests/unit/test_thin_model_adapter.py",
+    "tests/unit/test_public_contract_checks.py",
+    "tests/unit/test_contract_repair.py",
+    "tests/unit/test_source_obligations.py",
+    "tests/unit/test_relation_staging.py",
+    "tests/unit/test_relation_contract_v2.py",
+    "tests/unit/test_reference_contract_diagnostics.py",
+    "tests/unit/test_relation_reference_checks.py",
+    "tests/unit/test_reference_wire_schema.py",
+    "tests/integration/test_relation_representation_handoff.py",
+    "tests/integration/test_source_obligations_handoff.py",
+    "tests/integration/test_source_obligations_correction.py",
+    "tests/integration/test_relation_staging_handoff.py",
+    "tests/integration/test_relation_staging_correction.py",
+    "tests/integration/test_gate_a_delivery.py",
+    "tests/integration/test_thin_contract_runtime.py",
+    "tests/integration/test_thin_delivery_ledger.py",
+    "tests/integration/test_reference_policy_handoff.py",
+    "tests/integration/test_reference_contract_correction.py",
+    "tests/integration/test_mapping_representation_adapter.py",
+    "tests/integration/test_mapping_representation_handoff.py",
+    "tests/integration/test_contract_repair_session.py"
+  ],
+  "python": "3.12",
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest <test_files> -q",
+  "model_api_calls": 0,
+  "semantic_acceptance": false,
+  "test_log_sha256": "91e31a1fca89090ee0cab2be6e587a6cbed857ff2a5b396667c7efbc5275f615",
+  "earlier_runs_overlap_not_additive": true,
+  "observed_and_fixed": [
+    "Shared table numbering depended on JSON object insertion order; use sorted keys for deterministic replay.",
+    "Test modules originally used the same basename; rename integration module before combined collection."
+  ],
+  "interrupted_matrix": "Initial in-progress neutral matrix was stopped during diagnostic policy implementation; only the complete final v2 matrices are evidence."
+}
