@@ -171,14 +171,14 @@ def qualification_packet(ledger, *, read_only=False):
     if len(entries)!=1:raise ValueError('priority_qualification_missing')
     run_id=entries[0]['run_id'];ctx=_context(ledger,run_id);store=ctx['store'];state=store.load()
     if (state.get('manifest')!=runtime._manifest(ledger,run_id)
-            or state['manifest'].get('relation_reasoning')!='relation-reasoning-v2'
+            or state['manifest'].get('relation_reasoning') not in {'relation-reasoning-v2','relation-reasoning-v3'}
             or state['manifest'].get('validation_scope')!={'deep_clause_ids':['S1','S2']}
             or state['manifest'].get('reference_delivery',{}).get('arm')!='B'
             or getattr(ctx['model'].model,'interface_version',None)!='thin-contract-v1'
             or [v['id'] for v in ctx['source'].specification['clauses']]!=['S1','S2']
             or state.get('phase')!='relation_complete' or state.get('done') is not True
             or state.get('stop_reason')!='RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED'
-            or state.get('model_calls')!=5 or state.get('pending_effect') or state.get('action')):
+            or state.get('model_calls')!=(6 if state['manifest'].get('relation_reasoning')=='relation-reasoning-v3' else 5) or state.get('pending_effect') or state.get('action')):
         raise ValueError('priority_qualification_candidate_required')
     delivery._current(ctx['source'],state,ctx['knowledge'])
     events=store.events()

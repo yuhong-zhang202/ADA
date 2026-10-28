@@ -1,5 +1,7 @@
 # 当前阶段：Gate A / Issue #30
 
+2026-10-28本轮：负责人已批准ab7e328离线拆分方案，现已实现v3内容暂存与固定槽位选择；42项新流程检查及真实Docker软件链通过，历史总账/失败只读核验保持不变。正在完成固定版本容量、全量回归及专门Review；无新付费，Gate A仍约78%、未验收。详见[离线执行](GATE_A_MAPPING_TASK_SPLIT_EXECUTION.md)。以下“待批准”文字是当时历史快照。
+
 2026-10-28后续零API设计核对：尚未取得新接口改造确认，只完成方案表示与预算检查，生产代码／原账本未改。发现逐计划项JSON键会重复引用schema，96项中性规模的最小协议包已达144108保守token，超过160k保留10%后的144000门槛；建议改固定槽位共享schema。12项尺寸测量及9项结构探针完成，仍不是新Workflow实现、完整容量GO或语义通过；两条路线全额预留估算累计¥40.726124。详见[修订后的离线建议](GATE_A_MAPPING_TASK_SPLIT_DECISION.md)与其报告。Gate A仍约78%，待负责人决定离线改造，无新增付费。
 
 2026-10-28最新实际：引用合同资格run c0cc14ca前4步通过程序，第5步最终修订混用计划／需求ID，返回23行对11计划项，正确停止为INCOMPLETE_MODEL_complete_error_report_required。零API精确回放确认24错误，完整反馈仍含不可局部纠错的多余映射行。5请求均结算，新增¥0.211912；累计416请求／59runs、占用¥22.960460／¥40，旧UNKNOWN保留、无PENDING。无最终候选、语义评审或完整Gate A；约78%工程估计、未验收。窗口终止不自动追加。见[执行结果](GATE_A_REFERENCE_WINDOW_EXECUTION.md)、[脱敏收据](reports/gate_a_reference_qualification_result.json)及[未实施的任务拆分建议](GATE_A_MAPPING_TASK_SPLIT_DECISION.md)。以下为历史快照。

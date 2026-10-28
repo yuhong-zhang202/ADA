@@ -113,7 +113,7 @@ def fixture_acceptance_review(source,store):
     complete_review(source,store,task,raw,expected_report_sha256=sha256(raw).hexdigest())
 
 
-def probe(output,*,docker=False,failure=None):
+def probe(output,*,docker=False,failure=None,expected_prefix_calls=11):
     output=Path(output);output.mkdir(parents=True,exist_ok=False)
     prepare(output/'environment');source=CatalogSource(output/'environment')
     assert len(source.specification['clauses'])==8
@@ -159,7 +159,7 @@ def probe(output,*,docker=False,failure=None):
         result=run(source,model,tools,store,manifest,acceptance_review=registered_acceptance_review)
         milestones.append(result['stop_reason'])
         if result['stop_reason']!=delivery.WAITING:raise AssertionError((LABEL,'derivation',result,store.load().get('last_error')))
-        assert transport.calls==11 and transport.roles==['ada']*11
+        assert transport.calls==expected_prefix_calls and transport.roles==['ada']*expected_prefix_calls
         assert not store.load().get('artifact') and not store.load().get('approval')
         fixture_requirement_review(source,store,knowledge,model)
         result=run(source,model,tools,store,manifest,acceptance_review=registered_acceptance_review)

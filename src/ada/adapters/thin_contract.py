@@ -15,7 +15,7 @@ from ada.domain.mapping_representation import STRICT, normalize, validate_policy
 from ada.domain.reference_policy import LEGACY as LEGACY_REFERENCE, validate_policy as validate_reference_policy
 
 VERSION = 'thin-contract-v1'
-HASH_FIELDS = ('requirements_sha256', 'plan_sha256', 'critique_sha256')
+HASH_FIELDS = ('requirements_sha256', 'plan_sha256', 'critique_sha256', 'staged_sha256')
 _REMOVED = {'pattern', 'allOf', 'if', 'then', 'else', 'not', 'oneOf'}
 
 

@@ -13,6 +13,7 @@ from ada.adapters.catalog import canonical, digest
 from ada.adapters.contract_repair import ContractError, RepairTarget, report_errors
 from ada.adapters.relation_reasoning import requirement_shape
 from ada.domain import relation_contract_v2 as contract
+from ada.domain import relation_staging as staged
 from ada.domain.readiness import DataRequirement, MAX_REQUIREMENTS, validate_revision, validate_scope
 from ada.domain.reference_policy import LEGACY, ANCHORED, policy_from_manifest
 
@@ -265,6 +266,8 @@ def diagnose_references(action, state, specification):
     version=policy_from_manifest(state.get('manifest',{}))
     tool=action.tool if hasattr(action,'tool') else action['tool']
     parameters=action.parameters if hasattr(action,'parameters') else action['parameters']
+    if tool=='select_relation_targets' and state.get('manifest',{}).get('relation_reasoning')==staged.VERSION:
+        return _diagnose_slots(parameters,state,specification)
     if version==LEGACY:
         return (diagnose_repair_references(parameters,state,specification)
                 if tool=='repair_relations' else report_errors([]))
@@ -333,7 +336,8 @@ class _ReferenceDiagnostics:
 
 
 def _new_reference_shape(tool):
-    schema=copy.deepcopy(contract.parameters_schema(tool,requirement_shape(),reference_policy=ANCHORED))
+    schema=copy.deepcopy((staged if tool in {'revise_relation_content','select_relation_targets'} else contract)
+        .parameters_schema(tool,requirement_shape(),reference_policy=ANCHORED))
     text={'type':'string','minLength':1,'maxLength':300}
     arrays={'source_ids','clause_refs','operation_ids','specification_refs','dependencies',
             'affected_requirement_ids','requirement_anchors'}
@@ -358,9 +362,9 @@ def _diagnose_anchored(tool,parameters,state,specification,path):
     d=_ReferenceDiagnostics()
     try:
         if (not isinstance(path,tuple) or not path
-                or state.get('manifest',{}).get('relation_reasoning')!=contract.VERSION
+                or state.get('manifest',{}).get('relation_reasoning') not in {contract.VERSION,staged.VERSION}
                 or policy_from_manifest(state['manifest'])!=ANCHORED
-                or contract.PHASE_TO_TOOL.get(state.get('phase'))!=tool):
+                or (staged if state['manifest']['relation_reasoning']==staged.VERSION else contract).PHASE_TO_TOOL.get(state.get('phase'))!=tool):
             raise ValueError('reference_context_required')
         canonical([parameters,state,specification])
         p,frozen,spec=copy.deepcopy((parameters,state,specification))
@@ -368,9 +372,9 @@ def _diagnose_anchored(tool,parameters,state,specification,path):
         catalog=contract.sources(spec);sources=tuple(catalog)
         clauses=tuple(c['id'] for c in spec['clauses'])
         old_requirements=_records(frozen['requirements'],spec) if frozen['requirements'] else []
-        if tool in {'draft_related_requirements','repair_relations'}:
+        if tool in {'draft_related_requirements','repair_relations','revise_relation_content'}:
             contract.validate_plan(frozen['relation_plan'],spec)
-        if tool=='repair_relations':
+        if tool in {'repair_relations','revise_relation_content'}:
             receipt=contract.validate_critique(frozen['relation_critique'],old_requirements,spec,reference_policy=ANCHORED)
             if receipt!=frozen.get('relation_critique_receipt'):
                 raise ValueError('frozen_critique_receipt_changed')
@@ -489,7 +493,7 @@ def _diagnose_anchored(tool,parameters,state,specification,path):
         try:validate_revision(old_requirements,merged);validate_scope(merged,frozen['manifest'].get('validation_scope'))
         except (ValueError,KeyError,TypeError):
             d.terminal('requirement_revision_scope_changed','Repair must preserve identities, prior coverage and all authorized deep clauses.',path+('updates',))
-        mappings(p['mappings'],plan,merged,complete=True)
+        if tool=='repair_relations':mappings(p['mappings'],plan,merged,complete=True)
         finding_ids=tuple(f['id'] for f in frozen['relation_critique']['findings'])
         dispositions=p['dispositions'];selected=[item['issue_id'] for item in dispositions]
         d.unique(selected,path+('dispositions',),'disposition_issue_duplicate')
@@ -507,9 +511,36 @@ def _diagnose_anchored(tool,parameters,state,specification,path):
     if not d.errors and not d.skipped:
         try:
             from ada.domain.contracts import Action
-            from ada.state.relation_contract_v2 import apply
+            from ada.state.relation_reasoning import apply
             apply(copy.deepcopy(frozen),Action(tool=tool,parameters=copy.deepcopy(p),
                   reason='Check complete public contract.',evidence_ids=[]),spec)
         except (ValueError,KeyError,TypeError,AttributeError):
             d.terminal('remaining_host_contract_failure','The complete authoritative host contract rejected this candidate.',path)
+    return d.report()
+
+
+def _diagnose_slots(parameters,state,specification):
+    """Diagnose only explicit targets; slots cannot be inserted, removed or guessed."""
+    d=_ReferenceDiagnostics();path=('parameters',)
+    try:
+        if (state.get('phase')!='relation_mapping'
+                or policy_from_manifest(state['manifest'])!=ANCHORED):
+            raise ValueError('slot_context_required')
+        canonical([parameters,state,specification])
+        p,frozen,spec=copy.deepcopy((parameters,state,specification))
+        contract.shape(p,_new_reference_shape('select_relation_targets'))
+        candidate=frozen['relation_staging']  # Validated at transition/checkpoint import.
+        if p['staged_sha256']!=candidate['sha256']:
+            raise ValueError('slot_binding_changed')
+    except (ValueError,KeyError,TypeError,AttributeError,OverflowError):
+        d.terminal('reference_context_not_safe','The complete frozen candidate and binding must validate before any local edit.',path)
+        return d.report()
+    if len(p['selections'])!=len(candidate['slots']):
+        d.terminal('mapping_slots_missing_or_extra','Every frozen slot needs exactly one selection list; no slot may be added or removed.',path+('selections',))
+    for i,targets in enumerate(p['selections']):
+        d.targets(targets,candidate['requirements'],path+('selections',i))
+    if not d.errors and not d.skipped:
+        try:staged.bind_selections(frozen,p,spec)
+        except (ValueError,KeyError,TypeError,AttributeError):
+            d.terminal('remaining_host_contract_failure','The complete authoritative slot contract rejected this selection.',path)
     return d.report()

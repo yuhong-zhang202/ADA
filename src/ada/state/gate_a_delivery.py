@@ -18,7 +18,7 @@ WAITING = 'WAITING_INDEPENDENT_REQUIREMENT_REVIEW'
 PHASE = 'delivery_requirement_review'
 LINEAGE = ('relation_plan', 'relation_mappings', 'relation_mapping_receipt',
            'relation_basis_receipt', 'relation_critique', 'relation_critique_receipt',
-           'relation_dispositions', 'relation_versions', 'relation_initial_draft')
+           'relation_dispositions', 'relation_versions', 'relation_initial_draft', 'relation_staging')
 
 
 class Identity:
@@ -35,7 +35,7 @@ def validate(manifest, source):
         return
     plan = manifest.get('plan', {})
     if (manifest['gate_a_delivery'] != VERSION
-            or manifest.get('relation_reasoning') != 'relation-reasoning-v2'
+            or manifest.get('relation_reasoning') not in {'relation-reasoning-v2','relation-reasoning-v3'}
             or manifest.get('candidate_lineage')
             or manifest.get('recovery_review') != 'requirement-recovery-v1'
             or manifest.get('execute_approved_plan') is not True
@@ -242,7 +242,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
     the count of accepted primary proposals, not correction or owner requests.
     """
     from ada.state import relation_reasoning as relations
-    from ada.domain.relation_reasoning import TOOLS
+    from ada.domain.relation_staging import ALL_TOOLS as TOOLS
     from ada.agent.readiness import resolve_references
     from ada.domain.action_audit import LEGACY, policy_from_manifest, action_json
     audit_policy = policy_from_manifest(state['manifest'])
@@ -256,6 +256,8 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
               'model_calls': 0, 'tool_calls': 0, 'method_reference': state.get('method_reference'),
               'evidence': [], 'discovered': False, 'alignments': 0, 'contract_errors': 0,
               'gate_denials': 0}
+    if state['manifest'].get('relation_reasoning')=='relation-reasoning-v3':
+        replay['source_version']=state['source_version']
     actions = {}; gates = {}; responses = {}; bindings = {}; executions = {}
     usages = {}; used_usage = set(); fixture = False
     response_raw = {}; verified_usage = {}
@@ -384,7 +386,7 @@ def _replay(source, state, events, original_request_reader=None, *, require_comp
                     raise ValueError('delivery_relation_replay_order')
                 relations.apply(replay, parsed, source.specification)
                 replay['tool_calls'] += 1
-                completed = tool == 'repair_relations'
+                completed = tool in {'repair_relations','select_relation_targets'}
             elif tool == 'refine_requirements':
                 if not completed:
                     raise ValueError('delivery_revision_before_candidate')
@@ -481,8 +483,8 @@ def verify(source, state, store, knowledge=None, original_request_reader=None):
     _current(source, state, knowledge)
     evidence_class = _replay(source, state, store.events(), original_request_reader, require_complete=False)
     frozen = state.get('delivery_snapshot')
-    from ada.domain.relation_reasoning import PHASE_TO_TOOL
-    if state['phase'] not in {*PHASE_TO_TOOL,PHASE} and not state.get('delivery_review'):
+    from ada.state.relation_reasoning import phases
+    if state['phase'] not in {*phases(state),PHASE} and not state.get('delivery_review'):
         raise ValueError('delivery_requirement_review_required')
     if frozen is None:
         if state.get('delivery_review'):

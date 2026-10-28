@@ -7,7 +7,7 @@ from ada.domain.readiness import (TOOLS, VERSION, tool_contract, condition_revie
                                  COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODES,
                                  HOST_DISPOSITION_REVIEW_MODE_V2)
 from ada.state.control import Reservation
-from ada.domain.relation_reasoning import TOOLS as RELATION_TOOLS
+from ada.domain.relation_staging import ALL_TOOLS as RELATION_TOOLS, VERSION as STAGED, PHASE_TO_TOOL as STAGED_PHASES
 from ada.domain.action_audit import (LEGACY, SEPARATED, validate_policy, policy_from_manifest,
                                      audit_metadata)
 from ada.domain.mapping_representation import (STRICT, normalize,
@@ -236,7 +236,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         from ada.adapters.mapping_representation import apply_payload as apply_mapping_payload
         state=envelope.get('state',{}) if isinstance(envelope,dict) else {}
         supplied=reference_from_manifest(state) if isinstance(state,dict) else LEGACY_REFERENCE
-        if isinstance(state,dict) and (supplied!=LEGACY_REFERENCE or state.get('relation_reasoning')=='relation-reasoning-v2') and supplied!=self.reference_policy:
+        if isinstance(state,dict) and (supplied!=LEGACY_REFERENCE or state.get('relation_reasoning') in {'relation-reasoning-v2',STAGED}) and supplied!=self.reference_policy:
             raise ModelCallError('reference_projection_policy_mismatch')
         # Keep the historical builder byte-for-byte available. New policy only
         # changes the detached public contract and audit guidance afterwards.
@@ -250,10 +250,10 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             raise ModelCallError('readiness_projection_contract')
         self._check_knowledge(envelope)  # Before constructing any model payload.
         from ada.domain.relation_reasoning import VERSION as RELATION_VERSION
-        relation_route=envelope['state'].get('relation_reasoning') in {RELATION_VERSION,'relation-reasoning-v2'}
+        relation_route=envelope['state'].get('relation_reasoning') in {RELATION_VERSION,'relation-reasoning-v2',STAGED}
         relation_lineage=relation_route or (thin and envelope['state'].get('historical_relation_lineage') is True)
         from ada.domain.relation_reasoning import PHASE_TO_TOOL
-        if relation_route and (not thin or envelope['state'].get('phase') in PHASE_TO_TOOL):
+        if relation_route and (not thin or envelope['state'].get('phase') in (STAGED_PHASES if envelope['state'].get('relation_reasoning')==STAGED else PHASE_TO_TOOL)):
             if thin:
                 from ada.adapters.relation_reasoning import build_payload
                 return build_payload(self.config,envelope)

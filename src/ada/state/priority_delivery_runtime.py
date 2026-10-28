@@ -592,6 +592,10 @@ def active_records(ledger):
 
 
 def _unit(ledger,manifest,run_id=None):
+    # The staged workflow has offline approval only. Existing paid windows must
+    # never silently finance a new interface, extra request or changed schedule.
+    if manifest.get("relation_reasoning")=="relation-reasoning-v3":
+        raise ValueError("priority_staged_window_not_authorized")
     unit=manifest.get('budget_window')
     same_plan=manifest.get('plan')==ledger.plan
     reference=ledger.plan.get('reference_successor')

@@ -80,14 +80,14 @@ def validate_correction_candidate(value, state, specification, *, source=None):
         from ada.adapters.readiness_reference_checks import diagnose_readiness_references
         diagnostic=diagnose_readiness_references(selected,candidate,specification,source=source)
         if diagnostic.errors or diagnostic.skipped_checks:return diagnostic
-    if (action.tool in relations.contract.TOOLS
-            and candidate.get('manifest',{}).get('relation_reasoning')=='relation-reasoning-v2'):
+    if (action.tool in relations.ALL_TOOLS
+            and candidate.get('manifest',{}).get('relation_reasoning') in {'relation-reasoning-v2',relations.STAGED}):
         from ada.adapters.relation_reference_checks import diagnose_references
         diagnostic=diagnose_references(action,candidate,specification)
         if diagnostic.errors or diagnostic.skipped_checks:
             return diagnostic
     candidate['tool_calls']+=1
-    if action.tool in relations.contract.TOOLS:
+    if action.tool in relations.ALL_TOOLS:
         relations.apply(candidate,action,copy.deepcopy(specification))
     elif action.tool in {'draft_requirements','review_requirements','refine_requirements'}:
         requirement_transition(candidate,action,copy.deepcopy(specification))
@@ -437,6 +437,12 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         source.check_unchanged()
         delivery.verify(state,knowledge)
         full_delivery.verify(source,state,store,knowledge,original_request_reader)
+        if (manifest.get('relation_reasoning')==relations.STAGED
+                and not full_delivery.enabled(state) and state.get('phase')=='relation_mapping'):
+            # A checkpoint is an external boundary. In-memory transitions and
+            # projections use the validated staged object without revalidation.
+            from ada.domain.relation_staging import verify_stage
+            verify_stage(state,source.specification)
         recovery.verify_plan(source,state,store)
         if state.get('pending_effect'):
             state['stop_reason']='SYSTEM_BLOCKED_UNKNOWN_EFFECT'; store.save(state)
@@ -526,13 +532,14 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
                     return validate_correction_candidate(value,d,source.specification,source=source)
                 try:
                     raw,usage=model.propose_checked(envelope,request_id,req,host_validate=pure_host,
-                        live_check=live,repair_tools=set(relations.contract.TOOLS)|{
+                        live_check=live,repair_tools=set(relations.ALL_TOOLS)|{
                             'draft_requirements','review_requirements','refine_requirements'})
                 finally:sync_repair_metadata(d)
             else:raw,usage=model.propose(envelope,request_id,req)
             request_id=usage.get('request_id',request_id)
             response_event=None
-            if (full_delivery.enabled(d) or (d['manifest'].get('plan',{}).get('version')==
+            if (full_delivery.enabled(d) or d['manifest'].get('relation_reasoning')==relations.STAGED
+                    or (d['manifest'].get('plan',{}).get('version')==
                     'gate-a-stage-plan-v30-priority-delivery' and
                     d['manifest'].get('budget_window')=='priority-qualification')):
                 if not callable(original_request_reader):
@@ -694,7 +701,7 @@ def run(source,model,tools,store,manifest,*,offline_owner=False,pause_after=None
         try:
             source.check_unchanged()
             if knowledge is not None: knowledge.check_current()
-            if tool in relations.contract.TOOLS:
+            if tool in relations.ALL_TOOLS:
                 observation=relations.apply(d,action,source.specification)
                 if d.get("done"): stop=True
             elif tool in KNOWLEDGE_TOOLS:

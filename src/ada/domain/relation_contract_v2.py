@@ -189,7 +189,7 @@ def validate_critique(critique,requirements,spec,*,reference_policy=LEGACY):
     return result
 
 
-def apply_repair(state,p,spec):
+def merge_repair_content(state,p,spec):
     reference_policy = policy_from_manifest(state['manifest'])
     if any(p[k]!=digest(state[v]) for k,v in [('requirements_sha256','requirements'),('plan_sha256','relation_plan'),('critique_sha256','relation_critique')]):
         raise ValueError('relation_stale_patch')
@@ -211,7 +211,12 @@ def apply_repair(state,p,spec):
     if not 1<=len(merged)<=MAX_REQUIREMENTS:raise ValueError('requirement_count')
     validate_revision(state['requirements'],merged);validate_scope(merged,state['manifest'].get('validation_scope'))
     if any(not set(r['dependencies'])<={v['id'] for v in merged} or r['id'] in r['dependencies'] for r in merged):raise ValueError('requirement_dependencies')
-    mapping=validate_mappings(p['mappings'],plan,merged,complete=True)
+    return merged,plan,basis_receipt
+
+
+def bind_dispositions(state,p,spec,merged,basis_receipt):
+    new={r['id']:r for r in merged if r['id'] in {v['id'] for v in p['updates']}}
+    old={r['id']:r for r in state['requirements']}
     issues={x['id']:x for x in state['relation_critique']['findings']};dispositions=p['dispositions'];shape(dispositions,arr(DISPOSITION,40))
     if len(dispositions)!=len(issues) or {x['issue_id'] for x in dispositions}!=set(issues):raise ValueError('relation_issue_disposition_missing')
     bound=[]
@@ -221,4 +226,12 @@ def apply_repair(state,p,spec):
         if d['decision']=='accept' and (not affected or not any(k in new and new[k]!=old.get(k) for k in affected)):
             raise ValueError('relation_accepted_issue_without_change')
         bound.append({'issue_id':d['issue_id'],'basis':basis})
-    return merged,plan,mapping,copy.deepcopy(dispositions),{'plan':basis_receipt,'dispositions':bound,'formal_acceptance':False}
+    return copy.deepcopy(dispositions),{'plan':basis_receipt,'dispositions':bound,'formal_acceptance':False}
+
+
+def apply_repair(state,p,spec):
+    # Retain historical validation order and receipts for all v2 requests.
+    merged,plan,basis_receipt=merge_repair_content(state,p,spec)
+    mapping=validate_mappings(p['mappings'],plan,merged,complete=True)
+    dispositions,basis=bind_dispositions(state,p,spec,merged,basis_receipt)
+    return merged,plan,mapping,dispositions,basis

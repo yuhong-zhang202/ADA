@@ -4,19 +4,28 @@ from ada.adapters.catalog import digest
 from ada.domain import relation_reasoning as contract
 from ada.domain.readiness import DataRequirement, MAX_REQUIREMENTS, validate_scope
 from ada.domain.requirement_drafting import append_clause_batch
+from ada.domain.relation_staging import VERSION as STAGED, PHASE_TO_TOOL as STAGED_PHASES, ALL_TOOLS
+
+
+def phases(state):
+    return STAGED_PHASES if state.get("manifest",{}).get("relation_reasoning")==STAGED else contract.PHASE_TO_TOOL
 
 
 def enabled(state):
-    return state.get('manifest',{}).get('relation_reasoning') in {contract.VERSION,'relation-reasoning-v2'}
+    return state.get('manifest',{}).get('relation_reasoning') in {contract.VERSION,'relation-reasoning-v2',STAGED}
 
 
 def validate(manifest):
     if 'relation_reasoning' not in manifest: return
-    if (manifest['relation_reasoning'] not in {contract.VERSION,'relation-reasoning-v2'} or manifest.get('candidate_lineage')
+    if (manifest['relation_reasoning'] not in {contract.VERSION,'relation-reasoning-v2',STAGED} or manifest.get('candidate_lineage')
             or manifest.get('reference_delivery', {}).get('arm') != 'B'
             or not all(manifest.get(k) for k in ('requirement_analysis', 'requirement_traceability',
                                                 'clause_drafting', 'clause_requirement_review'))):
         raise ValueError('relation_configuration_invalid')
+    if manifest['relation_reasoning']==STAGED:
+        from ada.domain.reference_policy import ANCHORED, policy_from_manifest
+        if policy_from_manifest(manifest)!=ANCHORED:
+            raise ValueError('relation_staging_requires_anchors')
 
 
 def initialize(state):
@@ -24,6 +33,9 @@ def initialize(state):
 
 
 def context(source, state):
+    if state["manifest"].get("relation_reasoning")==STAGED:
+        from ada.state.relation_staging import context as staged_context
+        return staged_context(source,state)
     if state['manifest'].get('relation_reasoning')=='relation-reasoning-v2':
         from ada.state.relation_contract_v2 import context as v2_context
         return v2_context(source,state)
@@ -54,12 +66,12 @@ def context(source, state):
 
 def gate(action, state):
     if not enabled(state):
-        return (False, 'relation_mode_required') if action.tool in contract.TOOLS else None
-    expected = contract.PHASE_TO_TOOL.get(state['phase'])
+        return (False, 'relation_mode_required') if action.tool in ALL_TOOLS else None
+    expected = phases(state).get(state['phase'])
     if not expected:
         from ada.state.gate_a_delivery import enabled as delivery_enabled
         if delivery_enabled(state) and state.get('delivery_review'):
-            return (False, 'relation_prefix_closed') if action.tool in contract.TOOLS else None
+            return (False, 'relation_prefix_closed') if action.tool in ALL_TOOLS else None
         return False, 'relation_prefix_closed'
     if action.tool != expected: return False, 'relation_stage_required'
     # Normal spec is source material, not fabricated host Evidence.
@@ -72,6 +84,9 @@ def gate(action, state):
 
 def apply(state, action, specification):
     """Compute in a detached state; failed validations never mutate live definitions."""
+    if state['manifest'].get('relation_reasoning')==STAGED:
+        from ada.state.relation_staging import apply as staged_apply
+        return staged_apply(state,action,specification)
     if state['manifest'].get('relation_reasoning')=='relation-reasoning-v2':
         from ada.state.relation_contract_v2 import apply as v2_apply
         return v2_apply(state,action,specification)

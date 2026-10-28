@@ -46,7 +46,8 @@ def selected_rows(parameters, *, split=True):
 def mapping_case(case,tmp_path,monkeypatch):
     created=[]
     def build(*,policy=GROUPED,split=True,defect=None,thin=True,audit_policy=SEPARATED,
-              reference_policy=LEGACY_REFERENCE,action_transform=None):
+              reference_policy=LEGACY_REFERENCE,action_transform=None,
+              relation_version="relation-reasoning-v2",pause_after=None,max_proposals=37):
         cfg=replace(configuration(190000),credential_ref='env:ADA_MAPPING_HANDOFF_TEST_KEY')
         monkeypatch.setenv('ADA_MAPPING_HANDOFF_TEST_KEY','SOFTWARE-FAKE-NO-PROVIDER-KEY')
         limits={'calls':40,'input_tokens':7600000,
@@ -56,22 +57,29 @@ def mapping_case(case,tmp_path,monkeypatch):
               'limits':{scope:dict(limits) for scope in ('stage','run','requirement')}}
         ledger=StageLedger(tmp_path/('mapping-ledger-'+str(len(created))),plan)
         manifest=copy.deepcopy(case.manifest)
-        manifest.update(model_config=asdict(cfg),audit_policy=audit_policy)
+        manifest.update(model_config=asdict(cfg),audit_policy=audit_policy,relation_reasoning=relation_version)
         if reference_policy!=LEGACY_REFERENCE:manifest['reference_policy']=reference_policy
         if policy is not None:
             manifest['mapping_policy']=policy
-        manifest['plan']['max_proposals_per_run']=37
+        manifest['plan']['max_proposals_per_run']=max_proposals
         manifest=json.loads(json.dumps(manifest))
         script=FixtureModel(case.source.specification,
                             requirements(case.source.specification,8),case.knowledge,
                             contract_version='relation-reasoning-v2')
         class Transport:
             def __init__(self):
-                self.calls=[];self.raw=[];self.actions=[];self.followup=None
+                self.calls=[];self.raw=[];self.actions=[];self.followup=None;self.envelopes=[]
             def post(self,config,payload):
                 envelope=copy.deepcopy(adapter.captured)
                 script.envelope=envelope
-                if self.followup is not None and not envelope['state']['phase'].startswith('relation_'):
+                self.envelopes.append(copy.deepcopy(envelope))
+                if envelope['state']['phase']=='relation_mapping':
+                    # A neutral software selection, not a business-quality claim.
+                    action={'tool':'select_relation_targets','reason':'Select explicit neutral fixture fields.',
+                        'evidence_ids':[],'parameters':{'staged_sha256':envelope['state']['staged_sha256'],
+                        'selections':[[{'requirement_id':envelope['state']['requirements'][0]['id'],
+                            'field':'description','index':None}] for _ in envelope['state']['mapping_slots']]}}
+                elif self.followup is not None and not envelope['state']['phase'].startswith('relation_'):
                     action=self.followup(envelope)
                 else:
                     action=json.loads(script.post(SimpleNamespace(model_id='fixture'),{})
@@ -86,6 +94,8 @@ def mapping_case(case,tmp_path,monkeypatch):
                     elif defect=='missing_final_mapping' and action['tool']=='repair_relations':
                         del action['parameters']['mappings'][1]
                 if action_transform is not None:action_transform(action,envelope)
+                if relation_version=='relation-reasoning-v3' and action['tool']=='repair_relations':
+                    action['tool']='revise_relation_content';action['parameters'].pop('mappings')
                 self.actions.append(copy.deepcopy(action))
                 self.calls.append(envelope['state']['phase'])
                 if thin:
@@ -112,7 +122,7 @@ def mapping_case(case,tmp_path,monkeypatch):
         ledger.register_run(case.store.run_id,manifest)
         model=StageAccountedModel(adapter,ledger,case.store.run_id,lambda:None)
         case.model=model;case.manifest=manifest
-        result=run(case.source,model,case.tools,case.store,manifest)
+        result=run(case.source,model,case.tools,case.store,manifest,pause_after=pause_after)
         value=SimpleNamespace(case=case,ledger=ledger,model=model,transport=transport,
                               manifest=manifest,result=result,adapter=adapter)
         created.append(value)
