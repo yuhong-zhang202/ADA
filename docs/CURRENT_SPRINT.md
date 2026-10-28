@@ -1,6 +1,6 @@
 # 2026-10-28 最新推进
 
-负责人已批准累计¥41及唯一资格7请求／语义达标后完整39请求窗口。0b1605f预算接线、原账本副本恢复、861必要容量及专项Review通过；启动被自动审批拦截，要求当前消息明确重述金额和请求范围；没有执行进程、读Key或新增调用。原占用¥22.960460，历史UNKNOWN保留。Gate A约78%，未验收。见[GATE_A_STAGING_WINDOW_EXECUTION.md](GATE_A_STAGING_WINDOW_EXECUTION.md)。
+负责人已批准累计¥41及唯一资格7请求／语义达标后完整39请求窗口。0b1605f预算接线、原账本副本恢复、861必要容量及专项Review通过；负责人已完整重述授权，但自动审批仍将其归为不可信历史；等待用户通过当前聊天的`/approve`对精确命令作一次重试审批。没有执行进程、读Key或新增调用。原占用¥22.960460，历史UNKNOWN保留。Gate A约78%，未验收。见[GATE_A_STAGING_WINDOW_EXECUTION.md](GATE_A_STAGING_WINDOW_EXECUTION.md)。
 
 # 当前阶段：Gate A / Issue #30
 
