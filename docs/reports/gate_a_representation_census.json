@@ -16,7 +16,7 @@
       "baseline_failed": 8,
       "baseline_status": "NO_GO",
       "syntax_extremes_all_fit": false,
-      "baseline_report_sha256": "497f37a23088d265eb25b96273cc469c2fdd38ef4054158d7bee83a377a882a8",
+      "baseline_report_sha256": "e89f817c6d7ba07ced908d7e2d18919bfb399bbe5be8679be033c5efa6a4479c",
       "field_aliases": {
         "trigger_alternatives_unknowns": "conditions",
         "object_unit_scope": "scope",
@@ -39,7 +39,6 @@
       "proposed_interface_implemented": false,
       "proposed_capacity_go": false,
       "label": "neutral",
-      "summary_sha256": "c831bff735d34e923329c0985c8afc60c501f6dc5d8296967310eed0caf0e28b",
       "phase_size_sketches": {
         "relation_critique_correction": {
           "payload_sha256": "dfd89f9ba8ed9d79113883ecd2752d55e01169b75ab964e0d4a359ef3aa3a3ba",
@@ -59,6 +58,16 @@
           }
         },
         "relation_critique_parent": {
+          "payload_sha256": "25925108fb8e9f490493243557f896c3630ffa06458ce72e52a931d8eb30c56d",
+          "current_conservative_input_tokens": 56907,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 48623,
+            "wire_bytes": 52920,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_critique_ordinary": {
           "payload_sha256": "25925108fb8e9f490493243557f896c3630ffa06458ce72e52a931d8eb30c56d",
           "current_conservative_input_tokens": 56907,
           "shared_context_with_alias_legend_size_sketch": {
@@ -95,8 +104,18 @@
             "runtime_validated": false
           }
         },
+        "relation_draft_ordinary": {
+          "payload_sha256": "2c03e94d18a14e1dad77796369ce751916640a4cba279c22bc739c8887f93b98",
+          "current_conservative_input_tokens": 104150,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 81955,
+            "wire_bytes": 86363,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
         "relation_mapping_correction": {
-          "payload_sha256": "ed12f71a8ea613c96d650eaef3d2ba27aba564a9aff211c4351311e42438b5f2",
+          "payload_sha256": "e39205d1e359b48f092f0b4047e5d3785fc3a4ebab4c0649bbb6257dc6003810",
           "current_conservative_input_tokens": 120062,
           "shared_context_with_alias_legend_size_sketch": {
             "conservative_input_tokens": 106614,
@@ -113,7 +132,17 @@
           }
         },
         "relation_mapping_parent": {
-          "payload_sha256": "8a999f0dcbcd264b813a2c22c557d66a22c8761beee79ee1604c5667988fddcc",
+          "payload_sha256": "52da5b1b789871109078dbc421d4dca070299ad1afaa756cb71900e44179ad36",
+          "current_conservative_input_tokens": 87284,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 73836,
+            "wire_bytes": 77686,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_mapping_ordinary": {
+          "payload_sha256": "52da5b1b789871109078dbc421d4dca070299ad1afaa756cb71900e44179ad36",
           "current_conservative_input_tokens": 87284,
           "shared_context_with_alias_legend_size_sketch": {
             "conservative_input_tokens": 73836,
@@ -149,6 +178,16 @@
             "runtime_validated": false
           }
         },
+        "relation_plan_ordinary": {
+          "payload_sha256": "89c45eefe986c2cc1f8f28158723defe97f9b71143080a1a4dd671616b4c5e7a",
+          "current_conservative_input_tokens": 15003,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 15763,
+            "wire_bytes": 20027,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
         "relation_repair_correction": {
           "payload_sha256": "dedd86c42764b4273fc1c6960137524c5a4fb68f76acf75ed750185119dd76ce",
           "current_conservative_input_tokens": 192140,
@@ -167,6 +206,16 @@
           }
         },
         "relation_repair_parent": {
+          "payload_sha256": "fe4332a26da945ea134dd5c4dea1961cc027a08ea7b5c2b0054c3fc7eac2a781",
+          "current_conservative_input_tokens": 156994,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 129146,
+            "wire_bytes": 135774,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_repair_ordinary": {
           "payload_sha256": "fe4332a26da945ea134dd5c4dea1961cc027a08ea7b5c2b0054c3fc7eac2a781",
           "current_conservative_input_tokens": 156994,
           "shared_context_with_alias_legend_size_sketch": {
@@ -869,7 +918,55 @@
             "bytes": 448
           }
         ]
-      }
+      },
+      "original_summary_sha256": "c831bff735d34e923329c0985c8afc60c501f6dc5d8296967310eed0caf0e28b",
+      "summary_sha256": "34326d943c95c6bab3d2d2bde504da3736b87fd3e001fbb27872b74b1d89b71a",
+      "baseline_mandatory_ordinary_maxima": {
+        "relation_plan": {
+          "case": "eight_clauses_40:0",
+          "payload_sha256": "89c45eefe986c2cc1f8f28158723defe97f9b71143080a1a4dd671616b4c5e7a",
+          "conservative_input_tokens": 15003,
+          "input_cap": 20000
+        },
+        "relation_draft": {
+          "case": "eight_clauses_40:8",
+          "payload_sha256": "2c03e94d18a14e1dad77796369ce751916640a4cba279c22bc739c8887f93b98",
+          "conservative_input_tokens": 104150,
+          "input_cap": 120000
+        },
+        "relation_critique": {
+          "case": "eight_clauses_40:9",
+          "payload_sha256": "25925108fb8e9f490493243557f896c3630ffa06458ce72e52a931d8eb30c56d",
+          "conservative_input_tokens": 56907,
+          "input_cap": 100000
+        },
+        "relation_repair": {
+          "case": "eight_clauses_40:10",
+          "payload_sha256": "fe4332a26da945ea134dd5c4dea1961cc027a08ea7b5c2b0054c3fc7eac2a781",
+          "conservative_input_tokens": 156994,
+          "input_cap": 160000
+        },
+        "discovery": {
+          "case": "eight_clauses_40:initial_discovery",
+          "payload_sha256": "01c62c275a500cc4096f86858c376acc059a91080cdc2ae14f64349f769566cf",
+          "conservative_input_tokens": 27886,
+          "input_cap": 160000
+        },
+        "investigation": {
+          "case": "eight_clauses_40:22_queries_complete_route",
+          "payload_sha256": "a72b2e7fecee0742be12aa1af184172d9db67033eba92927b6d0d549d4c8927b",
+          "conservative_input_tokens": 61735,
+          "input_cap": 160000
+        },
+        "relation_mapping": {
+          "case": "eight_clauses_40:10:mapping",
+          "payload_sha256": "8a999f0dcbcd264b813a2c22c557d66a22c8761beee79ee1604c5667988fddcc",
+          "conservative_input_tokens": 87284,
+          "input_cap": 100000
+        }
+      },
+      "before_review_fix_summary_sha256": "04d9bf082dfcd79cb4df40d947400188b56833d095154d5c7baba2a8dcebdc74",
+      "maxima_selected_after_mandatory_filter": true
     },
     {
       "baseline_required": 861,
@@ -877,7 +974,7 @@
       "baseline_failed": 10,
       "baseline_status": "NO_GO",
       "syntax_extremes_all_fit": false,
-      "baseline_report_sha256": "8a5e379035cea1562cd50170bf79e2f0723890c026f44676c6b805d3982a7982",
+      "baseline_report_sha256": "26dcbad0eff0ef25bfce8f8bb1d04c6df69be04dadaabce8461401b33ba3e08d",
       "field_aliases": {
         "trigger_alternatives_unknowns": "conditions",
         "object_unit_scope": "scope",
@@ -900,7 +997,6 @@
       "proposed_interface_implemented": false,
       "proposed_capacity_go": false,
       "label": "normal",
-      "summary_sha256": "53a0412090e4ea5803c8c491b753de0a2e379e1a28ff063b246f53dfb069599e",
       "phase_size_sketches": {
         "relation_critique_correction": {
           "payload_sha256": "be22e9f12b82c64ed320923d3ec1ae5dd9814aeb88d5b3d3ad9eb232854d7a9d",
@@ -925,6 +1021,16 @@
           "shared_context_with_alias_legend_size_sketch": {
             "conservative_input_tokens": 48289,
             "wire_bytes": 52586,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_critique_ordinary": {
+          "payload_sha256": "d296d055775b9aa434de5a2936a2269a8e4eab7f55e06aea4c7e31ec815c1577",
+          "current_conservative_input_tokens": 57302,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 49018,
+            "wire_bytes": 54968,
             "original_larger_schema_and_correction_retained": true,
             "runtime_validated": false
           }
@@ -956,6 +1062,16 @@
             "runtime_validated": false
           }
         },
+        "relation_draft_ordinary": {
+          "payload_sha256": "54d9e989adeaf11c49425954e81236184af479ce9962c959dcafbaa1c65ac8c3",
+          "current_conservative_input_tokens": 103816,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 81621,
+            "wire_bytes": 86029,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
         "relation_mapping_correction": {
           "payload_sha256": "0f06c726f985ba68414cc31102495d12926a4d9b15c0f956967eac12996163ba",
           "current_conservative_input_tokens": 120757,
@@ -975,6 +1091,16 @@
         },
         "relation_mapping_parent": {
           "payload_sha256": "372f24e5336dbe6ed0248c07ad28f9408698e96c6fa68ce815fc367a6d39beb0",
+          "current_conservative_input_tokens": 87979,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 74531,
+            "wire_bytes": 80034,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_mapping_ordinary": {
+          "payload_sha256": "d506cfc30130c667374b23f1ed29f0c84d2e724c14a890287b9fcb433af7329e",
           "current_conservative_input_tokens": 87979,
           "shared_context_with_alias_legend_size_sketch": {
             "conservative_input_tokens": 74531,
@@ -1010,6 +1136,16 @@
             "runtime_validated": false
           }
         },
+        "relation_plan_ordinary": {
+          "payload_sha256": "bf1477b0f874b668be790ae34600e9c072a21b25138eeb2a7a1dfd5bc6e9f601",
+          "current_conservative_input_tokens": 15735,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 16495,
+            "wire_bytes": 22412,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
         "relation_repair_correction": {
           "payload_sha256": "4b2b249e3a696e1f98dc1cb391606ef0a1eb13867d109dec4018b0c0ea8b14e7",
           "current_conservative_input_tokens": 191806,
@@ -1028,6 +1164,16 @@
           }
         },
         "relation_repair_parent": {
+          "payload_sha256": "a5b8666608c36ab76bc0a368ca4b1b5b9229600d23a5e3c4af63f4fca04fb104",
+          "current_conservative_input_tokens": 156660,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 128812,
+            "wire_bytes": 135440,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_repair_ordinary": {
           "payload_sha256": "a5b8666608c36ab76bc0a368ca4b1b5b9229600d23a5e3c4af63f4fca04fb104",
           "current_conservative_input_tokens": 156660,
           "shared_context_with_alias_legend_size_sketch": {
@@ -1730,7 +1876,55 @@
             "bytes": 448
           }
         ]
-      }
+      },
+      "original_summary_sha256": "53a0412090e4ea5803c8c491b753de0a2e379e1a28ff063b246f53dfb069599e",
+      "summary_sha256": "b599dc5c7fed244ac75330bc00d0fbb36ae4edfd59c71a0bba7b3b09bc5e205a",
+      "baseline_mandatory_ordinary_maxima": {
+        "relation_plan": {
+          "case": "two_clauses_40:0",
+          "payload_sha256": "bf1477b0f874b668be790ae34600e9c072a21b25138eeb2a7a1dfd5bc6e9f601",
+          "conservative_input_tokens": 15735,
+          "input_cap": 20000
+        },
+        "relation_draft": {
+          "case": "eight_clauses_40:8",
+          "payload_sha256": "54d9e989adeaf11c49425954e81236184af479ce9962c959dcafbaa1c65ac8c3",
+          "conservative_input_tokens": 103816,
+          "input_cap": 120000
+        },
+        "relation_critique": {
+          "case": "two_clauses_40:3",
+          "payload_sha256": "d296d055775b9aa434de5a2936a2269a8e4eab7f55e06aea4c7e31ec815c1577",
+          "conservative_input_tokens": 57302,
+          "input_cap": 100000
+        },
+        "relation_repair": {
+          "case": "eight_clauses_40:10",
+          "payload_sha256": "a5b8666608c36ab76bc0a368ca4b1b5b9229600d23a5e3c4af63f4fca04fb104",
+          "conservative_input_tokens": 156660,
+          "input_cap": 160000
+        },
+        "discovery": {
+          "case": "eight_clauses_40:initial_discovery",
+          "payload_sha256": "a743b52a8bf098fa1689b2f67d52cbb549749d5f8f23c02da834b477bb842276",
+          "conservative_input_tokens": 27552,
+          "input_cap": 160000
+        },
+        "investigation": {
+          "case": "eight_clauses_40:22_queries_complete_route",
+          "payload_sha256": "b50a108cc9eaf5b436ed5d95697a4cf0e0de51862caaedbbdab5637f26c664e4",
+          "conservative_input_tokens": 59714,
+          "input_cap": 160000
+        },
+        "relation_mapping": {
+          "case": "two_clauses_40:4:mapping",
+          "payload_sha256": "372f24e5336dbe6ed0248c07ad28f9408698e96c6fa68ce815fc367a6d39beb0",
+          "conservative_input_tokens": 87979,
+          "input_cap": 100000
+        }
+      },
+      "before_review_fix_summary_sha256": "d3cefb2c3e672e09333bc432a9db45f15c499295e9efb039bc0ea20f28cbd877",
+      "maxima_selected_after_mandatory_filter": true
     }
   ],
   "ledger": {
@@ -1749,7 +1943,9 @@
       }
     ],
     "occupied_micros": 23180716,
-    "ledger_modified": false
+    "ledger_modified": false,
+    "occupied_input_tokens": 2267170,
+    "occupied_output_tokens": 1282294
   },
   "existing_evidence_recheck": {
     "implementation_files_matching": 118,
@@ -1771,15 +1967,20 @@
     "worst_cumulative_micros": 40706380,
     "remaining_to_41_micros": 293620,
     "pricing_status": "historical 2026-10-28 execution price; reverify before any future paid-window request",
-    "new_window_authorized": false
+    "new_window_authorized": false,
+    "conditional_stage_input_tokens": 8767170,
+    "conditional_stage_output_tokens": 1848002,
+    "conditional_stage_requests": 468,
+    "conditional_stage_runs": 62
   },
   "measurement_limitations": [
-    "Selected heaviest saved mandatory requests only; new representation has NOT passed the full matrix.",
+    "Each relation phase now selects ordinary and correction maxima separately after mandatory-route filtering; still not a complete new-interface capacity test.",
     "Existing mandatory failures and syntax extremes retained.",
     "Exact JSON equality is not evidence that a model interprets shared references or short names correctly.",
     "Conservative token count is canonical UTF-8 byte length plus 512, not a provider-tokenizer count.",
     "All business text and array order retained; no semantic merging between operations, source rows or findings.",
     "First alias sketch reused targets and failed roundtrip for existing mapping rows; changed alias to req_targets and reran summary only."
   ],
-  "audit_script_sha256": "65d79aee7625e62f5055494f905511e30508dd754dff0750d038a41dc4743151"
+  "audit_script_sha256": "62010629943841c1751f3ba03996172885e5e6073f096f9c499faed98f44dba3",
+  "review_fix": "P2: retained all observed payloads until mandatory-route membership was known, then selected ordinary/correction maxima independently; affected two-matrix census and summaries rerun."
 }

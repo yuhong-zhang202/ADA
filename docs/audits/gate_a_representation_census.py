@@ -133,7 +133,7 @@ def explain(payload):
     return result
 
 
-def summarize_existing(directory):
+def summarize_existing(directory, destination=None):
     """Attribute saved requests without rerunning unaffected baseline checks."""
     base = json.loads((directory / 'baseline.json').read_text())
     rows = [r for group in base['reports'] for key in ('ordinary', 'corrections') for r in group[key]]
@@ -147,11 +147,24 @@ def summarize_existing(directory):
               'baseline_report_sha256': __import__('hashlib').sha256((directory / 'baseline.json').read_bytes()).hexdigest(),
               'field_aliases': FIELD_ALIASES, 'proposed_interface_implemented': False,
               'proposed_capacity_go': False, 'selected_payloads': {}}
-    for path in sorted(directory.glob('*_correction.json')):
+    phase_maxima = {}
+    for row in required:
+        if row.get('phase') and 'conservative_input_tokens' in row:
+            phase = row['phase']
+            if phase not in phase_maxima or row['conservative_input_tokens'] > phase_maxima[phase]['conservative_input_tokens']:
+                phase_maxima[phase] = {k: row[k] for k in ('case', 'payload_sha256', 'conservative_input_tokens', 'input_cap')}
+    result['baseline_mandatory_ordinary_maxima'] = phase_maxima
+    paths = [*directory.glob('*_correction.json'), *directory.glob('*_ordinary.json')]
+    for path in sorted(paths):
+        if not path.stem.startswith('relation_'):
+            continue  # The proposed encoding does not change downstream tools.
         payload = json.loads(path.read_text())
         if digest(payload) not in required_hashes:
             continue  # Do not relabel stress/syntax-only cases as mandatory.
-        for label, candidate in [(path.stem, payload), (path.stem.replace('_correction', '_parent'), dict(payload, messages=payload['messages'][:-1]))]:
+        candidates = [(path.stem, payload)]
+        if path.stem.endswith('_correction'):
+            candidates.append((path.stem.replace('_correction', '_parent'), dict(payload, messages=payload['messages'][:-1])))
+        for label, candidate in candidates:
             if digest(candidate) not in required_hashes:
                 continue
             analysis = explain(candidate)
@@ -180,7 +193,7 @@ def summarize_existing(directory):
                     'roundtrip_equal': True, 'values_and_array_order_unchanged': True,
                     'model_generation_tested': False}
             result['selected_payloads'][label] = analysis
-    with (directory / 'summary.json').open('x') as stream:
+    with (destination or directory / 'summary.json').open('x') as stream:
         json.dump(result, stream, ensure_ascii=False, indent=2)
         stream.write('\n')
     return result
@@ -191,15 +204,16 @@ def main():
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--normal-freeze', type=Path)
     parser.add_argument('--summarize-existing', action='store_true')
+    parser.add_argument('--summary-output', type=Path)
     args = parser.parse_args()
     if args.summarize_existing:
-        result = summarize_existing(args.output_dir)
+        result = summarize_existing(args.output_dir, args.summary_output)
         print(json.dumps({k: result[k] for k in ('baseline_required', 'baseline_failed', 'proposed_capacity_go')}))
         return
     args.output_dir.mkdir(parents=True, exist_ok=False)
     inherited = baseline.staged.reference.inherited
     old_sizes = inherited.sizes
-    captured, maxima = {}, {}
+    captured, payloads, maxima = {}, {}, {}
     def sizes(payload):
         result = old_sizes(payload)
         # Keep exact unique requests locally, avoiding duplicates from repeated
@@ -208,27 +222,37 @@ def main():
         context = user.get('context', {})
         phase = context.get('state', {}).get('phase', 'other')
         correction = len(payload['messages']) > 2 and 'contract_repair' in payload['messages'][-1]['content']
-        key = phase + (':correction' if correction else ':ordinary')
         identity = digest(payload)
         captured[identity] = {'phase': phase, 'correction': correction, **result}
-        if key not in maxima or size(payload) > size(maxima[key]):
-            maxima[key] = copy.deepcopy(payload)
-        if correction:
-            raw = json.loads(payload['messages'][-1]['content']).get('original_candidate', {})
-            parent_key = phase + ':largest_parent'
-            if parent_key not in maxima or len(canonical(raw).decode()) > len(canonical(json.loads(maxima[parent_key]['messages'][-1]['content'])['original_candidate']).decode()):
-                maxima[parent_key] = copy.deepcopy(payload)
+        if identity not in payloads:
+            payloads[identity] = copy.deepcopy(payload)
         return result
     argv = ['source-review-capacity', '--output', str(args.output_dir / 'baseline.json')]
     if args.normal_freeze: argv += ['--normal-freeze', str(args.normal_freeze)]
     with patch.object(sys, 'argv', argv), patch.object(inherited, 'sizes', sizes):
         baseline_exit = baseline.main()
     baseline_report = json.loads((args.output_dir / 'baseline.json').read_text())
+    rows = [r for group in baseline_report['reports'] for kind in ('ordinary', 'corrections') for r in group[kind]]
+    rows += baseline_report['additional_ordinary']
+    required_hashes = {r['payload_sha256'] for r in rows if r.get('scenario', '').startswith('reachable')
+                       and not r.get('expected_contract_stop') and 'payload_sha256' in r}
+    for identity in required_hashes:
+        payload = payloads[identity]
+        phase, correction = captured[identity]['phase'], captured[identity]['correction']
+        key = phase + (':correction' if correction else ':ordinary')
+        if key not in maxima or size(payload) > size(maxima[key]):
+            maxima[key] = payload
+        if correction:
+            raw = json.loads(payload['messages'][-1]['content'])['original_candidate']
+            parent_key = phase + ':largest_parent'
+            if parent_key not in maxima or len(canonical(raw).decode()) > len(canonical(json.loads(maxima[parent_key]['messages'][-1]['content'])['original_candidate']).decode()):
+                maxima[parent_key] = payload
     report = {'version': 'representation-census-v1', 'business_api_calls': 0,
               'runtime_modified': False, 'baseline_exit_code': baseline_exit,
               'baseline_status': baseline_report['mandatory_route_capacity_status'],
               'mandatory_shapes': baseline_report['required_payload_count'],
               'distinct_serialized_payloads': len(captured),
+              'maxima_selected_after_mandatory_filter': True,
               'counts_not_independent_test_successes': True,
               'worst_by_phase': {k: explain(v) for k, v in maxima.items()},
               'measurements': list(captured.values())}
