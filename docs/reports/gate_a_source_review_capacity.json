@@ -3,10 +3,16 @@
   "model_api_calls": 0,
   "semantic_acceptance": false,
   "overlapping_matrices_do_not_sum": true,
+  "tested_commit": "3cbcf4a",
+  "previous_version": "f764b4a",
+  "previous_report_hashes": [
+    "a2b37f6ef84c2f2c33c8f4475d015caa4509832f56b3c9105ac100676200f1f1",
+    "80abff2804d4a058b39ae8e042dad82686b45fada14f012cb2261a0ac1da4923"
+  ],
   "matrices": [
     {
       "label": "neutral",
-      "raw_report_sha256": "a2b37f6ef84c2f2c33c8f4475d015caa4509832f56b3c9105ac100676200f1f1",
+      "raw_report_sha256": "5073dcffed45648323e691e1dac77d7e830f27ad91666b1e4a2816f6ecf10b5a",
       "required": 861,
       "passed": 853,
       "failed": 8,
@@ -455,7 +461,7 @@
     },
     {
       "label": "normal_overlay",
-      "raw_report_sha256": "80abff2804d4a058b39ae8e042dad82686b45fada14f012cb2261a0ac1da4923",
+      "raw_report_sha256": "67d94fd54d4e560e4c7923d2d03390942ed0df7c9fdcfcce1238a61637157a89",
       "required": 861,
       "passed": 851,
       "failed": 10,
@@ -1054,7 +1060,7 @@
     "src/ada/domain/requirement_review.py": "a9860d65a1802057003b512d34ae32a775b1a39fbfb0c0e10b0505d934b80729",
     "src/ada/domain/requirement_trace.py": "ce6623754038a909414e0fcd22c0f9abdb43d16def65aeade831dd68adaa2e59",
     "src/ada/domain/requirements.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "src/ada/domain/source_obligations.py": "3ec713aa368be8ab93c22eceed4453aa6d6881583e75d0f5ed1823d220636d4a",
+    "src/ada/domain/source_obligations.py": "d47a0fa5c4573ab461f3dd1b451c86f894828a929235d243af23dcae727241cf",
     "src/ada/domain/states.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/ada/domain/use_case.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/ada/evidence/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

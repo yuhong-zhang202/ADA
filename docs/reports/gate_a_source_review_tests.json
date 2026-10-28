@@ -1,5 +1,5 @@
 {
-  "status": "107_PASSED",
+  "status": "113_PASSED_AFTER_REVIEW_FIX",
   "model_api_calls": 0,
   "log_sha256": "9311af54e1b6cc5b173d677d6a614fdf160f84722e4f16b7f4a74836bddefcc8",
   "test_files": [
@@ -22,6 +22,11 @@
       "tests/integration/test_reference_policy_handoff.py",
       "tests/unit/test_public_contract_checks.py",
       "tests/unit/test_thin_contract.py"
-    ]
-  }
+    ],
+    "tested_commit": "f764b4a"
+  },
+  "original_test_status": "107_PASSED",
+  "review_fix_log_sha256": "16ccc95420c6e8af223b48089bcae64c552dd95a492805baf993e24301128d01",
+  "review_fix_commit": "3cbcf4a",
+  "previous_tests_overlap_not_additive": true
 }
