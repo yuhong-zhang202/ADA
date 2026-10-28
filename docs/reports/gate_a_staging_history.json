@@ -1,0 +1,31 @@
+{
+  "version": "staging-history-v1",
+  "status": "PASS_READONLY_COMPATIBILITY_ONLY",
+  "implementation_sha256": "5d0a06474234826d74f7fc773f95a639352c1f58faa35ecb18968245a90e6acf",
+  "old_freeze_sha256": "4b57a0ca7d5dd0c8ca35aa0d70861d8dd4a83f5a620c794984b8dfba7e29e53f",
+  "all_contexts_rebound": 11,
+  "original_ledger_tables_unchanged": true,
+  "original_journals_unchanged": true,
+  "normal_cli_old_freeze_rejected": true,
+  "prior_interface_results_verified": 7,
+  "latest_failure_reproduced": "INCOMPLETE_MODEL_complete_error_report_required",
+  "latest_failure_error_count": 24,
+  "latest_projection_sha256": "2978ffb7b3793155dca19b22b597ba4bcc26888f477c395708ee7ee9798181de",
+  "latest_diagnostic_sha256": "8306b4c3b47b16ae2d289e9b41b5bbe15e8a1c3d7b0e6963d06f7699019f666c",
+  "stage": {
+    "runs": 59,
+    "requests": 416,
+    "occupied_micros": 22960460,
+    "input_tokens": 2240410,
+    "output_tokens": 1261452
+  },
+  "request_status_counts": {
+    "SETTLED": 414,
+    "UNKNOWN": 2
+  },
+  "unknown_reserved_micros": 303264,
+  "stage_fingerprint": "f544455bdff1a91458e3377b642945eab99193bee44cb0338ef656d5ca36ea09",
+  "model_api_calls": 0,
+  "paid_authorized": false,
+  "gate_a_pass": false
+}
