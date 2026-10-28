@@ -1,0 +1,108 @@
+{
+  "status": "OFFLINE_DIAGNOSIS_NOT_ACCEPTANCE",
+  "api_calls": 0,
+  "ledger_unchanged": true,
+  "ledger_fingerprint": "b0401cb0911cf4e7cea5f61c2f2fa080a9008185be8ba11cfb88d37e3181ba98",
+  "initial_count": 6,
+  "final_count": 8,
+  "added_requirements": [
+    "req-05",
+    "req-06"
+  ],
+  "changed_fields": {
+    "req-08": [
+      "dependencies"
+    ]
+  },
+  "plan_operations": 8,
+  "relation_kinds": {
+    "precedence": 14
+  },
+  "operations_whose_inputs_only_name_authority_ids": [
+    "op-01",
+    "op-02",
+    "op-03",
+    "op-04",
+    "op-05",
+    "op-06",
+    "op-07",
+    "op-08"
+  ],
+  "empty_relationship_requirements": [
+    "req-01",
+    "req-07",
+    "req-08",
+    "req-02",
+    "req-03",
+    "req-04",
+    "req-06",
+    "req-05"
+  ],
+  "max_scalar_chars": 262,
+  "max_list_item_chars": 53,
+  "max_list_items": 11,
+  "public_limits": {
+    "scalar_chars": 800,
+    "list_item_chars": 300,
+    "list_items": 20,
+    "requirements": 40,
+    "output_tokens": 12288
+  },
+  "requests": [
+    {
+      "id": "0c2999a2f1854779ad88889e50c5b19d:ada:0",
+      "status": "SETTLED",
+      "input_tokens": 2406,
+      "output_tokens": 3758,
+      "cost_micros": 34876
+    },
+    {
+      "id": "0c2999a2f1854779ad88889e50c5b19d:ada:1",
+      "status": "SETTLED",
+      "input_tokens": 3986,
+      "output_tokens": 3622,
+      "cost_micros": 36948
+    },
+    {
+      "id": "0c2999a2f1854779ad88889e50c5b19d:ada:2",
+      "status": "SETTLED",
+      "input_tokens": 4567,
+      "output_tokens": 3986,
+      "cost_micros": 41022
+    },
+    {
+      "id": "0c2999a2f1854779ad88889e50c5b19d:ada:3",
+      "status": "SETTLED",
+      "input_tokens": 3872,
+      "output_tokens": 3096,
+      "cost_micros": 32512
+    },
+    {
+      "id": "0c2999a2f1854779ad88889e50c5b19d:ada:4",
+      "status": "SETTLED",
+      "input_tokens": 5770,
+      "output_tokens": 3389,
+      "cost_micros": 38652
+    },
+    {
+      "id": "0c2999a2f1854779ad88889e50c5b19d:ada:5",
+      "status": "SETTLED",
+      "input_tokens": 6159,
+      "output_tokens": 2991,
+      "cost_micros": 36246
+    }
+  ],
+  "budget_arithmetic_only": {
+    "current_micros": 23180716,
+    "same_caps_qualification": 2288688,
+    "same_caps_full": 15236976,
+    "hypothetical_total": 40706380,
+    "cap": 41000000
+  },
+  "limitations": [
+    "No causal model ablation performed",
+    "No semantic correctness inferred from counters",
+    "Future changed prompt or contract capacity remains unverified",
+    "No new paid window authorized"
+  ]
+}
