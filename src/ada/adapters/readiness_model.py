@@ -218,7 +218,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
             content['response_schema']=payload['response_format']['json_schema']['schema']
             content['wire_interface']='thin-contract-v1'
             payload['messages'][1]['content']=json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))
-        if 'context' in content and 'text_dictionary' not in content:
+        if 'context' in content and 'text_dictionary' not in content and 'representation' not in content:
             from ada.adapters.relation_reasoning import pack_repeated_text,unpack_repeated_text
             packed=pack_repeated_text(content['context'])
             if unpack_repeated_text(packed)!=content['context']:
@@ -235,6 +235,9 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         from ada.adapters.audit_text_policy import apply_payload
         from ada.adapters.mapping_representation import apply_payload as apply_mapping_payload
         state=envelope.get('state',{}) if isinstance(envelope,dict) else {}
+        from ada.adapters.relation_representation import enabled
+        if enabled(state) and not thin:
+            raise ModelCallError('relation_representation_requires_thin')
         supplied=reference_from_manifest(state) if isinstance(state,dict) else LEGACY_REFERENCE
         if isinstance(state,dict) and (supplied!=LEGACY_REFERENCE or state.get('relation_reasoning') in {'relation-reasoning-v2',STAGED}) and supplied!=self.reference_policy:
             raise ModelCallError('reference_projection_policy_mismatch')
@@ -644,7 +647,7 @@ class StageAccountedModel:
         import copy
         from ada.adapters.public_contract_checks import diagnose
         from ada.adapters.thin_contract import interpret,_unique_object
-        from ada.adapters.mapping_representation import wire_diagnostics
+        from ada.adapters.relation_representation import wire_diagnostics
         from ada.adapters.contract_repair import prepare_plan
         from ada.state.contract_repair_session import repair_once
         if self._repair_store is None or getattr(self.model,'interface_version',None)!='thin-contract-v1':
@@ -664,11 +667,12 @@ class StageAccountedModel:
         except (ValueError,TypeError):raise ModelCallError('contract_repair_invalid_json') from None
         binding=self.model._thin_bindings[request_id]
         schema=json.loads(binding.schema_json)
+        representation=json.loads(binding.fields_json).get('relation_representation',{}).get('version')
         def complete(candidate):
             host,receipt=interpret(json.dumps(candidate,ensure_ascii=False),binding,envelope,
                 request_id=request_id,audit_policy=self.audit_policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
-            return wire_diagnostics(host_validate(json.loads(host)),receipt)
-        report=diagnose(value,schema,host_validate=complete,reference_policy=self.reference_policy)
+            return wire_diagnostics(host_validate(json.loads(host)),receipt,binding)
+        report=diagnose(value,schema,host_validate=complete,reference_policy=self.reference_policy,representation=representation)
         if not report.errors and not report.skipped_checks:
             if failure is not None:raise failure
             return raw,usage
@@ -720,7 +724,7 @@ class StageAccountedModel:
                     self._account_payload(envelope,request_id,requirement_id,payload)
             finally:self.model.config=parent_config
         def full_validate(candidate):
-            return diagnose(candidate,schema,host_validate=complete,reference_policy=self.reference_policy)
+            return diagnose(candidate,schema,host_validate=complete,reference_policy=self.reference_policy,representation=representation)
         try:
             _,receipt=repair_once(self._repair_store,self.ledger,request_id,envelope,report,
                 original_payload,send,full_validate,live_check,allow_send=self.allow_contract_repair_send)

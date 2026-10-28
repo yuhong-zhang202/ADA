@@ -684,6 +684,8 @@ def active_records(ledger):
 
 
 def _unit(ledger,manifest,run_id=None):
+    if 'relation_representation' in manifest:
+        raise ValueError('priority_relation_representation_paid_window_not_authorized')
     if 'normal_source_review' in manifest:
         raise ValueError('priority_normal_source_review_paid_window_not_authorized')
     staged=ledger.plan.get('staging_successor')

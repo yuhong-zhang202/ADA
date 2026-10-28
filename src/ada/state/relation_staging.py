@@ -6,6 +6,7 @@ from ada.domain import relation_staging as contract
 from ada.state import relation_contract_v2 as v2
 from ada.domain import source_obligations as sources
 from ada.domain.contracts import Action
+from ada.adapters import relation_representation as representation
 
 
 def context(source, state):
@@ -15,6 +16,8 @@ def context(source, state):
     if phase != 'relation_mapping':
         result = v2.context(source, state)
         result['state']['relation_reasoning'] = contract.VERSION
+        if representation.enabled(state['manifest']):
+            result['state'][representation.KEY] = representation.VERSION
         if state['manifest'].get(sources.KEY) == sources.POLICY:
             result['state'][sources.KEY] = sources.POLICY
             result['state']['normal_source_ids'] = list(contract.v2.sources(source.specification))
@@ -33,6 +36,8 @@ def context(source, state):
         requirements=staged['requirements'], requirements_sha256=digest(staged['requirements']),
         relation_plan=staged['plan'], plan_sha256=digest(staged['plan']),
         mapping_slots=staged['slots'], staged_sha256=staged['sha256'])
+    if representation.enabled(state['manifest']):
+        result['state'][representation.KEY] = representation.VERSION
     return result
 
 

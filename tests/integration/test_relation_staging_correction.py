@@ -21,14 +21,21 @@ from tests.unit.test_relation_reference_checks import fixture
 from tests.unit.test_relation_staging import staged
 
 
-@pytest.fixture(params=['content','mapping'])
+@pytest.fixture(params=[('content',False),('mapping',False),('content',True),('mapping',True)])
 def staged_run(staged,request,tmp_path,monkeypatch):
     before,content,state,selection,spec=staged
-    s=before if request.param=='content' else state
+    phase,representation=request.param
+    if representation:
+        from docs.audits.gate_a_source_review_capacity import enrich
+        enrich(before,spec)
+        before['manifest']['relation_representation']='shared-context-fields-v1'
+        state=copy.deepcopy(before);workflow.apply(state,content,spec)
+        selection.parameters['staged_sha256']=state['relation_staging']['sha256']
+    s=before if phase=='content' else state
     s['evidence']=[]
-    valid=vars(content if request.param=='content' else selection)
+    valid=vars(content if phase=='content' else selection)
     invalid=copy.deepcopy(valid)
-    if request.param=='content':invalid['parameters']['dispositions'][0]['basis']['source_ids']=['ABSENT']
+    if phase=='content':invalid['parameters']['dispositions'][0]['basis']['source_ids']=['ABSENT']
     else:
         target=invalid['parameters']['selections'][0][0];target['index']=[target['index']]
     monkeypatch.setenv('ADA_STAGING_TEST_KEY','SOFTWARE-FAKE-NOT-A-PROVIDER-KEY')
@@ -46,6 +53,9 @@ def staged_run(staged,request,tmp_path,monkeypatch):
             bound=json.loads(adapter._thin_bindings[adapter._thin_request_id].fields_json)
             for key in bound['action']:action.pop(key)
             for key in bound['parameters']:action['parameters'].pop(key)
+            if representation:
+                from ada.adapters.relation_representation import rename_fields
+                action=rename_fields(action)
             return {'model':config.model_id,'usage':{'prompt_tokens':100,'completion_tokens':50},
                 'choices':[{'finish_reason':'stop','message':{'content':json.dumps(action)}}]}
     transport=Transport();adapter=ReadinessModel(cfg,transport)

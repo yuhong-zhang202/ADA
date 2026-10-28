@@ -20,8 +20,10 @@ from tests.unit.test_source_obligations import setup,drafted,critique,spec
 
 @pytest.mark.parametrize('phase',['plan','critique'])
 @pytest.mark.parametrize('failure',[None,'semantic_rewrite','missing_source'])
-def test_new_rows_correct_once_or_stop_without_changing_candidate(tmp_path,monkeypatch,phase,failure):
+@pytest.mark.parametrize('representation',[False,True])
+def test_new_rows_correct_once_or_stop_without_changing_candidate(tmp_path,monkeypatch,phase,failure,representation):
     s,action=setup() if phase=='plan' else (drafted(),None)
+    if representation:s['manifest']['relation_representation']='shared-context-fields-v1'
     if action is None:action=critique(s)
     s['evidence']=[];valid=vars(action);invalid=copy.deepcopy(valid)
     field='source_obligations' if phase=='plan' else 'source_reviews'
@@ -43,6 +45,9 @@ def test_new_rows_correct_once_or_stop_without_changing_candidate(tmp_path,monke
                 binding=json.loads(adapter._thin_bindings[adapter._thin_request_id].fields_json)
                 for key in binding['action']:value.pop(key)
                 for key in binding['parameters']:value['parameters'].pop(key)
+                if representation:
+                    from ada.adapters.relation_representation import rename_fields
+                    value=rename_fields(value)
                 return {'model':config.model_id,'usage':{'prompt_tokens':100,'completion_tokens':50},
                     'choices':[{'finish_reason':'stop','message':{'content':json.dumps(value)}}]}
         transport=Transport();adapter=ReadinessModel(cfg,transport);adapter.interface_version='thin-contract-v1'

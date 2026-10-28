@@ -99,6 +99,9 @@ def build_payload(config, envelope):
         if phase in {'relation_draft','relation_repair'}:allowed.add('source_obligation_plan')
         if phase == 'relation_repair':allowed.add('source_obligation_review')
     if 'format_feedback' in s: allowed.add('format_feedback')
+    from ada.adapters import relation_representation as representation
+    if representation.enabled(s):
+        allowed.add(representation.KEY)
     if set(s) != allowed or s['known_evidence'] or version not in {contract.VERSION,'relation-reasoning-v2',STAGED}:
         raise ModelCallError('relation_projection_fields')
     # All input is explicit. No sample removal, implicit truncation, or hidden history.
@@ -125,7 +128,7 @@ def build_payload(config, envelope):
     payload.update(dict(config.provider_parameters))
     encoded = canonical(payload)
     # Only try reversible string deduplication when the margin would be lost.
-    if (len(json.dumps(payload,separators=(',',':')).encode())*10 > config.max_input_bytes*9
+    if not representation.enabled(s) and (len(json.dumps(payload,separators=(',',':')).encode())*10 > config.max_input_bytes*9
             or (len(encoded)+512)*10 > config.max_input_tokens*9):
         packed=pack_repeated_text(envelope)
         if unpack_repeated_text(packed)!=envelope: raise ModelCallError('relation_projection_roundtrip')

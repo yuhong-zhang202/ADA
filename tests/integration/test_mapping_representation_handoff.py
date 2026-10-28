@@ -47,7 +47,8 @@ def mapping_case(case,tmp_path,monkeypatch):
     created=[]
     def build(*,policy=GROUPED,split=True,defect=None,thin=True,audit_policy=SEPARATED,
               reference_policy=LEGACY_REFERENCE,action_transform=None,
-              relation_version="relation-reasoning-v2",pause_after=None,max_proposals=37,normal_source_review=None):
+              relation_version="relation-reasoning-v2",pause_after=None,max_proposals=37,normal_source_review=None,
+              relation_representation=None):
         cfg=replace(configuration(190000),credential_ref='env:ADA_MAPPING_HANDOFF_TEST_KEY')
         monkeypatch.setenv('ADA_MAPPING_HANDOFF_TEST_KEY','SOFTWARE-FAKE-NO-PROVIDER-KEY')
         limits={'calls':40,'input_tokens':7600000,
@@ -60,6 +61,7 @@ def mapping_case(case,tmp_path,monkeypatch):
         manifest.update(model_config=asdict(cfg),audit_policy=audit_policy,relation_reasoning=relation_version)
         if reference_policy!=LEGACY_REFERENCE:manifest['reference_policy']=reference_policy
         if normal_source_review is not None:manifest['normal_source_review']=normal_source_review
+        if relation_representation is not None:manifest['relation_representation']=relation_representation
         if policy is not None:
             manifest['mapping_policy']=policy
         manifest['plan']['max_proposals_per_run']=max_proposals
@@ -105,6 +107,9 @@ def mapping_case(case,tmp_path,monkeypatch):
                         action.pop(key)
                     for key in bound['parameters']:
                         action['parameters'].pop(key)
+                    if 'relation_representation' in bound:
+                        from ada.adapters.relation_representation import rename_fields
+                        action=rename_fields(action)
                 raw=json.dumps(action,ensure_ascii=False)
                 self.raw.append(raw)
                 return {'model':config.model_id,

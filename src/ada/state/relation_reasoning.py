@@ -16,6 +16,8 @@ def enabled(state):
 
 
 def validate(manifest):
+    from ada.adapters.relation_representation import validate_manifest
+    validate_manifest(manifest)
     from ada.domain.source_obligations import validate_policy
     validate_policy(manifest)
     if 'relation_reasoning' not in manifest: return

@@ -1,0 +1,43 @@
+"""Run the unchanged source-review pressure matrix through the actual new wire."""
+import argparse
+import json
+from pathlib import Path
+import sys
+from unittest.mock import patch
+
+from ada.adapters import relation_representation as wire
+from docs.audits import gate_a_source_review_capacity as source
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--normal-freeze', type=Path)
+    args = parser.parse_args()
+    staged = source.staged
+    old_input, old_enrich = staged.staged_input, source.enrich
+    def context(envelope, profile):
+        value = old_input(envelope, profile)
+        if value['state'].get('phase', '').startswith('relation_'):
+            value['state'][wire.KEY] = wire.VERSION
+        return value
+    def enrich(state, spec):
+        value = old_enrich(state, spec)
+        value['manifest'][wire.KEY] = wire.VERSION
+        return value
+    argv = ['source-capacity', '--output', str(args.output)]
+    if args.normal_freeze:
+        argv += ['--normal-freeze', str(args.normal_freeze)]
+    with patch.object(staged, 'staged_input', context), patch.object(source, 'enrich', enrich), \
+         patch.object(sys, 'argv', argv):
+        status = source.main()
+    # Keep the source matrix's results, counts, expected terminal stops and
+    # syntax extremes verbatim; annotate which actual adapter they exercised.
+    report = json.loads(args.output.read_text())
+    report.update(version='relation-representation-capacity-v1', **{wire.KEY: wire.VERSION})
+    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    return status
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

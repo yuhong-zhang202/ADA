@@ -19,7 +19,7 @@ from unittest.mock import patch
 from ada.adapters.catalog import canonical, digest
 from ada.adapters.cloud import ModelCallError
 from ada.adapters.contract_repair import ContractRepairError, build_repair_payload, prepare_plan
-from ada.adapters.mapping_representation import wire_diagnostics
+from ada.adapters.relation_representation import wire_diagnostics, rename_fields, ALIASES, REVERSE, KEY
 from ada.adapters.public_contract_checks import diagnose
 from ada.adapters.readiness_model import ReadinessModel, StageAccountedModel
 from ada.adapters.thin_contract import interpret
@@ -150,15 +150,19 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
     action = mapping.interleaved_action(action, envelope, target_count)
     _, _, parent, binding = measure(envelope, knowledge, name, cap, profile=profile)
     valid = inherited.wire_action(action, binding)
+    representation = KEY in json.loads(binding.fields_json)
+    if representation:
+        valid = rename_fields(valid)
     schema, rid = json.loads(binding.schema_json), binding.request_id
 
     def full_validate(wire):
         raw, receipt = interpret(canonical(wire).decode(), binding, envelope, request_id=rid,
             audit_policy='action-audit-v2', mapping_policy='mapping-groups-v1', reference_policy=POLICY)
         result = validate_correction_candidate(json.loads(raw), host_state, envelope['specification'])
-        return wire_diagnostics(result, receipt)
+        return wire_diagnostics(result, receipt, binding)
 
-    base = diagnose(valid, schema, host_validate=full_validate, reference_policy=POLICY)
+    diagnostic_policy = { 'representation': json.loads(binding.fields_json)[KEY]['version'] } if representation else {}
+    base = diagnose(valid, schema, host_validate=full_validate, reference_policy=POLICY, **diagnostic_policy)
     standard = schema_result(schema, valid)
     if base.errors or base.skipped_checks or standard['valid'] is False:
         return [{'case': name, 'anchor_profile': profile['id'], 'status': 'INVALID_PREDECLARED_BASELINE',
@@ -168,9 +172,12 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
     for variant, reason in inherited.REASONS.items():
         corrected = copy.deepcopy(valid)
         corrected['reason'] = reason
-        candidate, path = mapping.invalid_candidate(corrected, action['tool'])
+        candidate, path = mapping.invalid_candidate(rename_fields(corrected, REVERSE) if representation else corrected, action['tool'])
+        if representation:
+            candidate = rename_fields(candidate)
+            path = tuple(ALIASES.get(p, p) for p in path)
         raw = canonical(candidate).decode()
-        report = diagnose(candidate, schema, host_validate=full_validate, reference_policy=POLICY)
+        report = diagnose(candidate, schema, host_validate=full_validate, reference_policy=POLICY, **diagnostic_policy)
         row = {'case': name, 'anchor_profile': profile['id'], 'variant': variant,
             'reference_policy': POLICY, 'input_measured_from_original_wire': True,
             'reason_characters': len(reason), 'raw_characters': len(raw), 'raw_utf8_bytes': len(raw.encode()),
@@ -211,7 +218,7 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
                 error = exc.category
         sizes = inherited.sizes(payload)
         margin = sizes['wire_bytes'] * 10 <= 262144 * 9 and sizes['conservative_input_tokens'] * 10 <= correction_cap * 9
-        checked = diagnose(corrected, schema, host_validate=full_validate, reference_policy=POLICY)
+        checked = diagnose(corrected, schema, host_validate=full_validate, reference_policy=POLICY, **diagnostic_policy)
         valid_corrected = not checked.errors and not checked.skipped_checks
         row.update(status='COMPLETE_ORIGINAL_WIRE_CORRECTION_MEASURED', **sizes,
             input_cap=correction_cap, wire_cap=262144, ten_percent_margin=margin, runtime_error=error,

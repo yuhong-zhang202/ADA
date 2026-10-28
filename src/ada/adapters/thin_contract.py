@@ -131,6 +131,9 @@ def prepare(envelope, full_payload, *, request_id, version=VERSION, audit_policy
             parameter = alternative['properties']['parameters']
             parameter['properties'].pop(name)
             parameter['required'].remove(name)
+    from ada.adapters import relation_representation as representation
+    if representation.enabled(envelope['state']):
+        schema, bound[representation.KEY] = representation.project(payload, schema, envelope)
     payload['response_format']['json_schema']['schema'] = schema
     payload['response_format']['json_schema']['name'] = ('ada_thin_action_v1' if audit_policy == LEGACY
                                                        else 'ada_thin_action_audit_v2')
@@ -234,6 +237,9 @@ def expand_action(raw, binding, current_envelope, *, request_id, audit_policy=LE
     except (json.JSONDecodeError, TypeError):
         raise ValueError('thin_invalid_json') from None
     _shape(value, json.loads(binding.schema_json))
+    from ada.adapters import relation_representation as representation
+    if representation.check_binding(bound, current_envelope):
+        value = representation.rename_fields(value, representation.REVERSE)
     for name, item in bound['action'].items():
         if name in value:
             raise ValueError('thin_bound_field_supplied')

@@ -258,7 +258,8 @@ def _walk(value, schema, path=(), *, repairs=True, reference_fields=_REFERENCES)
     return errors
 
 
-def diagnose(wire_value, thin_schema, *, host_validate=None, reference_policy='content-references-v1'):
+def diagnose(wire_value, thin_schema, *, host_validate=None, reference_policy='content-references-v1',
+             representation=None):
     """Return all safely checkable public errors, with conservative repair masks.
 
     Structural errors defer the complete host callback with an explicit skip;
@@ -277,6 +278,11 @@ def diagnose(wire_value, thin_schema, *, host_validate=None, reference_policy='c
     from ada.domain.reference_policy import ANCHORED, validate_policy
     selected=validate_policy(reference_policy)
     fields=_REFERENCES | {'requirement_anchors'} if selected==ANCHORED else _REFERENCES
+    if representation is not None:
+        from ada.adapters.relation_representation import VERSION, ALIASES
+        if representation != VERSION:
+            raise ValueError('relation_representation_policy_invalid')
+        fields = {ALIASES.get(name, name) for name in fields}
     errors = _walk(wire_value, thin_schema, reference_fields=fields)
     if errors:
         return report_errors(errors, skipped_checks=('complete_host_validation:public_contract_errors',) if host_validate else ())

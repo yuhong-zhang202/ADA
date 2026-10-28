@@ -34,8 +34,10 @@ def source_action(action,envelope):
         p['source_reviews']=rows
 
 
-def test_full_prefix_preserves_raw_source_rows_across_reopen(mapping_case):
-    c=build(mapping_case,normal_source_review=sources.POLICY,transform=source_action)
+@pytest.mark.parametrize('representation',[None,'shared-context-fields-v1'])
+def test_full_prefix_preserves_raw_source_rows_across_reopen(mapping_case,representation):
+    c=build(mapping_case,normal_source_review=sources.POLICY,transform=source_action,
+            relation_representation=representation)
     assert c.result['stop_reason']==delivery.WAITING,c.result
     assert len(c.transport.calls)==12
     state=c.case.store.load()
@@ -53,12 +55,14 @@ def test_full_prefix_preserves_raw_source_rows_across_reopen(mapping_case):
     assert delivery.review_packet(c.case.source,c.case.store,c.case.knowledge,c.model.original_request_reader)==packet
 
 
-def test_two_clause_qualification_stays_six_calls(case,mapping_case):
+@pytest.mark.parametrize('representation',[None,'shared-context-fields-v1'])
+def test_two_clause_qualification_stays_six_calls(case,mapping_case,representation):
     from scripts.relation_reasoning_preflight import TwoClauseSlice
     source=TwoClauseSlice(case.source.original)
     for key in ('rules','conditions','catalog'):setattr(source,key,getattr(case.source.original,key))
     case.source=source;case.manifest.pop('gate_a_delivery')
-    c=build(mapping_case,normal_source_review=sources.POLICY,transform=source_action,max_proposals=6)
+    c=build(mapping_case,normal_source_review=sources.POLICY,transform=source_action,max_proposals=6,
+            relation_representation=representation)
     assert c.result['stop_reason']=='RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED',c.result
     assert c.ledger.usage()[0]==6
 
