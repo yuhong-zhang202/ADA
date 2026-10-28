@@ -1,0 +1,120 @@
+{
+  "version": "representation-qualification-actual-result-v1",
+  "status": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+  "run_id": "9b441c6fb78647cab983339c2f8dfa7e",
+  "implementation_commit": "6d4877b100d657560d2bcd8881c812a772df8035",
+  "launch_commit": "929e5f7dd3f2ca85593784f24d05de4875ba01c3",
+  "freeze_sha256": "f91f5f873fd533ee7b43e3bb298a036884023e899adc8c42f0b50f0aab910494",
+  "source_version": "7471338586cb8009762ab94349182f5424ea577f9dbf78c326289f85b0412fb9",
+  "request_id": "9b441c6fb78647cab983339c2f8dfa7e:ada:0",
+  "requests": 1,
+  "corrections": 0,
+  "accepted_model_actions": 0,
+  "final_candidate_exists": false,
+  "independent_semantic_reviews": 0,
+  "full_run_started": false,
+  "gate_a_pass": false,
+  "new_api_cost_micros": 57932,
+  "actual_input_tokens": 2606,
+  "actual_output_tokens": 6590,
+  "read_limit_characters": 65536,
+  "response_characters": 14331,
+  "input_cap": 20000,
+  "output_cap": 12288,
+  "wire_bytes": 16172,
+  "conservative_input_tokens": 16290,
+  "projection_sha256": "2c48445b03ee1a0f55393e2b2b092e464646c1a03b8243f0212861d193e16752",
+  "raw_response_sha256": "111e9c02cf6b38af9b5dca0a6aec55880749d19a2dd667111dd90fab77499682",
+  "diagnostics_recomputed_exactly": {
+    "errors": [
+      {
+        "category": "global",
+        "code": "duplicate_unknown_clause_reference",
+        "dependent_checks_skipped": false,
+        "path": [
+          "parameters",
+          "plan",
+          "operations",
+          0,
+          "clause_refs"
+        ],
+        "pointer": "/parameters/plan/operations/0/clause_refs",
+        "repair": null,
+        "rule": "Repeated selections cannot be silently removed or rewritten."
+      },
+      {
+        "category": "global",
+        "code": "reference_selection_unsatisfiable",
+        "dependent_checks_skipped": false,
+        "path": [
+          "parameters",
+          "plan",
+          "operations",
+          0,
+          "clause_refs"
+        ],
+        "pointer": "/parameters/plan/operations/0/clause_refs",
+        "repair": null,
+        "rule": "There are more existing reference slots than distinct values in the complete public domain."
+      }
+    ],
+    "skipped_checks": [],
+    "total_errors": 2,
+    "truncated": false,
+    "version": "contract-repair-v1"
+  },
+  "first_operation_clause_refs": [
+    "S1",
+    "S2",
+    "S1",
+    "S2",
+    "S1",
+    "S2"
+  ],
+  "public_clause_domain": [
+    "S1",
+    "S2"
+  ],
+  "actual_clause_refs_schema": {
+    "items": {
+      "enum": [
+        "S1",
+        "S2"
+      ]
+    },
+    "maxItems": 20,
+    "minItems": 1,
+    "type": "array"
+  },
+  "prompt_explicit_no_duplicates": true,
+  "raw_and_host_clause_refs_equal": true,
+  "limits_exceeded": false,
+  "stops_rechecked": {
+    "resume_request": "priority_audit_successor_terminal_run_sealed",
+    "new_qualification": "priority_run_restart_forbidden",
+    "full_run": "priority_qualification_incomplete"
+  },
+  "source_unchanged": true,
+  "ledger_and_journal_unchanged_by_audit": true,
+  "audit_api_calls": 0,
+  "stage": {
+    "requests": 423,
+    "runs": 61,
+    "occupied_micros": 23238648,
+    "input_tokens": 2269776,
+    "output_tokens": 1288884,
+    "ledger_fingerprint": "fab912a2c286024ee41db7fe2b667588569179faa7a482cb2c4b7e3eb9fba2b6",
+    "plan_sha256": "39dfdf1c4ba1a9349e047f4ad7fa213201f1319f74b2708e5b932b054909b969"
+  },
+  "statuses": {
+    "SETTLED": 421,
+    "UNKNOWN": 2
+  },
+  "unknown_reserved_micros": 303264,
+  "case_use": "Now development evidence; not an independent case for a changed future interface.",
+  "local_originals": {
+    "run": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-priority-paid-20261025/runs/9b441c6fb78647cab983339c2f8dfa7e",
+    "freeze": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-representation-paid-20261028/freeze.json",
+    "log": ".local/gate-a-representation-paid-20261028/qualification.log"
+  }
+}
