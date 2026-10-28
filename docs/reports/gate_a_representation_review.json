@@ -6,9 +6,17 @@
   "initial_review_log_sha256": "48d059564d7b9a5e312929b9e7523a40bf9f037257c48ee72831ae5b361dd911",
   "initial_reviewer_recomputed_saved_samples": true,
   "initial_reviewer_reran_full_matrix": false,
-  "resolution_status": "FIX_IMPLEMENTED_AFFECTED_TWO_MATRIX_CENSUS_RERUN_AND_MAXIMA_EQUALITY_CHECK_PASSED_PENDING_DEDICATED_RECHECK",
+  "resolution_status": "P2_CLOSED_BY_DEDICATED_RECHECK",
   "runtime_changed": false,
   "business_api_calls_added": 0,
   "new_paid_authorization": false,
-  "gate_a_accepted": false
+  "gate_a_accepted": false,
+  "fixed_commit": "aee1f70",
+  "directed_review_log_sha256": "4a3d4b3ef2e892873e6484dc202c52facc8509855ebb047d6665797738354777",
+  "directed_reviewer_recomputed_maxima_groups": 20,
+  "directed_reviewer_checked_failure_counts_hashes_projection_and_budget": true,
+  "directed_reviewer_reran_full_matrix": false,
+  "directed_reviewer_recomputed_encoding_sizes_from_raw_payloads": false,
+  "directed_reviewer_read_original_ledger": false,
+  "directed_review_conclusion": "Original P2 closed; no new material regression found in the scoped fix. New production interface remains unimplemented."
 }
