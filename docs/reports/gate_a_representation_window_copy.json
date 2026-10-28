@@ -1,0 +1,86 @@
+{
+  "status": "PASS_ORIGINAL_LEDGER_COPY_ONLY",
+  "model_api_calls": 0,
+  "original_unchanged": true,
+  "original_fingerprint": "b0401cb0911cf4e7cea5f61c2f2fa080a9008185be8ba11cfb88d37e3181ba98",
+  "prepared": {
+    "status": "REPRESENTATION_SUCCESSOR_PREPARED_NOT_SENT",
+    "model_api_calls": 0,
+    "freeze_sha256": "a0031c29cf5f4473272c4274c8f35ebc94bd647ea8cdd7525fd31cababf5eda6",
+    "bridge_sha256": "3004a6b5ada3c21f96db4a182611e0d29549a8d8897a205a4d01c993ca5c6425",
+    "historical_interfaces": 7,
+    "max_stage_requests": 468,
+    "max_stage_runs": 62
+  },
+  "reopened": {
+    "status": "REPRESENTATION_SUCCESSOR_READ_ONLY_CHECKED",
+    "model_api_calls": 0,
+    "paid_enabled": false,
+    "gate_a_pass": false,
+    "stage_usage": [
+      422,
+      2267170,
+      1282294,
+      23180716
+    ],
+    "freeze_sha256": "a0031c29cf5f4473272c4274c8f35ebc94bd647ea8cdd7525fd31cababf5eda6",
+    "bridge_sha256": "3004a6b5ada3c21f96db4a182611e0d29549a8d8897a205a4d01c993ca5c6425"
+  },
+  "future": {
+    "protected_micros": 17525664,
+    "protected_requests": 46,
+    "protected_input_tokens": 6500000,
+    "protected_output_tokens": 565708
+  },
+  "accounted_micros": 23180716,
+  "worst_total_micros": 40706380,
+  "history_chain": [
+    "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+    "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
+  ],
+  "new_plan_sha256": "e2c6f6f77da3241110205aed17e12b5bd24f52c4e217ce3a60c131f3d29a29df",
+  "semantic_pass": false,
+  "old_semantic_reports": [
+    "NOT_MET",
+    "NOT_MET"
+  ],
+  "early_full_rejected": "priority_qualification_incomplete",
+  "changed_case_rejected": "representation_successor_qualification_materials_changed",
+  "historical_contexts_readonly": 12,
+  "historical_journals_unchanged": true,
+  "actual_entry_initial_projections": [
+    {
+      "unit": "priority-qualification",
+      "wire_bytes": 16172,
+      "conservative_input_tokens": 16290,
+      "projection_sha256": "2c48445b03ee1a0f55393e2b2b092e464646c1a03b8243f0212861d193e16752",
+      "host_history_absent": true
+    },
+    {
+      "unit": "priority-full-eight",
+      "wire_bytes": 15530,
+      "conservative_input_tokens": 15633,
+      "projection_sha256": "50193c7675157b20f7d33f9040c4523f453613860c6a774a4ce5cf7e2fe45ae7",
+      "host_history_absent": true
+    }
+  ],
+  "frozen_business_implementation_unchanged": true,
+  "authorized_plumbing_changes": [
+    "src/ada/cli_gate_a_priority.py",
+    "src/ada/state/priority_delivery_budget.py",
+    "src/ada/state/priority_delivery_runtime.py",
+    "src/ada/state/representation_successor_bridge.py",
+    "src/ada/state/representation_successor_budget.py"
+  ],
+  "case_sha256": "ad1dff0770a5ede6befbe0f069d79e590a80f6b41e94ae966c58082159b85198",
+  "version": "representation-window-copy-v1",
+  "scope": "Offline original-ledger copy only; not new business acceptance",
+  "implementation_parent": "692f1e5426f17ccbf9c607aed2b3ad1ebb2338ed",
+  "original_file_sha256": "346e876c293001ba4f77896c114aa746a18583387073f5713701ecbe0165ac2e",
+  "local_log": ".local/gate-a-representation-window-20261028/copy-v4.log",
+  "earlier_incomplete_attempts": [
+    "copy-v1: freeze indentation exceeds original read cap",
+    "copy-v2: negative audit fixture still pretty-serialized",
+    "copy-v3: audit-only adapter missing transport argument"
+  ]
+}
