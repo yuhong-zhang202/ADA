@@ -130,3 +130,17 @@ def test_legacy_v3_does_not_accept_or_require_new_rows():
     assert 'source_obligation_plan' not in s
     e=workflow.context(SimpleNamespace(specification=spec()),s)
     assert c.KEY not in e['state']
+
+
+@pytest.mark.parametrize('value',[None,'unknown',False,{},[]])
+def test_invalid_explicit_policy_rejected_at_manifest_boundary(value):
+    s,_=setup();s['manifest'][c.KEY]=value
+    with pytest.raises(ValueError,match='normal_source_review_policy_invalid'):
+        workflow.validate(s['manifest'])
+
+
+def test_missing_policy_preserves_legacy_and_enabled_policy_requires_v3():
+    assert c.validate_policy({}) is False
+    assert c.validate_policy({c.KEY:c.POLICY,'relation_reasoning':staged.VERSION}) is True
+    with pytest.raises(ValueError,match='normal_source_review_policy_invalid'):
+        c.validate_policy({c.KEY:c.POLICY,'relation_reasoning':'relation-reasoning-v2'})

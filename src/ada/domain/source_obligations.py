@@ -10,8 +10,10 @@ REVIEW_KEY = 'source_reviews'
 
 
 def validate_policy(manifest):
-    value = manifest.get(KEY)
-    if value is not None and (value != POLICY or manifest.get('relation_reasoning') != 'relation-reasoning-v3'):
+    if KEY not in manifest:
+        return False
+    value = manifest[KEY]
+    if value != POLICY or manifest.get('relation_reasoning') != 'relation-reasoning-v3':
         raise ValueError('normal_source_review_policy_invalid')
     return value == POLICY
 

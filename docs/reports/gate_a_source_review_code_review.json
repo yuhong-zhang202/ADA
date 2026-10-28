@@ -1,0 +1,10 @@
+{
+  "review_type": "dedicated_Codex_actual_commit_review",
+  "initial_commit": "f764b4a91b4f8293d9285d8b08c4ada262687e4d",
+  "finding": "P2 explicit null policy silently selected legacy workflow",
+  "resolution": "Reject explicit null and all unsupported values at manifest boundary; regression verification in progress",
+  "review_text_sha256": "cf820bb8e45fdbb5e9db2039f939c1f87ec9e3969664ba018d6e8f3577da6de1",
+  "capacity_status": "NO_GO",
+  "new_paid_authorization": false,
+  "model_api_calls_added": 0
+}
