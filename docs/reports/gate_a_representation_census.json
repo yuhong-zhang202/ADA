@@ -1,0 +1,1785 @@
+{
+  "date": "2026-10-28",
+  "baseline_commit": "b630863e596204f0a5ec4ac81b910128f2481095",
+  "status": "OFFLINE_MEASUREMENT_ONLY_NEW_CONTRACT_NOT_IMPLEMENTED",
+  "engineering_progress_estimate_percent": 80,
+  "gate_a_accepted": false,
+  "api_calls_added": 0,
+  "paid_authorized": false,
+  "source_read_only": true,
+  "rubric_or_historical_answer_used": false,
+  "matrices_overlap_not_additive": true,
+  "matrices": [
+    {
+      "baseline_required": 861,
+      "baseline_passed": 853,
+      "baseline_failed": 8,
+      "baseline_status": "NO_GO",
+      "syntax_extremes_all_fit": false,
+      "baseline_report_sha256": "497f37a23088d265eb25b96273cc469c2fdd38ef4054158d7bee83a377a882a8",
+      "field_aliases": {
+        "trigger_alternatives_unknowns": "conditions",
+        "object_unit_scope": "scope",
+        "time_perspective": "time",
+        "operation_ids": "ops",
+        "source_ids": "sources",
+        "computed_outputs": "outputs",
+        "input_facts": "inputs",
+        "source_obligations": "obligations",
+        "available_facts": "available",
+        "required_facts": "required",
+        "source_id": "source",
+        "requirement_targets": "req_targets",
+        "requirement_anchors": "anchors",
+        "requirement_id": "requirement",
+        "missing_or_unsupported": "gap",
+        "admissible_situation": "situation",
+        "affected_scope": "affected"
+      },
+      "proposed_interface_implemented": false,
+      "proposed_capacity_go": false,
+      "label": "neutral",
+      "summary_sha256": "c831bff735d34e923329c0985c8afc60c501f6dc5d8296967310eed0caf0e28b",
+      "phase_size_sketches": {
+        "relation_critique_correction": {
+          "payload_sha256": "dfd89f9ba8ed9d79113883ecd2752d55e01169b75ab964e0d4a359ef3aa3a3ba",
+          "current_conservative_input_tokens": 125690,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 117406,
+            "wire_bytes": 146279,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 45571,
+            "proposed_characters": 42069,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_critique_parent": {
+          "payload_sha256": "25925108fb8e9f490493243557f896c3630ffa06458ce72e52a931d8eb30c56d",
+          "current_conservative_input_tokens": 56907,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 48623,
+            "wire_bytes": 52920,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_draft_correction": {
+          "payload_sha256": "bad085ff11eac39dd0ac869147de894573611dae9fc70102d45596aa5c8373cd",
+          "current_conservative_input_tokens": 158789,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 144479,
+            "wire_bytes": 172155,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 55516,
+            "proposed_characters": 55372,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_draft_parent": {
+          "payload_sha256": "e4ce5c8dd8c03614899c8c66717d3672f3361193df34d9c2c310dca9553cfb91",
+          "current_conservative_input_tokens": 83334,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 69024,
+            "wire_bytes": 72124,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_mapping_correction": {
+          "payload_sha256": "ed12f71a8ea613c96d650eaef3d2ba27aba564a9aff211c4351311e42438b5f2",
+          "current_conservative_input_tokens": 120062,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 106614,
+            "wire_bytes": 135040,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 13805,
+            "proposed_characters": 13517,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_mapping_parent": {
+          "payload_sha256": "8a999f0dcbcd264b813a2c22c557d66a22c8761beee79ee1604c5667988fddcc",
+          "current_conservative_input_tokens": 87284,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 73836,
+            "wire_bytes": 77686,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_plan_correction": {
+          "payload_sha256": "7858116ac8caadab454bc834bde96bfd53487464dd0429aff33b30bb18ee7436",
+          "current_conservative_input_tokens": 105355,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 106115,
+            "wire_bytes": 134955,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 68204,
+            "proposed_characters": 63627,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_plan_parent": {
+          "payload_sha256": "89c45eefe986c2cc1f8f28158723defe97f9b71143080a1a4dd671616b4c5e7a",
+          "current_conservative_input_tokens": 15003,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 15763,
+            "wire_bytes": 20027,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_repair_correction": {
+          "payload_sha256": "dedd86c42764b4273fc1c6960137524c5a4fb68f76acf75ed750185119dd76ce",
+          "current_conservative_input_tokens": 192140,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 164292,
+            "wire_bytes": 195496,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 15904,
+            "proposed_characters": 15784,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_repair_parent": {
+          "payload_sha256": "fe4332a26da945ea134dd5c4dea1961cc027a08ea7b5c2b0054c3fc7eac2a781",
+          "current_conservative_input_tokens": 156994,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 129146,
+            "wire_bytes": 135774,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        }
+      },
+      "critical_component_attribution": {
+        "payload_sha256": "fe4332a26da945ea134dd5c4dea1961cc027a08ea7b5c2b0054c3fc7eac2a781",
+        "current_wire_bytes": 162692,
+        "current_conservative_input_tokens": 156994,
+        "native_schema_bytes": 5338,
+        "system_characters": 2746,
+        "first_user_serialized_bytes": 147952,
+        "existing_text_dictionary_bytes": 5135,
+        "existing_text_locations_bytes": 31173,
+        "components": {
+          "specification": {
+            "serialized_utf8_bytes": 6572,
+            "key_bytes_including_quotes_colon": 771,
+            "string_value_bytes_including_quotes": 5662,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": [
+              {
+                "key": "text",
+                "count": 16,
+                "bytes": 112
+              },
+              {
+                "key": "id",
+                "count": 18,
+                "bytes": 90
+              },
+              {
+                "key": "version",
+                "count": 4,
+                "bytes": 40
+              },
+              {
+                "key": "method_reference_design_convention",
+                "count": 1,
+                "bytes": 37
+              },
+              {
+                "key": "classification",
+                "count": 2,
+                "bytes": 34
+              },
+              {
+                "key": "business_reference_provenance",
+                "count": 1,
+                "bytes": 32
+              },
+              {
+                "key": "source_sha256",
+                "count": 2,
+                "bytes": 32
+              },
+              {
+                "key": "confirmed_business_reference",
+                "count": 1,
+                "bytes": 31
+              },
+              {
+                "key": "heading",
+                "count": 3,
+                "bytes": 30
+              },
+              {
+                "key": "enterprise",
+                "count": 2,
+                "bytes": 26
+              },
+              {
+                "key": "required_departments",
+                "count": 1,
+                "bytes": 23
+              },
+              {
+                "key": "metadata_projection",
+                "count": 1,
+                "bytes": 22
+              }
+            ]
+          },
+          "state.calls_remaining": {
+            "serialized_utf8_bytes": 1,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 0,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.critique_sha256": {
+            "serialized_utf8_bytes": 66,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 66,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.knowledge": {
+            "serialized_utf8_bytes": 92,
+            "key_bytes_including_quotes_colon": 22,
+            "string_value_bytes_including_quotes": 66,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": [
+              {
+                "key": "max_calls",
+                "count": 1,
+                "bytes": 12
+              },
+              {
+                "key": "session",
+                "count": 1,
+                "bytes": 10
+              }
+            ]
+          },
+          "state.known_evidence": {
+            "serialized_utf8_bytes": 2,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 0,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.normal_source_ids": {
+            "serialized_utf8_bytes": 108,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 94,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.normal_source_review": {
+            "serialized_utf8_bytes": 25,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 25,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.phase": {
+            "serialized_utf8_bytes": 17,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 17,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.plan_sha256": {
+            "serialized_utf8_bytes": 66,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 66,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.reference_policy": {
+            "serialized_utf8_bytes": 24,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 24,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.relation_critique": {
+            "serialized_utf8_bytes": 33172,
+            "key_bytes_including_quotes_colon": 16267,
+            "string_value_bytes_including_quotes": 13821,
+            "repeated_value_upper_bound_before_reference_cost": 6158,
+            "top_key_costs": [
+              {
+                "key": "requirement_id",
+                "count": 320,
+                "bytes": 5440
+              },
+              {
+                "key": "field",
+                "count": 320,
+                "bytes": 2560
+              },
+              {
+                "key": "index",
+                "count": 320,
+                "bytes": 2560
+              },
+              {
+                "key": "missing_or_unsupported",
+                "count": 40,
+                "bytes": 1000
+              },
+              {
+                "key": "admissible_situation",
+                "count": 40,
+                "bytes": 920
+              },
+              {
+                "key": "requirement_anchors",
+                "count": 40,
+                "bytes": 880
+              },
+              {
+                "key": "requirement_targets",
+                "count": 40,
+                "bytes": 880
+              },
+              {
+                "key": "affected_scope",
+                "count": 40,
+                "bytes": 680
+              },
+              {
+                "key": "source_ids",
+                "count": 40,
+                "bytes": 520
+              },
+              {
+                "key": "basis",
+                "count": 40,
+                "bytes": 320
+              },
+              {
+                "key": "kind",
+                "count": 40,
+                "bytes": 280
+              },
+              {
+                "key": "id",
+                "count": 40,
+                "bytes": 200
+              }
+            ]
+          },
+          "state.relation_plan": {
+            "serialized_utf8_bytes": 38779,
+            "key_bytes_including_quotes_colon": 12441,
+            "string_value_bytes_including_quotes": 24509,
+            "repeated_value_upper_bound_before_reference_cost": 8433,
+            "top_key_costs": [
+              {
+                "key": "trigger_alternatives_unknowns",
+                "count": 64,
+                "bytes": 2048
+              },
+              {
+                "key": "object_unit_scope",
+                "count": 64,
+                "bytes": 1280
+              },
+              {
+                "key": "source_ids",
+                "count": 96,
+                "bytes": 1248
+              },
+              {
+                "key": "time_perspective",
+                "count": 64,
+                "bytes": 1216
+              },
+              {
+                "key": "operation_ids",
+                "count": 64,
+                "bytes": 1024
+              },
+              {
+                "key": "description",
+                "count": 64,
+                "bytes": 896
+              },
+              {
+                "key": "basis",
+                "count": 96,
+                "bytes": 768
+              },
+              {
+                "key": "operands",
+                "count": 64,
+                "bytes": 704
+              },
+              {
+                "key": "computed_outputs",
+                "count": 32,
+                "bytes": 608
+              },
+              {
+                "key": "applicability",
+                "count": 32,
+                "bytes": 512
+              },
+              {
+                "key": "id",
+                "count": 96,
+                "bytes": 480
+              },
+              {
+                "key": "clause_refs",
+                "count": 32,
+                "bytes": 448
+              }
+            ]
+          },
+          "state.relation_reasoning": {
+            "serialized_utf8_bytes": 23,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 23,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.requirements": {
+            "serialized_utf8_bytes": 89413,
+            "key_bytes_including_quotes_colon": 8120,
+            "string_value_bytes_including_quotes": 80012,
+            "repeated_value_upper_bound_before_reference_cost": 75613,
+            "top_key_costs": [
+              {
+                "key": "specification_refs",
+                "count": 40,
+                "bytes": 840
+              },
+              {
+                "key": "source_conditions",
+                "count": 40,
+                "bytes": 800
+              },
+              {
+                "key": "relationships",
+                "count": 40,
+                "bytes": 640
+              },
+              {
+                "key": "dependencies",
+                "count": 40,
+                "bytes": 600
+              },
+              {
+                "key": "alternative",
+                "count": 40,
+                "bytes": 560
+              },
+              {
+                "key": "criticality",
+                "count": 40,
+                "bytes": 560
+              },
+              {
+                "key": "description",
+                "count": 40,
+                "bytes": 560
+              },
+              {
+                "key": "information",
+                "count": 40,
+                "bytes": 560
+              },
+              {
+                "key": "acceptance",
+                "count": 40,
+                "bytes": 520
+              },
+              {
+                "key": "capability",
+                "count": 40,
+                "bytes": 520
+              },
+              {
+                "key": "freshness",
+                "count": 40,
+                "bytes": 480
+              },
+              {
+                "key": "coverage",
+                "count": 40,
+                "bytes": 440
+              }
+            ]
+          },
+          "state.requirements_sha256": {
+            "serialized_utf8_bytes": 66,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 66,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.source_obligation_plan": {
+            "serialized_utf8_bytes": 27522,
+            "key_bytes_including_quotes_colon": 2636,
+            "string_value_bytes_including_quotes": 24442,
+            "repeated_value_upper_bound_before_reference_cost": 18968,
+            "top_key_costs": [
+              {
+                "key": "source_id",
+                "count": 26,
+                "bytes": 312
+              },
+              {
+                "key": "specification_sha256",
+                "count": 13,
+                "bytes": 299
+              },
+              {
+                "key": "computed_outputs",
+                "count": 13,
+                "bytes": 247
+              },
+              {
+                "key": "available_facts",
+                "count": 13,
+                "bytes": 234
+              },
+              {
+                "key": "source_version",
+                "count": 13,
+                "bytes": 221
+              },
+              {
+                "key": "required_facts",
+                "count": 13,
+                "bytes": 221
+              },
+              {
+                "key": "applicability",
+                "count": 13,
+                "bytes": 208
+              },
+              {
+                "key": "operation_ids",
+                "count": 13,
+                "bytes": 208
+              },
+              {
+                "key": "source_kind",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "text_sha256",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "rationale",
+                "count": 13,
+                "bytes": 156
+              },
+              {
+                "key": "text",
+                "count": 13,
+                "bytes": 91
+              }
+            ]
+          },
+          "state.source_obligation_review": {
+            "serialized_utf8_bytes": 10558,
+            "key_bytes_including_quotes_colon": 2545,
+            "string_value_bytes_including_quotes": 7617,
+            "repeated_value_upper_bound_before_reference_cost": 3224,
+            "top_key_costs": [
+              {
+                "key": "source_id",
+                "count": 26,
+                "bytes": 312
+              },
+              {
+                "key": "specification_sha256",
+                "count": 13,
+                "bytes": 299
+              },
+              {
+                "key": "requirement_targets",
+                "count": 13,
+                "bytes": 286
+              },
+              {
+                "key": "source_version",
+                "count": 13,
+                "bytes": 221
+              },
+              {
+                "key": "requirement_id",
+                "count": 13,
+                "bytes": 221
+              },
+              {
+                "key": "source_kind",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "text_sha256",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "finding_ids",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "rationale",
+                "count": 13,
+                "bytes": 156
+              },
+              {
+                "key": "verdict",
+                "count": 13,
+                "bytes": 130
+              },
+              {
+                "key": "field",
+                "count": 13,
+                "bytes": 104
+              },
+              {
+                "key": "index",
+                "count": 13,
+                "bytes": 104
+              }
+            ]
+          },
+          "state.validation_scope": {
+            "serialized_utf8_bytes": 31,
+            "key_bytes_including_quotes_colon": 18,
+            "string_value_bytes_including_quotes": 8,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": [
+              {
+                "key": "deep_clause_ids",
+                "count": 1,
+                "bytes": 18
+              }
+            ]
+          }
+        },
+        "context": {
+          "serialized_utf8_bytes": 206942,
+          "key_bytes_including_quotes_colon": 43192,
+          "string_value_bytes_including_quotes": 156523,
+          "repeated_value_upper_bound_before_reference_cost": 120857,
+          "top_key_costs": [
+            {
+              "key": "requirement_id",
+              "count": 333,
+              "bytes": 5661
+            },
+            {
+              "key": "field",
+              "count": 333,
+              "bytes": 2664
+            },
+            {
+              "key": "index",
+              "count": 333,
+              "bytes": 2664
+            },
+            {
+              "key": "trigger_alternatives_unknowns",
+              "count": 64,
+              "bytes": 2048
+            },
+            {
+              "key": "source_ids",
+              "count": 136,
+              "bytes": 1768
+            },
+            {
+              "key": "description",
+              "count": 104,
+              "bytes": 1456
+            },
+            {
+              "key": "object_unit_scope",
+              "count": 64,
+              "bytes": 1280
+            },
+            {
+              "key": "operation_ids",
+              "count": 77,
+              "bytes": 1232
+            },
+            {
+              "key": "time_perspective",
+              "count": 64,
+              "bytes": 1216
+            },
+            {
+              "key": "requirement_targets",
+              "count": 53,
+              "bytes": 1166
+            },
+            {
+              "key": "basis",
+              "count": 136,
+              "bytes": 1088
+            },
+            {
+              "key": "missing_or_unsupported",
+              "count": 40,
+              "bytes": 1000
+            }
+          ]
+        },
+        "shared_context_only": {
+          "conservative_input_tokens": 128539,
+          "wire_bytes": 135167,
+          "roundtrip_equal": true,
+          "status": "SIZE_EXPERIMENT_ONLY_NOT_SUPPORTED_RUNTIME"
+        },
+        "shared_context_with_alias_legend_size_sketch": {
+          "conservative_input_tokens": 129146,
+          "wire_bytes": 135774,
+          "original_larger_schema_and_correction_retained": true,
+          "runtime_validated": false
+        }
+      },
+      "receipt_and_plan_subcomponents": {
+        "relation_plan": {
+          "operations": 9757,
+          "relations": 28994
+        },
+        "relation_critique": {
+          "coverage_note": 49,
+          "findings": 33093
+        },
+        "source_obligation_plan": {
+          "formal_acceptance": 5,
+          "normal_sources": 6256,
+          "policy": 25,
+          "requirements_sha256": 4,
+          "rows": 21151
+        },
+        "source_obligation_review": {
+          "formal_acceptance": 5,
+          "normal_sources": 6256,
+          "policy": 25,
+          "requirements_sha256": 66,
+          "rows": 4125
+        }
+      },
+      "planning_output_attribution": {
+        "serialized_utf8_bytes": 84588,
+        "key_bytes_including_quotes_colon": 13921,
+        "string_value_bytes_including_quotes": 68508,
+        "repeated_value_upper_bound_before_reference_cost": 26283,
+        "top_key_costs": [
+          {
+            "key": "trigger_alternatives_unknowns",
+            "count": 64,
+            "bytes": 2048
+          },
+          {
+            "key": "object_unit_scope",
+            "count": 64,
+            "bytes": 1280
+          },
+          {
+            "key": "source_ids",
+            "count": 96,
+            "bytes": 1248
+          },
+          {
+            "key": "operation_ids",
+            "count": 77,
+            "bytes": 1232
+          },
+          {
+            "key": "time_perspective",
+            "count": 64,
+            "bytes": 1216
+          },
+          {
+            "key": "description",
+            "count": 64,
+            "bytes": 896
+          },
+          {
+            "key": "computed_outputs",
+            "count": 45,
+            "bytes": 855
+          },
+          {
+            "key": "basis",
+            "count": 96,
+            "bytes": 768
+          },
+          {
+            "key": "applicability",
+            "count": 45,
+            "bytes": 720
+          },
+          {
+            "key": "operands",
+            "count": 64,
+            "bytes": 704
+          },
+          {
+            "key": "id",
+            "count": 96,
+            "bytes": 480
+          },
+          {
+            "key": "clause_refs",
+            "count": 32,
+            "bytes": 448
+          }
+        ]
+      }
+    },
+    {
+      "baseline_required": 861,
+      "baseline_passed": 851,
+      "baseline_failed": 10,
+      "baseline_status": "NO_GO",
+      "syntax_extremes_all_fit": false,
+      "baseline_report_sha256": "8a5e379035cea1562cd50170bf79e2f0723890c026f44676c6b805d3982a7982",
+      "field_aliases": {
+        "trigger_alternatives_unknowns": "conditions",
+        "object_unit_scope": "scope",
+        "time_perspective": "time",
+        "operation_ids": "ops",
+        "source_ids": "sources",
+        "computed_outputs": "outputs",
+        "input_facts": "inputs",
+        "source_obligations": "obligations",
+        "available_facts": "available",
+        "required_facts": "required",
+        "source_id": "source",
+        "requirement_targets": "req_targets",
+        "requirement_anchors": "anchors",
+        "requirement_id": "requirement",
+        "missing_or_unsupported": "gap",
+        "admissible_situation": "situation",
+        "affected_scope": "affected"
+      },
+      "proposed_interface_implemented": false,
+      "proposed_capacity_go": false,
+      "label": "normal",
+      "summary_sha256": "53a0412090e4ea5803c8c491b753de0a2e379e1a28ff063b246f53dfb069599e",
+      "phase_size_sketches": {
+        "relation_critique_correction": {
+          "payload_sha256": "be22e9f12b82c64ed320923d3ec1ae5dd9814aeb88d5b3d3ad9eb232854d7a9d",
+          "current_conservative_input_tokens": 125356,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 117072,
+            "wire_bytes": 145945,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 45571,
+            "proposed_characters": 42069,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_critique_parent": {
+          "payload_sha256": "4bf748652f66181c37f2ecb3916652349d5aff21a4e9fa32d8cc2e54a86aaeb9",
+          "current_conservative_input_tokens": 56573,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 48289,
+            "wire_bytes": 52586,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_draft_correction": {
+          "payload_sha256": "7783293db7d1ffc0482283ed75daf8f627d49292eeb3d74a3f4587d0d83ce553",
+          "current_conservative_input_tokens": 164551,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 148583,
+            "wire_bytes": 179478,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 55516,
+            "proposed_characters": 55372,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_draft_parent": {
+          "payload_sha256": "53f7d6d2dbb9ee328b27aa040ca913c292a4523a110c7f5654a818f8b4dccc17",
+          "current_conservative_input_tokens": 89096,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 73128,
+            "wire_bytes": 79447,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_mapping_correction": {
+          "payload_sha256": "0f06c726f985ba68414cc31102495d12926a4d9b15c0f956967eac12996163ba",
+          "current_conservative_input_tokens": 120757,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 107309,
+            "wire_bytes": 137388,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 13805,
+            "proposed_characters": 13517,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_mapping_parent": {
+          "payload_sha256": "372f24e5336dbe6ed0248c07ad28f9408698e96c6fa68ce815fc367a6d39beb0",
+          "current_conservative_input_tokens": 87979,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 74531,
+            "wire_bytes": 80034,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_plan_correction": {
+          "payload_sha256": "9db698ebc3020ba792feacc5ebbc44cfb99ce1b2dea6c03d467a752b60809266",
+          "current_conservative_input_tokens": 105021,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 105781,
+            "wire_bytes": 134621,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 68204,
+            "proposed_characters": 63627,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_plan_parent": {
+          "payload_sha256": "e7392dad3eaf79c56ae74f5040abb259b3044ff98512ba9f103b7093d0a1c9ca",
+          "current_conservative_input_tokens": 14669,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 15429,
+            "wire_bytes": 19693,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        },
+        "relation_repair_correction": {
+          "payload_sha256": "4b2b249e3a696e1f98dc1cb391606ef0a1eb13867d109dec4018b0c0ea8b14e7",
+          "current_conservative_input_tokens": 191806,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 163958,
+            "wire_bytes": 195162,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          },
+          "output_alias_size_sketch": {
+            "original_characters": 15904,
+            "proposed_characters": 15784,
+            "roundtrip_equal": true,
+            "values_and_array_order_unchanged": true,
+            "model_generation_tested": false
+          }
+        },
+        "relation_repair_parent": {
+          "payload_sha256": "a5b8666608c36ab76bc0a368ca4b1b5b9229600d23a5e3c4af63f4fca04fb104",
+          "current_conservative_input_tokens": 156660,
+          "shared_context_with_alias_legend_size_sketch": {
+            "conservative_input_tokens": 128812,
+            "wire_bytes": 135440,
+            "original_larger_schema_and_correction_retained": true,
+            "runtime_validated": false
+          }
+        }
+      },
+      "critical_component_attribution": {
+        "payload_sha256": "a5b8666608c36ab76bc0a368ca4b1b5b9229600d23a5e3c4af63f4fca04fb104",
+        "current_wire_bytes": 162358,
+        "current_conservative_input_tokens": 156660,
+        "native_schema_bytes": 5338,
+        "system_characters": 2746,
+        "first_user_serialized_bytes": 147618,
+        "existing_text_dictionary_bytes": 5135,
+        "existing_text_locations_bytes": 31173,
+        "components": {
+          "specification": {
+            "serialized_utf8_bytes": 6242,
+            "key_bytes_including_quotes_colon": 753,
+            "string_value_bytes_including_quotes": 5351,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": [
+              {
+                "key": "text",
+                "count": 16,
+                "bytes": 112
+              },
+              {
+                "key": "id",
+                "count": 18,
+                "bytes": 90
+              },
+              {
+                "key": "version",
+                "count": 4,
+                "bytes": 40
+              },
+              {
+                "key": "method_reference_design_convention",
+                "count": 1,
+                "bytes": 37
+              },
+              {
+                "key": "classification",
+                "count": 2,
+                "bytes": 34
+              },
+              {
+                "key": "business_reference_provenance",
+                "count": 1,
+                "bytes": 32
+              },
+              {
+                "key": "source_sha256",
+                "count": 2,
+                "bytes": 32
+              },
+              {
+                "key": "confirmed_business_reference",
+                "count": 1,
+                "bytes": 31
+              },
+              {
+                "key": "heading",
+                "count": 3,
+                "bytes": 30
+              },
+              {
+                "key": "enterprise",
+                "count": 2,
+                "bytes": 26
+              },
+              {
+                "key": "required_departments",
+                "count": 1,
+                "bytes": 23
+              },
+              {
+                "key": "metadata_projection",
+                "count": 1,
+                "bytes": 22
+              }
+            ]
+          },
+          "state.calls_remaining": {
+            "serialized_utf8_bytes": 1,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 0,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.critique_sha256": {
+            "serialized_utf8_bytes": 66,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 66,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.knowledge": {
+            "serialized_utf8_bytes": 92,
+            "key_bytes_including_quotes_colon": 22,
+            "string_value_bytes_including_quotes": 66,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": [
+              {
+                "key": "max_calls",
+                "count": 1,
+                "bytes": 12
+              },
+              {
+                "key": "session",
+                "count": 1,
+                "bytes": 10
+              }
+            ]
+          },
+          "state.known_evidence": {
+            "serialized_utf8_bytes": 2,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 0,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.normal_source_ids": {
+            "serialized_utf8_bytes": 108,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 94,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.normal_source_review": {
+            "serialized_utf8_bytes": 25,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 25,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.phase": {
+            "serialized_utf8_bytes": 17,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 17,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.plan_sha256": {
+            "serialized_utf8_bytes": 66,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 66,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.reference_policy": {
+            "serialized_utf8_bytes": 24,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 24,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.relation_critique": {
+            "serialized_utf8_bytes": 33172,
+            "key_bytes_including_quotes_colon": 16267,
+            "string_value_bytes_including_quotes": 13821,
+            "repeated_value_upper_bound_before_reference_cost": 6158,
+            "top_key_costs": [
+              {
+                "key": "requirement_id",
+                "count": 320,
+                "bytes": 5440
+              },
+              {
+                "key": "field",
+                "count": 320,
+                "bytes": 2560
+              },
+              {
+                "key": "index",
+                "count": 320,
+                "bytes": 2560
+              },
+              {
+                "key": "missing_or_unsupported",
+                "count": 40,
+                "bytes": 1000
+              },
+              {
+                "key": "admissible_situation",
+                "count": 40,
+                "bytes": 920
+              },
+              {
+                "key": "requirement_anchors",
+                "count": 40,
+                "bytes": 880
+              },
+              {
+                "key": "requirement_targets",
+                "count": 40,
+                "bytes": 880
+              },
+              {
+                "key": "affected_scope",
+                "count": 40,
+                "bytes": 680
+              },
+              {
+                "key": "source_ids",
+                "count": 40,
+                "bytes": 520
+              },
+              {
+                "key": "basis",
+                "count": 40,
+                "bytes": 320
+              },
+              {
+                "key": "kind",
+                "count": 40,
+                "bytes": 280
+              },
+              {
+                "key": "id",
+                "count": 40,
+                "bytes": 200
+              }
+            ]
+          },
+          "state.relation_plan": {
+            "serialized_utf8_bytes": 38779,
+            "key_bytes_including_quotes_colon": 12441,
+            "string_value_bytes_including_quotes": 24509,
+            "repeated_value_upper_bound_before_reference_cost": 8433,
+            "top_key_costs": [
+              {
+                "key": "trigger_alternatives_unknowns",
+                "count": 64,
+                "bytes": 2048
+              },
+              {
+                "key": "object_unit_scope",
+                "count": 64,
+                "bytes": 1280
+              },
+              {
+                "key": "source_ids",
+                "count": 96,
+                "bytes": 1248
+              },
+              {
+                "key": "time_perspective",
+                "count": 64,
+                "bytes": 1216
+              },
+              {
+                "key": "operation_ids",
+                "count": 64,
+                "bytes": 1024
+              },
+              {
+                "key": "description",
+                "count": 64,
+                "bytes": 896
+              },
+              {
+                "key": "basis",
+                "count": 96,
+                "bytes": 768
+              },
+              {
+                "key": "operands",
+                "count": 64,
+                "bytes": 704
+              },
+              {
+                "key": "computed_outputs",
+                "count": 32,
+                "bytes": 608
+              },
+              {
+                "key": "applicability",
+                "count": 32,
+                "bytes": 512
+              },
+              {
+                "key": "id",
+                "count": 96,
+                "bytes": 480
+              },
+              {
+                "key": "clause_refs",
+                "count": 32,
+                "bytes": 448
+              }
+            ]
+          },
+          "state.relation_reasoning": {
+            "serialized_utf8_bytes": 23,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 23,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.requirements": {
+            "serialized_utf8_bytes": 89413,
+            "key_bytes_including_quotes_colon": 8120,
+            "string_value_bytes_including_quotes": 80012,
+            "repeated_value_upper_bound_before_reference_cost": 75613,
+            "top_key_costs": [
+              {
+                "key": "specification_refs",
+                "count": 40,
+                "bytes": 840
+              },
+              {
+                "key": "source_conditions",
+                "count": 40,
+                "bytes": 800
+              },
+              {
+                "key": "relationships",
+                "count": 40,
+                "bytes": 640
+              },
+              {
+                "key": "dependencies",
+                "count": 40,
+                "bytes": 600
+              },
+              {
+                "key": "alternative",
+                "count": 40,
+                "bytes": 560
+              },
+              {
+                "key": "criticality",
+                "count": 40,
+                "bytes": 560
+              },
+              {
+                "key": "description",
+                "count": 40,
+                "bytes": 560
+              },
+              {
+                "key": "information",
+                "count": 40,
+                "bytes": 560
+              },
+              {
+                "key": "acceptance",
+                "count": 40,
+                "bytes": 520
+              },
+              {
+                "key": "capability",
+                "count": 40,
+                "bytes": 520
+              },
+              {
+                "key": "freshness",
+                "count": 40,
+                "bytes": 480
+              },
+              {
+                "key": "coverage",
+                "count": 40,
+                "bytes": 440
+              }
+            ]
+          },
+          "state.requirements_sha256": {
+            "serialized_utf8_bytes": 66,
+            "key_bytes_including_quotes_colon": 0,
+            "string_value_bytes_including_quotes": 66,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": []
+          },
+          "state.source_obligation_plan": {
+            "serialized_utf8_bytes": 27522,
+            "key_bytes_including_quotes_colon": 2636,
+            "string_value_bytes_including_quotes": 24442,
+            "repeated_value_upper_bound_before_reference_cost": 18968,
+            "top_key_costs": [
+              {
+                "key": "source_id",
+                "count": 26,
+                "bytes": 312
+              },
+              {
+                "key": "specification_sha256",
+                "count": 13,
+                "bytes": 299
+              },
+              {
+                "key": "computed_outputs",
+                "count": 13,
+                "bytes": 247
+              },
+              {
+                "key": "available_facts",
+                "count": 13,
+                "bytes": 234
+              },
+              {
+                "key": "source_version",
+                "count": 13,
+                "bytes": 221
+              },
+              {
+                "key": "required_facts",
+                "count": 13,
+                "bytes": 221
+              },
+              {
+                "key": "applicability",
+                "count": 13,
+                "bytes": 208
+              },
+              {
+                "key": "operation_ids",
+                "count": 13,
+                "bytes": 208
+              },
+              {
+                "key": "source_kind",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "text_sha256",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "rationale",
+                "count": 13,
+                "bytes": 156
+              },
+              {
+                "key": "text",
+                "count": 13,
+                "bytes": 91
+              }
+            ]
+          },
+          "state.source_obligation_review": {
+            "serialized_utf8_bytes": 10558,
+            "key_bytes_including_quotes_colon": 2545,
+            "string_value_bytes_including_quotes": 7617,
+            "repeated_value_upper_bound_before_reference_cost": 3224,
+            "top_key_costs": [
+              {
+                "key": "source_id",
+                "count": 26,
+                "bytes": 312
+              },
+              {
+                "key": "specification_sha256",
+                "count": 13,
+                "bytes": 299
+              },
+              {
+                "key": "requirement_targets",
+                "count": 13,
+                "bytes": 286
+              },
+              {
+                "key": "source_version",
+                "count": 13,
+                "bytes": 221
+              },
+              {
+                "key": "requirement_id",
+                "count": 13,
+                "bytes": 221
+              },
+              {
+                "key": "source_kind",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "text_sha256",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "finding_ids",
+                "count": 13,
+                "bytes": 182
+              },
+              {
+                "key": "rationale",
+                "count": 13,
+                "bytes": 156
+              },
+              {
+                "key": "verdict",
+                "count": 13,
+                "bytes": 130
+              },
+              {
+                "key": "field",
+                "count": 13,
+                "bytes": 104
+              },
+              {
+                "key": "index",
+                "count": 13,
+                "bytes": 104
+              }
+            ]
+          },
+          "state.validation_scope": {
+            "serialized_utf8_bytes": 31,
+            "key_bytes_including_quotes_colon": 18,
+            "string_value_bytes_including_quotes": 8,
+            "repeated_value_upper_bound_before_reference_cost": 0,
+            "top_key_costs": [
+              {
+                "key": "deep_clause_ids",
+                "count": 1,
+                "bytes": 18
+              }
+            ]
+          }
+        },
+        "context": {
+          "serialized_utf8_bytes": 206612,
+          "key_bytes_including_quotes_colon": 43174,
+          "string_value_bytes_including_quotes": 156212,
+          "repeated_value_upper_bound_before_reference_cost": 120857,
+          "top_key_costs": [
+            {
+              "key": "requirement_id",
+              "count": 333,
+              "bytes": 5661
+            },
+            {
+              "key": "field",
+              "count": 333,
+              "bytes": 2664
+            },
+            {
+              "key": "index",
+              "count": 333,
+              "bytes": 2664
+            },
+            {
+              "key": "trigger_alternatives_unknowns",
+              "count": 64,
+              "bytes": 2048
+            },
+            {
+              "key": "source_ids",
+              "count": 136,
+              "bytes": 1768
+            },
+            {
+              "key": "description",
+              "count": 104,
+              "bytes": 1456
+            },
+            {
+              "key": "object_unit_scope",
+              "count": 64,
+              "bytes": 1280
+            },
+            {
+              "key": "operation_ids",
+              "count": 77,
+              "bytes": 1232
+            },
+            {
+              "key": "time_perspective",
+              "count": 64,
+              "bytes": 1216
+            },
+            {
+              "key": "requirement_targets",
+              "count": 53,
+              "bytes": 1166
+            },
+            {
+              "key": "basis",
+              "count": 136,
+              "bytes": 1088
+            },
+            {
+              "key": "missing_or_unsupported",
+              "count": 40,
+              "bytes": 1000
+            }
+          ]
+        },
+        "shared_context_only": {
+          "conservative_input_tokens": 128205,
+          "wire_bytes": 134833,
+          "roundtrip_equal": true,
+          "status": "SIZE_EXPERIMENT_ONLY_NOT_SUPPORTED_RUNTIME"
+        },
+        "shared_context_with_alias_legend_size_sketch": {
+          "conservative_input_tokens": 128812,
+          "wire_bytes": 135440,
+          "original_larger_schema_and_correction_retained": true,
+          "runtime_validated": false
+        }
+      },
+      "receipt_and_plan_subcomponents": {
+        "relation_plan": {
+          "operations": 9757,
+          "relations": 28994
+        },
+        "relation_critique": {
+          "coverage_note": 49,
+          "findings": 33093
+        },
+        "source_obligation_plan": {
+          "formal_acceptance": 5,
+          "normal_sources": 6256,
+          "policy": 25,
+          "requirements_sha256": 4,
+          "rows": 21151
+        },
+        "source_obligation_review": {
+          "formal_acceptance": 5,
+          "normal_sources": 6256,
+          "policy": 25,
+          "requirements_sha256": 66,
+          "rows": 4125
+        }
+      },
+      "planning_output_attribution": {
+        "serialized_utf8_bytes": 84588,
+        "key_bytes_including_quotes_colon": 13921,
+        "string_value_bytes_including_quotes": 68508,
+        "repeated_value_upper_bound_before_reference_cost": 26283,
+        "top_key_costs": [
+          {
+            "key": "trigger_alternatives_unknowns",
+            "count": 64,
+            "bytes": 2048
+          },
+          {
+            "key": "object_unit_scope",
+            "count": 64,
+            "bytes": 1280
+          },
+          {
+            "key": "source_ids",
+            "count": 96,
+            "bytes": 1248
+          },
+          {
+            "key": "operation_ids",
+            "count": 77,
+            "bytes": 1232
+          },
+          {
+            "key": "time_perspective",
+            "count": 64,
+            "bytes": 1216
+          },
+          {
+            "key": "description",
+            "count": 64,
+            "bytes": 896
+          },
+          {
+            "key": "computed_outputs",
+            "count": 45,
+            "bytes": 855
+          },
+          {
+            "key": "basis",
+            "count": 96,
+            "bytes": 768
+          },
+          {
+            "key": "applicability",
+            "count": 45,
+            "bytes": 720
+          },
+          {
+            "key": "operands",
+            "count": 64,
+            "bytes": 704
+          },
+          {
+            "key": "id",
+            "count": 96,
+            "bytes": 480
+          },
+          {
+            "key": "clause_refs",
+            "count": 32,
+            "bytes": 448
+          }
+        ]
+      }
+    }
+  ],
+  "ledger": {
+    "file_sha256_before_and_after": "346e876c293001ba4f77896c114aa746a18583387073f5713701ecbe0165ac2e",
+    "runs": 60,
+    "requests_by_status": [
+      {
+        "status": "SETTLED",
+        "count": 420,
+        "occupied_micros": 22877452
+      },
+      {
+        "status": "UNKNOWN",
+        "count": 2,
+        "occupied_micros": 303264
+      }
+    ],
+    "occupied_micros": 23180716,
+    "ledger_modified": false
+  },
+  "existing_evidence_recheck": {
+    "implementation_files_matching": 118,
+    "implementation_hashes_all_match": true,
+    "audit_hashes_all_match": true,
+    "prior_113_and_162_tests_not_rerun": true,
+    "prior_docker_history_not_rerun": true
+  },
+  "conditional_unchanged_caps_budget": {
+    "qualification_requests": 7,
+    "qualification_input_tokens": 800000,
+    "full_requests": 39,
+    "full_input_tokens": 5700000,
+    "reserved_output_tokens_per_call": 12298,
+    "input_cny_per_million": 2,
+    "output_cny_per_million": 8,
+    "qualification_micros": 2288688,
+    "full_micros": 15236976,
+    "worst_cumulative_micros": 40706380,
+    "remaining_to_41_micros": 293620,
+    "pricing_status": "historical 2026-10-28 execution price; reverify before any future paid-window request",
+    "new_window_authorized": false
+  },
+  "measurement_limitations": [
+    "Selected heaviest saved mandatory requests only; new representation has NOT passed the full matrix.",
+    "Existing mandatory failures and syntax extremes retained.",
+    "Exact JSON equality is not evidence that a model interprets shared references or short names correctly.",
+    "Conservative token count is canonical UTF-8 byte length plus 512, not a provider-tokenizer count.",
+    "All business text and array order retained; no semantic merging between operations, source rows or findings.",
+    "First alias sketch reused targets and failed roundtrip for existing mapping rows; changed alias to req_targets and reran summary only."
+  ],
+  "audit_script_sha256": "65d79aee7625e62f5055494f905511e30508dd754dff0750d038a41dc4743151"
+}
