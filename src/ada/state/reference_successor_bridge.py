@@ -27,22 +27,24 @@ class NoTransport:
     def post(self,*args,**kwargs):raise AssertionError('reference_successor_cannot_send')
 
 
-def _by_run(contexts):
+def _by_run(contexts,pins=None):
+    pins=PINS if pins is None else pins
     result = {}
     for ctx in contexts.values():
         run_id = ctx['store'].run_id
         if run_id in result:
             raise ValueError('reference_successor_duplicate_context')
         result[run_id] = ctx
-    if not set(PINS) <= set(result):
+    if not set(pins) <= set(result):
         raise ValueError('reference_successor_historical_context_missing')
     return result
 
 
-def _historical(ledger, contexts):
+def _historical(ledger, contexts,pins=None):
+    pins=PINS if pins is None else pins
     from ada.state import priority_delivery_runtime as runtime
-    by_run = _by_run(contexts)
-    for run_id, pin in PINS.items():
+    by_run = _by_run(contexts,pins)
+    for run_id, pin in pins.items():
         ctx = by_run[run_id]
         ctx['source'].check_unchanged()
         if ctx['knowledge'] is not None:
@@ -59,7 +61,7 @@ def _historical(ledger, contexts):
             'journal_tables': tables}
         if observed != pin:
             raise ValueError('reference_successor_historical_records_changed')
-    return {run_id: pin['manifest_sha256'] for run_id, pin in PINS.items()}
+    return {run_id: pin['manifest_sha256'] for run_id, pin in pins.items()}
 
 
 def _failed_qualification(ledger,ctx):
