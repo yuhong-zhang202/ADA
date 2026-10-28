@@ -1,5 +1,7 @@
 # 当前阶段：Gate A / Issue #30
 
+2026-10-28最新实际：引用合同资格run c0cc14ca前4步通过程序，第5步最终修订混用计划／需求ID，返回23行对11计划项，正确停止为INCOMPLETE_MODEL_complete_error_report_required。零API精确回放确认24错误，完整反馈仍含不可局部纠错的多余映射行。5请求均结算，新增¥0.211912；累计416请求／59runs、占用¥22.960460／¥40，旧UNKNOWN保留、无PENDING。无最终候选、语义评审或完整Gate A；约78%工程估计、未验收。窗口终止不自动追加。见[执行结果](GATE_A_REFERENCE_WINDOW_EXECUTION.md)、[脱敏收据](reports/gate_a_reference_qualification_result.json)及[未实施的任务拆分建议](GATE_A_MAPPING_TASK_SPLIT_DECISION.md)。以下为历史快照。
+
 2026-10-28最新：负责人已批准cafe30c容量调整及唯一6＋38有限窗口。200k纠错、455请求／60runs原总账增量接线已实现；相同容量矩阵及正常材料各771项通过，实际账本副本／十历史日志及真实Docker软件链通过。广域714通过／1失败修复后134项受影响测试全通过，固定cafe30c..72d1773专项Review完成、无明确可操作P0–P2，审查者未重跑测试。原账本仍411请求／58runs、占用¥22.748548／¥40；尚未修改原账本或新增百炼调用。Gate A约78%工程估计，未验收。见[本轮执行记录](GATE_A_REFERENCE_WINDOW_EXECUTION.md)。下文均为历史快照，旧“待批准”不覆盖本次已批准范围。
 
 2026-10-26引用合同离线实施：负责人已批准，版本`requirement-anchors-v1`已落地并推送949d0a1；1073项最终相关回归通过，七实际接口／三失败只读精确回放和真实Docker软件完整链通过。原190k纠错容量有2项必要压力请求超10%余量门槛，仍NO-GO；普通207项通过，未为通过改夹具或预算。固定a1f53bf..949d0a1专门Review已完成，无可操作P0–P2发现；审查者未重跑测试。Gate A约78%工程估计、未验收；原账本仍411请求／58runs、占用¥22.748548／¥40，百炼新增0。见[离线实施与证据](GATE_A_REFERENCE_CONTRACT_EXECUTION.md)及[待批最小容量候选](GATE_A_REFERENCE_CAPACITY_DECISION.md)，后者未实施、未授权。以下为历史节点。
