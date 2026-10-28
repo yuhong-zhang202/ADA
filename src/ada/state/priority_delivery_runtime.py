@@ -13,6 +13,7 @@ import re
 from ada.adapters.catalog import digest
 from ada.state import priority_delivery_budget as policy
 from ada.state.control import Reservation
+from ada.state.reference_successor_budget import REFERENCE_AUTHORIZATION,REFERENCE_BASELINE
 
 VERSION=policy.VERSION
 AUTHORIZATION={
@@ -94,6 +95,8 @@ def _authorized(ledger=None,evidence=None):
         _audit_authorized(ledger)
     if ledger is not None and 'mapping_successor' in ledger.plan:
         _mapping_authorized(ledger)
+    if ledger is not None and 'reference_successor' in ledger.plan:
+        _reference_authorized(ledger)
 
 
 def _bound_authorized(ledger=None,evidence=None):
@@ -121,6 +124,15 @@ def _mapping_authorized(ledger=None,evidence=None):
         raise PermissionError('priority_mapping_successor_authorization_changed')
     if ledger is not None and ledger.plan.get('mapping_authorization')!=MAPPING_AUTHORIZATION:
         raise PermissionError('priority_mapping_successor_authorization_changed')
+
+
+def _reference_authorized(ledger=None,evidence=None):
+    if REFERENCE_AUTHORIZATION is None:
+        raise PermissionError('priority_reference_successor_not_authorized')
+    if evidence is not None and evidence!=REFERENCE_AUTHORIZATION:
+        raise PermissionError('priority_reference_successor_authorization_changed')
+    if ledger is not None and ledger.plan.get('reference_authorization')!=REFERENCE_AUTHORIZATION:
+        raise PermissionError('priority_reference_successor_authorization_changed')
 
 
 def snapshot(ledger):
@@ -165,6 +177,8 @@ def upgrade_plan(previous,prior_snapshot):
 
 
 def amend(ledger,new_plan,evidence):
+    if 'reference_successor' in new_plan:
+        return _amend_reference_successor(ledger,new_plan,evidence)
     if 'mapping_successor' in new_plan:
         return _amend_mapping_successor(ledger,new_plan,evidence)
     if 'audit_text_successor' in new_plan:
@@ -330,6 +344,64 @@ def _amend_mapping_successor(ledger,new_plan,evidence):
     ledger.plan=json.loads(new)
 
 
+def _check_reference_snapshot(prior_snapshot):
+    if (not isinstance(prior_snapshot,dict)
+            or any(prior_snapshot.get(k)!=v or type(prior_snapshot.get(k)) is not int
+                   for k,v in REFERENCE_BASELINE.items())
+            or prior_snapshot.get('plan_sha256')!=policy.REFERENCE_SUCCESSOR['prior_plan_sha256']
+            or prior_snapshot.get('ledger_fingerprint')!=policy.REFERENCE_SUCCESSOR['prior_ledger_fingerprint']):
+        raise ValueError('priority_reference_successor_baseline_changed')
+    policy.check_unknowns(prior_snapshot.get('unknowns'));_history_descriptor(prior_snapshot)
+
+
+def upgrade_reference_successor_plan(previous,prior_snapshot,bridge):
+    """Append one approved pair of runs; retain all three failed qualifications."""
+    _reference_authorized()
+    if (hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest()
+            !=policy.REFERENCE_SUCCESSOR['prior_plan_sha256']
+            or 'reference_successor' in previous or previous.get('version')!=VERSION
+            or previous.get('priority_authorization')!=AUTHORIZATION
+            or previous.get('bound_reference_authorization')!=BOUND_AUTHORIZATION
+            or previous.get('audit_text_authorization')!=AUDIT_AUTHORIZATION
+            or previous.get('mapping_authorization')!=MAPPING_AUTHORIZATION
+            or not policy.bound_recovery(previous.get('priority_policy'))
+            or not policy.audit_successor(previous.get('priority_policy'))
+            or not policy.mapping_successor(previous.get('priority_policy'))):
+        raise ValueError('priority_reference_successor_predecessor_changed')
+    _check_reference_snapshot(prior_snapshot)
+    from ada.state.reference_successor_bridge import validate_bridge_shape
+    validate_bridge_shape(bridge)
+    value=copy.deepcopy(previous)
+    value['priority_policy']['reference_successor']=copy.deepcopy(policy.REFERENCE_SUCCESSOR)
+    value['reference_successor']={'baseline':copy.deepcopy(prior_snapshot),'bridge':copy.deepcopy(bridge)}
+    value['reference_authorization']=copy.deepcopy(REFERENCE_AUTHORIZATION)
+    value['limits']['stage']['calls']=policy.REFERENCE_SUCCESSOR['max_stage_requests']
+    value['max_runs']=policy.REFERENCE_SUCCESSOR['max_stage_runs']
+    value['max_input_tokens']=policy.REFERENCE_CORRECTION_CAP
+    for scope in ('run','requirement'):
+        value['limits'][scope]['input_tokens']+=policy.REFERENCE_CORRECTION_CAP-policy.CORRECTION_CAP
+        value['limits'][scope]['cost_micros']+=(policy.REFERENCE_CORRECTION_CAP-policy.CORRECTION_CAP)*2
+    return value
+
+
+def _amend_reference_successor(ledger,new_plan,evidence):
+    _authorized(ledger);_reference_authorized(evidence=evidence)
+    from ada.state.reference_successor_bridge import verify_bridge
+    with ledger.sender_guard(),ledger.transaction():
+        ledger._check_plan();verify_history(ledger);prior=snapshot(ledger)
+        bridge=new_plan.get('reference_successor',{}).get('bridge')
+        if new_plan!=upgrade_reference_successor_plan(ledger.plan,prior,bridge):
+            raise ValueError('priority_reference_successor_amendment_changed')
+        verify_bridge(ledger,bridge)
+        if ledger.db.execute("SELECT 1 FROM priority_admissions WHERE kind='qualification'").fetchone():
+            raise ValueError('priority_reference_successor_old_qualification_admission')
+        old=json.dumps(ledger.plan,sort_keys=True);new=json.dumps(new_plan,sort_keys=True)
+        ledger.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
+            (old,new,json.dumps(evidence,sort_keys=True),datetime.now(timezone.utc).isoformat()))
+        ledger.db.execute('UPDATE plan SET body=? WHERE singleton=1',(new,))
+    ledger.plan=json.loads(new)
+
+
 def _history_descriptor(baseline):
     tables=baseline.get('historical_tables')
     if (not isinstance(tables,dict) or not {'plan','plan_amendments','requests','runs'}<=set(tables)
@@ -351,6 +423,19 @@ def verify_history(ledger):
     preserved by the exact v30 amendment record, whose predecessor hash is pinned.
     """
     history_plan=ledger.plan
+    if 'reference_successor' in history_plan:
+        _reference_authorized(ledger)
+        prior=ledger.db.execute('SELECT previous_plan,evidence FROM plan_amendments WHERE new_plan=?',
+            (json.dumps(history_plan,sort_keys=True),)).fetchall()
+        if (len(prior)!=1 or json.loads(prior[0][1])!=REFERENCE_AUTHORIZATION
+                or hashlib.sha256(prior[0][0].encode()).hexdigest()!=policy.REFERENCE_SUCCESSOR['prior_plan_sha256']):
+            raise ValueError('priority_reference_successor_amendment_changed')
+        baseline=history_plan['reference_successor']['baseline']
+        bridge=history_plan['reference_successor']['bridge']
+        if history_plan!=upgrade_reference_successor_plan(json.loads(prior[0][0]),baseline,bridge):
+            raise ValueError('priority_reference_successor_plan_changed')
+        _verify_snapshot_rows(ledger,baseline,prior[0][0])
+        history_plan=json.loads(prior[0][0])
     if 'mapping_successor' in history_plan:
         _mapping_authorized(ledger)
         prior=ledger.db.execute('SELECT previous_plan,evidence FROM plan_amendments WHERE new_plan=?',
@@ -421,9 +506,11 @@ def _verify_snapshot_rows(ledger,baseline,previous_plan_body):
 def expected_config(cap):
     from ada.state.relation_budget import expected_config as prior_config
     policy.amount(cap)
-    # The old parent retains 20k. Only the exact bound child slot can obtain
-    # this otherwise-identical 21k configuration from request_config().
-    return dict(prior_config(20000 if cap==policy.BOUND_CORRECTION_CAP else cap),
+    # Provider settings stay frozen; the current run policy, not this factory,
+    # grants the exact bound 21k child or the approved new 200k correction slot.
+    inherited_cap=(20000 if cap==policy.BOUND_CORRECTION_CAP else
+                   policy.CORRECTION_CAP if cap==policy.REFERENCE_CORRECTION_CAP else cap)
+    return dict(prior_config(inherited_cap),
                 version=VERSION,max_input_tokens=cap)
 
 
@@ -493,27 +580,31 @@ def _manifest(ledger,run_id):
 
 def retired_run_ids(ledger):
     """Historical identities are readable, but have no remaining send slots."""
-    successor=ledger.plan.get('mapping_successor') or ledger.plan.get('audit_text_successor')
+    successor=(ledger.plan.get('reference_successor') or ledger.plan.get('mapping_successor')
+               or ledger.plan.get('audit_text_successor'))
     return frozenset(successor['bridge']['preserved_manifests']) if successor else frozenset()
 
 
 def active_records(ledger):
     """Keep the failed qualification in accounting, not in active admission."""
     return [item for item in records(ledger)
-            if item['unit'] not in {policy.RETIRED_QUALIFICATION,policy.MAPPING_RETIRED_QUALIFICATION}]
+            if item['unit'] not in {policy.RETIRED_QUALIFICATION,policy.MAPPING_RETIRED_QUALIFICATION,policy.REFERENCE_RETIRED_QUALIFICATION}]
 
 
 def _unit(ledger,manifest,run_id=None):
     unit=manifest.get('budget_window')
     same_plan=manifest.get('plan')==ledger.plan
+    reference=ledger.plan.get('reference_successor')
     mapping=ledger.plan.get('mapping_successor')
-    successor=mapping or ledger.plan.get('audit_text_successor')
+    successor=reference or mapping or ledger.plan.get('audit_text_successor')
     historical=False
     if successor:
         bridge=successor['bridge']
         historical=(run_id is not None and bridge['preserved_manifests'].get(run_id)==digest(manifest))
         if historical:
             same_plan=True
+        elif reference and manifest.get('reference_policy')!=policy.REFERENCE_SUCCESSOR['reference_policy']:
+            raise ValueError('priority_reference_successor_manifest_changed')
         elif mapping and manifest.get('mapping_policy')!=policy.MAPPING_SUCCESSOR['mapping_policy']:
             raise ValueError('priority_mapping_successor_manifest_changed')
         elif (manifest.get('audit_policy')!=policy.AUDIT_SUCCESSOR['audit_policy']
@@ -603,6 +694,12 @@ def records(ledger):
                 raise ValueError('priority_mapping_retired_qualification_changed')
             rows[-1].update(error='host_contract_rejected',repair_eligible=False)
             unit=policy.MAPPING_RETIRED_QUALIFICATION
+        elif (policy.reference_successor(ledger.plan.get('priority_policy'))
+                and run_id==policy.REFERENCE_SUCCESSOR['retired_qualification_run_id']):
+            if unit!=policy.QUALIFICATION or len(rows)!=4:
+                raise ValueError('priority_reference_retired_qualification_changed')
+            rows[-1].update(error='host_contract_rejected',repair_eligible=False)
+            unit=policy.REFERENCE_RETIRED_QUALIFICATION
         result.append({'unit':unit,'run_id':run_id,'requests':rows})
     return result
 
@@ -627,6 +724,9 @@ def _checked(ledger):
     if 'mapping_successor' in ledger.plan:
         from ada.state.mapping_successor_bridge import verify_bridge
         verify_bridge(ledger,ledger.plan['mapping_successor']['bridge'])
+    if 'reference_successor' in ledger.plan:
+        from ada.state.reference_successor_bridge import verify_bridge
+        verify_bridge(ledger,ledger.plan['reference_successor']['bridge'])
     values=records(ledger);state=policy.validate_sequence(plan,values,unknowns=unknowns(ledger))
     policy.validate_ledger_totals(plan,values,current_totals(ledger))
     return plan,values,state
@@ -710,7 +810,10 @@ def register(ledger,manifest):
     unit=_unit(ledger,manifest);plan,values,state=_checked(ledger)
     if unit in state['units']:raise ValueError('priority_run_restart_forbidden')
     recovery=ledger.plan.get('bound_reference_recovery')
-    if 'mapping_successor' in ledger.plan:
+    if 'reference_successor' in ledger.plan:
+        if manifest['priority_workflow_freeze']!=ledger.plan['reference_successor']['bridge']['current_workflow_freeze']:
+            raise ValueError('priority_workflow_freeze_changed')
+    elif 'mapping_successor' in ledger.plan:
         if manifest['priority_workflow_freeze']!=ledger.plan['mapping_successor']['bridge']['current_workflow_freeze']:
             raise ValueError('priority_workflow_freeze_changed')
     elif 'audit_text_successor' in ledger.plan:

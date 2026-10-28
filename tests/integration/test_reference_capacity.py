@@ -94,3 +94,17 @@ def test_schema_cache_checks_identical_schema_once_but_every_instance():
         assert check.call_count == 1
         assert capacity.schema_result(dict(schema, minimum=2), 1)['valid'] is False
         assert check.call_count == 2
+
+
+def test_new_cap_requires_explicit_approved_successor_and_preserves_manifest(monkeypatch):
+    from ada import cli_gate_a_priority as entry
+    before = capacity.read_manifest()
+    assert capacity.selected_correction_cap(False) == 190000
+    assert capacity.selected_correction_cap(True) == 200000
+    assert capacity.read_manifest() == before
+    def denied(root):
+        raise PermissionError('not_authorized')
+    monkeypatch.setattr(entry, 'reference_approval', denied)
+    with pytest.raises(PermissionError):
+        capacity.selected_correction_cap(True)
+    assert capacity.selected_correction_cap(False) == 190000

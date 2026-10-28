@@ -259,6 +259,14 @@ def mapping_approval(root):
         raise ValueError('mapping_successor_approval_proposal_changed')
 
 
+def reference_approval(root):
+    """Verify the approved capacity change and unique qualification/full window."""
+    runtime._reference_authorized()
+    authorization = runtime.REFERENCE_AUTHORIZATION
+    if hashlib.sha256(read_bytes(Path(root) / authorization['proposal_path'])).hexdigest() != authorization['proposal_sha256']:
+        raise ValueError('reference_successor_approval_proposal_changed')
+
+
 def load_freeze(root, path):
     coverage = coverage_admission(root)
     freeze = json.loads(read_bytes(path, 4194304))
@@ -280,7 +288,17 @@ def load_freeze(root, path):
             unit: digest(interface_material(module.build(unit))) for unit in policy.COMPATIBILITY}:
         raise ValueError('priority_interfaces_changed')
     proposed = policy.proposal(freeze['prior_snapshot'])
-    if 'mapping_successor' in freeze:
+    if 'reference_successor' in freeze:
+        from ada.state import reference_successor_bridge as successor
+        value = freeze['reference_successor']; old = value.get('old_freeze')
+        if (set(value) != {'old_freeze', 'prior_snapshot'} or digest(old) != successor.OLD_FREEZE
+                or {k: v for k, v in freeze.items() if k not in {'code', 'proposed_policy', 'reference_successor'}}
+                != {k: v for k, v in old.items() if k not in {'code', 'proposed_policy'}}):
+            raise ValueError('reference_successor_materials_changed')
+        reference_approval(root)
+        proposed = copy.deepcopy(old['proposed_policy'])
+        proposed['reference_successor'] = copy.deepcopy(policy.REFERENCE_SUCCESSOR)
+    elif 'mapping_successor' in freeze:
         from ada.state import mapping_successor_bridge as successor
         value = freeze['mapping_successor']; old = value.get('old_freeze')
         if (set(value) != {'old_freeze', 'prior_snapshot'} or digest(old) != successor.OLD_FREEZE
@@ -315,6 +333,34 @@ def load_freeze(root, path):
     if freeze['proposed_policy'] != proposed:
         raise ValueError('priority_policy_changed')
     return freeze
+
+
+def prepare_reference_successor(root, stage, output, old_path, runs):
+    """Freeze the complete new policy while preserving every old failure."""
+    from ada.state import reference_successor_bridge as bridge
+    old = json.loads(read_bytes(old_path, 4194304))
+    if digest(old) != bridge.OLD_FREEZE:
+        raise ValueError('reference_successor_old_freeze_changed')
+    reference_approval(root)
+    reader = ReadOnlyLedger(stage); contexts = {}
+    try:
+        freeze = copy.deepcopy(old)
+        freeze['code'] = implementation(root)
+        freeze['reference_successor'] = {'old_freeze': old, 'prior_snapshot': runtime.snapshot(reader)}
+        freeze['proposed_policy']['reference_successor'] = copy.deepcopy(policy.REFERENCE_SUCCESSOR)
+        contexts = rebind_runs(reader, freeze, runs, validate=False, readonly=True)
+        receipt = bridge.bind(reader, freeze, contexts)
+        proposed = runtime.upgrade_reference_successor_plan(reader.plan, freeze['reference_successor']['prior_snapshot'], receipt)
+        runtime.verify_history(reader)
+    finally:
+        for ctx in contexts.values(): ctx['store'].close()
+        reader.close()
+    write_new(output, freeze)
+    load_freeze(root, output)
+    return {'status': 'REFERENCE_SUCCESSOR_PREPARED_NOT_SENT', 'model_api_calls': 0,
+            'freeze_sha256': digest(freeze), 'bridge_sha256': digest(receipt),
+            'historical_interfaces': len(receipt['compatibility']),
+            'max_stage_requests': proposed['limits']['stage']['calls'], 'max_stage_runs': proposed['max_runs']}
 
 
 def prepare_mapping_successor(root, stage, output, old_path, runs):
@@ -435,6 +481,13 @@ def bound_capacity(ctx):
 
 def preflight(root, stage, freeze_path, runs=None):
     freeze = load_freeze(root, freeze_path)
+    if 'reference_successor' in freeze:
+        if runs is None: raise ValueError('reference_successor_original_runs_required')
+        with session(root, stage, freeze_path, runs) as (ledger, _, contexts):
+            return {'status': 'REFERENCE_SUCCESSOR_READ_ONLY_CHECKED', 'model_api_calls': 0,
+                    'paid_enabled': False, 'gate_a_pass': False, 'stage_usage': ledger.usage(),
+                    'freeze_sha256': digest(freeze),
+                    'bridge_sha256': digest(ledger._reference_successor_bridge)}
     if 'mapping_successor' in freeze:
         if runs is None: raise ValueError('mapping_successor_original_runs_required')
         with session(root, stage, freeze_path, runs) as (ledger, _, contexts):
@@ -512,6 +565,8 @@ def manifest_for(ledger, freeze, unit, source, knowledge, case=None):
         result['audit_policy'] = 'action-audit-v2'
     if 'mapping_successor' in freeze and case is None:
         result['mapping_policy'] = 'mapping-groups-v1'
+    if 'reference_successor' in freeze and case is None:
+        result['reference_policy'] = 'requirement-anchors-v1'
     result.update(plan=copy.deepcopy(ledger.plan), code=freeze['code'], source_version=source.version,
         budget_window=unit, model_config=runtime.expected_config(policy.SCHEDULES[unit][0]),
         priority_workflow_freeze=digest(freeze))
@@ -521,9 +576,13 @@ def manifest_for(ledger, freeze, unit, source, knowledge, case=None):
 def bind_context(ledger, freeze, store, unit, *, transport=None):
     from ada.state import audit_text_successor_bridge as successor
     from ada.state import mapping_successor_bridge as mapping_successor
+    from ada.state import reference_successor_bridge as reference_successor
     from ada.domain.action_audit import policy_from_manifest
-    mapping_historical = 'mapping_successor' in freeze and store.run_id in mapping_successor.PINS
-    effective_freeze = freeze['mapping_successor']['old_freeze'] if mapping_historical else freeze
+    reference_historical = 'reference_successor' in freeze and store.run_id in reference_successor.PINS
+    effective_freeze = freeze['reference_successor']['old_freeze'] if reference_historical else freeze
+    mapping_historical = 'mapping_successor' in effective_freeze and store.run_id in mapping_successor.PINS
+    if mapping_historical:
+        effective_freeze = effective_freeze['mapping_successor']['old_freeze']
     historical = 'audit_successor' in effective_freeze and store.run_id in successor.PINS
     if historical:
         effective_freeze = effective_freeze['audit_successor']['old_freeze']
@@ -544,11 +603,12 @@ def bind_context(ledger, freeze, store, unit, *, transport=None):
     model = StageAccountedModel(adapter, ledger, store.run_id, lambda: runtime._authorized(ledger),
         allow_contract_repair_send=bound or unit in (policy.QUALIFICATION, policy.FULL))
     model.bind_repair_store(store)
-    if historical or mapping_historical:
+    if historical or mapping_historical or reference_historical:
         from types import SimpleNamespace
         expected = manifest_for(SimpleNamespace(plan=saved['plan']), effective_freeze,
                                 unit, source, knowledge, case)
-        pins = mapping_successor.PINS if mapping_historical else successor.PINS
+        pins = (reference_successor.PINS if reference_historical else
+                mapping_successor.PINS if mapping_historical else successor.PINS)
         if digest(saved) != pins[store.run_id]['manifest_sha256']:
             raise ValueError('priority_historical_manifest_changed')
     else:
@@ -577,14 +637,18 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
                 continue
             from ada.state import audit_text_successor_bridge as successor
             from ada.state import mapping_successor_bridge as mapping_successor
+            from ada.state import reference_successor_bridge as reference_successor
             key = (policy.RETIRED_QUALIFICATION if 'audit_successor' in freeze
                    and run_id == successor.FAILED_QUALIFICATION else unit)
             if 'mapping_successor' in freeze and run_id == mapping_successor.FAILED_QUALIFICATION:
                 key = policy.MAPPING_RETIRED_QUALIFICATION
+            if 'reference_successor' in freeze and run_id == reference_successor.FAILED_QUALIFICATION:
+                key = policy.REFERENCE_RETIRED_QUALIFICATION
             if key in contexts:
                 raise ValueError('priority_run_restart_forbidden')
             historical = (('audit_successor' in freeze and run_id in successor.PINS)
-                          or ('mapping_successor' in freeze and run_id in mapping_successor.PINS))
+                          or ('mapping_successor' in freeze and run_id in mapping_successor.PINS)
+                          or ('reference_successor' in freeze and run_id in reference_successor.PINS))
             store = (ReadOnlyReadinessStore(runs, run_id) if readonly or historical
                      else ReadinessStore(runs, run_id))
             try:
@@ -594,7 +658,9 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
                 raise
         if not validate:
             return contexts
-        if 'mapping_successor' in freeze:
+        if 'reference_successor' in freeze:
+            reference_successor.bind(ledger, freeze, contexts)
+        elif 'mapping_successor' in freeze:
             mapping_successor.bind(ledger, freeze, contexts)
         elif 'audit_successor' in freeze:
             successor.bind(ledger, freeze, contexts)
@@ -642,6 +708,19 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False):
     ledger = StageLedger(stage, old_plan) if mutate else ReadOnlyLedger(stage)
     contexts = {}
     try:
+        if 'reference_successor' in freeze:
+            from ada.state import reference_successor_bridge as bridge
+            contexts = rebind_runs(ledger, freeze, runs, validate=False, readonly=not mutate)
+            receipt = bridge.bind(ledger, freeze, contexts)
+            if 'reference_successor' not in old_plan:
+                if runtime.snapshot(ledger) != freeze['reference_successor']['prior_snapshot']:
+                    raise ValueError('reference_successor_original_ledger_changed')
+                proposed = runtime.upgrade_reference_successor_plan(old_plan, freeze['reference_successor']['prior_snapshot'], receipt)
+                if mutate: ledger.amend_plan(proposed, runtime.REFERENCE_AUTHORIZATION)
+            runtime._checked(ledger)
+            runtime._admissions(ledger)
+            yield ledger, freeze, contexts
+            return
         if 'mapping_successor' in freeze:
             from ada.state import mapping_successor_bridge as bridge
             contexts = rebind_runs(ledger, freeze, runs, validate=False, readonly=not mutate)
@@ -882,7 +961,7 @@ def export_stages(contexts, unit, output):
 def main(argv=None):
     from ada.cli_gate_a import project_root, shared_stage
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=['prepare', 'prepare-recovery', 'prepare-audit-successor', 'prepare-mapping-successor', 'preflight', 'run', 'review', 'export-stages'])
+    parser.add_argument('operation', choices=['prepare', 'prepare-recovery', 'prepare-audit-successor', 'prepare-mapping-successor', 'prepare-reference-successor', 'preflight', 'run', 'review', 'export-stages'])
     parser.add_argument('--freeze', type=Path, required=True)
     parser.add_argument('--runs', type=Path, default=Path('.local/gate-a/priority-runs'))
     parser.add_argument('--unit', choices=policy.UNITS)
@@ -901,7 +980,10 @@ def main(argv=None):
     parser.add_argument('--previous-report-sha256')
     args = parser.parse_args(argv)
     root = project_root(); stage = shared_stage(root)
-    if args.operation == 'prepare-mapping-successor':
+    if args.operation == 'prepare-reference-successor':
+        if not args.previous_freeze: parser.error('prepare-reference-successor requires --previous-freeze')
+        result = prepare_reference_successor(root, stage, args.freeze, args.previous_freeze, args.runs)
+    elif args.operation == 'prepare-mapping-successor':
         if not args.previous_freeze: parser.error('prepare-mapping-successor requires --previous-freeze')
         result = prepare_mapping_successor(root, stage, args.freeze, args.previous_freeze, args.runs)
     elif args.operation == 'prepare-audit-successor':

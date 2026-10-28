@@ -143,7 +143,7 @@ def measure(envelope, knowledge, name, cap, *, profile):
     return result, model, payload, binding
 
 
-def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profile, target_count=1):
+def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profile, target_count=1, correction_cap=190000):
     envelope = envelope_for_policy(envelope, profile)
     host_state = host_for_policy(host_state, profile, envelope['specification'])
     action = action_for_policy(action, envelope, profile)
@@ -201,7 +201,7 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
         accounted.model = model
         rebuilt, child = accounted._repair_binding(parent, binding, envelope, plan, rid + ':contract:1')
         assert canonical(rebuilt) == canonical(payload)
-        model.config = inherited.offline_config(190000)
+        model.config = correction_configuration(correction_cap)
         model.bind_thin_request(child.request_id)
         with patch.object(model, '_thin_projection', lambda e, r: (copy.deepcopy(payload), child)):
             try:
@@ -210,11 +210,11 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
             except ModelCallError as exc:
                 error = exc.category
         sizes = inherited.sizes(payload)
-        margin = sizes['wire_bytes'] * 10 <= 262144 * 9 and sizes['conservative_input_tokens'] * 10 <= 190000 * 9
+        margin = sizes['wire_bytes'] * 10 <= 262144 * 9 and sizes['conservative_input_tokens'] * 10 <= correction_cap * 9
         checked = diagnose(corrected, schema, host_validate=full_validate, reference_policy=POLICY)
         valid_corrected = not checked.errors and not checked.skipped_checks
         row.update(status='COMPLETE_ORIGINAL_WIRE_CORRECTION_MEASURED', **sizes,
-            input_cap=190000, wire_cap=262144, ten_percent_margin=margin, runtime_error=error,
+            input_cap=correction_cap, wire_cap=262144, ten_percent_margin=margin, runtime_error=error,
             corrected_full_host_valid=valid_corrected, contract_repair_plan_sha256=plan.plan_sha256,
             response_character_limit_passed=len(raw) <= 65536,
             admitted=margin and error is None and len(raw) <= 65536 and valid_corrected and row['wire_schema']['valid'] is not False)
@@ -249,8 +249,29 @@ def implementation_hashes():
     return {str(p.relative_to(ROOT)): sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
 
 
-def run_report():
+def correction_configuration(cap):
+    if cap == 190000:
+        return inherited.offline_config(cap)
+    from ada.adapters.cloud import CloudConfig
+    from ada.state import priority_delivery_runtime as runtime
+    value = runtime.expected_config(cap)
+    value['credential_ref'] = inherited.FAKE_REF
+    value['provider_parameters'] = tuple(tuple(v) for v in value['provider_parameters'])
+    return CloudConfig(**value)
+
+
+def selected_correction_cap(reference_successor):
+    if not reference_successor:
+        return 190000
+    from ada.cli_gate_a_priority import reference_approval
+    from ada.state import priority_delivery_budget as budget
+    reference_approval(ROOT)
+    return budget.correction_cap({'reference_successor': budget.REFERENCE_SUCCESSOR})
+
+
+def run_report(*, reference_successor=False, normal_freeze=None):
     manifest = read_manifest()
+    correction_cap = selected_correction_cap(reference_successor)
     reports, extremes = [], []
     original_plan = inherited.neutral.fixture_plan
     import testbed.manufacturing.prepare as generator
@@ -283,11 +304,11 @@ def run_report():
                     return measure(envelope, knowledge, name, cap, profile=profile)
                 def selected_corrections(envelope, knowledge, name, cap, action, host_state):
                     return correction_rows(envelope, knowledge, name, cap, action, host_state,
-                        profile=profile, target_count=family['mapping_targets_per_item'])
+                        profile=profile, target_count=family['mapping_targets_per_item'], correction_cap=correction_cap)
                 with patch.object(inherited, 'adapter', adapter), patch.object(inherited, 'measure', selected_measure), \
                      patch.object(inherited, 'correction_rows', selected_corrections), \
                      patch.object(inherited.neutral, 'fixture_plan', lambda spec, *a, **k: original_plan(spec, family['operations'], family['relations'])):
-                    report = inherited.pressure_report()
+                    report = inherited.pressure_report(normal_freeze)
                 report['ordinary'].extend(extra_ordinary)
                 report['all_ordinary_fit'] = all(row['admitted'] for row in report['ordinary'])
                 report['all_reachable_payloads_fit'] = all(row['admitted'] for key in ('ordinary', 'corrections')
@@ -315,7 +336,7 @@ def run_report():
     with patch.object(generator, 'save', normal_save), patch.object(inherited, 'adapter', adapter), \
          patch.object(inherited, 'measure', extreme_measure), patch.object(inherited, 'correction_rows', lambda *a, **k: []), \
          patch.object(inherited.neutral, 'fixture_plan', lambda spec, *a, **k: original_plan(spec, 32, 64)):
-        inherited.pressure_report()
+        inherited.pressure_report(normal_freeze)
     rows = [row for report in reports for key in ('ordinary', 'corrections') for row in report[key]]
     mandatory = [row for row in rows if row['scenario'].startswith('reachable')]
     stops = [row for row in mandatory if row.get('expected_contract_stop')]
@@ -323,7 +344,8 @@ def run_report():
     schema_complete = all(row.get('wire_schema', {}).get('status') == 'RAN' and row['wire_schema']['valid'] for row in mandatory)
     passed = bool(required_payloads) and all(row['admitted'] for row in required_payloads) and schema_complete
     return {'version': 'gate-a-reference-capacity-v1', 'predeclared_manifest_sha256': DECLARED_SHA256,
-        'reference_policy': POLICY, 'reports': reports, 'syntax_extremes': extremes,
+        'reference_policy': POLICY, 'effective_correction_input_cap': correction_cap,
+        'approved_reference_successor': reference_successor, 'reports': reports, 'syntax_extremes': extremes,
         'mandatory_route_capacity_status': 'GO_OFFLINE_CAPACITY_ONLY' if passed else 'NO_GO',
         'mandatory_route_payloads_fit': all(row['admitted'] for row in required_payloads),
         'required_measured_or_blocked_payload_count': len(required_payloads),
@@ -333,18 +355,20 @@ def run_report():
         'all_syntax_extremes_covered': all(row['admitted'] for row in extremes),
         'new_policy_graph_integration_tested': False, 'semantic_acceptance': False, 'paid_authorized': False,
         'model_api_calls': 0, 'credentials_read': False, 'original_ledger_read': False,
-        'raw_candidate_or_evaluation_read': False, 'normal_frozen_material_overlay_tested': False,
+        'raw_candidate_or_evaluation_read': False, 'normal_frozen_material_overlay_tested': normal_freeze is not None,
         'limitations': manifest['validation_boundaries']}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--reference-successor', action='store_true')
+    parser.add_argument('--normal-freeze', type=Path)
     args = parser.parse_args()
     read_manifest()
     before = implementation_hashes()
     with patch.object(socket.socket, 'connect', inherited.never_connect), patch.object(socket, 'create_connection', inherited.never_connect):
-        result = run_report()
+        result = run_report(reference_successor=args.reference_successor, normal_freeze=args.normal_freeze)
     after = implementation_hashes()
     result.update(implementation_sha256_at_start=before, implementation_sha256=after,
                   implementation_unchanged_during_measurement=before == after)

@@ -1,0 +1,32 @@
+{
+  "implementation_sha256": "deb126d163e0069ebb85098f9cfc2a2c67e0e3e27520fc753d126936a3389004",
+  "model_api_calls": 0,
+  "rounds": [
+    {
+      "log": "/private/tmp/ada-reference-window-regressions.log",
+      "sha256": "d7ca68b9fdcc823112e60a0ce183a34ae71bd85625a8b97c8b50d5d3efbba810",
+      "passed": 714,
+      "failed": 1,
+      "failure": "new 200k correction configuration rejected by inherited 190k factory",
+      "resolution": "preserve inherited provider settings and override only approved cap"
+    },
+    {
+      "log": "/private/tmp/ada-reference-window-final-targeted.log",
+      "sha256": "4360822cfc5ead6d4e6d11e3dfca945d445c9c50f6241e21704e4b02a7197aed",
+      "passed": 134,
+      "failed": 0,
+      "seconds": 43.17,
+      "command": "pytest -q tests/unit/test_reference_successor_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_bound_reference_budget.py tests/unit/test_reference_successor_bridge.py tests/unit/test_reference_successor_entry.py tests/integration/test_reference_capacity.py --tb=short"
+    }
+  ],
+  "overlap_not_added": true,
+  "intermediate_failures_retained": [
+    "copy probe missing runtime import fixed before final PASS",
+    "capacity audit old configuration helper fixed before final GO"
+  ],
+  "prior_core_regression": {
+    "commit": "949d0a13d3e23540d8a84ed8598a323b7a852d53",
+    "passed": 1073,
+    "not_repeated_as_new_result": true
+  }
+}
