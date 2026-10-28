@@ -1,5 +1,9 @@
 # 2026-10-28 最新推进
 
+2026-10-28最新：用户自行切换完整访问后，唯一v3资格已实际完成6请求、0纠错，但两份独立语义评审均NOT_MET；程序拒绝完整Gate A准入。累计422请求／60runs，占用¥23.180716／¥41，2旧UNKNOWN保留，无新UNKNOWN/PENDING。Gate A约80%工程估计、未验收，不自动追加。见[GATE_A_STAGING_WINDOW_EXECUTION.md](GATE_A_STAGING_WINDOW_EXECUTION.md)。
+
+以下为已被上文执行结果取代的历史快照，旧等待审批状态不再适用。
+
 负责人已批准累计¥41及唯一资格7请求／语义达标后完整39请求窗口。0b1605f预算接线、原账本副本恢复、861必要容量及专项Review通过；负责人已完整重述授权，但自动审批仍将其归为不可信历史；等待用户通过当前聊天的`/approve`对精确命令作一次重试审批。没有执行进程、读Key或新增调用。原占用¥22.960460，历史UNKNOWN保留。Gate A约78%，未验收。见[GATE_A_STAGING_WINDOW_EXECUTION.md](GATE_A_STAGING_WINDOW_EXECUTION.md)。
 
 # 当前阶段：Gate A / Issue #30

@@ -31,3 +31,21 @@
 已查[官方桌面斜杠命令](https://learn.chatgpt.com/docs/reference/slash-commands)与[Auto-review说明](https://learn.chatgpt.com/docs/sandboxing/auto-review)：用户可在当前聊天使用`/approve`选择最近被拒绝的精确动作，批准一次重试；它仍经过策略审查，不扩大其它动作权限。需要用户操作该应用内审批入口，不能由实现代理自行代批。若入口不可用，可通过`/feedback`报告授权上下文识别问题；尚未发送反馈。
 
 只读核实本机ChatGPT版本26.1023.50603（22391）、内置Codex CLI 0.165.0-alpha.1.2、macOS 15.3。最新版冻结代码/正常材料匹配，原账本仍416请求／59runs、¥22.960460，旧UNKNOWN保留；本轮启动未执行，无新增百炼费用。Gate A约78%，未验收。
+
+## 用户调整访问模式后的实际启动
+
+2026-10-28，负责人反馈当前界面没有显示上述命令，并自行将访问模式改为完整访问；执行环境随后明确更新为网络可用、审批关闭。原¥41及数据外发授权不变，实现代理未修改应用权限设置。
+
+重新只读预检返回 `STAGING_SUCCESSOR_READ_ONLY_CHECKED`，冻结摘要2911c27b与原416请求／¥22.960460一致。启动前发现原拟用的 `python -m ada.cli_gate_a_priority` 没有模块入口，实际不会执行main；改用仓库正式入口 `python -m ada.cli gate-a priority`，预检验证了分派，无源码变化。密钥在同一启动shell加载，仅回报PRESENT，未额外测试连通性。
+
+唯一资格运行已实际登记，第60个run；前两个请求结算、第三请求处理中时，累计419请求，含预留占用¥23.370668，旧UNKNOWN两笔保留。此为运行中快照，不是资格或Gate A通过；待最终收据更新。
+
+## 唯一资格的最终结果
+
+实际run `0c2999a2f1854779ad88889e50c5b19d`完成6个普通请求、0纠错，形成8条最终候选，终态`RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED`。两位独立Codex评审先看匿名候选及正常材料/冻结评分，再在各自同一会话核对脱敏轨迹；最终均NOT_MET。原始报告已绑定登记，程序只读验算拒绝准入`priority_review_not_met_or_disputed`。未启动完整Gate A，未自动重试。
+
+共同实质问题包括客户版包装被误写为customer-independent、有效期仅按目标日检查、占用释放缺实际分配变更完成证据、质检缺合格数量、新供应商外试触发与通过条件不足、来源及更新时间不足。两位对跨需求依赖是否足以支持直接规格引用存在分歧，保留原文，不用该分歧替代共同发现。首轮部分引用指控被评审A撤销，历史报告不覆盖。
+
+新增费用估算¥0.220256；累计422请求／60runs，420 SETTLED、2旧UNKNOWN、0 PENDING，占用¥23.180716／¥41（旧UNKNOWN¥0.303264仍保留）。余额¥17.819284不是新窗口授权。接口通过不等于业务需求通过，Gate A约80%工程估计、尚未验收。下一步需要针对本次真实语义缺口提出流程修订及新的有限验证决定，不能用评估答案回灌或手写合格候选。
+
+详见[资格收据](reports/gate_a_staging_qualification_result.json)及[评审A](reports/gate_a_staging_semantic_a.json)、[评审B](reports/gate_a_staging_semantic_b.json)。

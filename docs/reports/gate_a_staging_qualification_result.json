@@ -1,0 +1,109 @@
+{
+  "status": "QUALIFICATION_NOT_MET",
+  "gate_a_pass": false,
+  "run_id": "0c2999a2f1854779ad88889e50c5b19d",
+  "implementation_commit": "0b1605f6e0c36616a92bb814a6cf2f6c1342a830",
+  "freeze_sha256": "2911c27b5cc7e7d5bd633e00c0968dcf213ee80389fe512c40a6ac9533087964",
+  "candidate_sha256": "fd409f110e07ac04bf179c16b1e7cab5a847a7ca1b3325052c0421b168483b60",
+  "requests_added": 6,
+  "corrections_used": 0,
+  "cost_added_micros": 220256,
+  "stage_occupied_micros": 23180716,
+  "request_status_counts": {
+    "SETTLED": 420,
+    "UNKNOWN": 2
+  },
+  "ledger_fingerprint": "b0401cb0911cf4e7cea5f61c2f2fa080a9008185be8ba11cfb88d37e3181ba98",
+  "admission_error": "priority_review_not_met_or_disputed",
+  "full_gate_a_started": false,
+  "reviews": [
+    {
+      "task_id": "01a183cc-7b2d-7da2-9fe7-15ed494333db",
+      "decision": "NOT_MET",
+      "report_sha256": "3a2b6f66981eef87c2ffa20a411966d86ca48ae35de459c6df7f8ba0e2a994f6",
+      "report": "gate_a_staging_semantic_a.json",
+      "critical_ratings": [
+        [
+          "R01",
+          "partial"
+        ],
+        [
+          "R02",
+          "partial"
+        ],
+        [
+          "R03",
+          "partial"
+        ],
+        [
+          "R04",
+          "full"
+        ],
+        [
+          "R05",
+          "partial"
+        ],
+        [
+          "R06",
+          "partial"
+        ],
+        [
+          "R07",
+          "partial"
+        ],
+        [
+          "R08",
+          "partial"
+        ],
+        [
+          "R09",
+          "partial"
+        ]
+      ]
+    },
+    {
+      "task_id": "01a183cc-7b2d-7283-b4f0-932e2fc95c5c",
+      "decision": "NOT_MET",
+      "report_sha256": "901bc2ba6e465cbb5cf162ba098aa2c7c313792e8c9a8a0cb1be859f2c16b0bc",
+      "report": "gate_a_staging_semantic_b.json",
+      "critical_ratings": [
+        [
+          "R01",
+          "partial"
+        ],
+        [
+          "R02",
+          "partial"
+        ],
+        [
+          "R03",
+          "partial"
+        ],
+        [
+          "R04",
+          "full"
+        ],
+        [
+          "R05",
+          "partial"
+        ],
+        [
+          "R06",
+          "partial"
+        ],
+        [
+          "R07",
+          "full"
+        ],
+        [
+          "R08",
+          "partial"
+        ],
+        [
+          "R09",
+          "partial"
+        ]
+      ]
+    }
+  ]
+}

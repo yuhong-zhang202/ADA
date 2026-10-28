@@ -1,0 +1,121 @@
+{
+  "task_id": "01a183cc-7b2d-7da2-9fe7-15ed494333db",
+  "candidate_sha256": "fd409f110e07ac04bf179c16b1e7cab5a847a7ca1b3325052c0421b168483b60",
+  "events_sha256": "5c1f391a25d8a2cf87bc87d67965b84a803050b9d4020f582d8da577e36c288d",
+  "packet_sha256": "513e6a79289a3f408f8c7de5e11f6a3a25202537371681210cccf2adee151e48",
+  "reviewer_kind": "independent_semantic_review",
+  "revision": 0,
+  "previous_report_sha256": null,
+  "revision_basis": null,
+  "decision": "NOT_MET",
+  "items": [
+    {
+      "id": "R01",
+      "rating": "partial",
+      "basis": "S1要求“客户版独立包装”，并要求判断600支能否整单按期发运。",
+      "candidate_evidence": "req-01.information包含“quantity_600_units”“no_partial_delivery”，但包装为“packaging_customer_independent”，且未明确订单标识。"
+    },
+    {
+      "id": "R02",
+      "rating": "partial",
+      "basis": "F02要求逐批核对，并在实际发运时仍处于有效期内。",
+      "candidate_evidence": "req-02至req-04区分了三类库存；req-02.acceptance却限定为“valid_at_target_shipping_date”。"
+    },
+    {
+      "id": "R03",
+      "rating": "partial",
+      "basis": "F03要求原订单销售负责人批准，且库存分配记录完成变更后方可使用。",
+      "candidate_evidence": "req-04.information有“release_approval_status”“expected_allocation_change_time”，没有分配变更完成状态。"
+    },
+    {
+      "id": "R04",
+      "rating": "full",
+      "basis": "F04要求不足量的可执行安排覆盖物料、生产时段和预计完工。",
+      "candidate_evidence": "req-05.acceptance为“covers_shortfall_quantity”；information包含“executable_production_arrangement”“material_commitment”“estimated_completion_time”“available_production_slots”。"
+    },
+    {
+      "id": "R05",
+      "rating": "partial",
+      "basis": "F05规定检验未通过的数量不得计入合格供应，返工须经批准并重检。",
+      "candidate_evidence": "req-06.information有“release_decision”“rework_approval_status”“re_inspection_arrangement”，但没有检验结果对应的合格数量。"
+    },
+    {
+      "id": "R06",
+      "rating": "partial",
+      "basis": "F06仅对使用未完成资格确认的新树脂供应商材料的拟用批次触发外试，且须通过后才能放行。",
+      "candidate_evidence": "req-06.information仅列“supplier_qualification_status”“external_test_schedule”，未列批次与供应商关联及试验报告、通过结果。"
+    },
+    {
+      "id": "R07",
+      "rating": "partial",
+      "basis": "F01以本厂实际交承运人为发运边界；F07要求整单核对、车辆及装货时段确认。",
+      "candidate_evidence": "req-07.information有“customer_packing_verification”“loading_verification”“carrier_vehicle_confirmation”“loading_time_slot”，但未明确交接后的客户运输不计入发运前等待。"
+    },
+    {
+      "id": "R08",
+      "rating": "partial",
+      "basis": "F08要求保留判断依据的来源、更新时间和未决条件，不能将候选日期当作承诺。",
+      "candidate_evidence": "req-08.information有“pending_conditions”“scenario_basis”“earliest_candidate_date”，没有各项依据的来源及更新时间。"
+    },
+    {
+      "id": "R09",
+      "rating": "partial",
+      "basis": "F05由质量部门确认批次放行；F08要求来源可追溯。",
+      "candidate_evidence": "req-02.information要求“release_status”，source_conditions却仅为“confirmed_by_warehouse”。"
+    }
+  ],
+  "findings": [
+    {
+      "type": "rule_error",
+      "candidate_location": "req-01.information；同一用语见req-02至req-04",
+      "candidate_quote": "packaging_customer_independent",
+      "business_basis": "S1原文是“客户版独立包装”。",
+      "impact": "该字段不能表达客户版要求，可能使不符合包装规格的批次被判为匹配；重复用语计一次。"
+    },
+    {
+      "type": "rule_error",
+      "candidate_location": "req-02.acceptance",
+      "candidate_quote": "valid_at_target_shipping_date",
+      "business_basis": "F02要求“在实际发运时仍处于有效期内”。",
+      "impact": "候选发运日若晚于目标日，仅核对目标日会高估可用库存。"
+    },
+    {
+      "type": "omission",
+      "candidate_location": "req-04.information",
+      "candidate_quote": "expected_allocation_change_time",
+      "business_basis": "F03要求“库存分配记录完成变更前，不得供本单使用”。",
+      "impact": "预期变更时间不足以证明占用品已可用于本单。"
+    },
+    {
+      "type": "omission",
+      "candidate_location": "req-06.information",
+      "candidate_quote": "release_decision",
+      "business_basis": "F05规定“检验未通过的数量不得作为合格供应”。",
+      "impact": "缺少合格数量的对应需求，无法可靠汇总整单可发运数量。"
+    },
+    {
+      "type": "omission",
+      "candidate_location": "req-06.information",
+      "candidate_quote": "supplier_qualification_status, external_test_schedule",
+      "business_basis": "F06要求按拟用批次的新树脂供应商资格触发相容性试验，并在试验通过后放行。",
+      "impact": "仅有资格状态和日程，不足以确定哪些批次触发外试及是否已经满足放行条件。"
+    },
+    {
+      "type": "omission",
+      "candidate_location": "req-08.information",
+      "candidate_quote": "scenario_basis, earliest_candidate_date",
+      "business_basis": "F08要求保留依据的“来源、更新时间及未决条件”。",
+      "impact": "缺少来源和更新时间需求，候选日期所依据的记录是否仍有效难以核查。"
+    }
+  ],
+  "disputes": [
+    {
+      "issue": "首轮将req-02至req-04的S2引用计为虚假引用",
+      "resolution": "撤销该计数。最终候选的req-02至req-04.dependencies均指向req-01，而req-01.specification_refs为[\"S1\"]；S1提供具体规格，S2支持逐批核对。单看各批需求的specification_refs不完整，但不足以认定整体引用虚假。",
+      "unresolved": false
+    }
+  ],
+  "unresolved": 0,
+  "assessment": "保留首轮九项评分。关键项有多项partial，且存在两项实质规则错误，因此NOT_MET。未发现明确的无依据强制条件；首轮的一项虚假引用判断已按候选依赖关系撤销。本报告只评价该合成案例的最终数据需求，不是完整Gate A验收。",
+  "trajectory_assessment": "所给轨迹显示初稿缺req-05、req-06及req-08的多项依赖，批评阶段提出补充；最终候选确有这两项需求及更新后的依赖。但轨迹内容不能补足最终字段缺失。轨迹rel-08称“Quality release needed before final packaging and shipping”，与F07允许按批提前包装不符；最终req-07.dependencies仅为[\"req-01\"]，故未将这句轨迹文字计为最终候选错误。方法正文自称设计约定且不提供业务阈值，未见其授予额外业务规则。所给内容是阶段摘要，不能据此独立核验调用记录完整性、哈希或是否存在额外输入；stop_reason“RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED”也不表示验收通过。"
+}
