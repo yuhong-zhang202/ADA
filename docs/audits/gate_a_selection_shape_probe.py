@@ -20,7 +20,7 @@ from ada.adapters.relation_reasoning import unpack_repeated_text
 from docs.audits.gate_a_reference_capacity import adapter, implementation_hashes
 from scripts.audit_text_capacity_preflight import sizes, never_connect
 
-FIELDS = {'sources', 'clause_refs', 'specification_refs', 'anchors'}
+FIELDS = {'sources', 'clause_refs', 'anchors'}
 CAPS = {'plan': 20000, 'draft': 120000, 'critique': 100000,
         'repair': 160000, 'mapping': 100000}
 LEGEND = (
@@ -121,8 +121,14 @@ def subset_checks():
         ({'A': False}, False), ({'A': 1}, False), ({'A': 'true'}, False)]
     for value, valid in expected:
         assert validator.is_valid({'sources': value}) == valid
+    retained = {'specification_refs': ['A', 'A'], 'dependencies': ['R1', 'R1']}
+    assert abstract_output(retained, {'sources': ['A']}, 'keyed') == retained
+    unchanged = {'properties': {key: {'type': 'array', 'items': {'enum': sorted(set(values))},
+        'minItems': 0, 'maxItems': 20} for key, values in retained.items()}}
+    assert transformed_schema(unchanged, 'keyed', {}) == unchanged
     return {'enumerated_subsets': count, 'domain_sizes': list(range(9)),
             'generic_schema_boundary_examples': len(expected),
+            'specification_refs_and_dependencies_unchanged': True,
             'membership_preserved': True, 'original_array_order_preserved': False,
             'scope': 'pure representation math, no runtime/decoder/model acceptance'}
 

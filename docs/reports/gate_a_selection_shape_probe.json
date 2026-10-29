@@ -1,7 +1,7 @@
 {
   "version": "selection-shape-design-probe-v1",
   "status": "DESIGN_MEASUREMENT_ONLY",
-  "audit_sha256": "19f0daf83189fd8bfd19e4b9098aa0c5aeeed9ccd875e90469f01e4873a5bcdc",
+  "audit_sha256": "bc243a66b89e7609d0f7fde1128abbfbee5452dc28e5dbb077b36f074685af26",
   "model_api_calls": 0,
   "runtime_modified": false,
   "capacity_go": false,
@@ -145,6 +145,7 @@
       8
     ],
     "generic_schema_boundary_examples": 8,
+    "specification_refs_and_dependencies_unchanged": true,
     "membership_preserved": true,
     "original_array_order_preserved": false,
     "scope": "pure representation math, no runtime/decoder/model acceptance"
@@ -640,13 +641,12 @@
           ],
           "alternatives": {
             "flags": {
-              "wire_bytes": 136659,
-              "conservative_input_tokens": 130031,
-              "payload_sha256": "854a9d82013182bd0efa4a1a42c0bfab8c3af724e4ef00683bceb2793d4a1b85",
+              "wire_bytes": 136615,
+              "conservative_input_tokens": 129987,
+              "payload_sha256": "38269a0a2b446e05a89c6f28754ff7cca6a3af52f3928f5466b5de6358a7270a",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -654,13 +654,12 @@
               "standard_schema_and_documented_native_keywords_checked": true
             },
             "keyed": {
-              "wire_bytes": 138167,
-              "conservative_input_tokens": 131539,
-              "payload_sha256": "571b8d36bd26a2976717e8f143f4e9ee205244bf58750e3270593ba8bc3b3e46",
+              "wire_bytes": 137909,
+              "conservative_input_tokens": 131281,
+              "payload_sha256": "2ede4f4679351daf1837b8f281ddac740869c57fd102ba3b2cbdd1745cac69a7",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -685,13 +684,12 @@
           ],
           "alternatives": {
             "flags": {
-              "wire_bytes": 99336,
-              "conservative_input_tokens": 92708,
-              "payload_sha256": "1d04c2f65bbce5203e4467a429298fdb9e2883ad1f7fed565c56c38bf56b8289",
+              "wire_bytes": 99292,
+              "conservative_input_tokens": 92664,
+              "payload_sha256": "41ecf25f75c135e95d0060341125ca5e5652425de0c6fe8a3bb2051504792fad",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -700,20 +698,19 @@
               "abstract_parent_characters": 15769,
               "parent_length_within_read_cap": true,
               "illustrative_correction_input": {
-                "wire_bytes": 158683,
-                "conservative_input_tokens": 127479,
-                "payload_sha256": "0d4958ac64dac43d5d4a710fd9ce2951ddcb587f3f93d46910753792d1707555"
+                "wire_bytes": 158639,
+                "conservative_input_tokens": 127435,
+                "payload_sha256": "18c339a5d3b1f6f8a6fed57269c94285399109271ab560d704b761a7c606461d"
               },
               "correction_mask_validated": false
             },
             "keyed": {
-              "wire_bytes": 100844,
-              "conservative_input_tokens": 94216,
-              "payload_sha256": "b5c4d358f2b0ada733f0b734bf43da7967756d8fb186352f12a697dd94a30243",
+              "wire_bytes": 100586,
+              "conservative_input_tokens": 93958,
+              "payload_sha256": "4ab75ba13ff666636d18a9c89000e07f0a9a59df2bc19ad30ec27f55b0239d04",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -722,9 +719,9 @@
               "abstract_parent_characters": 15153,
               "parent_length_within_read_cap": true,
               "illustrative_correction_input": {
-                "wire_bytes": 159655,
-                "conservative_input_tokens": 128451,
-                "payload_sha256": "1404da430376fea1094fc64069b490ff267967c1e0a9d2f1a77fce185aca2dde"
+                "wire_bytes": 159397,
+                "conservative_input_tokens": 128193,
+                "payload_sha256": "5da433cef29fce4ad0361c20436505305715385c0e000b472a1ec869effb9a49"
               },
               "correction_mask_validated": false
             }
@@ -747,13 +744,12 @@
           ],
           "alternatives": {
             "flags": {
-              "wire_bytes": 136659,
-              "conservative_input_tokens": 130031,
-              "payload_sha256": "854a9d82013182bd0efa4a1a42c0bfab8c3af724e4ef00683bceb2793d4a1b85",
+              "wire_bytes": 136615,
+              "conservative_input_tokens": 129987,
+              "payload_sha256": "38269a0a2b446e05a89c6f28754ff7cca6a3af52f3928f5466b5de6358a7270a",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -762,20 +758,19 @@
               "abstract_parent_characters": 15769,
               "parent_length_within_read_cap": true,
               "illustrative_correction_input": {
-                "wire_bytes": 196006,
-                "conservative_input_tokens": 164802,
-                "payload_sha256": "3877a064d249c7ebe9eaf71215523c629f6ad122db330580606d60a37e27e3f8"
+                "wire_bytes": 195962,
+                "conservative_input_tokens": 164758,
+                "payload_sha256": "c8886a01f267fffeb41d32cc960147d1d90abacb505551aa53dfada78bdd273f"
               },
               "correction_mask_validated": false
             },
             "keyed": {
-              "wire_bytes": 138167,
-              "conservative_input_tokens": 131539,
-              "payload_sha256": "571b8d36bd26a2976717e8f143f4e9ee205244bf58750e3270593ba8bc3b3e46",
+              "wire_bytes": 137909,
+              "conservative_input_tokens": 131281,
+              "payload_sha256": "2ede4f4679351daf1837b8f281ddac740869c57fd102ba3b2cbdd1745cac69a7",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -784,9 +779,9 @@
               "abstract_parent_characters": 15153,
               "parent_length_within_read_cap": true,
               "illustrative_correction_input": {
-                "wire_bytes": 196978,
-                "conservative_input_tokens": 165774,
-                "payload_sha256": "eed205546f8f622ef5a65594b6619996bb05fa3d321ce9883bec28a1c8e677dc"
+                "wire_bytes": 196720,
+                "conservative_input_tokens": 165516,
+                "payload_sha256": "3633aafd0c18cfaa120a87eb63bc57cf76899654802c8b474a51aa36bbfc5bc9"
               },
               "correction_mask_validated": false
             }
@@ -1430,13 +1425,12 @@
           ],
           "alternatives": {
             "flags": {
-              "wire_bytes": 136325,
-              "conservative_input_tokens": 129697,
-              "payload_sha256": "f1d6302ddd48cc70eb10be430aed37a4ef6b14440b75c70c1470e286ec3b3dd4",
+              "wire_bytes": 136281,
+              "conservative_input_tokens": 129653,
+              "payload_sha256": "ade59cdda86ec61f816d74e7c7302fe9eac652069ba2061cda77e26e47c00b2d",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -1444,13 +1438,12 @@
               "standard_schema_and_documented_native_keywords_checked": true
             },
             "keyed": {
-              "wire_bytes": 137833,
-              "conservative_input_tokens": 131205,
-              "payload_sha256": "71166b4dca451f1d5e6f5fac5a072fca6ca127920be152ac306b80d52752fdc9",
+              "wire_bytes": 137575,
+              "conservative_input_tokens": 130947,
+              "payload_sha256": "cc9e0128d0998cbf7b57b23e4cf60558c1bc3082ba94d7dd764445644d6a0967",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -1475,13 +1468,12 @@
           ],
           "alternatives": {
             "flags": {
-              "wire_bytes": 84144,
-              "conservative_input_tokens": 77516,
-              "payload_sha256": "a1cacc031ebe2418ca0fbf02907a72db5a9ced6d53aedaca4eba6c0f8f83a1f7",
+              "wire_bytes": 84100,
+              "conservative_input_tokens": 77472,
+              "payload_sha256": "5f494672938ecd855d2bb16bf4d3bc1b84a61642ffcf46ef88d66d00f57896c7",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -1490,20 +1482,19 @@
               "abstract_parent_characters": 15769,
               "parent_length_within_read_cap": true,
               "illustrative_correction_input": {
-                "wire_bytes": 143491,
-                "conservative_input_tokens": 112287,
-                "payload_sha256": "11d37748b1a6dd6d47ca4b7d66eff0a74cc6d8973f3685c7ea9ef3bf13d0e4ba"
+                "wire_bytes": 143447,
+                "conservative_input_tokens": 112243,
+                "payload_sha256": "27787f5f1431f472bf9791f59ef2c4aa2222ba236df55b76868972c8b24b6f75"
               },
               "correction_mask_validated": false
             },
             "keyed": {
-              "wire_bytes": 85652,
-              "conservative_input_tokens": 79024,
-              "payload_sha256": "9623f5ae6a5adc50895917ca4fe800671d00ba85ec8bc3bf79253007441f8207",
+              "wire_bytes": 85394,
+              "conservative_input_tokens": 78766,
+              "payload_sha256": "cf7851a0da4633f97511b1ab018b101f59557147e78ad5481e500d34de3ab4a0",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -1512,9 +1503,9 @@
               "abstract_parent_characters": 15153,
               "parent_length_within_read_cap": true,
               "illustrative_correction_input": {
-                "wire_bytes": 144463,
-                "conservative_input_tokens": 113259,
-                "payload_sha256": "f809d2975e58904353b73bb34b9deac11c624d7c0fe2e830fd947f78b4da831e"
+                "wire_bytes": 144205,
+                "conservative_input_tokens": 113001,
+                "payload_sha256": "f62bad6ea409dbf028bf96ee6bd815fba643c29cbd00e2cf3a0a63c3bb46acb5"
               },
               "correction_mask_validated": false
             }
@@ -1537,13 +1528,12 @@
           ],
           "alternatives": {
             "flags": {
-              "wire_bytes": 136325,
-              "conservative_input_tokens": 129697,
-              "payload_sha256": "f1d6302ddd48cc70eb10be430aed37a4ef6b14440b75c70c1470e286ec3b3dd4",
+              "wire_bytes": 136281,
+              "conservative_input_tokens": 129653,
+              "payload_sha256": "ade59cdda86ec61f816d74e7c7302fe9eac652069ba2061cda77e26e47c00b2d",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -1552,20 +1542,19 @@
               "abstract_parent_characters": 15769,
               "parent_length_within_read_cap": true,
               "illustrative_correction_input": {
-                "wire_bytes": 195672,
-                "conservative_input_tokens": 164468,
-                "payload_sha256": "3774d3902e3f92b385698f21beacc615bd20414050b0c797e388ee68bc6f3ba9"
+                "wire_bytes": 195628,
+                "conservative_input_tokens": 164424,
+                "payload_sha256": "e49fe96480635650c844a1742cdd8aa5a77397f9280b600245407101c4dbf1da"
               },
               "correction_mask_validated": false
             },
             "keyed": {
-              "wire_bytes": 137833,
-              "conservative_input_tokens": 131205,
-              "payload_sha256": "71166b4dca451f1d5e6f5fac5a072fca6ca127920be152ac306b80d52752fdc9",
+              "wire_bytes": 137575,
+              "conservative_input_tokens": 130947,
+              "payload_sha256": "cc9e0128d0998cbf7b57b23e4cf60558c1bc3082ba94d7dd764445644d6a0967",
               "domain_counts": {
                 "sources": 13,
-                "clause_refs": 8,
-                "specification_refs": 8
+                "clause_refs": 8
               },
               "input_size_within_margin": true,
               "runtime_compatible": false,
@@ -1574,9 +1563,9 @@
               "abstract_parent_characters": 15153,
               "parent_length_within_read_cap": true,
               "illustrative_correction_input": {
-                "wire_bytes": 196644,
-                "conservative_input_tokens": 165440,
-                "payload_sha256": "6c7e33925f7207efb4931ab6812d01081fd130c3e44bcce1cbf5b2c4d5b80b8d"
+                "wire_bytes": 196386,
+                "conservative_input_tokens": 165182,
+                "payload_sha256": "0c5b978b430df2722211351f0b21714fb224af1dedbaa4b20e083be23b826254"
               },
               "correction_mask_validated": false
             }
