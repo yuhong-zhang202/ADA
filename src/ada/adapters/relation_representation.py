@@ -8,6 +8,8 @@ from ada.adapters.catalog import canonical, digest
 
 KEY = 'relation_representation'
 VERSION = 'shared-context-fields-v1'
+SELECTION_VERSION = 'shared-context-selections-v2'
+VERSIONS = (VERSION, SELECTION_VERSION)
 ALIASES = {
     'trigger_alternatives_unknowns': 'conditions', 'object_unit_scope': 'scope',
     'time_perspective': 'time', 'operation_ids': 'ops', 'source_ids': 'sources',
@@ -19,12 +21,14 @@ ALIASES = {
     'admissible_situation': 'situation', 'affected_scope': 'affected',
 }
 REVERSE = {v: k for k, v in ALIASES.items()}
+SELECTION_FIELDS = {'source_ids': 'sources', 'clause_refs': 'clause_refs',
+                    'requirement_anchors': 'anchors'}
 
 
 def enabled(state):
     if KEY not in state:
         return False
-    if state[KEY] != VERSION or state.get('relation_reasoning') != 'relation-reasoning-v3':
+    if state[KEY] not in VERSIONS or state.get('relation_reasoning') != 'relation-reasoning-v3':
         raise ValueError('relation_representation_policy_invalid')
     return True
 
@@ -62,6 +66,121 @@ def wire_schema(schema):
     for key in ('anyOf', 'allOf', 'oneOf'):
         if key in result:
             result[key] = [wire_schema(v) for v in result[key]]
+    return result
+
+
+def selection_domains(envelope):
+    """Complete frozen domains; lexical order is canonical, never a ranking."""
+    from ada.domain.relation_contract_v2 import sources
+    return {'source_ids': sorted(sources(envelope['specification'])),
+            'clause_refs': sorted(c['id'] for c in envelope['specification']['clauses']),
+            'requirement_anchors': sorted(r['id'] for r in envelope['state']['requirements'])}
+
+
+def row_slots(envelope):
+    state = envelope['state']
+    if state['phase'] in {'relation_plan', 'relation_critique'}:
+        key = 'source_obligations' if state['phase'] == 'relation_plan' else 'source_reviews'
+        return {key: ('source_id', state['normal_source_ids'])}
+    if state['phase'] == 'relation_repair':
+        return {'dispositions': ('issue_id', [f['id'] for f in state['relation_critique']['findings']])}
+    return {}
+
+
+def selection_schema(schema, envelope):
+    """Start after aliasing, so selected ID keys are never treated as fields."""
+    domains = {SELECTION_FIELDS[k]: v for k, v in selection_domains(envelope).items()}
+    def walk(node):
+        result = copy.deepcopy(node)
+        for key, child in result.get('properties', {}).items():
+            if key in domains and child.get('type') == 'array':
+                result['properties'][key] = {
+                    'type': 'object', 'properties': {i: {'enum': [True]} for i in domains[key]},
+                    'required': [], 'additionalProperties': False,
+                    'minProperties': child.get('minItems', 0),
+                    'maxProperties': min(child['maxItems'], len(domains[key]))}
+            else:
+                result['properties'][key] = walk(child)
+        if isinstance(result.get('items'), dict):
+            result['items'] = walk(result['items'])
+        for key in ('anyOf', 'allOf', 'oneOf'):
+            if key in result:
+                result[key] = [walk(child) for child in result[key]]
+        return result
+    result = walk(schema)
+    parameters = result['properties']['parameters']['properties']
+    for key, (identity, slots) in row_slots(envelope).items():
+        rows = parameters[ALIASES.get(key, key)]
+        if rows['minItems'] != len(slots) or rows['maxItems'] != len(slots):
+            raise ValueError('relation_selection_slot_count_changed')
+        item = rows['items']; field = ALIASES.get(identity, identity)
+        item['properties'].pop(field); item['required'].remove(field)
+    return result
+
+
+def output_to_wire(value, envelope):
+    """Explicit inverse for neutral software transports; never fixes bad output."""
+    if envelope['state'].get(KEY) != SELECTION_VERSION:
+        return rename_fields(value)
+    value = copy.deepcopy(value); domains = selection_domains(envelope)
+    for key, (identity, slots) in row_slots(envelope).items():
+        rows = value['parameters'][key]
+        indexed = {row[identity]: row for row in rows}
+        if len(indexed) != len(rows) or set(indexed) != set(slots):
+            raise ValueError('relation_selection_row_identity_invalid')
+        value['parameters'][key] = [indexed[i] for i in slots]
+        for row in value['parameters'][key]:
+            row.pop(identity)
+    def walk(node):
+        if isinstance(node, list):
+            return [walk(child) for child in node]
+        if not isinstance(node, dict):
+            return node
+        result = {}
+        for key, child in node.items():
+            field = ALIASES.get(key, key)
+            if key in domains:
+                if (not isinstance(child, list) or not all(isinstance(i, str) for i in child)
+                        or len(set(child)) != len(child) or not set(child) <= set(domains[key])):
+                    raise ValueError('relation_selection_members_invalid')
+                result[field] = {i: True for i in child}
+            else:
+                result[field] = walk(child)
+        if len(result) != len(node):
+            raise ValueError('relation_representation_alias_collision')
+        return result
+    return walk(value)
+
+
+def output_from_wire(value, envelope):
+    if envelope['state'].get(KEY) != SELECTION_VERSION:
+        return rename_fields(value, REVERSE)
+    domains = selection_domains(envelope)
+    def walk(node):
+        if isinstance(node, list):
+            return [walk(child) for child in node]
+        if not isinstance(node, dict):
+            return node
+        result = {}
+        for key, child in node.items():
+            field = REVERSE.get(key, key)
+            if key in SELECTION_FIELDS.values():
+                if (not isinstance(child, dict) or any(v is not True for v in child.values())
+                        or not child.keys() <= set(domains[field])):
+                    raise ValueError('relation_selection_members_invalid')
+                result[field] = [i for i in domains[field] if i in child]
+            else:
+                result[field] = walk(child)
+        if len(result) != len(node):
+            raise ValueError('relation_representation_alias_collision')
+        return result
+    result = walk(value)
+    for key, (identity, slots) in row_slots(envelope).items():
+        rows = result['parameters'][key]
+        if len(rows) != len(slots) or any(identity in row for row in rows):
+            raise ValueError('relation_selection_slot_count_changed')
+        for row, identifier in zip(rows, slots):
+            row[identity] = identifier
     return result
 
 
@@ -133,11 +252,12 @@ def input_content(envelope):
         return len(json.dumps(text).encode()), len(text.encode())
     a, b = sizes(shared), sizes(plain)
     selected = shared if a[0] < b[0] and a[1] < b[1] else plain
-    return dict(selected, contract=envelope['state']['relation_reasoning'], representation=VERSION)
+    return dict(selected, contract=envelope['state']['relation_reasoning'],
+                representation=envelope['state'].get(KEY, VERSION))
 
 
 def metadata(content):
-    return {'version': VERSION, 'input_encoding': content['context_encoding'],
+    return {'version': content['representation'], 'input_encoding': content['context_encoding'],
             'input_sha256': digest(content), 'aliases_sha256': digest(ALIASES)}
 
 
@@ -145,13 +265,23 @@ def project(payload, schema, envelope):
     content = input_content(envelope)
     payload['messages'][1]['content'] = canonical(content).decode()
     payload['messages'][0]['content'] += (
-        '\nWire representation shared-context-fields-v1: context_encoding=plain carries the complete context; '
+        '\nWire representation ' + content['representation'] + ': context_encoding=plain carries the complete context; '
         'context_encoding=shared replaces exact repeated JSON values with {"$shared":index}. '
         'Resolve each index from this request\'s shared array; entries are complete literal values, not recursive references. '
         'All source content and its authority are unchanged. Output uses these field aliases '
         '(canonical name -> wire name); follow the supplied schema, preserve every value and array order: '
         + canonical(ALIASES).decode())
-    return wire_schema(schema), metadata(content)
+    schema = wire_schema(schema)
+    if content['representation'] == SELECTION_VERSION:
+        schema = selection_schema(schema, envelope)
+        payload['messages'][0]['content'] += (
+            '\nIn sources, clause_refs and anchors, select IDs as object keys with value true; '
+            'omit unselected IDs. All legal IDs are in the schema; never rename ID keys as fields. '
+            'The host orders selected IDs lexically, without ranking them. Other lists keep their order. '
+            'obligations/source_reviews rows follow normal_source_ids exactly; omit each source field. '
+            'dispositions rows follow the frozen critique findings exactly; omit issue_id. '
+            'Retain every row and its complete content. Fixed identity is not semantic acceptance.')
+    return schema, metadata(content)
 
 
 def check_binding(bound, envelope):
@@ -164,18 +294,44 @@ def check_binding(bound, envelope):
     return active
 
 
-def wire_diagnostics(result, receipt, binding):
+def wire_diagnostics(result, receipt, binding, wire_value=None):
     """Undo grouping first, then map the same leaf to its public short key."""
     from ada.adapters.mapping_representation import wire_diagnostics as ungroup
-    from ada.adapters.contract_repair import ErrorReport, report_errors
+    from ada.adapters.contract_repair import ContractError, ErrorReport, report_errors
     result = ungroup(result, receipt)
-    if KEY not in json.loads(binding.fields_json):
+    selected_policy = json.loads(binding.fields_json).get(KEY)
+    if selected_policy is None:
         return result
     original = result if isinstance(result, ErrorReport) else report_errors(result)
     errors = []
     for error in original.errors:
         path = tuple(ALIASES.get(p, p) for p in error.path)
         target = replace(error.target, path=path) if error.target is not None else None
+        if selected_policy['version'] == SELECTION_VERSION:
+            if (len(error.path) == 4 and error.path[0] == 'parameters'
+                    and (error.path[1], error.path[3]) in {
+                        ('source_obligations', 'source_id'), ('source_reviews', 'source_id'),
+                        ('dispositions', 'issue_id')}):
+                errors.append(ContractError(path[:-1], 'fixed_row_identity_error',
+                    'This row identity is frozen by the request and cannot be edited.', 'global'))
+                continue
+            for i, part in enumerate(error.path[:-1]):
+                if part in SELECTION_FIELDS and type(error.path[i + 1]) is int:
+                    try:
+                        selected = wire_value
+                        for key in path[:i + 1]:
+                            selected = selected[key]
+                        identifier = sorted(selected)[error.path[i + 1]]
+                    except (TypeError, KeyError, IndexError):
+                        path = ()
+                    else:
+                        path = path[:i + 1] + (identifier,) + path[i + 2:]
+                    errors.append(ContractError(path, 'selected_reference_host_mismatch',
+                        'The selected key already passed its frozen domain; no change to a valid key is authorized.', 'global'))
+                    break
+            else:
+                errors.append(replace(error, path=path, target=target))
+            continue
         errors.append(replace(error, path=path, target=target))
     mapped = report_errors(errors, skipped_checks=original.skipped_checks)
     if original.truncated:

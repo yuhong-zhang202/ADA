@@ -17,7 +17,7 @@ def context(source, state):
         result = v2.context(source, state)
         result['state']['relation_reasoning'] = contract.VERSION
         if representation.enabled(state['manifest']):
-            result['state'][representation.KEY] = representation.VERSION
+            result['state'][representation.KEY] = state['manifest'][representation.KEY]
         if state['manifest'].get(sources.KEY) == sources.POLICY:
             result['state'][sources.KEY] = sources.POLICY
             result['state']['normal_source_ids'] = list(contract.v2.sources(source.specification))
@@ -37,7 +37,7 @@ def context(source, state):
         relation_plan=staged['plan'], plan_sha256=digest(staged['plan']),
         mapping_slots=staged['slots'], staged_sha256=staged['sha256'])
     if representation.enabled(state['manifest']):
-        result['state'][representation.KEY] = representation.VERSION
+        result['state'][representation.KEY] = state['manifest'][representation.KEY]
     return result
 
 

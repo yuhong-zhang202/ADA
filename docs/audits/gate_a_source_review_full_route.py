@@ -11,7 +11,7 @@ from tests.integration.test_source_obligations_handoff import source_action
 def probe(output,*,docker=False,failure=None,representation=False):
     from ada.adapters.relation_representation import KEY, VERSION
     flags={source.KEY:source.POLICY}
-    if representation:flags[KEY]=VERSION
+    if representation:flags[KEY]=VERSION if representation is True else representation
     reference=staged.reference;original=reference.original
     old_run=original.run;old_anchor=reference.anchor_action
     class Ledger(reference.StageLedger):
@@ -32,6 +32,9 @@ def probe(output,*,docker=False,failure=None,representation=False):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--docker',action='store_true')
-    p.add_argument('--representation',action='store_true')
+    from ada.adapters.relation_representation import VERSION, VERSIONS
+    g=p.add_mutually_exclusive_group()
+    g.add_argument('--representation',dest='representation',action='store_const',const=VERSION)
+    g.add_argument('--representation-version',dest='representation',choices=VERSIONS)
     a=p.parse_args();r=probe(a.output,docker=a.docker,representation=a.representation)
     print(json.dumps({k:r[k] for k in ('api_calls','sandbox','milestones','fake_transport_calls','owner_responses','original_source_unchanged','external_data_checks')}))

@@ -13,17 +13,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--normal-freeze', type=Path)
+    parser.add_argument('--representation', choices=wire.VERSIONS, default=wire.VERSION)
     args = parser.parse_args()
     staged = source.staged
     old_input, old_enrich = staged.staged_input, source.enrich
     def context(envelope, profile):
         value = old_input(envelope, profile)
         if value['state'].get('phase', '').startswith('relation_'):
-            value['state'][wire.KEY] = wire.VERSION
+            value['state'][wire.KEY] = args.representation
         return value
     def enrich(state, spec):
         value = old_enrich(state, spec)
-        value['manifest'][wire.KEY] = wire.VERSION
+        value['manifest'][wire.KEY] = args.representation
         return value
     argv = ['source-capacity', '--output', str(args.output)]
     if args.normal_freeze:
@@ -34,7 +35,7 @@ def main():
     # Keep the source matrix's results, counts, expected terminal stops and
     # syntax extremes verbatim; annotate which actual adapter they exercised.
     report = json.loads(args.output.read_text())
-    report.update(version='relation-representation-capacity-v1', **{wire.KEY: wire.VERSION})
+    report.update(version='relation-representation-capacity-v1', **{wire.KEY: args.representation})
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     return status
 

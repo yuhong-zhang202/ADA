@@ -21,14 +21,15 @@ from tests.unit.test_relation_reference_checks import fixture
 from tests.unit.test_relation_staging import staged
 
 
-@pytest.fixture(params=[('content',False),('mapping',False),('content',True),('mapping',True)])
+@pytest.fixture(params=[(phase, version) for version in (None, 'shared-context-fields-v1',
+    'shared-context-selections-v2') for phase in ('content', 'mapping')])
 def staged_run(staged,request,tmp_path,monkeypatch):
     before,content,state,selection,spec=staged
     phase,representation=request.param
     if representation:
         from docs.audits.gate_a_source_review_capacity import enrich
         enrich(before,spec)
-        before['manifest']['relation_representation']='shared-context-fields-v1'
+        before['manifest']['relation_representation']=representation
         state=copy.deepcopy(before);workflow.apply(state,content,spec)
         selection.parameters['staged_sha256']=state['relation_staging']['sha256']
     s=before if phase=='content' else state
@@ -48,14 +49,19 @@ def staged_run(staged,request,tmp_path,monkeypatch):
         def post(self,config,payload):
             self.calls+=1
             child=adapter._thin_request_id.endswith(':contract:1')
-            action=copy.deepcopy(valid if child else invalid)
+            selections=representation=='shared-context-selections-v2'
+            action=copy.deepcopy(valid if child or selections else invalid)
             if child and self.alter:action['reason']+=' Unexpected rewrite.'
             bound=json.loads(adapter._thin_bindings[adapter._thin_request_id].fields_json)
             for key in bound['action']:action.pop(key)
             for key in bound['parameters']:action['parameters'].pop(key)
             if representation:
-                from ada.adapters.relation_representation import rename_fields
-                action=rename_fields(action)
+                from ada.adapters.relation_representation import output_to_wire
+                action=output_to_wire(action,workflow.context(SimpleNamespace(specification=spec),s))
+            if selections and not child:
+                if phase=='content':action['parameters']['dispositions'][0]['basis']['sources']={'ABSENT':True}
+                else:
+                    target=action['parameters']['selections'][0][0];target['index']=[target['index']]
             return {'model':config.model_id,'usage':{'prompt_tokens':100,'completion_tokens':50},
                 'choices':[{'finish_reason':'stop','message':{'content':json.dumps(action)}}]}
     transport=Transport();adapter=ReadinessModel(cfg,transport)

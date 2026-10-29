@@ -16,12 +16,13 @@ from typing import Callable, Iterable
 
 
 VERSION = 'contract-repair-v1'
+REFERENCE_KEYS_VERSION = 'contract-repair-reference-keys-v2'
 MAX_ERRORS = 32
 MAX_FEEDBACK_BYTES = 8192
 CLAIM_KEY = 'contract_repair_once'
 Path = tuple[str | int, ...]
 _CATEGORIES = ('structure', 'type', 'reference', 'global')
-_MODES = ('reference', 'insert_reference', 'wrap_singleton', 'unwrap_singleton', 'rename_key')
+_MODES = ('reference', 'insert_reference', 'wrap_singleton', 'unwrap_singleton', 'rename_key', 'reference_key')
 _MISSING = object()
 
 
@@ -124,11 +125,14 @@ class RepairTarget:
             raise ContractRepairError('unsafe_repair_target')
         if not isinstance(self.values, tuple):
             raise ContractRepairError('immutable_public_values_required')
-        if self.mode in {'reference', 'insert_reference'}:
+        if self.mode in {'reference', 'insert_reference', 'reference_key'}:
             if not self.values or any(not _scalar(x) for x in self.values):
                 raise ContractRepairError('public_reference_domain_required')
             if len({_json(x) for x in self.values}) != len(self.values):
                 raise ContractRepairError('duplicate_public_reference_value')
+            if self.mode == 'reference_key' and (not isinstance(self.path[-1], str)
+                    or any(not isinstance(x, str) for x in self.values)):
+                raise ContractRepairError('reference_key_domain_required')
         elif self.values:
             raise ContractRepairError('unexpected_reference_domain')
         if self.mode == 'rename_key':
@@ -158,7 +162,7 @@ class ContractError:
         if self.target is not None:
             if self.target.path != self.path:
                 raise ContractRepairError('repair_path_must_match_error')
-            if self.target.mode in {'reference', 'insert_reference'} and self.category != 'reference':
+            if self.target.mode in {'reference', 'insert_reference', 'reference_key'} and self.category != 'reference':
                 raise ContractRepairError('reference_error_required')
 
     def record(self):
@@ -254,6 +258,7 @@ def collect_errors(candidate, checks: Iterable[ContractCheck]):
 
 def _targets_valid(candidate, targets):
     occupied = []
+    key_groups = {}
     for target in targets:
         paths = [target.path]
         value = _get(candidate, target.path)
@@ -271,10 +276,20 @@ def _targets_valid(candidate, targets):
             if not isinstance(parent, dict) or target.destination in parent:
                 raise ContractRepairError('ambiguous_key_replacement')
             paths.append(target.path[:-1] + (target.destination,))
+        elif target.mode == 'reference_key':
+            if not isinstance(parent, dict) or value is not True or any(key in parent for key in target.values):
+                raise ContractRepairError('unsafe_reference_key_replacement')
+            key_groups.setdefault(target.path[:-1], []).append(target)
         for path in paths:
             if any(path[:len(other)] == other or other[:len(path)] == path for other in occupied):
                 raise ContractRepairError('overlapping_repair_targets')
             occupied.append(path)
+    for group in key_groups.values():
+        # Every unknown member of one set has the same complete unused domain.
+        # Count therefore proves a distinct assignment exists; no matching oracle.
+        if any(t.values != group[0].values for t in group) or len(group) > len(group[0].values):
+            raise ContractRepairError('reference_key_domains_unsatisfiable')
+    return key_groups
 
 
 @dataclass(frozen=True)
@@ -298,7 +313,7 @@ def _plan_hash(record):
 
 
 def prepare_plan(*, run_id, parent_request_id, parent_status, parent_raw,
-                 snapshot_sha256, report: ErrorReport, response_complete=True):
+                 snapshot_sha256, report: ErrorReport, response_complete=True, allow_reference_keys=False):
     """Freeze one already settled response and its host-selected local edits."""
     if parent_status != 'SETTLED' or not response_complete:
         raise ContractRepairError('settled_complete_parent_required')
@@ -320,17 +335,25 @@ def prepare_plan(*, run_id, parent_request_id, parent_status, parent_raw,
     # are rejected, never merged into a broader parent edit permission.
     target_records = {_json(error.target.record()): error.target for error in report.errors}
     targets = [target_records[key] for key in sorted(target_records)]
+    keyed = any(target.mode == 'reference_key' for target in targets)
+    if keyed and allow_reference_keys is not True:
+        raise ContractRepairError('reference_key_policy_required')
     _targets_valid(candidate, targets)
     record = dict(run_id=run_id, parent_request_id=parent_request_id,
                   parent_raw_sha256=_sha(parent_raw), candidate_json=_json(candidate),
                   snapshot_sha256=snapshot_sha256, feedback_json=report.feedback_json,
-                  targets_json=_json([target.record() for target in targets]), version=VERSION)
+                  targets_json=_json([target.record() for target in targets]),
+                  version=REFERENCE_KEYS_VERSION if keyed else VERSION)
     return RepairPlan(**record, plan_sha256=_plan_hash(record))
 
 
 def _verify_plan(plan):
-    if not isinstance(plan, RepairPlan) or plan.version != VERSION or _plan_hash(plan.record()) != plan.plan_sha256:
+    if (not isinstance(plan, RepairPlan) or plan.version not in (VERSION, REFERENCE_KEYS_VERSION)
+            or _plan_hash(plan.record()) != plan.plan_sha256):
         raise ContractRepairError('repair_plan_changed')
+    keyed = any(row['mode'] == 'reference_key' for row in json.loads(plan.targets_json))
+    if keyed != (plan.version == REFERENCE_KEYS_VERSION):
+        raise ContractRepairError('repair_key_version_mismatch')
 
 
 def claim_once(run_state: dict, plan: RepairPlan):
@@ -346,7 +369,7 @@ def claim_once(run_state: dict, plan: RepairPlan):
     if run_state.get('run_id', plan.run_id) != plan.run_id:
         raise ContractRepairError('repair_run_mismatch')
     result = copy.deepcopy(run_state)
-    result[CLAIM_KEY] = dict(version=VERSION, run_id=plan.run_id,
+    result[CLAIM_KEY] = dict(version=plan.version, run_id=plan.run_id,
                             parent_request_id=plan.parent_request_id,
                             parent_raw_sha256=plan.parent_raw_sha256,
                             plan_sha256=plan.plan_sha256, status='CLAIMED')
@@ -378,7 +401,11 @@ def build_repair_payload(original_payload: dict, plan: RepairPlan):
         'do not invent a business value. Complete host and independent semantic '
         'validation still apply; this feedback does not grant acceptance.'
     )
-    message = dict(contract_repair=VERSION, instruction=instruction,
+    if plan.version == REFERENCE_KEYS_VERSION:
+        instruction += (' For reference_key targets, replace only unknown keys with distinct unused IDs '
+                        'from their complete listed domain. Retain true, the number of selections, '
+                        'every valid selected key and all other content; never add or delete a selection.')
+    message = dict(contract_repair=plan.version, instruction=instruction,
                    original_candidate=json.loads(plan.candidate_json),
                    errors=json.loads(plan.feedback_json),
                    allowed_targets=json.loads(plan.targets_json))
@@ -406,7 +433,7 @@ def validate_replacement(plan: RepairPlan, replacement_raw: str, *, claim: dict,
     expected = copy.deepcopy(original)
     targets = [RepairTarget(tuple(row['path']), row['mode'], tuple(row['values']), row['destination'])
                for row in json.loads(plan.targets_json)]
-    _targets_valid(original, targets)
+    key_groups = _targets_valid(original, targets)
     for target in targets:
         old = _get(original, target.path)
         new = _get(replacement, target.path)
@@ -418,9 +445,23 @@ def validate_replacement(plan: RepairPlan, replacement_raw: str, *, claim: dict,
             _set(expected, target.path, [old])
         elif target.mode == 'unwrap_singleton':
             _set(expected, target.path, old[0])
+        elif target.mode == 'reference_key':
+            continue  # All unordered members of one set are checked together.
         else:
             parent = _get(expected, target.path[:-1])
             parent[target.destination] = parent.pop(target.path[-1])
+    for path, group in key_groups.items():
+        before = _get(original, path); after = _get(replacement, path)
+        old_keys = {target.path[-1] for target in group}
+        if not isinstance(after, dict) or old_keys & after.keys():
+            raise ContractRepairError('replacement_reference_key_not_replaced')
+        new_keys = after.keys() - before.keys()
+        if len(new_keys) != len(group) or not new_keys <= set(group[0].values):
+            raise ContractRepairError('replacement_reference_key_outside_public_domain')
+        parent = _get(expected, path)
+        for key in old_keys:
+            parent.pop(key)
+        parent.update({key: True for key in new_keys})
     if _json(replacement) != _json(expected):
         raise ContractRepairError('replacement_changed_frozen_content')
     try:

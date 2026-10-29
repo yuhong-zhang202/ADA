@@ -671,7 +671,7 @@ class StageAccountedModel:
         def complete(candidate):
             host,receipt=interpret(json.dumps(candidate,ensure_ascii=False),binding,envelope,
                 request_id=request_id,audit_policy=self.audit_policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
-            return wire_diagnostics(host_validate(json.loads(host)),receipt,binding)
+            return wire_diagnostics(host_validate(json.loads(host)),receipt,binding,candidate)
         report=diagnose(value,schema,host_validate=complete,reference_policy=self.reference_policy,representation=representation)
         if not report.errors and not report.skipped_checks:
             if failure is not None:raise failure
@@ -702,7 +702,8 @@ class StageAccountedModel:
         parent_config=self.model.config
         original_payload=self.model.project(copy.deepcopy(envelope))
         plan=prepare_plan(run_id=self.run_id,parent_request_id=request_id,parent_status=row['status'],
-            parent_raw=row['response'],snapshot_sha256=digest(envelope),report=report)
+            parent_raw=row['response'],snapshot_sha256=digest(envelope),report=report,
+            allow_reference_keys=representation=='shared-context-selections-v2')
         child_id=request_id+':contract:1'
         payload,child_binding=self._repair_binding(original_payload,binding,envelope,plan,child_id)
         def send(*,request_id,payload):

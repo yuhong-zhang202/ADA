@@ -119,9 +119,10 @@ def test_semantic_errors_remain_model_judgments_not_hardcoded_detection(content)
 
 
 def test_existing_paid_window_cannot_enable_new_offline_policy():
+    from types import SimpleNamespace
     from ada.state.priority_delivery_runtime import _unit
     with pytest.raises(ValueError,match='paid_window_not_authorized'):
-        _unit(None,{c.KEY:c.POLICY})
+        _unit(SimpleNamespace(plan={}),{c.KEY:c.POLICY})
 
 
 def test_legacy_v3_does_not_accept_or_require_new_rows():

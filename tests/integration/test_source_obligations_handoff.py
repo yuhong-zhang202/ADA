@@ -34,7 +34,7 @@ def source_action(action,envelope):
         p['source_reviews']=rows
 
 
-@pytest.mark.parametrize('representation',[None,'shared-context-fields-v1'])
+@pytest.mark.parametrize('representation',[None,'shared-context-fields-v1','shared-context-selections-v2'])
 def test_full_prefix_preserves_raw_source_rows_across_reopen(mapping_case,representation):
     c=build(mapping_case,normal_source_review=sources.POLICY,transform=source_action,
             relation_representation=representation)
@@ -55,7 +55,7 @@ def test_full_prefix_preserves_raw_source_rows_across_reopen(mapping_case,repres
     assert delivery.review_packet(c.case.source,c.case.store,c.case.knowledge,c.model.original_request_reader)==packet
 
 
-@pytest.mark.parametrize('representation',[None,'shared-context-fields-v1'])
+@pytest.mark.parametrize('representation',[None,'shared-context-fields-v1','shared-context-selections-v2'])
 def test_two_clause_qualification_stays_six_calls(case,mapping_case,representation):
     from scripts.relation_reasoning_preflight import TwoClauseSlice
     source=TwoClauseSlice(case.source.original)

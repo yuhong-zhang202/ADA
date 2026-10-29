@@ -182,6 +182,8 @@ def _shape(value, schema):
         additional = schema.get('additionalProperties', True)
         if extra and additional is False:
             raise ValueError('thin_wire_extra_field')
+        if not schema.get('minProperties', 0) <= len(value) <= schema.get('maxProperties', float('inf')):
+            raise ValueError('thin_wire_object_size')
         for name, item in value.items():
             if name in props:
                 _shape(item, props[name])
@@ -239,7 +241,7 @@ def expand_action(raw, binding, current_envelope, *, request_id, audit_policy=LE
     _shape(value, json.loads(binding.schema_json))
     from ada.adapters import relation_representation as representation
     if representation.check_binding(bound, current_envelope):
-        value = representation.rename_fields(value, representation.REVERSE)
+        value = representation.output_from_wire(value, current_envelope)
     for name, item in bound['action'].items():
         if name in value:
             raise ValueError('thin_bound_field_supplied')

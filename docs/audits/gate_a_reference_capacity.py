@@ -18,8 +18,10 @@ from unittest.mock import patch
 
 from ada.adapters.catalog import canonical, digest
 from ada.adapters.cloud import ModelCallError
-from ada.adapters.contract_repair import ContractRepairError, build_repair_payload, prepare_plan
-from ada.adapters.relation_representation import wire_diagnostics, rename_fields, ALIASES, REVERSE, KEY
+from ada.adapters.contract_repair import (CLAIM_KEY, ContractRepairError, build_repair_payload,
+    claim_once, prepare_plan, validate_replacement)
+from ada.adapters.relation_representation import (wire_diagnostics, rename_fields, ALIASES, REVERSE, KEY,
+    SELECTION_VERSION, SELECTION_FIELDS, output_to_wire, output_from_wire)
 from ada.adapters.public_contract_checks import diagnose
 from ada.adapters.readiness_model import ReadinessModel, StageAccountedModel
 from ada.adapters.thin_contract import interpret
@@ -151,15 +153,16 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
     _, _, parent, binding = measure(envelope, knowledge, name, cap, profile=profile)
     valid = inherited.wire_action(action, binding)
     representation = KEY in json.loads(binding.fields_json)
+    selections = envelope['state'].get(KEY) == SELECTION_VERSION
     if representation:
-        valid = rename_fields(valid)
+        valid = output_to_wire(valid, envelope)
     schema, rid = json.loads(binding.schema_json), binding.request_id
 
     def full_validate(wire):
         raw, receipt = interpret(canonical(wire).decode(), binding, envelope, request_id=rid,
             audit_policy='action-audit-v2', mapping_policy='mapping-groups-v1', reference_policy=POLICY)
         result = validate_correction_candidate(json.loads(raw), host_state, envelope['specification'])
-        return wire_diagnostics(result, receipt, binding)
+        return wire_diagnostics(result, receipt, binding, wire)
 
     diagnostic_policy = { 'representation': json.loads(binding.fields_json)[KEY]['version'] } if representation else {}
     base = diagnose(valid, schema, host_validate=full_validate, reference_policy=POLICY, **diagnostic_policy)
@@ -172,8 +175,28 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
     for variant, reason in inherited.REASONS.items():
         corrected = copy.deepcopy(valid)
         corrected['reason'] = reason
-        candidate, path = mapping.invalid_candidate(rename_fields(corrected, REVERSE) if representation else corrected, action['tool'])
-        if representation:
+        if selections:
+            decoded = output_from_wire(corrected, envelope)
+            invalid, path = mapping.invalid_candidate(decoded, action['tool'])
+            if len(path) >= 2 and path[-2] in SELECTION_FIELDS:
+                # Keep the same invalid ID, selection count and all business text.
+                # Only its representation changes from array member to object key.
+                prior, bad = decoded, invalid
+                for key in path:
+                    prior, bad = prior[key], bad[key]
+                candidate = copy.deepcopy(corrected)
+                path = tuple(ALIASES.get(p, p) for p in path[:-1])
+                parent_set = candidate
+                for key in path:
+                    parent_set = parent_set[key]
+                parent_set[bad] = parent_set.pop(prior)
+                path += (bad,)
+            else:
+                candidate = output_to_wire(invalid, envelope)
+                path = tuple(ALIASES.get(p, p) for p in path)
+        else:
+            candidate, path = mapping.invalid_candidate(rename_fields(corrected, REVERSE) if representation else corrected, action['tool'])
+        if representation and not selections:
             candidate = rename_fields(candidate)
             path = tuple(ALIASES.get(p, p) for p in path)
         raw = canonical(candidate).decode()
@@ -189,7 +212,8 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
             'wire_schema': schema_result(schema, corrected), 'api_calls': 0}
         try:
             plan = prepare_plan(run_id='offline-reference-capacity', parent_request_id=rid,
-                parent_status='SETTLED', parent_raw=raw, snapshot_sha256=digest(envelope), report=report)
+                parent_status='SETTLED', parent_raw=raw, snapshot_sha256=digest(envelope), report=report,
+                allow_reference_keys=selections)
         except ContractRepairError as error:
             expected_stop = (action['tool'] == 'critique_relations'
                 and profile['id'] in {'one_anchor_one_target', 'eight_anchors'}
@@ -220,6 +244,10 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
         margin = sizes['wire_bytes'] * 10 <= 262144 * 9 and sizes['conservative_input_tokens'] * 10 <= correction_cap * 9
         checked = diagnose(corrected, schema, host_validate=full_validate, reference_policy=POLICY, **diagnostic_policy)
         valid_corrected = not checked.errors and not checked.skipped_checks
+        if selections:
+            validate_replacement(plan, canonical(corrected).decode(), claim=claim_once({}, plan)[CLAIM_KEY],
+                current_snapshot_sha256=digest(envelope), full_validate=lambda value: diagnose(value, schema,
+                    host_validate=full_validate, reference_policy=POLICY, **diagnostic_policy))
         row.update(status='COMPLETE_ORIGINAL_WIRE_CORRECTION_MEASURED', **sizes,
             input_cap=correction_cap, wire_cap=262144, ten_percent_margin=margin, runtime_error=error,
             corrected_full_host_valid=valid_corrected, contract_repair_plan_sha256=plan.plan_sha256,

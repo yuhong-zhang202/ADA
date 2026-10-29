@@ -40,9 +40,9 @@ def probe(output, *, docker=False, failure=None):
         action['tool']=self.tools[-1]
         anchor_action(action,self.adapter.probe_envelope)
         if not had_tool:action.pop('tool')
-        from ada.adapters.relation_representation import KEY, rename_fields
+        from ada.adapters.relation_representation import KEY, output_to_wire
         if KEY in self.adapter.probe_envelope['state']:
-            action=rename_fields(action)
+            action=output_to_wire(action,self.adapter.probe_envelope)
         result['choices'][0]['message']['content']=json.dumps(action,ensure_ascii=False)
         return result
     def review(source,store,knowledge,model):

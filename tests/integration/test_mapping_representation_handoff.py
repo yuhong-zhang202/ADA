@@ -108,8 +108,8 @@ def mapping_case(case,tmp_path,monkeypatch):
                     for key in bound['parameters']:
                         action['parameters'].pop(key)
                     if 'relation_representation' in bound:
-                        from ada.adapters.relation_representation import rename_fields
-                        action=rename_fields(action)
+                        from ada.adapters.relation_representation import output_to_wire
+                        action=output_to_wire(action,envelope)
                 raw=json.dumps(action,ensure_ascii=False)
                 self.raw.append(raw)
                 return {'model':config.model_id,
