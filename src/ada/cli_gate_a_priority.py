@@ -343,17 +343,36 @@ def require_selection_review(root, code):
     root = Path(root)
     try:
         receipt = json.loads(read_bytes(root / 'docs/reports/gate_a_selection_window_review.json'))
-        log = read_bytes(root / '.local/gate-a-selection-window-20261108/code-review-final.log', 4194304)
-    except (ValueError, OSError) as exc:
+        raw = read_bytes(root / '.local/gate-a-selection-window-20261108/code-review-final-rollout.jsonl',
+                         8388608)
+        events = [json.loads(line) for line in raw.splitlines()]
+        meta = [v['payload'] for v in events if v['type'] == 'session_meta']
+        completed = [v['payload'] for v in events if v['type'] == 'event_msg'
+                     and v['payload'].get('type') == 'task_complete']
+        if len(meta) != 1 or len(completed) != 1:
+            raise ValueError('selection_review_session_incomplete')
+        verdict = json.loads(completed[0]['last_agent_message'])
+    except (ValueError, OSError, KeyError, TypeError) as exc:
         raise PermissionError('selection_successor_launch_review_required') from exc
     reviewed_code = digest(code)
     commit = receipt.get('reviewed_commit', '')
+    scope = 'The merge base commit for this comparison is ' + runtime.SELECTION_AUTHORIZATION['proposal_commit'] + '.'
+    user_texts = [item.get('text', '') for event in events if event['type'] == 'response_item'
+                  and event['payload'].get('role') == 'user'
+                  for item in event['payload'].get('content', []) if item.get('type') == 'input_text']
     if (receipt.get('decision') != 'PASS_NO_OPEN_FINDINGS'
             or receipt.get('proposal_sha256') != runtime.SELECTION_AUTHORIZATION['proposal_sha256']
             or receipt.get('reviewed_code_sha256') != reviewed_code
             or not isinstance(commit, str) or len(commit) != 40
             or not all(c in '0123456789abcdef' for c in commit)
-            or receipt.get('review_log_sha256') != hashlib.sha256(log).hexdigest()
+            or receipt.get('review_rollout_sha256') != hashlib.sha256(raw).hexdigest()
+            or meta[0].get('source') != {'subagent': 'review'}
+            or meta[0].get('id') != receipt.get('review_session_id')
+            or meta[0].get('git', {}).get('commit_hash') != commit
+            or meta[0].get('cwd') != str(root.resolve())
+            or not any(text.startswith('Review the code changes against the base branch ')
+                       and scope in text for text in user_texts)
+            or verdict.get('overall_correctness') != 'patch is correct' or verdict.get('findings') != []
             or git(root, 'diff', '--name-only', commit, '--', *code)):
         raise PermissionError('selection_successor_launch_review_changed')
     return reviewed_code
@@ -955,7 +974,7 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
 
 
 @contextmanager
-def session(root, stage, freeze_path, runs, *, execute=False, mutate=False):
+def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, start_selection=False):
     if mutate:
         if not execute:
             raise PermissionError('priority_explicit_execute_required')
@@ -968,6 +987,9 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False):
     reader = ReadOnlyLedger(stage)
     try:
         old_plan = reader.plan
+        if (mutate and 'selection_successor' in freeze and 'selection_successor' not in old_plan
+                and not start_selection):
+            raise PermissionError('selection_successor_first_qualification_start_required')
         if old_plan.get('version') != runtime.VERSION and runtime.snapshot(reader) != freeze['prior_snapshot']:
             raise ValueError('priority_original_ledger_changed')
     finally:
@@ -1099,7 +1121,8 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
     runtime._authorized()
     if git(root, 'status', '--porcelain'):
         raise ValueError('formal_run_requires_committed_clean_code')
-    with session(root, stage, freeze_path, runs, execute=execute, mutate=True) as (ledger, freeze, contexts):
+    with session(root, stage, freeze_path, runs, execute=execute, mutate=True,
+                 start_selection=unit == policy.QUALIFICATION and not resume) as (ledger, freeze, contexts):
         for ctx in contexts.values():
             for event in ctx['store'].events():
                 if event['kind'] != 'priority_interface_checked' or not event['payload']['checks']['errors']:

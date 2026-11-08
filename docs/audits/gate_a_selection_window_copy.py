@@ -25,6 +25,8 @@ def denied(call,contains):
 
 
 def main():
+    if not __debug__:
+        raise SystemExit('copy audit requires assertions enabled')
     parser=argparse.ArgumentParser(description=__doc__)
     for key in ('root','stage','runs','old-freeze','qualification','output'):
         parser.add_argument('--'+key,type=Path,required=True)
@@ -51,7 +53,8 @@ def main():
     # The simulated review attestation applies only to these copied files.
     # The executable blocks both socket and provider transport before main.
     with patch.object(entry,'require_selection_review',lambda root,code:digest(code)), \
-            entry.session(args.root,stage,freeze,runs,execute=True,mutate=True) as (ledger,frozen,contexts):
+            entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
+                          start_selection=True) as (ledger,frozen,contexts):
         plan,records,state=runtime._checked(ledger);future=policy.future_reservation(plan,records)
         assert state['accounted_micros']+future['protected_micros']==40764312
         assert future['protected_requests']==46 and len(contexts)==13

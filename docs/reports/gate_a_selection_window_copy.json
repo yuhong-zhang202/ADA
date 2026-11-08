@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SELECTION_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "4d8e4f53bb9e4c44925239b6cfd98f34c5a47ec558be1a285ad79953dc14fbfc",
-    "bridge_sha256": "240651c9266fd163eeb84c679c29c4efcb88b48a1eca44841b2b1fd9f6dd9e19",
+    "freeze_sha256": "781435da68d6d0caa387741d7dceb4d6b97b183470d33af66669afc2576bbcb4",
+    "bridge_sha256": "c90527403091ec57ce535b071e982f4713833824b07565f68dad127f2df717de",
     "historical_interfaces": 7,
     "max_stage_requests": 469,
     "max_stage_runs": 63
@@ -23,8 +23,8 @@
       1288904,
       23238828
     ],
-    "freeze_sha256": "4d8e4f53bb9e4c44925239b6cfd98f34c5a47ec558be1a285ad79953dc14fbfc",
-    "bridge_sha256": "240651c9266fd163eeb84c679c29c4efcb88b48a1eca44841b2b1fd9f6dd9e19"
+    "freeze_sha256": "781435da68d6d0caa387741d7dceb4d6b97b183470d33af66669afc2576bbcb4",
+    "bridge_sha256": "c90527403091ec57ce535b071e982f4713833824b07565f68dad127f2df717de"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "cc47f4277f4718d88cba9b9facfe76651a9f6eb602b0ecb621399dfce21258a8",
+  "new_plan_sha256": "11948c8d3f3a952b8cb92295f728be3e434ab62ccbb3531d381479504bbe8d13",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
