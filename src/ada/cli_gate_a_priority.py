@@ -1272,7 +1272,7 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
             )
             pending_validation = bool(checkpoint.get('artifact')) and not checkpoint.get('acceptance')
             pending_preparation = (ctx['manifest'].get('execute_approved_plan') and checkpoint.get('plan')
-                and checkpoint.get('approval') and checkpoint.get('acceptance_plan')
+                and checkpoint.get('approval')
                 and not checkpoint.get('artifact'))
             if not (checkpoint.get('done') or checkpoint.get('pending_effect') or pending_report
                     or pending_validation or pending_preparation):

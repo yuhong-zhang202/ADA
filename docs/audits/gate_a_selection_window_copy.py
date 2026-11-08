@@ -2,6 +2,7 @@
 from pathlib import Path
 from contextlib import closing
 import argparse
+import copy
 import hashlib
 import json
 import os
@@ -65,6 +66,13 @@ def main():
             frozen = entry.load_freeze(args.root, freeze)
             contexts = entry.rebind_runs(ledger, frozen, runs, validate=False, readonly=True)
             try:
+                wrong_frozen = copy.deepcopy(frozen)
+                wrong_frozen['selection_successor']['prior_snapshot'] = None
+                wrong_binding = selection_bridge.bind(ledger,wrong_frozen,contexts)
+                frozen_ledger = denied(lambda: ledger.amend_plan(
+                    runtime.upgrade_selection_successor_plan(old_plan,before,wrong_binding,software_review),
+                    runtime.SELECTION_AUTHORIZATION), 'selection_successor_frozen_ledger_changed')
+                assert runtime.snapshot(ledger) == before
                 binding = selection_bridge.bind(ledger, frozen, contexts)
                 binding['compatibility'] = [{'unit': row['unit']} for row in binding['compatibility']]
                 changed_binding = denied(lambda: ledger.amend_plan(
@@ -242,6 +250,7 @@ def main():
             'amendment_with_mutated_binding_rejected_without_writing':changed_binding,
             'amendment_with_float_baseline_rejected_without_writing':typed_plan,
             'amendment_with_bool_binding_rejected_without_writing':typed_binding,
+            'amendment_with_mismatched_frozen_snapshot_rejected_without_writing':frozen_ledger,
             'wrong_runs_directory_rejected_before_writer':True,
             'approved_runs_path_substituted_only_inside_network_disabled_copy':True,
             'registration_without_open_journal_rejected_without_writing':missing_journal,

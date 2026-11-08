@@ -11,6 +11,7 @@ from ada.state import readiness_recovery as recovery
 from ada.state.readiness_store import ReadinessStore
 from ada.state.readiness_review import registered_acceptance_review
 from tests.integration.test_gate_a_recovery import waiting, acceptance
+import pytest
 
 
 def test_priority_recovery_export_registration_reopen_and_same_run_resume(waiting, tmp_path):
@@ -60,3 +61,45 @@ def test_priority_recovery_export_registration_reopen_and_same_run_resume(waitin
         rebuilt.close()
         # The fixture owns the original handle and closes it on teardown.
         store.close = lambda: None
+
+
+@pytest.mark.parametrize('decision', [None, 'PASS', 'NOT_MET'])
+def test_selection_cli_resumes_registered_local_acceptance_without_key(tmp_path, monkeypatch, decision):
+    """Actual registry, checkpoint, graph and artifacts; sandbox/reviewer are software doubles."""
+    from contextlib import contextmanager
+    from ada import cli_gate_a
+    from ada.state import priority_delivery_runtime as runtime
+    from tests.integration.test_gate_a_route import setup
+    from tests.integration.test_independent_review_checkpoint import register_offline_review
+
+    source, runner, tools, store, model = setup(tmp_path)
+    manifest = {'independent_acceptance_required': True, 'execute_approved_plan': True}
+    run(source,model,tools,store,manifest,offline_owner=True,acceptance_review=registered_acceptance_review)
+    assert store.load()['stop_reason'] == 'WAITING_INDEPENDENT_ACCEPTANCE_REVIEW'
+    if decision is not None:
+        register_offline_review(source,store,decision=decision)
+    assert not store.load().get('acceptance_plan')
+    calls = model.calls
+    run_id = store.run_id
+    runs = store.directory.parent
+    store.close()
+    reopened = ReadinessStore(runs,run_id)
+    context = {'store': reopened, 'source': source, 'knowledge': None,
+               'model': model, 'manifest': manifest, 'case': None}
+    @contextmanager
+    def session(*args, **kwargs):
+        yield SimpleNamespace(usage=lambda: ()), {'selection_successor': {}}, {policy.FULL: context}
+    monkeypatch.setattr(entry,'session',session)
+    monkeypatch.setattr(runtime,'_authorized',lambda: None)
+    monkeypatch.delenv(entry.configuration(policy.FULL).credential_ref[4:],raising=False)
+    monkeypatch.setattr(cli_gate_a,'git',lambda *args: '')
+    monkeypatch.setattr(cli_gate_a,'runner',lambda directory: runner)
+    monkeypatch.setattr(entry,'ReadinessTools',lambda *args,**kwargs: tools)
+    try:
+        result = entry.execute_unit(tmp_path,tmp_path,tmp_path,runs,policy.FULL,execute=True,resume=True)
+        assert result['run_id'] == run_id and model.calls == calls
+        assert runner.calls == (1 if decision == 'PASS' else 0)
+        assert result['stop_reason'] == ('REQUIREMENT_ACCEPTANCE_COMPLETE' if decision == 'PASS'
+                                         else 'WAITING_INDEPENDENT_ACCEPTANCE_REVIEW')
+    finally:
+        reopened.close()

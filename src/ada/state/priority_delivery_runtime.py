@@ -201,7 +201,7 @@ def require_selection_execution(ledger, review=None):
     Read-only inspection and reuse of a settled request need no spending authority.
     Tests may replace this boundary only inside their network-disabled process.
     """
-    from ada.cli_gate_a import project_root
+    from ada.cli_gate_a import project_root, git
     from ada.cli_gate_a_priority import implementation
     if review is None:
         review = ledger.plan['selection_successor']['launch_review']
@@ -214,6 +214,10 @@ def require_selection_execution(ledger, review=None):
              for ctx in ledger._selection_successor_contexts.values()}
     if roots != {SELECTION_RUNS_DIRECTORY.resolve()}:
         raise PermissionError('selection_successor_original_runs_required')
+    changed = git(project_root(), '--no-replace-objects', 'diff', '--no-ext-diff', '--no-renames',
+                  '--name-only', review['reviewed_commit']+'^{tree}', 'HEAD^{tree}', '--')
+    if changed not in {'', 'docs/reports/gate_a_selection_window_review.json'}:
+        raise PermissionError('selection_successor_launch_tree_changed')
     if digest(implementation(project_root())) != review['code_sha256']:
         raise PermissionError('selection_successor_current_code_changed')
     # Launch with -B and a newly created, empty -X pycache_prefix directory.
@@ -658,6 +662,8 @@ def _amend_selection_successor(ledger,new_plan,evidence):
         if 'selection_successor' not in freeze:
             raise ValueError('selection_successor_host_binding_required')
         validate_freeze(project_root(), freeze)
+        if json.dumps(freeze['selection_successor']['prior_snapshot'],sort_keys=True) != json.dumps(prior,sort_keys=True):
+            raise ValueError('selection_successor_frozen_ledger_changed')
         # Only the first append needs a fresh binding; regular request checks
         # reuse the committed witness and the existing historical checks.
         rebuilt = bind(ledger, freeze, ledger._selection_successor_contexts)

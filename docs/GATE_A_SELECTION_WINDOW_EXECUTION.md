@@ -53,7 +53,7 @@ set +x
 set +v
 umask 077
 cd "$ada_paid_tree" || exit 70
-"$ada_python" -I -S -B "$ada_paid_tree/docs/audits/gate_a_selection_launch_source.py" --root "$ada_paid_tree" --head "$ada_launch_commit" > "$ada_source_receipt" || exit 72
+"$ada_python" -I -S -B "$ada_paid_tree/docs/audits/gate_a_selection_launch_source.py" --root "$ada_paid_tree" --head "$ada_launch_commit" --reviewed-commit "$ada_reviewed_commit" > "$ada_source_receipt" || exit 72
 set -a
 . "$HOME/.config/ada/dashscope.env" >/dev/null 2>&1 || exit 71
 set +a
@@ -69,3 +69,5 @@ stdout/stderr 保存于原私有启动目录。完整运行只在两份独立语
 453e494 复审发现五处启动/恢复问题。接口冻结资料在独立检出中补入逐字核验的只读副本，无 Key 预检已实际通过；Review 根路径统一解析，真实 Git 回归覆盖正式符号链接布局。可能发请求的恢复在推进工作流前验证整个付费边界，错误解释器参数/来源环境在图外被拒绝；纯本地恢复保持。持久化登记在 StageLedger 边界拒绝空ID，且要求新日志的检查点和事件为空。119项相关测试及副本21通过，副本新增空ID/旧检查点无写入验证。原库仍423请求/61runs、¥23.238648，没有百炼请求或 Key 加载。本次实际启动尚待专门复审通过后的真实审查门副本验证。
 
 cd21f87 复审新增五项发现。最后一次源码检查现由只导入标准库的独立脚本在加载 Key 前执行，逐文件核对 Git 树并拒绝未跟踪/忽略的导入文件，只有两处既定证据资料例外；回归实际创建 scripts/__init__.pyc，确认检查拒绝，隐藏的已跟踪源码变更也被拒绝。不新增对抗并发宿主篡改的机制。原日志目录与原账本一同固定：首次追加、登记及可写恢复拒绝副本日志目录，纯只读副本仍可验证。Review 检出 HEAD 必须等于原会话受审提交。已有 plan/approval/acceptance_plan 的本地沙盒路径允许无 Key 恢复。首次追加直接用重新计算的绑定构造期望计划，并精确比较 JSON 类型。122项相关测试与副本22通过，包括错误日志目录写入前拒绝及0/false绑定拒绝；副本正向验证仅在禁网进程内替换原日志路径和付费边界。原账本和费用未变。
+
+1c7bf20 复审指出后续付费启动仍需固定到原受审提交树。源码检查和实际付费边界现对照持久化的受审树，拒绝后续新增可执行文件；加载 Key 前的检查还从原账本核对审查锚点。首次追加精确核对冻结材料中的原账本快照，拒绝空快照而不落账。本地恢复以实际图路由为准：已批准计划等待独立验收时无需 Key，真实登记 PASS 后继续本地沙盒与验收；未登记/NOT_MET 则保持等待。126项相关测试及副本23通过，包含真实登记、关闭重开、CLI及图的三种恢复路径（模型和沙盒为软件替身，不是业务 PASS）。原账本指纹、423请求/61runs及¥23.238648未变。

@@ -10,14 +10,21 @@ from hashlib import sha1
 import json
 from pathlib import Path
 import subprocess
+import sqlite3
+
+ORIGINAL_LEDGER = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.local/gate-a-stage-issue30/gate-a-issue30.sqlite')
 
 
-def check(root, expected_head):
+def check(root, expected_head, reviewed_commit):
     def git(*args):
         return subprocess.check_output(['git', '--no-replace-objects', *args], cwd=root)
 
     if git('rev-parse', 'HEAD').decode().strip() != expected_head:
         raise ValueError('launch_source_head_changed')
+    changes = git('diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--name-only', '-z',
+                  reviewed_commit+'^{tree}', 'HEAD^{tree}', '--')
+    if changes not in {b'', b'docs/reports/gate_a_selection_window_review.json\0'}:
+        raise ValueError('launch_source_not_reviewed')
     if git('status', '--porcelain', '--untracked-files=all'):
         raise ValueError('launch_source_dirty')
     extras = set(git('ls-files', '--others', '--ignored', '--exclude-standard', '-z').split(b'\0')) - {b''}
@@ -36,7 +43,7 @@ def check(root, expected_head):
         if (sha1(f'blob {len(raw)}\0'.encode() + raw).hexdigest().encode() != oid
                 or bool(path.stat().st_mode & 0o100) != (mode == b'100755')):
             raise ValueError('launch_source_file_changed')
-    return {'head': expected_head, 'tracked_files_verified': len(entries),
+    return {'head': expected_head, 'reviewed_commit': reviewed_commit, 'tracked_files_verified': len(entries),
             'unreviewed_import_files': 0, 'model_api_calls': 0}
 
 
@@ -44,5 +51,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--head', required=True)
+    parser.add_argument('--reviewed-commit', required=True)
     args = parser.parse_args()
-    print(json.dumps(check(args.root, args.head)))
+    with sqlite3.connect(ORIGINAL_LEDGER.as_uri()+'?mode=ro',uri=True) as db:
+        plan = json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
+    if ('selection_successor' in plan
+            and args.reviewed_commit != plan['selection_successor']['launch_review']['reviewed_commit']):
+        raise ValueError('launch_source_review_anchor_changed')
+    print(json.dumps(check(args.root, args.head, args.reviewed_commit)))

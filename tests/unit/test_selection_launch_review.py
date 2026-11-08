@@ -23,10 +23,11 @@ def test_spending_requires_original_ledger_reviewed_code_and_source_import(tmp_p
 
     database = tmp_path / 'original.sqlite'
     code = {'file.py': 'reviewed'}
-    review = {'paid_execution': True, 'code_sha256': digest(code)}
+    review = {'paid_execution': True, 'code_sha256': digest(code), 'reviewed_commit': 'a'*40}
     monkeypatch.setattr(runtime, 'SELECTION_LEDGER_PATH', database)
     monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
     monkeypatch.setattr(cli_gate_a, 'project_root', lambda: tmp_path)
+    monkeypatch.setattr(cli_gate_a, 'git', lambda *args: '')
     monkeypatch.setattr(entry, 'implementation', lambda root: code)
     cache = tmp_path / 'empty-import-cache'
     cache.mkdir()
@@ -41,6 +42,10 @@ def test_spending_requires_original_ledger_reviewed_code_and_source_import(tmp_p
         with pytest.raises(PermissionError, match='original_runs_required'):
             runtime.require_selection_execution(ledger, review)
         monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
+        monkeypatch.setattr(cli_gate_a, 'git', lambda *args: 'scripts/__init__.py')
+        with pytest.raises(PermissionError, match='launch_tree_changed'):
+            runtime.require_selection_execution(ledger, review)
+        monkeypatch.setattr(cli_gate_a, 'git', lambda *args: '')
         with pytest.raises(PermissionError, match='software_only'):
             runtime.require_selection_execution(ledger, dict(review, paid_execution=False))
         with sqlite3.connect(':memory:') as other:
@@ -100,20 +105,25 @@ def test_last_launch_check_rejects_ignored_bytecode_and_hidden_source_changes(tm
     source.write_text('VALUE = 1\n')
     git('init','-q');git('add','.');git('commit','-qm','source')
     head = git('rev-parse','HEAD')
-    assert check(repo,head)['unreviewed_import_files'] == 0
+    assert check(repo,head,head)['unreviewed_import_files'] == 0
     payload = tmp_path/'payload.py'
     payload.write_text("print('unreviewed')\n")
     bytecode = repo/'scripts/__init__.pyc'
     py_compile.compile(str(payload),cfile=str(bytecode))
     assert git('status','--porcelain') == ''
     with pytest.raises(ValueError,match='unreviewed_file'):
-        check(repo,head)
+        check(repo,head,head)
     bytecode.unlink()
     git('update-index','--assume-unchanged','scripts/core.py')
     source.write_text('VALUE = 2\n')
     assert git('status','--porcelain') == ''
     with pytest.raises(ValueError,match='file_changed'):
-        check(repo,head)
+        check(repo,head,head)
+    source.write_text('VALUE = 1\n')
+    (repo/'scripts/__init__.py').write_text('extra = True\n')
+    git('add','scripts/__init__.py');git('commit','-qm','unreviewed addition')
+    with pytest.raises(ValueError,match='not_reviewed'):
+        check(repo,git('rev-parse','HEAD'),head)
 
 
 def test_material_loaded_after_preflight_must_match_the_frozen_version(monkeypatch):
