@@ -1,5 +1,6 @@
 import json
 import subprocess
+from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -174,3 +175,39 @@ def test_unusable_launch_credential_cannot_consume_unique_run(tmp_path, monkeypa
         with entry.session(tmp_path, tmp_path, tmp_path, tmp_path, execute=True, mutate=True,
                            run_unit=entry.policy.QUALIFICATION):
             pytest.fail('window opened without a launch credential')
+
+
+@pytest.mark.parametrize('done', [False, True])
+def test_resume_without_key_leaves_active_run_intact_and_allows_terminal_report(tmp_path, monkeypatch, done):
+    from ada import cli_gate_a
+
+    unit = entry.policy.QUALIFICATION
+    checkpoint = {'done': done}
+    reports = []
+    store = SimpleNamespace(run_id='original', directory=tmp_path, load=lambda: checkpoint.copy(), events=list)
+    context = {'store': store, 'model': object(), 'case': None, 'source': None, 'knowledge': None, 'manifest': {}}
+
+    @contextmanager
+    def session(*args, **kwargs):
+        yield SimpleNamespace(usage=lambda: ()), {'selection_successor': {}}, {unit: context}
+
+    monkeypatch.delenv(entry.configuration(unit).credential_ref[4:], raising=False)
+    monkeypatch.setattr(runtime, '_authorized', lambda: None)
+    monkeypatch.setattr(cli_gate_a, 'git', lambda *args: '')
+    monkeypatch.setattr(cli_gate_a, 'save_report', lambda directory, result: reports.append(result))
+    monkeypatch.setattr(entry, 'session', session)
+    monkeypatch.setattr(entry, 'ReadinessTools', lambda *args, **kwargs: None)
+
+    def report(*args, **kwargs):
+        assert done, 'active run reached the graph without a key'
+        return {'stop_reason': 'ALREADY_TERMINAL'}
+
+    monkeypatch.setattr(entry, 'run', report)
+    args = (tmp_path, tmp_path, tmp_path, tmp_path, unit)
+    if done:
+        assert entry.execute_unit(*args, execute=True, resume=True)['run_id'] == 'original'
+        assert reports == [{'stop_reason': 'ALREADY_TERMINAL'}]
+    else:
+        with pytest.raises(PermissionError, match='credential_unavailable'):
+            entry.execute_unit(*args, execute=True, resume=True)
+        assert reports == []

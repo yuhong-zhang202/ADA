@@ -1226,6 +1226,10 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
                 store.close()
                 raise
         ctx = contexts[unit]; store = ctx['store']; model = ctx['model']
+        if resume and 'selection_successor' in freeze and not (store.load() or {}).get('done'):
+            # A nonterminal resume can advance from local replay to a new request.
+            # Fail before entering the graph, where a model error is terminal.
+            runtime.require_selection_credential(configuration(unit).credential_ref)
         if ctx['case']:
             envelope = copy.deepcopy(ctx['case'].envelope)
             role = 'owner' if envelope['role'] == 'planning_owner' else 'ada'
