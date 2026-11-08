@@ -8,6 +8,7 @@ import copy
 from datetime import datetime,timezone
 import hashlib
 import json
+import os
 import re
 
 from ada.adapters.catalog import digest
@@ -1164,7 +1165,15 @@ def preview_pricing(ledger,run_id,manifest,request_id,role,reservation):
 def pricing(ledger,run_id,manifest,request_id,role,reservation):
     _authorized(ledger)
     row,_=preview_pricing(ledger,run_id,manifest,request_id,role,reservation)
+    if 'selection_successor' in ledger.plan:
+        require_selection_credential(json.loads(row[1])['credential_ref'])
     return row
+
+
+def require_selection_credential(credential_ref):
+    credential = os.environ.get(credential_ref[4:], '')
+    if not credential or not all('!' <= char <= '~' for char in credential):
+        raise PermissionError('selection_successor_credential_unavailable_or_invalid')
 
 
 def check_projection(ledger,run_id,request_id,projection):

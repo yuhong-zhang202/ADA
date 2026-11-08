@@ -346,11 +346,15 @@ def selection_review_prompt(root, base_tree, target_tree):
          '--no-color', '--full-index', '--binary', '--src-prefix=a/', '--dst-prefix=b/',
          base_tree, target_tree, '--'], cwd=root)
     checksum = hashlib.sha256(diff).hexdigest()
+    rules = subprocess.check_output(
+        ['git', '--no-replace-objects', 'cat-file', 'blob', target_tree + ':AGENTS.md'], cwd=root)
     prompt = (
         f'Review this exact Gate A selection-window diff from Git tree {base_tree} to {target_tree}. '
         f'Diff SHA-256 is {checksum}. Inspect all changed code and relevant callers. '
         'Use this supplied diff as the review scope, without substituting a commit-parent comparison. '
-        'Provide prioritized, actionable findings.\n\n' + diff.decode('utf-8'))
+        'Provide prioritized, actionable findings.\n\n'
+        'Repository review rules from the target tree:\n' + rules.decode('utf-8')
+        + '\n\nExact tree diff:\n' + diff.decode('utf-8'))
     return prompt.strip(), checksum
 
 
@@ -408,19 +412,25 @@ def require_selection_review(root, code):
     if (git(review_tree, 'config', '--local', '--bool', '--get', 'core.useReplaceRefs') != 'false'
             or git(review_tree, 'for-each-ref', '--format=%(refname)', 'refs/replace')):
         raise PermissionError('selection_successor_review_replacement_refs')
+    if git(review_tree, 'status', '--porcelain', '--untracked-files=all', '--ignored'):
+        raise PermissionError('selection_successor_review_checkout_changed')
     for ref, field in ((base, 'reviewed_base_tree'), (commit, 'reviewed_target_tree')):
         if (git(review_tree, '--no-replace-objects', 'rev-parse', ref + '^{tree}')
                 != receipt.get(field)
                 or git(root, '--no-replace-objects', 'rev-parse', ref + '^{tree}') != receipt[field]):
             raise PermissionError('selection_successor_review_trees_changed')
     prompt, checksum = selection_review_prompt(root, receipt['reviewed_base_tree'], receipt['reviewed_target_tree'])
-    if not user_texts or user_texts[-1].strip() != prompt or receipt.get('reviewed_diff_sha256') != checksum:
+    if (len(user_texts) != 2 or not user_texts[0].startswith('<environment_context>')
+            or not user_texts[0].rstrip().endswith('</environment_context>')
+            or user_texts[1].strip() != prompt or receipt.get('reviewed_diff_sha256') != checksum):
         raise PermissionError('selection_successor_review_diff_changed')
     for relative, expected in code.items():
         blob = subprocess.check_output(
             ['git', '--no-replace-objects', 'cat-file', 'blob', f'{commit}:{relative}'], cwd=root)
         if hashlib.sha256(blob).hexdigest() != expected:
             raise PermissionError('selection_successor_reviewed_code_bytes_changed')
+        if hashlib.sha256(read_bytes(review_tree / relative)).hexdigest() != expected:
+            raise PermissionError('selection_successor_review_checkout_bytes_changed')
     return {'code_sha256': reviewed_code, 'reviewed_commit': commit,
             'review_rollout_sha256': receipt['review_rollout_sha256']}
 
@@ -1030,10 +1040,8 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
     if mutate and blockers(freeze):
         raise ValueError(blockers(freeze)[0])
     selected = 'selection_successor' in freeze
-    if mutate and selected and run_unit is not None:
-        credential = os.environ.get(configuration(run_unit).credential_ref[4:], '')
-        if not credential or not all('!' <= char <= '~' for char in credential):
-            raise PermissionError('selection_successor_credential_unavailable_or_invalid')
+    if mutate and selected and run_unit is not None and not resume:
+        runtime.require_selection_credential(configuration(run_unit).credential_ref)
     reader = ReadOnlyLedger(stage)
     launch_review = None
     try:

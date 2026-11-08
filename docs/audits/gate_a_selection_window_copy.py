@@ -122,7 +122,8 @@ def main():
             assert historical=={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
     reopened=entry.preflight(args.root,stage,freeze,runs)
     with patch.object(entry,'require_selection_review',side_effect=AssertionError('review journal reopened')), \
-            entry.session(args.root,stage,freeze,runs,execute=True,mutate=True) as (ledger,_,contexts):
+            entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
+                          run_unit=policy.QUALIFICATION,resume=True) as (ledger,_,contexts):
         current=contexts[policy.QUALIFICATION]['store'].run_id
         assert current==store.run_id and ledger.usage()==usage
         assert runtime.request_config(ledger,current,current+':ada:1')['max_input_tokens']==100000
@@ -153,6 +154,7 @@ def main():
         'copy_only_review_attestation':True,'private_output_mode':oct(args.output.stat().st_mode & 0o777),
         'same_run_settled_slot_reused_without_second_charge':True,'synthetic_settlement_only_on_copy':True,
         'recovery_reuses_ledger_review_attestation':True,
+        'recovery_without_api_credential':True,
         'historical_contexts_readonly':13,'historical_journals_unchanged':True,
         'actual_entry_initial_projections':projections,
         'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),
