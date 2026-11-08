@@ -54,8 +54,17 @@ def main():
     credential_name=entry.configuration(policy.QUALIFICATION).credential_ref[4:]
     # The simulated review attestation applies only to these copied files.
     # The executable blocks both socket and provider transport before main.
-    with patch.object(entry,'require_selection_review',lambda root,code:{
-            'code_sha256':digest(code), 'reviewed_commit':'a'*40, 'review_rollout_sha256':'b'*64}), \
+    software_review={'code_sha256':digest(current), 'reviewed_commit':'a'*40, 'review_rollout_sha256':'b'*64}
+    with patch.object(entry,'require_selection_review',side_effect=[software_review, PermissionError('copy_review_absent')]), \
+            patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
+        try:
+            with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,run_unit=policy.QUALIFICATION):
+                raise AssertionError('amendment reused the caller-provided proof')
+        except PermissionError as exc:
+            assert str(exc)=='copy_review_absent'
+    with closing(entry.ReadOnlyLedger(stage)) as reader:
+        assert runtime.snapshot(reader)==before
+    with patch.object(entry,'require_selection_review',return_value=software_review), \
             patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}), \
             entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
                           run_unit=policy.QUALIFICATION) as (ledger,frozen,contexts):
@@ -169,6 +178,7 @@ def main():
         'recovery_without_api_credential':True,
         'registration_without_credential_rejected_without_writing':no_credential,
         'registration_with_changed_manifest_rejected_without_writing':changed_manifest,
+        'amendment_without_independent_review_verification_rejected_without_writing':True,
         'historical_contexts_readonly':13,'historical_journals_unchanged':True,
         'actual_entry_initial_projections':projections,
         'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),

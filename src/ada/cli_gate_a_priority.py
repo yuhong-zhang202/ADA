@@ -358,12 +358,30 @@ def selection_review_prompt(root, base_tree, target_tree):
     return prompt.strip(), checksum
 
 
+def verify_selection_review_checkout(root, tree):
+    entries = subprocess.check_output(
+        ['git', '--no-replace-objects', 'ls-tree', '-rz', '--full-tree', tree], cwd=root)
+    for entry in entries.split(b'\0')[:-1]:
+        header, name = entry.split(b'\t', 1)
+        mode, kind, oid = header.split()
+        path = root / os.fsdecode(name)
+        if kind != b'blob' or mode not in {b'100644', b'100755'} or path.is_symlink() or not path.is_file():
+            raise PermissionError('selection_successor_review_checkout_changed')
+        body = path.read_bytes()
+        blob = hashlib.sha1(f'blob {len(body)}\0'.encode())
+        blob.update(body)
+        if (blob.hexdigest().encode() != oid
+                or bool(path.stat().st_mode & 0o100) != (mode == b'100755')):
+            raise PermissionError('selection_successor_review_checkout_changed')
+
+
 def require_selection_review(root, code):
     """Require the host's completed-review record before opening a writer."""
     from ada.cli_gate_a import git
     root = Path(root)
+    receipt_path = 'docs/reports/gate_a_selection_window_review.json'
     try:
-        receipt = json.loads(read_bytes(root / 'docs/reports/gate_a_selection_window_review.json'))
+        receipt = json.loads(read_bytes(root / receipt_path))
         rollout = Path(receipt['review_rollout_path'])
         # Use the Codex application's original session journal, outside the
         # checkout, within the host account's trust boundary. Workspace inputs
@@ -419,6 +437,11 @@ def require_selection_review(root, code):
                 != receipt.get(field)
                 or git(root, '--no-replace-objects', 'rev-parse', ref + '^{tree}') != receipt[field]):
             raise PermissionError('selection_successor_review_trees_changed')
+    changes = subprocess.check_output(
+        ['git', '--no-replace-objects', 'diff', '--no-ext-diff', '--no-renames', '--name-only', '-z',
+         receipt['reviewed_target_tree'], 'HEAD^{tree}', '--'], cwd=root)
+    if changes not in {b'', receipt_path.encode() + b'\0'}:
+        raise PermissionError('selection_successor_launch_tree_changed')
     prompt, checksum = selection_review_prompt(root, receipt['reviewed_base_tree'], receipt['reviewed_target_tree'])
     # Codex still includes the account's own instructions when project docs are disabled.
     account_rules_path = app_home / '.codex/AGENTS.md'
@@ -432,13 +455,10 @@ def require_selection_review(root, code):
             or not user_texts[0].rstrip().endswith('</environment_context>')
             or user_texts[1].strip() != prompt or receipt.get('reviewed_diff_sha256') != checksum):
         raise PermissionError('selection_successor_review_diff_changed')
+    verify_selection_review_checkout(review_tree, receipt['reviewed_target_tree'])
     for relative, expected in code.items():
-        blob = subprocess.check_output(
-            ['git', '--no-replace-objects', 'cat-file', 'blob', f'{commit}:{relative}'], cwd=root)
-        if hashlib.sha256(blob).hexdigest() != expected:
-            raise PermissionError('selection_successor_reviewed_code_bytes_changed')
         if hashlib.sha256(read_bytes(review_tree / relative)).hexdigest() != expected:
-            raise PermissionError('selection_successor_review_checkout_bytes_changed')
+            raise PermissionError('selection_successor_reviewed_code_bytes_changed')
     return {'code_sha256': reviewed_code, 'reviewed_commit': commit,
             'review_rollout_sha256': receipt['review_rollout_sha256']}
 
@@ -1071,8 +1091,6 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
     if old_plan.get('version') != runtime.VERSION and not mutate:
         raise ValueError('priority_paid_window_not_started')
     ledger = StageLedger(stage, old_plan) if mutate else ReadOnlyLedger(stage)
-    if launch_review is not None:
-        ledger._selection_launch_review = launch_review
     contexts = {}
     try:
         if 'selection_successor' in freeze:

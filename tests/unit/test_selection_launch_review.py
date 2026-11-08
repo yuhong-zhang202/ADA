@@ -44,7 +44,8 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
     source = repo / name
     source.write_bytes(b'baseline\n')
     (repo / 'AGENTS.md').write_text('Review the relevant implementation.\n')
-    git('add', name, 'AGENTS.md')
+    (repo / 'audit.py').write_text('original audit\n')
+    git('add', name, 'AGENTS.md', 'audit.py')
     git('commit', '-qm', 'baseline')
     base = git('rev-parse', 'HEAD')
     monkeypatch.setitem(runtime.SELECTION_AUTHORIZATION, 'proposal_commit', base)
@@ -111,6 +112,12 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
     with pytest.raises(PermissionError, match='review_checkout_changed'):
         entry.require_selection_review(repo, code)
     override.unlink()
+    git('-C', str(review_tree), 'update-index', '--assume-unchanged', 'audit.py')
+    (review_tree / 'audit.py').write_text('unreviewed audit\n')
+    assert git('-C', str(review_tree), 'status', '--porcelain') == ''
+    with pytest.raises(PermissionError, match='review_checkout_changed'):
+        entry.require_selection_review(repo, code)
+    (review_tree / 'audit.py').write_text('original audit\n')
     with pytest.raises(PermissionError, match='launch_review_changed'):
         entry.require_selection_review(repo, {})
     record({'overall_correctness': 'patch is incorrect', 'findings': [{'title': 'P1'}]})
@@ -130,6 +137,11 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
         entry.require_selection_review(repo, changed)
     receipt['reviewed_code_sha256'] = digest(code)
     record({'overall_correctness': 'patch is correct', 'findings': []})
+    (repo / 'audit.py').write_text('committed after review\n')
+    git('add', 'audit.py')
+    git('commit', '-qm', 'unreviewed audit')
+    with pytest.raises(PermissionError, match='launch_tree_changed'):
+        entry.require_selection_review(repo, code)
     workspace_copy = repo / '.codex/sessions' / relative
     workspace_copy.parent.mkdir(parents=True)
     rollout.rename(workspace_copy)
