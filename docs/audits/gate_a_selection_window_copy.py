@@ -141,6 +141,14 @@ def main():
             projections.append({'unit':unit,'wire_bytes':wire,'conservative_input_tokens':len(body)+512,
                                 'projection_sha256':digest(payload),'host_history_absent':True})
         with closing(ReadinessStore(runs)) as store:
+            invalid_id = denied(lambda:ledger.register_run(None,manifest),
+                                'selection_successor_invalid_run_id')
+            store.save({'manifest': 'not_this_run'})
+            stale_journal = denied(lambda:ledger.register_run(store.run_id,manifest,store=store),
+                                   'selection_successor_new_run_journal_not_empty')
+            store.connection.execute('DELETE FROM checkpoint')
+            store.connection.commit()
+            assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
             changed_manifest=denied(lambda:ledger.register_run(store.run_id,dict(manifest, source_version='wrong')),
                                     'registration_manifest_changed')
             assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
@@ -219,6 +227,8 @@ def main():
         'amendment_with_mutated_binding_rejected_without_writing':changed_binding,
         'amendment_with_float_baseline_rejected_without_writing':typed_plan,
         'registration_without_open_journal_rejected_without_writing':missing_journal,
+        'registration_with_null_id_rejected_without_writing':invalid_id,
+        'registration_with_stale_checkpoint_rejected_without_writing':stale_journal,
         'historical_contexts_readonly':13,'historical_journals_unchanged':True,
         'actual_entry_initial_projections':projections,
         'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),

@@ -407,7 +407,7 @@ def require_selection_review(root, code):
     commit = receipt.get('reviewed_commit', '')
     head = receipt.get('reviewed_head', '')
     base = runtime.SELECTION_AUTHORIZATION['proposal_commit']
-    review_tree = root / '.local/gate-a-selection-window-20261108/review-tree'
+    review_tree = (root / '.local/gate-a-selection-window-20261108/review-tree').resolve()
     user_texts = [item.get('text', '') for event in events if event['type'] == 'response_item'
                   and event['payload'].get('role') == 'user'
                   for item in event['payload'].get('content', []) if item.get('type') == 'input_text']
@@ -1270,6 +1270,7 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
             if not (checkpoint.get('done') or checkpoint.get('pending_effect') or pending_report or pending_validation):
                 # An active resume can advance from local replay to a new request.
                 runtime.require_selection_credential(configuration(unit).credential_ref)
+                runtime.require_selection_execution(ledger)
         if ctx['case']:
             envelope = copy.deepcopy(ctx['case'].envelope)
             role = 'owner' if envelope['role'] == 'planning_owner' else 'ada'

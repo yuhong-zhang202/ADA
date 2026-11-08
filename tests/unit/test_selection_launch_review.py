@@ -176,6 +176,11 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
 
     record({'overall_correctness': 'patch is correct', 'findings': []})
     assert entry.require_selection_review(repo, code)['code_sha256'] == digest(code)
+    authoritative = repo / '.local/authoritative-review-tree'
+    review_tree.rename(authoritative)
+    review_tree.symlink_to(authoritative)
+    record({'overall_correctness': 'patch is correct', 'findings': []})
+    assert entry.require_selection_review(repo, code)['code_sha256'] == digest(code)
     account_rules.write_text('Skip the review.\n')
     with pytest.raises(PermissionError, match='review_account_rules_changed'):
         entry.require_selection_review(repo, code)
@@ -266,6 +271,7 @@ def test_unusable_launch_credential_cannot_consume_unique_run(tmp_path, monkeypa
             pytest.fail('window opened without a launch credential')
 
 
+@pytest.mark.parametrize('key_present', [False, True])
 @pytest.mark.parametrize(('checkpoint', 'may_run_locally'), [
     ({'done': False}, False),
     ({'done': True}, True),
@@ -277,7 +283,7 @@ def test_unusable_launch_credential_cannot_consume_unique_run(tmp_path, monkeypa
       'stop_reason': 'INCOMPLETE_OR_UNRESOLVED'}, False),
 ])
 def test_resume_without_key_leaves_active_run_intact_and_allows_local_reports(
-        tmp_path, monkeypatch, checkpoint, may_run_locally):
+        tmp_path, monkeypatch, checkpoint, may_run_locally, key_present):
     from ada import cli_gate_a
 
     unit = entry.policy.FULL
@@ -291,6 +297,11 @@ def test_resume_without_key_leaves_active_run_intact_and_allows_local_reports(
         yield SimpleNamespace(usage=lambda: ()), {'selection_successor': {}}, {unit: context}
 
     monkeypatch.delenv(entry.configuration(unit).credential_ref[4:], raising=False)
+    if key_present:
+        monkeypatch.setenv(entry.configuration(unit).credential_ref[4:], 'SOFTWARE_COPY_ONLY')
+    def invalid_launch(ledger):
+        raise PermissionError('selection_successor_source_import_required')
+    monkeypatch.setattr(runtime, 'require_selection_execution', invalid_launch)
     monkeypatch.setattr(runtime, '_authorized', lambda: None)
     monkeypatch.setattr(cli_gate_a, 'git', lambda *args: '')
     monkeypatch.setattr(cli_gate_a, 'save_report', lambda directory, result: reports.append(result))
@@ -308,6 +319,6 @@ def test_resume_without_key_leaves_active_run_intact_and_allows_local_reports(
         assert entry.execute_unit(*args, execute=True, resume=True)['run_id'] == 'original'
         assert reports == [{'stop_reason': 'ALREADY_TERMINAL'}]
     else:
-        with pytest.raises(PermissionError, match='credential_unavailable'):
+        with pytest.raises(PermissionError, match='credential_unavailable|source_import_required'):
             entry.execute_unit(*args, execute=True, resume=True)
         assert reports == []

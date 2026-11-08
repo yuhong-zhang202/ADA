@@ -335,6 +335,8 @@ class StageLedger:
                 else:
                     from ada.state.gate_a_pilot_budget import register
                 if self.plan['version']=='gate-a-stage-plan-v30-priority-delivery' and 'selection_successor' in self.plan:
+                    if not isinstance(run_id,str):
+                        raise ValueError('selection_successor_invalid_run_id')
                     register(self,manifest,run_id=run_id,store=store)
                 else:
                     register(self,manifest)

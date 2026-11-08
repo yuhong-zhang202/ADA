@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SELECTION_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "721aeb01dc50b8e3c407f7889f3c46a625dab206c719b7f4be3d41029041c1b8",
-    "bridge_sha256": "e4700c0d13b6d0f89b51848f531cef4429b0d11a1b4f09360eef6545e0b47f6f",
+    "freeze_sha256": "27825c21cefc6afcb2f5efec79446ada2f480498e148f9e055d49d07087d38ce",
+    "bridge_sha256": "c178d5227dd843d951bb5d491bd9ea7f8ba8ed6bebcc6c12d74df8ae0371dbe7",
     "historical_interfaces": 7,
     "max_stage_requests": 469,
     "max_stage_runs": 63
@@ -23,8 +23,8 @@
       1288904,
       23238828
     ],
-    "freeze_sha256": "721aeb01dc50b8e3c407f7889f3c46a625dab206c719b7f4be3d41029041c1b8",
-    "bridge_sha256": "e4700c0d13b6d0f89b51848f531cef4429b0d11a1b4f09360eef6545e0b47f6f"
+    "freeze_sha256": "27825c21cefc6afcb2f5efec79446ada2f480498e148f9e055d49d07087d38ce",
+    "bridge_sha256": "c178d5227dd843d951bb5d491bd9ea7f8ba8ed6bebcc6c12d74df8ae0371dbe7"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "e35d5f784b2db9af346f93fde1823d40636d34bea8d016384ac4dcb39336e02f",
+  "new_plan_sha256": "2a47c50551074370396c67ef5a2ddcc3d3672705e975aab220bd88284b68cb8a",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -63,6 +63,8 @@
   "amendment_with_mutated_binding_rejected_without_writing": "selection_successor_host_binding_changed",
   "amendment_with_float_baseline_rejected_without_writing": "priority_selection_successor_amendment_changed",
   "registration_without_open_journal_rejected_without_writing": "selection_successor_open_run_journal_required",
+  "registration_with_null_id_rejected_without_writing": "selection_successor_invalid_run_id",
+  "registration_with_stale_checkpoint_rejected_without_writing": "selection_successor_new_run_journal_not_empty",
   "historical_contexts_readonly": 13,
   "historical_journals_unchanged": true,
   "actual_entry_initial_projections": [

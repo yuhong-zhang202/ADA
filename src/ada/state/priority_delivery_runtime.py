@@ -1212,7 +1212,8 @@ def register(ledger,manifest,*,run_id=None,store=None):
             if (not database or not Path(database).is_file()
                     or Path(database).resolve()!=(store.directory/'state.sqlite').resolve()):
                 raise ValueError('selection_successor_open_run_journal_required')
-            store.load()  # The checkpoint table must already exist before occupying the slot.
+            if store.load() is not None or store.events():
+                raise ValueError('selection_successor_new_run_journal_not_empty')
 
 
 def preview_pricing(ledger,run_id,manifest,request_id,role,reservation):
