@@ -28,7 +28,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for key in ('root','stage','runs','old-freeze','qualification','output'):
         parser.add_argument('--'+key,type=Path,required=True)
-    args=parser.parse_args();args.output.mkdir()
+    args=parser.parse_args();args.output.mkdir(mode=0o700)
     interface=json.loads(entry.read_bytes(args.qualification/'interface-freeze.json'))
     assert digest(interface)=='ceda37f00b785c68ee1fea02130069b33614482383471099119b294c52d2410d'
     current=entry.implementation(args.root);prior=interface['implementation']
@@ -48,7 +48,10 @@ def main():
     freeze=args.output/'freeze.json'
     prepared=entry.prepare_representation_successor(args.root,stage,freeze,args.old_freeze,args.runs,
         selection=True,case=args.qualification/'case.json',corpus=args.qualification/'knowledge/corpus.json',grants=grants)
-    with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True) as (ledger,frozen,contexts):
+    # The simulated review attestation applies only to these copied files.
+    # The executable blocks both socket and provider transport before main.
+    with patch.object(entry,'require_selection_review',lambda root,code:digest(code)), \
+            entry.session(args.root,stage,freeze,runs,execute=True,mutate=True) as (ledger,frozen,contexts):
         plan,records,state=runtime._checked(ledger);future=policy.future_reservation(plan,records)
         assert state['accounted_micros']+future['protected_micros']==40764312
         assert future['protected_requests']==46 and len(contexts)==13
@@ -113,7 +116,8 @@ def main():
             usage=ledger.usage()
             assert historical=={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
     reopened=entry.preflight(args.root,stage,freeze,runs)
-    with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True) as (ledger,_,contexts):
+    with patch.object(entry,'require_selection_review',lambda root,code:digest(code)), \
+            entry.session(args.root,stage,freeze,runs,execute=True,mutate=True) as (ledger,_,contexts):
         current=contexts[policy.QUALIFICATION]['store'].run_id
         assert current==store.run_id and ledger.usage()==usage
         assert runtime.request_config(ledger,current,current+':ada:1')['max_input_tokens']==100000
@@ -127,6 +131,11 @@ def main():
     tampered['qualification']=tampered['selection_successor']['old_freeze']['qualification']
     bad=args.output/'changed-case-freeze.json';entry.write_new(bad,tampered,compact=True)
     changed_case=denied(lambda:entry.load_freeze(args.root,bad),'qualification_materials_changed')
+    tampered=json.loads(freeze.read_bytes())
+    tampered['qualification']['knowledge']['as_of']='2026-10-21'
+    tampered['qualification']['knowledge'].pop('identity')
+    bad=args.output/'changed-clock-freeze.json';entry.write_new(bad,tampered,compact=True)
+    changed_clock=denied(lambda:entry.load_freeze(args.root,bad),'qualification_materials_changed')
     with closing(entry.ReadOnlyLedger(args.stage)) as original:
         assert runtime.snapshot(original)==before
     result={'status':'PASS_ORIGINAL_LEDGER_COPY_ONLY','model_api_calls':0,'original_unchanged':True,
@@ -135,6 +144,8 @@ def main():
         'history_chain':history,'new_plan_sha256':plan_after,'semantic_pass':False,
         'old_semantic_reports':reviews,'early_full_rejected':early_full,'changed_case_rejected':changed_case,
         'retired_resume_rejected':old_resume,'new_qualification_restart_rejected':new_restart,
+        'changed_clock_without_identity_rejected':changed_clock,
+        'copy_only_review_attestation':True,'private_output_mode':oct(args.output.stat().st_mode & 0o777),
         'same_run_settled_slot_reused_without_second_charge':True,'synthetic_settlement_only_on_copy':True,
         'historical_contexts_readonly':13,'historical_journals_unchanged':True,
         'actual_entry_initial_projections':projections,

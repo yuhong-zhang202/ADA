@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SELECTION_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "e5a4ddad0eaf5daa6cf0b2429ebcf06247da23e6860d2f3fb75ce13d1d099083",
-    "bridge_sha256": "6de2f50c805e0dd375b09e074202981daed5adc11774a515f395f475aa1f8609",
+    "freeze_sha256": "4d8e4f53bb9e4c44925239b6cfd98f34c5a47ec558be1a285ad79953dc14fbfc",
+    "bridge_sha256": "240651c9266fd163eeb84c679c29c4efcb88b48a1eca44841b2b1fd9f6dd9e19",
     "historical_interfaces": 7,
     "max_stage_requests": 469,
     "max_stage_runs": 63
@@ -23,8 +23,8 @@
       1288904,
       23238828
     ],
-    "freeze_sha256": "e5a4ddad0eaf5daa6cf0b2429ebcf06247da23e6860d2f3fb75ce13d1d099083",
-    "bridge_sha256": "6de2f50c805e0dd375b09e074202981daed5adc11774a515f395f475aa1f8609"
+    "freeze_sha256": "4d8e4f53bb9e4c44925239b6cfd98f34c5a47ec558be1a285ad79953dc14fbfc",
+    "bridge_sha256": "240651c9266fd163eeb84c679c29c4efcb88b48a1eca44841b2b1fd9f6dd9e19"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "68004cab8c0f3faed8edfba31411596aedae7650f12f234abfb886106c8b852f",
+  "new_plan_sha256": "cc47f4277f4718d88cba9b9facfe76651a9f6eb602b0ecb621399dfce21258a8",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -48,6 +48,9 @@
   "changed_case_rejected": "selection_successor_qualification_materials_changed",
   "retired_resume_rejected": "priority_audit_successor_historical_run_sealed",
   "new_qualification_restart_rejected": "priority_run_restart_forbidden",
+  "changed_clock_without_identity_rejected": "selection_successor_qualification_materials_changed",
+  "copy_only_review_attestation": true,
+  "private_output_mode": "0o700",
   "same_run_settled_slot_reused_without_second_charge": true,
   "synthetic_settlement_only_on_copy": true,
   "historical_contexts_readonly": 13,

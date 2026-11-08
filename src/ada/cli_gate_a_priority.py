@@ -327,12 +327,36 @@ def selection_qualification(record):
             or record['source_version'] != 'ebd8d9d2eebdc283335ee575e0e33eea800c97dd77f206b993263a27d1a1cc5a'
             or record['knowledge']['corpus_sha256'] != '3506d275001f6ba28d96840beeea13a96834fa79e6d214566a7c25edf8bfcc4f'
             or record['knowledge']['enterprise'] != 'gate-a-synthetic'
+            or record['knowledge'].get('as_of') != '2026-10-20'
+            or 'identity' not in record['knowledge']
             or json.loads(read_bytes(record['knowledge']['grants'])) != {
                 'version': 'knowledge-grants-v1', 'documents': {
                     name: {'local_roles': ['ada'], 'cloud_roles': ['ada']}
                     for name in ('analysis-method', 'enterprise-rules')}}):
         raise ValueError('selection_successor_qualification_materials_changed')
     load_knowledge(record['knowledge'])
+
+
+def require_selection_review(root, code):
+    """Require the host's completed-review record before opening a writer."""
+    from ada.cli_gate_a import git
+    root = Path(root)
+    try:
+        receipt = json.loads(read_bytes(root / 'docs/reports/gate_a_selection_window_review.json'))
+        log = read_bytes(root / '.local/gate-a-selection-window-20261108/code-review-final.log', 4194304)
+    except (ValueError, OSError) as exc:
+        raise PermissionError('selection_successor_launch_review_required') from exc
+    reviewed_code = digest(code)
+    commit = receipt.get('reviewed_commit', '')
+    if (receipt.get('decision') != 'PASS_NO_OPEN_FINDINGS'
+            or receipt.get('proposal_sha256') != runtime.SELECTION_AUTHORIZATION['proposal_sha256']
+            or receipt.get('reviewed_code_sha256') != reviewed_code
+            or not isinstance(commit, str) or len(commit) != 40
+            or not all(c in '0123456789abcdef' for c in commit)
+            or receipt.get('review_log_sha256') != hashlib.sha256(log).hexdigest()
+            or git(root, 'diff', '--name-only', commit, '--', *code)):
+        raise PermissionError('selection_successor_launch_review_changed')
+    return reviewed_code
 
 
 def load_freeze(root, path):
@@ -939,6 +963,8 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False):
     freeze = load_freeze(root, freeze_path)
     if mutate and blockers(freeze):
         raise ValueError(blockers(freeze)[0])
+    reviewed_code = (require_selection_review(root, freeze['code'])
+                     if mutate and 'selection_successor' in freeze else None)
     reader = ReadOnlyLedger(stage)
     try:
         old_plan = reader.plan
@@ -949,6 +975,8 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False):
     if old_plan.get('version') != runtime.VERSION and not mutate:
         raise ValueError('priority_paid_window_not_started')
     ledger = StageLedger(stage, old_plan) if mutate else ReadOnlyLedger(stage)
+    if reviewed_code is not None:
+        ledger._selection_reviewed_code = reviewed_code
     contexts = {}
     try:
         if 'selection_successor' in freeze:

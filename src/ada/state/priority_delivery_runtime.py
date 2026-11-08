@@ -108,6 +108,7 @@ def _authorized(ledger=None,evidence=None):
         _representation_authorized(ledger)
     if ledger is not None and 'selection_successor' in ledger.plan:
         _selection_authorized(ledger)
+        _require_selection_review(ledger, ledger.plan['selection_successor']['bridge'])
 
 
 def _bound_authorized(ledger=None,evidence=None):
@@ -171,6 +172,12 @@ def _selection_authorized(ledger=None,evidence=None):
         raise PermissionError('priority_selection_successor_authorization_changed')
     if ledger is not None and ledger.plan.get('selection_authorization')!=SELECTION_AUTHORIZATION:
         raise PermissionError('priority_selection_successor_authorization_changed')
+
+
+def _require_selection_review(ledger, bridge):
+    reviewed = getattr(ledger, '_selection_reviewed_code', None)
+    if not policy._hash(reviewed) or reviewed != bridge.get('code_sha256'):
+        raise PermissionError('selection_successor_launch_review_required')
 
 
 def snapshot(ledger):
@@ -591,9 +598,10 @@ def upgrade_selection_successor_plan(previous,prior_snapshot,bridge):
 def _amend_selection_successor(ledger,new_plan,evidence):
     _authorized(ledger);_selection_authorized(evidence=evidence)
     from ada.state.selection_successor_bridge import verify_bridge
+    bridge = new_plan.get('selection_successor', {}).get('bridge', {})
+    _require_selection_review(ledger, bridge)
     with ledger.sender_guard(),ledger.transaction():
         _checked(ledger);prior=snapshot(ledger)
-        bridge=new_plan.get('selection_successor',{}).get('bridge')
         if new_plan!=upgrade_selection_successor_plan(ledger.plan,prior,bridge):
             raise ValueError('priority_selection_successor_amendment_changed')
         verify_bridge(ledger,bridge)
