@@ -1145,6 +1145,10 @@ def register(ledger,manifest):
     future=policy.future_reservation(plan,values)
     policy.check_affordability(state['accounted_micros'],0,future['protected_micros'],plan)
     if 'selection_successor' in ledger.plan:
+        from ada.cli_gate_a_priority import manifest_for, materials
+        freeze = ledger._selection_successor_freeze
+        if manifest != manifest_for(ledger, freeze, unit, *materials(freeze, unit)):
+            raise ValueError('selection_successor_registration_manifest_changed')
         require_selection_credential(manifest['model_config']['credential_ref'])
 
 

@@ -177,15 +177,24 @@ def test_unusable_launch_credential_cannot_consume_unique_run(tmp_path, monkeypa
             pytest.fail('window opened without a launch credential')
 
 
-@pytest.mark.parametrize('done', [False, True])
-def test_resume_without_key_leaves_active_run_intact_and_allows_terminal_report(tmp_path, monkeypatch, done):
+@pytest.mark.parametrize(('checkpoint', 'may_run_locally'), [
+    ({'done': False}, False),
+    ({'done': True}, True),
+    ({'pending_effect': True}, True),
+    ({'phase': 'reporting', 'acceptance': {'passed': True},
+      'stop_reason': 'REQUIREMENT_ACCEPTANCE_COMPLETE'}, True),
+    ({'phase': 'reporting', 'acceptance': {'passed': True},
+      'stop_reason': 'INCOMPLETE_OR_UNRESOLVED'}, False),
+])
+def test_resume_without_key_leaves_active_run_intact_and_allows_local_reports(
+        tmp_path, monkeypatch, checkpoint, may_run_locally):
     from ada import cli_gate_a
 
-    unit = entry.policy.QUALIFICATION
-    checkpoint = {'done': done}
+    unit = entry.policy.FULL
     reports = []
     store = SimpleNamespace(run_id='original', directory=tmp_path, load=lambda: checkpoint.copy(), events=list)
-    context = {'store': store, 'model': object(), 'case': None, 'source': None, 'knowledge': None, 'manifest': {}}
+    context = {'store': store, 'model': object(), 'case': None, 'source': None, 'knowledge': None,
+               'manifest': {'execute_approved_plan': True}}
 
     @contextmanager
     def session(*args, **kwargs):
@@ -195,16 +204,17 @@ def test_resume_without_key_leaves_active_run_intact_and_allows_terminal_report(
     monkeypatch.setattr(runtime, '_authorized', lambda: None)
     monkeypatch.setattr(cli_gate_a, 'git', lambda *args: '')
     monkeypatch.setattr(cli_gate_a, 'save_report', lambda directory, result: reports.append(result))
+    monkeypatch.setattr(cli_gate_a, 'runner', lambda directory: None)
     monkeypatch.setattr(entry, 'session', session)
     monkeypatch.setattr(entry, 'ReadinessTools', lambda *args, **kwargs: None)
 
     def report(*args, **kwargs):
-        assert done, 'active run reached the graph without a key'
+        assert may_run_locally, 'active run reached the graph without a key'
         return {'stop_reason': 'ALREADY_TERMINAL'}
 
     monkeypatch.setattr(entry, 'run', report)
     args = (tmp_path, tmp_path, tmp_path, tmp_path, unit)
-    if done:
+    if may_run_locally:
         assert entry.execute_unit(*args, execute=True, resume=True)['run_id'] == 'original'
         assert reports == [{'stop_reason': 'ALREADY_TERMINAL'}]
     else:

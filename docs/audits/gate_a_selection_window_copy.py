@@ -105,6 +105,9 @@ def main():
             projections.append({'unit':unit,'wire_bytes':wire,'conservative_input_tokens':len(body)+512,
                                 'projection_sha256':digest(payload),'host_history_absent':True})
         with closing(ReadinessStore(runs)) as store:
+            changed_manifest=denied(lambda:ledger.register_run(store.run_id,dict(manifest, source_version='wrong')),
+                                    'registration_manifest_changed')
+            assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
             with patch.dict(os.environ):
                 os.environ.pop(credential_name,None)
                 no_credential=denied(lambda:ledger.register_run(store.run_id,manifest),'credential_unavailable')
@@ -165,6 +168,7 @@ def main():
         'recovery_reuses_ledger_review_attestation':True,
         'recovery_without_api_credential':True,
         'registration_without_credential_rejected_without_writing':no_credential,
+        'registration_with_changed_manifest_rejected_without_writing':changed_manifest,
         'historical_contexts_readonly':13,'historical_journals_unchanged':True,
         'actual_entry_initial_projections':projections,
         'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),

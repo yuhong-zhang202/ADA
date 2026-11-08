@@ -1226,10 +1226,19 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
                 store.close()
                 raise
         ctx = contexts[unit]; store = ctx['store']; model = ctx['model']
-        if resume and 'selection_successor' in freeze and not (store.load() or {}).get('done'):
-            # A nonterminal resume can advance from local replay to a new request.
-            # Fail before entering the graph, where a model error is terminal.
-            runtime.require_selection_credential(configuration(unit).credential_ref)
+        if resume and 'selection_successor' in freeze:
+            checkpoint = store.load() or {}
+            # Match the frozen readiness.run() paths that return before the graph.
+            pending_report = (
+                ctx['manifest'].get('execute_approved_plan')
+                and checkpoint.get('phase') == 'reporting' and checkpoint.get('acceptance')
+                and checkpoint.get('stop_reason') in {
+                    'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING', 'ACCEPTANCE_NOT_SATISFIED',
+                    'REQUIREMENT_ACCEPTANCE_COMPLETE', 'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED'}
+            )
+            if not (checkpoint.get('done') or checkpoint.get('pending_effect') or pending_report):
+                # An active resume can advance from local replay to a new request.
+                runtime.require_selection_credential(configuration(unit).credential_ref)
         if ctx['case']:
             envelope = copy.deepcopy(ctx['case'].envelope)
             role = 'owner' if envelope['role'] == 'planning_owner' else 'ada'
