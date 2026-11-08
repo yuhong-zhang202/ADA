@@ -8,6 +8,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
 from contextlib import contextmanager
@@ -343,8 +344,17 @@ def require_selection_review(root, code):
     root = Path(root)
     try:
         receipt = json.loads(read_bytes(root / 'docs/reports/gate_a_selection_window_review.json'))
-        raw = read_bytes(root / '.local/gate-a-selection-window-20261108/code-review-final-rollout.jsonl',
-                         8388608)
+        rollout = Path(receipt['review_rollout_path'])
+        # Use the Codex application's original session journal, outside the
+        # checkout, within the host account's trust boundary. Workspace inputs
+        # cannot replace the review record, just as they cannot grant budget.
+        if (len(rollout.parts) != 4
+                or any(not part.isascii() or not part.isdecimal() or len(part) != width
+                       for part, width in zip(rollout.parts[:3], (4, 2, 2)))
+                or not rollout.name.startswith('rollout-')
+                or not rollout.name.endswith('-' + receipt['review_session_id'] + '.jsonl')):
+            raise ValueError('selection_review_session_path_invalid')
+        raw = read_bytes(Path.home() / '.codex/sessions' / rollout, 8388608)
         events = [json.loads(line) for line in raw.splitlines()]
         meta = [v['payload'] for v in events if v['type'] == 'session_meta']
         completed = [v['payload'] for v in events if v['type'] == 'event_msg'
@@ -974,7 +984,7 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
 
 
 @contextmanager
-def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, start_selection=False):
+def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_unit=None, resume=False):
     if mutate:
         if not execute:
             raise PermissionError('priority_explicit_execute_required')
@@ -984,11 +994,14 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, star
         raise ValueError(blockers(freeze)[0])
     reviewed_code = (require_selection_review(root, freeze['code'])
                      if mutate and 'selection_successor' in freeze else None)
+    if (reviewed_code is not None and run_unit is not None
+            and not os.environ.get(configuration(run_unit).credential_ref[4:])):
+        raise PermissionError('selection_successor_credential_unavailable')
     reader = ReadOnlyLedger(stage)
     try:
         old_plan = reader.plan
         if (mutate and 'selection_successor' in freeze and 'selection_successor' not in old_plan
-                and not start_selection):
+                and (run_unit != policy.QUALIFICATION or resume)):
             raise PermissionError('selection_successor_first_qualification_start_required')
         if old_plan.get('version') != runtime.VERSION and runtime.snapshot(reader) != freeze['prior_snapshot']:
             raise ValueError('priority_original_ledger_changed')
@@ -1122,7 +1135,7 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
     if git(root, 'status', '--porcelain'):
         raise ValueError('formal_run_requires_committed_clean_code')
     with session(root, stage, freeze_path, runs, execute=execute, mutate=True,
-                 start_selection=unit == policy.QUALIFICATION and not resume) as (ledger, freeze, contexts):
+                 run_unit=unit, resume=resume) as (ledger, freeze, contexts):
         for ctx in contexts.values():
             for event in ctx['store'].events():
                 if event['kind'] != 'priority_interface_checked' or not event['payload']['checks']['errors']:

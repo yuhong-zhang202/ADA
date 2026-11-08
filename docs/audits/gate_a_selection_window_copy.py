@@ -53,8 +53,9 @@ def main():
     # The simulated review attestation applies only to these copied files.
     # The executable blocks both socket and provider transport before main.
     with patch.object(entry,'require_selection_review',lambda root,code:digest(code)), \
+            patch.dict('os.environ',{entry.configuration(policy.QUALIFICATION).credential_ref[4:]:'SOFTWARE_COPY_ONLY'}), \
             entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
-                          start_selection=True) as (ledger,frozen,contexts):
+                          run_unit=policy.QUALIFICATION) as (ledger,frozen,contexts):
         plan,records,state=runtime._checked(ledger);future=policy.future_reservation(plan,records)
         assert state['accounted_micros']+future['protected_micros']==40764312
         assert future['protected_requests']==46 and len(contexts)==13

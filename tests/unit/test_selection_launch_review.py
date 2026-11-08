@@ -1,5 +1,6 @@
 import json
 from hashlib import sha256
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -28,16 +29,19 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
     from ada import cli_gate_a
 
     code = {'src/ada/cli_gate_a_priority.py': 'a' * 64}
-    logs = tmp_path / '.local/gate-a-selection-window-20261108'
-    logs.mkdir(parents=True)
-    rollout = logs / 'code-review-final-rollout.jsonl'
+    app_home = tmp_path / 'app-home'
+    monkeypatch.setattr(Path, 'home', lambda: app_home)
     path = tmp_path / 'docs/reports/gate_a_selection_window_review.json'
     path.parent.mkdir(parents=True)
     commit = 'a' * 40
     session_id = 'software-review-session'
+    relative = '2026/11/08/rollout-software-review-session.jsonl'
+    rollout = app_home / '.codex/sessions' / relative
+    rollout.parent.mkdir(parents=True)
     base = runtime.SELECTION_AUTHORIZATION['proposal_commit']
     receipt = {'decision': 'PASS_NO_OPEN_FINDINGS', 'reviewed_commit': commit,
                'review_session_id': session_id,
+               'review_rollout_path': relative,
                'proposal_sha256': runtime.SELECTION_AUTHORIZATION['proposal_sha256'],
                'reviewed_code_sha256': digest(code)}
 
@@ -63,6 +67,12 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
     record({'overall_correctness': 'patch is incorrect', 'findings': [{'title': 'P1'}]})
     with pytest.raises(PermissionError, match='launch_review_changed'):
         entry.require_selection_review(tmp_path, code)
+    record({'overall_correctness': 'patch is correct', 'findings': []})
+    workspace_copy = tmp_path / '.local/code-review-final-rollout.jsonl'
+    workspace_copy.parent.mkdir()
+    rollout.rename(workspace_copy)
+    with pytest.raises(PermissionError, match='launch_review_required'):
+        entry.require_selection_review(tmp_path, code)
 
 
 def test_first_selection_amendment_cannot_run_from_review_command(tmp_path, monkeypatch):
@@ -80,3 +90,21 @@ def test_first_selection_amendment_cannot_run_from_review_command(tmp_path, monk
     with pytest.raises(PermissionError, match='first_qualification_start_required'):
         with entry.session(tmp_path, tmp_path, tmp_path, tmp_path, execute=True, mutate=True):
             pytest.fail('review command created a window')
+
+
+def test_missing_launch_credential_cannot_consume_unique_run(tmp_path, monkeypatch):
+    monkeypatch.setattr(entry, 'load_freeze', lambda *args: {
+        'selection_successor': {}, 'qualification': {}, 'code': {},
+    })
+    monkeypatch.setattr(entry, 'require_selection_review', lambda *args: 'f' * 64)
+    monkeypatch.delenv(entry.configuration(entry.policy.QUALIFICATION).credential_ref[4:], raising=False)
+
+    def forbidden(*args):
+        pytest.fail('missing credential reached the ledger')
+
+    monkeypatch.setattr(entry, 'StageLedger', forbidden)
+    monkeypatch.setattr(entry, 'ReadOnlyLedger', forbidden)
+    with pytest.raises(PermissionError, match='credential_unavailable'):
+        with entry.session(tmp_path, tmp_path, tmp_path, tmp_path, execute=True, mutate=True,
+                           run_unit=entry.policy.QUALIFICATION):
+            pytest.fail('window opened without a launch credential')
