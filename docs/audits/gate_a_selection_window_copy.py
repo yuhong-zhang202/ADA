@@ -1,0 +1,149 @@
+"""Validate the actual approved transition on a fresh copy; no provider or Key."""
+from pathlib import Path
+from contextlib import closing
+import argparse
+import hashlib
+import json
+import shutil
+import socket
+import sqlite3
+from unittest.mock import patch
+from ada import cli_gate_a_priority as entry
+from ada.adapters.catalog import canonical,digest
+from ada.state import priority_delivery_runtime as runtime,priority_delivery_budget as policy
+from ada.state.readiness_store import ReadinessStore
+from ada.state.control import Reservation
+from scripts.mapping_history_compatibility import table_hashes
+
+
+def denied(call,contains):
+    try:call()
+    except ValueError as exc:
+        if contains not in str(exc):raise
+        return str(exc)
+    raise AssertionError('expected_rejection_missing')
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    for key in ('root','stage','runs','old-freeze','qualification','output'):
+        parser.add_argument('--'+key,type=Path,required=True)
+    args=parser.parse_args();args.output.mkdir()
+    interface=json.loads(entry.read_bytes(args.qualification/'interface-freeze.json'))
+    assert digest(interface)=='ceda37f00b785c68ee1fea02130069b33614482383471099119b294c52d2410d'
+    current=entry.implementation(args.root);prior=interface['implementation']
+    changed={p for p in set(current)|set(prior) if current.get(p)!=prior.get(p)}
+    assert changed=={'src/ada/cli_gate_a_priority.py','src/ada/state/priority_delivery_budget.py',
+        'src/ada/state/priority_delivery_runtime.py','src/ada/state/selection_successor_budget.py',
+        'src/ada/state/selection_successor_bridge.py'}
+    stage=args.output/'stage';stage.mkdir();runs=args.output/'runs'
+    with closing(entry.ReadOnlyLedger(args.stage)) as original:
+        before=runtime.snapshot(original)
+        with sqlite3.connect(stage/'gate-a-issue30.sqlite') as target:original.db.backup(target)
+    shutil.copytree(args.runs,runs)
+    # New authorized grants, separate from the immutable preparation and software grants.
+    grants=args.output/'authorized-grants.json'
+    entry.write_new(grants,{'version':'knowledge-grants-v1','documents':{
+        name:{'local_roles':['ada'],'cloud_roles':['ada']} for name in ('analysis-method','enterprise-rules')}})
+    freeze=args.output/'freeze.json'
+    prepared=entry.prepare_representation_successor(args.root,stage,freeze,args.old_freeze,args.runs,
+        selection=True,case=args.qualification/'case.json',corpus=args.qualification/'knowledge/corpus.json',grants=grants)
+    with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True) as (ledger,frozen,contexts):
+        plan,records,state=runtime._checked(ledger);future=policy.future_reservation(plan,records)
+        assert state['accounted_micros']+future['protected_micros']==40764312
+        assert future['protected_requests']==46 and len(contexts)==13
+        assert ledger.plan['limits']['stage']==dict(calls=469,input_tokens=8769776,output_tokens=1854592,cost_micros=41000000)
+        assert ledger.plan['max_runs']==63
+        assert all(ctx['store'].connection.execute('PRAGMA query_only').fetchone()[0] for ctx in contexts.values())
+        historical={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
+        old=contexts[policy.REPRESENTATION_RETIRED_QUALIFICATION]
+        reviews=[json.loads(e['payload']['report_text'])['decision'] for e in old['store'].events()
+                 if e['kind']=='priority_review_completed']
+        assert reviews==['NOT_MET','NOT_MET']
+        retired=contexts[policy.SELECTION_RETIRED_QUALIFICATION]['store']
+        assert retired.load()['stop_reason']=='INCOMPLETE_MODEL_nonrepairable_contract_error'
+        old_request=ledger.request(retired.run_id+':ada:0')
+        assert runtime.request_config(ledger,retired.run_id,old_request['id'])['max_input_tokens']==20000
+        old_resume=denied(lambda:runtime.request_config(ledger,retired.run_id,retired.run_id+':ada:1'),
+                          'historical_run_sealed')
+        full_source,full_knowledge,_=entry.materials(frozen,policy.FULL)
+        full=entry.manifest_for(ledger,frozen,policy.FULL,full_source,full_knowledge)
+        early_full=denied(lambda:ledger.register_run('unadmitted-full',full),'qualification_incomplete')
+        source,knowledge,case=entry.materials(frozen,policy.QUALIFICATION)
+        manifest=entry.manifest_for(ledger,frozen,policy.QUALIFICATION,source,knowledge,case)
+        assert manifest['normal_source_review']=='normal-source-review-v1'
+        assert manifest['relation_representation']=='shared-context-selections-v2'
+        from ada.agent.readiness import context
+        from ada.state import reference_delivery,relation_reasoning
+        projections=[]
+        for unit,src,kn,m in ((policy.QUALIFICATION,source,knowledge,manifest),
+                              (policy.FULL,full_source,full_knowledge,full)):
+            s={'manifest':m,'source_version':src.version,'phase':'requirement_analysis','requirements':[],
+               'evidence':[],'model_calls':0,'tool_calls':0,'discovered':False,'gate_denials':0,
+               'alignments':0,'pending_effect':False,'done':False}
+            reference_delivery.initialize(s,kn);relation_reasoning.initialize(s)
+            envelope=context(src,s)
+            adapter=entry.ReadinessModel(entry.configuration(unit),entry.HTTPSJSONTransport())
+            adapter.interface_version='thin-contract-v1'
+            adapter.bind_audit_policy(m['audit_policy']);adapter.bind_mapping_policy(m['mapping_policy'])
+            adapter.bind_reference_policy(m['reference_policy']);adapter.bind_knowledge(kn)
+            adapter.bind_thin_request('offline-projection:ada:0');payload=adapter.project(envelope)
+            body=canonical(payload);wire=len(json.dumps(payload,separators=(',',':')).encode())
+            assert (len(body)+512)*10<=20000*9 and wire*10<=262144*9
+            for forbidden in ('host-rubric','NOT_MET','priority_authorization','historical_tables','old_freeze'):
+                assert forbidden.encode() not in body
+            projections.append({'unit':unit,'wire_bytes':wire,'conservative_input_tokens':len(body)+512,
+                                'projection_sha256':digest(payload),'host_history_absent':True})
+        with closing(ReadinessStore(runs)) as store:
+            ledger.register_run(store.run_id,manifest)
+            ctx=entry.bind_context(ledger,frozen,store,policy.QUALIFICATION)
+            assert ctx['source'].version==source.version
+            rid=store.run_id+':ada:0'
+            assert runtime.request_config(ledger,store.run_id,rid)['max_input_tokens']==20000
+            new_restart=denied(lambda:ledger.register_run('second-qualification',manifest),'restart_forbidden')
+            history=runtime.verify_history(ledger);plan_after=digest(ledger.plan)
+            assert runtime.snapshot(ledger)['historical_tables']['requests']==before['historical_tables']['requests']
+            # Only the copy receives a synthetic settlement. The priced slot and
+            # settlement reuse go through the actual ledger, with transport disabled.
+            reservation=Reservation(**policy.amount(20000))
+            projection=projections[0]['projection_sha256']
+            with ledger.sender_guard():
+                assert ledger.reserve(rid,store.run_id,'requirements','ada',projection,reservation) is None
+                assert ledger.settle(rid,{'input_tokens':10,'output_tokens':20},180,'SOFTWARE_COPY_ONLY')
+            usage=ledger.usage()
+            assert historical=={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
+    reopened=entry.preflight(args.root,stage,freeze,runs)
+    with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True) as (ledger,_,contexts):
+        current=contexts[policy.QUALIFICATION]['store'].run_id
+        assert current==store.run_id and ledger.usage()==usage
+        assert runtime.request_config(ledger,current,current+':ada:1')['max_input_tokens']==100000
+        with ledger.sender_guard():
+            saved=ledger.reserve(rid,current,'requirements','ada',projection,reservation)
+        assert saved['status']=='SETTLED' and saved['response']=='SOFTWARE_COPY_ONLY' and ledger.usage()==usage
+        assert runtime.verify_history(ledger)==history
+        assert historical=={key:table_hashes(contexts[key]['store'].connection) for key in historical}
+    # A different normal case cannot reuse the approved freeze, even if its hash is updated.
+    tampered=json.loads(freeze.read_bytes())
+    tampered['qualification']=tampered['selection_successor']['old_freeze']['qualification']
+    bad=args.output/'changed-case-freeze.json';entry.write_new(bad,tampered,compact=True)
+    changed_case=denied(lambda:entry.load_freeze(args.root,bad),'qualification_materials_changed')
+    with closing(entry.ReadOnlyLedger(args.stage)) as original:
+        assert runtime.snapshot(original)==before
+    result={'status':'PASS_ORIGINAL_LEDGER_COPY_ONLY','model_api_calls':0,'original_unchanged':True,
+        'original_fingerprint':before['ledger_fingerprint'],'prepared':prepared,'reopened':reopened,
+        'future':future,'accounted_micros':state['accounted_micros'],'worst_total_micros':40764312,
+        'history_chain':history,'new_plan_sha256':plan_after,'semantic_pass':False,
+        'old_semantic_reports':reviews,'early_full_rejected':early_full,'changed_case_rejected':changed_case,
+        'retired_resume_rejected':old_resume,'new_qualification_restart_rejected':new_restart,
+        'same_run_settled_slot_reused_without_second_charge':True,'synthetic_settlement_only_on_copy':True,
+        'historical_contexts_readonly':13,'historical_journals_unchanged':True,
+        'actual_entry_initial_projections':projections,
+        'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),
+        'case_sha256':hashlib.sha256(entry.read_bytes(args.qualification/'case.json')).hexdigest()}
+    entry.write_new(args.output/'receipt.json',result)
+    print(json.dumps(result,ensure_ascii=False))
+
+
+if __name__=='__main__':
+    def deny(*a,**k):raise AssertionError('offline_network_forbidden')
+    with patch.object(socket.socket,'connect',deny),patch.object(entry.HTTPSJSONTransport,'post',deny):main()

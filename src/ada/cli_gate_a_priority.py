@@ -299,6 +299,42 @@ def representation_qualification(record):
     load_knowledge(record['knowledge'])
 
 
+def selection_approval(root):
+    runtime._selection_authorized()
+    authority = runtime.SELECTION_AUTHORIZATION
+    if hashlib.sha256(read_bytes(Path(root) / authority['proposal_path'])).hexdigest() != authority['proposal_sha256']:
+        raise ValueError('selection_successor_approval_proposal_changed')
+    interface = json.loads(read_bytes(Path(root) /
+        '.local/gate-a-selection-qualification-20261029/interface-freeze.json'))
+    if digest(interface) != 'ceda37f00b785c68ee1fea02130069b33614482383471099119b294c52d2410d':
+        raise ValueError('selection_successor_interface_freeze_changed')
+    plumbing = {'src/ada/cli_gate_a_priority.py', 'src/ada/state/priority_delivery_budget.py',
+                'src/ada/state/priority_delivery_runtime.py', 'src/ada/state/selection_successor_budget.py',
+                'src/ada/state/selection_successor_bridge.py'}
+    current, frozen = implementation(root), interface['implementation']
+    if ({k: v for k, v in current.items() if k not in plumbing}
+            != {k: v for k, v in frozen.items() if k not in plumbing}
+            or hashlib.sha256(read_bytes(Path(root) / 'knowledge/analysis-method-v1.json')).hexdigest()
+                != interface['method_sha256']):
+        raise ValueError('selection_successor_business_implementation_changed')
+
+
+def selection_qualification(record):
+    """Pin approved normal inputs only; no rubric or historical answer is loaded."""
+    if (set(record) != {'case_path', 'source_version', 'knowledge'}
+            or hashlib.sha256(read_bytes(record['case_path'])).hexdigest()
+               != 'ba9740d398220537729bf522aec0f853a02a420bd250fdbf0cf19fa4303ccf58'
+            or record['source_version'] != 'ebd8d9d2eebdc283335ee575e0e33eea800c97dd77f206b993263a27d1a1cc5a'
+            or record['knowledge']['corpus_sha256'] != '3506d275001f6ba28d96840beeea13a96834fa79e6d214566a7c25edf8bfcc4f'
+            or record['knowledge']['enterprise'] != 'gate-a-synthetic'
+            or json.loads(read_bytes(record['knowledge']['grants'])) != {
+                'version': 'knowledge-grants-v1', 'documents': {
+                    name: {'local_roles': ['ada'], 'cloud_roles': ['ada']}
+                    for name in ('analysis-method', 'enterprise-rules')}}):
+        raise ValueError('selection_successor_qualification_materials_changed')
+    load_knowledge(record['knowledge'])
+
+
 def load_freeze(root, path):
     coverage = coverage_admission(root)
     freeze = json.loads(read_bytes(path, 4194304))
@@ -320,7 +356,20 @@ def load_freeze(root, path):
             unit: digest(interface_material(module.build(unit))) for unit in policy.COMPATIBILITY}:
         raise ValueError('priority_interfaces_changed')
     proposed = policy.proposal(freeze['prior_snapshot'])
-    if 'representation_successor' in freeze:
+    if 'selection_successor' in freeze:
+        from ada.state import selection_successor_bridge as successor
+        value = freeze['selection_successor']; old = value.get('old_freeze')
+        if (set(value) != {'old_freeze', 'prior_snapshot'} or digest(old) != successor.OLD_FREEZE
+                or {k: v for k, v in freeze.items() if k not in {'code', 'proposed_policy', 'selection_successor', 'qualification'}}
+                != {k: v for k, v in old.items() if k not in {'code', 'proposed_policy', 'qualification'}}):
+            raise ValueError('selection_successor_materials_changed')
+        selection_approval(root)
+        selection_qualification(freeze['qualification'])
+        proposed = copy.deepcopy(old['proposed_policy'])
+        proposed['selection_successor'] = copy.deepcopy(policy.SELECTION_SUCCESSOR)
+        for key in ('max_stage_input_tokens', 'max_stage_output_tokens'):
+            proposed[key] = policy.SELECTION_SUCCESSOR[key]
+    elif 'representation_successor' in freeze:
         from ada.state import representation_successor_bridge as successor
         value = freeze['representation_successor']; old = value.get('old_freeze')
         if (set(value) != {'old_freeze', 'prior_snapshot'} or digest(old) != successor.OLD_FREEZE
@@ -392,29 +441,38 @@ def load_freeze(root, path):
     return freeze
 
 
-def prepare_representation_successor(root, stage, output, old_path, runs, *, case, corpus, grants):
+def prepare_representation_successor(root, stage, output, old_path, runs, *, case, corpus, grants, selection=False):
     """Read-only preparation of the approved pair; amendment happens separately."""
-    from ada.state import representation_successor_bridge as bridge
+    if selection:
+        from ada.state import selection_successor_bridge as bridge
+        window, window_policy = 'selection_successor', policy.SELECTION_SUCCESSOR
+        approve, validate = selection_approval, selection_qualification
+        upgrade = runtime.upgrade_selection_successor_plan
+    else:
+        from ada.state import representation_successor_bridge as bridge
+        window, window_policy = 'representation_successor', policy.REPRESENTATION_SUCCESSOR
+        approve, validate = representation_approval, representation_qualification
+        upgrade = runtime.upgrade_representation_successor_plan
     old = json.loads(read_bytes(old_path, 4194304))
     if digest(old) != bridge.OLD_FREEZE:
-        raise ValueError('representation_successor_old_freeze_changed')
-    representation_approval(root)
+        raise ValueError(window + '_old_freeze_changed')
+    approve(root)
     source = Source(old['environment'], case)
     qualification = {'case_path': str(Path(case).resolve()), 'source_version': source.version,
         'knowledge': knowledge_inputs(corpus, grants, old['knowledge']['enterprise'], source)}
-    representation_qualification(qualification)
+    validate(qualification)
     reader = ReadOnlyLedger(stage); contexts = {}
     try:
         freeze = copy.deepcopy(old)
         freeze['code'] = implementation(root)
         freeze['qualification'] = qualification
-        freeze['representation_successor'] = {'old_freeze': old, 'prior_snapshot': runtime.snapshot(reader)}
-        freeze['proposed_policy']['representation_successor'] = copy.deepcopy(policy.REPRESENTATION_SUCCESSOR)
+        freeze[window] = {'old_freeze': old, 'prior_snapshot': runtime.snapshot(reader)}
+        freeze['proposed_policy'][window] = copy.deepcopy(window_policy)
         for key in ('max_stage_input_tokens', 'max_stage_output_tokens'):
-            freeze['proposed_policy'][key] = policy.REPRESENTATION_SUCCESSOR[key]
+            freeze['proposed_policy'][key] = window_policy[key]
         contexts = rebind_runs(reader, freeze, runs, validate=False, readonly=True)
         receipt = bridge.bind(reader, freeze, contexts)
-        proposed = runtime.upgrade_representation_successor_plan(reader.plan, freeze['representation_successor']['prior_snapshot'], receipt)
+        proposed = upgrade(reader.plan, freeze[window]['prior_snapshot'], receipt)
         runtime.verify_history(reader)
     finally:
         for ctx in contexts.values(): ctx['store'].close()
@@ -423,7 +481,7 @@ def prepare_representation_successor(root, stage, output, old_path, runs, *, cas
     # not evidence. Compact serialization stays within the existing read cap.
     write_new(output, freeze, compact=True)
     load_freeze(root, output)
-    return {'status': 'REPRESENTATION_SUCCESSOR_PREPARED_NOT_SENT', 'model_api_calls': 0,
+    return {'status': window.upper() + '_PREPARED_NOT_SENT', 'model_api_calls': 0,
             'freeze_sha256': digest(freeze), 'bridge_sha256': digest(receipt),
             'historical_interfaces': len(receipt['compatibility']),
             'max_stage_requests': proposed['limits']['stage']['calls'], 'max_stage_runs': proposed['max_runs']}
@@ -605,6 +663,13 @@ def bound_capacity(ctx):
 
 def preflight(root, stage, freeze_path, runs=None):
     freeze = load_freeze(root, freeze_path)
+    if 'selection_successor' in freeze:
+        if runs is None: raise ValueError('selection_successor_original_runs_required')
+        with session(root, stage, freeze_path, runs) as (ledger, _, contexts):
+            return {'status': 'SELECTION_SUCCESSOR_READ_ONLY_CHECKED', 'model_api_calls': 0,
+                    'paid_enabled': False, 'gate_a_pass': False, 'stage_usage': ledger.usage(),
+                    'freeze_sha256': digest(freeze),
+                    'bridge_sha256': digest(ledger._selection_successor_bridge)}
     if 'representation_successor' in freeze:
         if runs is None: raise ValueError('representation_successor_original_runs_required')
         with session(root, stage, freeze_path, runs) as (ledger, _, contexts):
@@ -709,7 +774,8 @@ def manifest_for(ledger, freeze, unit, source, knowledge, case=None):
         result['relation_reasoning'] = 'relation-reasoning-v3'
     if 'representation_successor' in freeze and case is None:
         result['normal_source_review'] = 'normal-source-review-v1'
-        result['relation_representation'] = 'shared-context-fields-v1'
+        result['relation_representation'] = ('shared-context-selections-v2'
+            if 'selection_successor' in freeze else 'shared-context-fields-v1')
     result.update(plan=copy.deepcopy(ledger.plan), code=freeze['code'], source_version=source.version,
         budget_window=unit, model_config=runtime.expected_config(policy.SCHEDULES[unit][0]),
         priority_workflow_freeze=digest(freeze))
@@ -723,8 +789,13 @@ def bind_context(ledger, freeze, store, unit, *, transport=None):
     from ada.domain.action_audit import policy_from_manifest
     from ada.state import staging_successor_bridge as staging_successor
     from ada.state import representation_successor_bridge as representation_successor
-    representation_historical = 'representation_successor' in freeze and store.run_id in representation_successor.PINS
-    effective_freeze = freeze['representation_successor']['old_freeze'] if representation_historical else freeze
+    from ada.state import selection_successor_bridge as selection_successor
+    selection_historical = 'selection_successor' in freeze and store.run_id in selection_successor.PINS
+    effective_freeze = freeze['selection_successor']['old_freeze'] if selection_historical else freeze
+    representation_historical = ('representation_successor' in effective_freeze
+                                 and store.run_id in representation_successor.PINS)
+    if representation_historical:
+        effective_freeze = effective_freeze['representation_successor']['old_freeze']
     staging_historical = 'staging_successor' in effective_freeze and store.run_id in staging_successor.PINS
     if staging_historical:
         effective_freeze = effective_freeze['staging_successor']['old_freeze']
@@ -754,11 +825,12 @@ def bind_context(ledger, freeze, store, unit, *, transport=None):
     model = StageAccountedModel(adapter, ledger, store.run_id, lambda: runtime._authorized(ledger),
         allow_contract_repair_send=bound or unit in (policy.QUALIFICATION, policy.FULL))
     model.bind_repair_store(store)
-    if historical or mapping_historical or reference_historical or staging_historical or representation_historical:
+    if historical or mapping_historical or reference_historical or staging_historical or representation_historical or selection_historical:
         from types import SimpleNamespace
         expected = manifest_for(SimpleNamespace(plan=saved['plan']), effective_freeze,
                                 unit, source, knowledge, case)
-        pins = (representation_successor.PINS if representation_historical else
+        pins = (selection_successor.PINS if selection_historical else
+                representation_successor.PINS if representation_historical else
                 staging_successor.PINS if staging_historical else
                 reference_successor.PINS if reference_historical else
                 mapping_successor.PINS if mapping_historical else successor.PINS)
@@ -782,6 +854,7 @@ def bind_context(ledger, freeze, store, unit, *, transport=None):
 
 def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly=False):
     """Reconstruct all host callbacks from code, never from a serialized callable."""
+    from ada.state import selection_successor_bridge as selection_successor
     contexts = {}
     try:
         for run_id, body in ledger.db.execute('SELECT id,manifest FROM runs ORDER BY rowid').fetchall():
@@ -803,13 +876,16 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
             from ada.state import representation_successor_bridge as representation_successor
             if 'representation_successor' in freeze and run_id == representation_successor.FAILED_QUALIFICATION:
                 key = policy.REPRESENTATION_RETIRED_QUALIFICATION
+            if 'selection_successor' in freeze and run_id == selection_successor.FAILED_QUALIFICATION:
+                key = policy.SELECTION_RETIRED_QUALIFICATION
             if key in contexts:
                 raise ValueError('priority_run_restart_forbidden')
             historical = (('audit_successor' in freeze and run_id in successor.PINS)
                           or ('mapping_successor' in freeze and run_id in mapping_successor.PINS)
                           or ('reference_successor' in freeze and run_id in reference_successor.PINS)
                           or ('staging_successor' in freeze and run_id in staging_successor.PINS)
-                          or ('representation_successor' in freeze and run_id in representation_successor.PINS))
+                          or ('representation_successor' in freeze and run_id in representation_successor.PINS)
+                          or ('selection_successor' in freeze and run_id in selection_successor.PINS))
             store = (ReadOnlyReadinessStore(runs, run_id) if readonly or historical
                      else ReadinessStore(runs, run_id))
             try:
@@ -819,7 +895,9 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
                 raise
         if not validate:
             return contexts
-        if 'representation_successor' in freeze:
+        if 'selection_successor' in freeze:
+            selection_successor.bind(ledger, freeze, contexts)
+        elif 'representation_successor' in freeze:
             representation_successor.bind(ledger, freeze, contexts)
         elif 'staging_successor' in freeze:
             staging_successor.bind(ledger, freeze, contexts)
@@ -873,6 +951,19 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False):
     ledger = StageLedger(stage, old_plan) if mutate else ReadOnlyLedger(stage)
     contexts = {}
     try:
+        if 'selection_successor' in freeze:
+            from ada.state import selection_successor_bridge as bridge
+            contexts = rebind_runs(ledger, freeze, runs, validate=False, readonly=not mutate)
+            receipt = bridge.bind(ledger, freeze, contexts)
+            if 'selection_successor' not in old_plan:
+                if runtime.snapshot(ledger) != freeze['selection_successor']['prior_snapshot']:
+                    raise ValueError('selection_successor_original_ledger_changed')
+                proposed = runtime.upgrade_selection_successor_plan(old_plan, freeze['selection_successor']['prior_snapshot'], receipt)
+                if mutate: ledger.amend_plan(proposed, runtime.SELECTION_AUTHORIZATION)
+            runtime._checked(ledger)
+            runtime._admissions(ledger)
+            yield ledger, freeze, contexts
+            return
         if 'representation_successor' in freeze:
             from ada.state import representation_successor_bridge as bridge
             contexts = rebind_runs(ledger, freeze, runs, validate=False, readonly=not mutate)
@@ -1152,7 +1243,7 @@ def export_stages(contexts, unit, output):
 def main(argv=None):
     from ada.cli_gate_a import project_root, shared_stage
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=['prepare', 'prepare-recovery', 'prepare-audit-successor', 'prepare-mapping-successor', 'prepare-reference-successor', 'prepare-staging-successor', 'prepare-representation-successor', 'preflight', 'run', 'review', 'export-stages'])
+    parser.add_argument('operation', choices=['prepare', 'prepare-recovery', 'prepare-audit-successor', 'prepare-mapping-successor', 'prepare-reference-successor', 'prepare-staging-successor', 'prepare-representation-successor', 'prepare-selection-successor', 'preflight', 'run', 'review', 'export-stages'])
     parser.add_argument('--freeze', type=Path, required=True)
     parser.add_argument('--runs', type=Path, default=Path('.local/gate-a/priority-runs'))
     parser.add_argument('--unit', choices=policy.UNITS)
@@ -1171,11 +1262,12 @@ def main(argv=None):
     parser.add_argument('--previous-report-sha256')
     args = parser.parse_args(argv)
     root = project_root(); stage = shared_stage(root)
-    if args.operation == 'prepare-representation-successor':
+    if args.operation in ('prepare-representation-successor', 'prepare-selection-successor'):
         if not all((args.previous_freeze, args.qualification_case, args.qualification_corpus, args.qualification_grants)):
-            parser.error('prepare-representation-successor requires previous-freeze and qualification case/corpus/grants')
+            parser.error(args.operation + ' requires previous-freeze and qualification case/corpus/grants')
         result = prepare_representation_successor(root, stage, args.freeze, args.previous_freeze, args.runs,
-            case=args.qualification_case, corpus=args.qualification_corpus, grants=args.qualification_grants)
+            case=args.qualification_case, corpus=args.qualification_corpus, grants=args.qualification_grants,
+            selection=args.operation == 'prepare-selection-successor')
     elif args.operation == 'prepare-staging-successor':
         if not args.previous_freeze: parser.error('prepare-staging-successor requires --previous-freeze')
         result = prepare_staging_successor(root, stage, args.freeze, args.previous_freeze, args.runs)

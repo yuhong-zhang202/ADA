@@ -18,6 +18,8 @@ from ada.state.reference_successor_budget import REFERENCE_AUTHORIZATION,REFEREN
 from ada.state.staging_successor_budget import STAGING_AUTHORIZATION,STAGING_BASELINE
 from ada.state.representation_successor_budget import REPRESENTATION_AUTHORIZATION,REPRESENTATION_BASELINE
 
+from ada.state.selection_successor_budget import SELECTION_AUTHORIZATION, SELECTION_BASELINE
+
 VERSION=policy.VERSION
 AUTHORIZATION={
     'version':'priority-human-authorization-v1',
@@ -104,6 +106,8 @@ def _authorized(ledger=None,evidence=None):
         _staging_authorized(ledger)
     if ledger is not None and 'representation_successor' in ledger.plan:
         _representation_authorized(ledger)
+    if ledger is not None and 'selection_successor' in ledger.plan:
+        _selection_authorized(ledger)
 
 
 def _bound_authorized(ledger=None,evidence=None):
@@ -160,6 +164,15 @@ def _representation_authorized(ledger=None,evidence=None):
         raise PermissionError('priority_representation_successor_authorization_changed')
 
 
+def _selection_authorized(ledger=None,evidence=None):
+    if SELECTION_AUTHORIZATION is None:
+        raise PermissionError('priority_selection_successor_not_authorized')
+    if evidence is not None and evidence!=SELECTION_AUTHORIZATION:
+        raise PermissionError('priority_selection_successor_authorization_changed')
+    if ledger is not None and ledger.plan.get('selection_authorization')!=SELECTION_AUTHORIZATION:
+        raise PermissionError('priority_selection_successor_authorization_changed')
+
+
 def snapshot(ledger):
     """Hash original SQLite contents without exporting response/source material."""
     body=ledger.db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0]
@@ -202,6 +215,8 @@ def upgrade_plan(previous,prior_snapshot):
 
 
 def amend(ledger,new_plan,evidence):
+    if 'selection_successor' in new_plan:
+        return _amend_selection_successor(ledger, new_plan, evidence)
     if 'representation_successor' in new_plan:
         return _amend_representation_successor(ledger,new_plan,evidence)
     if 'staging_successor' in new_plan:
@@ -543,6 +558,54 @@ def _amend_representation_successor(ledger,new_plan,evidence):
     ledger.plan=json.loads(new)
 
 
+def upgrade_selection_successor_plan(previous,prior_snapshot,bridge):
+    """Only accounting/authorization changes; preserve the six-step contract."""
+    _selection_authorized()
+    if (hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest()
+            !=policy.SELECTION_SUCCESSOR['prior_plan_sha256']
+            or 'selection_successor' in previous or previous.get('version')!=VERSION
+            or previous.get('representation_authorization')!=REPRESENTATION_AUTHORIZATION
+            or not policy.representation_successor(previous.get('priority_policy'))):
+        raise ValueError('priority_selection_successor_predecessor_changed')
+    if (not isinstance(prior_snapshot,dict)
+            or any(prior_snapshot.get(k)!=v or type(prior_snapshot.get(k)) is not int
+                   for k,v in SELECTION_BASELINE.items())
+            or prior_snapshot.get('plan_sha256')!=policy.SELECTION_SUCCESSOR['prior_plan_sha256']
+            or prior_snapshot.get('ledger_fingerprint')!=policy.SELECTION_SUCCESSOR['prior_ledger_fingerprint']):
+        raise ValueError('priority_selection_successor_baseline_changed')
+    policy.check_unknowns(prior_snapshot.get('unknowns'));_history_descriptor(prior_snapshot)
+    from ada.state.selection_successor_bridge import validate_bridge_shape
+    validate_bridge_shape(bridge)
+    value=copy.deepcopy(previous)
+    value['priority_policy']['selection_successor']=copy.deepcopy(policy.SELECTION_SUCCESSOR)
+    value['selection_successor']={'baseline':copy.deepcopy(prior_snapshot),'bridge':copy.deepcopy(bridge)}
+    value['selection_authorization']=copy.deepcopy(SELECTION_AUTHORIZATION)
+    for key in ('max_stage_input_tokens','max_stage_output_tokens'):
+        value['priority_policy'][key]=policy.SELECTION_SUCCESSOR[key]
+    value['limits']['stage']={'calls':469,'input_tokens':8769776,
+        'output_tokens':1854592,'cost_micros':41000000}
+    value['max_runs']=63
+    return value
+
+
+def _amend_selection_successor(ledger,new_plan,evidence):
+    _authorized(ledger);_selection_authorized(evidence=evidence)
+    from ada.state.selection_successor_bridge import verify_bridge
+    with ledger.sender_guard(),ledger.transaction():
+        _checked(ledger);prior=snapshot(ledger)
+        bridge=new_plan.get('selection_successor',{}).get('bridge')
+        if new_plan!=upgrade_selection_successor_plan(ledger.plan,prior,bridge):
+            raise ValueError('priority_selection_successor_amendment_changed')
+        verify_bridge(ledger,bridge)
+        if ledger.db.execute("SELECT 1 FROM priority_admissions WHERE kind='qualification'").fetchone():
+            raise ValueError('priority_selection_successor_old_qualification_admission')
+        old=json.dumps(ledger.plan,sort_keys=True);new=json.dumps(new_plan,sort_keys=True)
+        ledger.db.execute('INSERT INTO plan_amendments VALUES(NULL,?,?,?,?)',
+            (old,new,json.dumps(evidence,sort_keys=True),datetime.now(timezone.utc).isoformat()))
+        ledger.db.execute('UPDATE plan SET body=? WHERE singleton=1',(new,))
+    ledger.plan=json.loads(new)
+
+
 def _history_descriptor(baseline):
     tables=baseline.get('historical_tables')
     if (not isinstance(tables,dict) or not {'plan','plan_amendments','requests','runs'}<=set(tables)
@@ -564,6 +627,19 @@ def verify_history(ledger):
     preserved by the exact v30 amendment record, whose predecessor hash is pinned.
     """
     history_plan=ledger.plan
+    if 'selection_successor' in history_plan:
+        _selection_authorized(ledger)
+        prior=ledger.db.execute('SELECT previous_plan,evidence FROM plan_amendments WHERE new_plan=?',
+            (json.dumps(history_plan,sort_keys=True),)).fetchall()
+        if (len(prior)!=1 or json.loads(prior[0][1])!=SELECTION_AUTHORIZATION
+                or hashlib.sha256(prior[0][0].encode()).hexdigest()!=policy.SELECTION_SUCCESSOR['prior_plan_sha256']):
+            raise ValueError('priority_selection_successor_amendment_changed')
+        baseline=history_plan['selection_successor']['baseline']
+        bridge=history_plan['selection_successor']['bridge']
+        if history_plan!=upgrade_selection_successor_plan(json.loads(prior[0][0]),baseline,bridge):
+            raise ValueError('priority_selection_successor_plan_changed')
+        _verify_snapshot_rows(ledger,baseline,prior[0][0])
+        history_plan=json.loads(prior[0][0])
     if 'representation_successor' in history_plan:
         _representation_authorized(ledger)
         prior=ledger.db.execute('SELECT previous_plan,evidence FROM plan_amendments WHERE new_plan=?',
@@ -747,7 +823,7 @@ def _manifest(ledger,run_id):
 
 def retired_run_ids(ledger):
     """Historical identities are readable, but have no remaining send slots."""
-    successor=(ledger.plan.get('representation_successor') or ledger.plan.get('staging_successor') or ledger.plan.get('reference_successor') or ledger.plan.get('mapping_successor')
+    successor=(ledger.plan.get('selection_successor') or ledger.plan.get('representation_successor') or ledger.plan.get('staging_successor') or ledger.plan.get('reference_successor') or ledger.plan.get('mapping_successor')
                or ledger.plan.get('audit_text_successor'))
     return frozenset(successor['bridge']['preserved_manifests']) if successor else frozenset()
 
@@ -755,10 +831,11 @@ def retired_run_ids(ledger):
 def active_records(ledger):
     """Keep the failed qualification in accounting, not in active admission."""
     return [item for item in records(ledger)
-            if item['unit'] not in {policy.RETIRED_QUALIFICATION,policy.MAPPING_RETIRED_QUALIFICATION,policy.REFERENCE_RETIRED_QUALIFICATION,policy.STAGING_RETIRED_QUALIFICATION,policy.REPRESENTATION_RETIRED_QUALIFICATION}]
+            if item['unit'] not in {policy.RETIRED_QUALIFICATION,policy.MAPPING_RETIRED_QUALIFICATION,policy.REFERENCE_RETIRED_QUALIFICATION,policy.STAGING_RETIRED_QUALIFICATION,policy.REPRESENTATION_RETIRED_QUALIFICATION,policy.SELECTION_RETIRED_QUALIFICATION}]
 
 
 def _unit(ledger,manifest,run_id=None):
+    selected=ledger.plan.get('selection_successor')
     represented=ledger.plan.get('representation_successor')
     if 'relation_representation' in manifest and not represented:
         raise ValueError('priority_relation_representation_paid_window_not_authorized')
@@ -771,14 +848,17 @@ def _unit(ledger,manifest,run_id=None):
     same_plan=manifest.get('plan')==ledger.plan
     reference=ledger.plan.get('reference_successor')
     mapping=ledger.plan.get('mapping_successor')
-    successor=represented or staged or reference or mapping or ledger.plan.get('audit_text_successor')
+    successor=selected or represented or staged or reference or mapping or ledger.plan.get('audit_text_successor')
     historical=False
     if successor:
         bridge=successor['bridge']
         historical=(run_id is not None and bridge['preserved_manifests'].get(run_id)==digest(manifest))
         if historical:
             same_plan=True
-        elif represented and any(manifest.get(key)!=policy.REPRESENTATION_SUCCESSOR[key]
+        elif selected and any(manifest.get(key) != policy.SELECTION_SUCCESSOR[key]
+                              for key in ('relation_reasoning', 'normal_source_review', 'relation_representation')):
+            raise ValueError('priority_selection_manifest_changed')
+        elif represented and not selected and any(manifest.get(key)!=policy.REPRESENTATION_SUCCESSOR[key]
                                  for key in ('relation_reasoning','normal_source_review','relation_representation')):
             raise ValueError('priority_representation_manifest_changed')
         elif staged and manifest.get('relation_reasoning')!='relation-reasoning-v3':
@@ -892,6 +972,12 @@ def records(ledger):
                 raise ValueError('priority_representation_retired_qualification_changed')
             # Transport/contract completed; semantic NOT_MET remains in the sealed journal.
             unit=policy.REPRESENTATION_RETIRED_QUALIFICATION
+        elif (policy.selection_successor(ledger.plan.get('priority_policy'))
+                and run_id == policy.SELECTION_SUCCESSOR['retired_qualification_run_id']):
+            if unit != policy.QUALIFICATION or len(rows) != 1 or claim:
+                raise ValueError('priority_selection_retired_qualification_changed')
+            rows[0].update(error='host_contract_rejected', repair_eligible=False)
+            unit = policy.SELECTION_RETIRED_QUALIFICATION
         result.append({'unit':unit,'run_id':run_id,'requests':rows})
     return result
 
@@ -925,6 +1011,9 @@ def _checked(ledger):
     if 'representation_successor' in ledger.plan:
         from ada.state.representation_successor_bridge import verify_bridge
         verify_bridge(ledger,ledger.plan['representation_successor']['bridge'])
+    if 'selection_successor' in ledger.plan:
+        from ada.state.selection_successor_bridge import verify_bridge
+        verify_bridge(ledger, ledger.plan['selection_successor']['bridge'])
     values=records(ledger);state=policy.validate_sequence(plan,values,unknowns=unknowns(ledger))
     policy.validate_ledger_totals(plan,values,current_totals(ledger))
     return plan,values,state
@@ -1008,7 +1097,10 @@ def register(ledger,manifest):
     unit=_unit(ledger,manifest);plan,values,state=_checked(ledger)
     if unit in state['units']:raise ValueError('priority_run_restart_forbidden')
     recovery=ledger.plan.get('bound_reference_recovery')
-    if 'representation_successor' in ledger.plan:
+    if 'selection_successor' in ledger.plan:
+        if manifest['priority_workflow_freeze'] != ledger.plan['selection_successor']['bridge']['current_workflow_freeze']:
+            raise ValueError('priority_workflow_freeze_changed')
+    elif 'representation_successor' in ledger.plan:
         if manifest['priority_workflow_freeze']!=ledger.plan['representation_successor']['bridge']['current_workflow_freeze']:
             raise ValueError('priority_workflow_freeze_changed')
     elif 'staging_successor' in ledger.plan:
