@@ -55,6 +55,22 @@ def main():
     # The simulated review attestation applies only to these copied files.
     # The executable blocks both socket and provider transport before main.
     software_review={'code_sha256':digest(current), 'reviewed_commit':'a'*40, 'review_rollout_sha256':'b'*64}
+    from ada.state import selection_successor_bridge as selection_bridge
+    with closing(entry.ReadOnlyLedger(stage)) as reader:
+        old_plan = reader.plan
+    with closing(entry.StageLedger(stage, old_plan)) as ledger:
+        frozen = entry.load_freeze(args.root, freeze)
+        contexts = entry.rebind_runs(ledger, frozen, runs, validate=False, readonly=True)
+        try:
+            binding = selection_bridge.bind(ledger, frozen, contexts)
+            binding['compatibility'] = [{'unit': row['unit']} for row in binding['compatibility']]
+            changed_binding = denied(lambda: ledger.amend_plan(
+                runtime.upgrade_selection_successor_plan(old_plan, before, binding, software_review),
+                runtime.SELECTION_AUTHORIZATION), 'selection_successor_host_binding_changed')
+            assert runtime.snapshot(ledger) == before
+        finally:
+            for ctx in contexts.values():
+                ctx['store'].close()
     with patch.object(entry,'require_selection_review',side_effect=[software_review, PermissionError('copy_review_absent')]), \
             patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
         try:
@@ -179,6 +195,7 @@ def main():
         'registration_without_credential_rejected_without_writing':no_credential,
         'registration_with_changed_manifest_rejected_without_writing':changed_manifest,
         'amendment_without_independent_review_verification_rejected_without_writing':True,
+        'amendment_with_mutated_binding_rejected_without_writing':changed_binding,
         'historical_contexts_readonly':13,'historical_journals_unchanged':True,
         'actual_entry_initial_projections':projections,
         'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),
