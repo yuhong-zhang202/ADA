@@ -52,189 +52,207 @@ def main():
     prepared=entry.prepare_representation_successor(args.root,stage,freeze,args.old_freeze,args.runs,
         selection=True,case=args.qualification/'case.json',corpus=args.qualification/'knowledge/corpus.json',grants=grants)
     credential_name=entry.configuration(policy.QUALIFICATION).credential_ref[4:]
-    # The simulated review attestation applies only to these copied files.
-    # The executable blocks both socket and provider transport before main.
-    software_review={'code_sha256':digest(current), 'reviewed_commit':'a'*40,
-                     'review_rollout_sha256':'b'*64, 'paid_execution':False}
-    from ada.state import selection_successor_bridge as selection_bridge
-    with closing(entry.ReadOnlyLedger(stage)) as reader:
-        old_plan = reader.plan
-    with closing(entry.StageLedger(stage, old_plan)) as ledger:
-        frozen = entry.load_freeze(args.root, freeze)
-        contexts = entry.rebind_runs(ledger, frozen, runs, validate=False, readonly=True)
+    # Only this network-disabled copy process substitutes the approved journal path.
+    with patch.object(runtime,'SELECTION_RUNS_DIRECTORY',runs.resolve()):
+        # The simulated review attestation applies only to these copied files.
+        # The executable blocks both socket and provider transport before main.
+        software_review={'code_sha256':digest(current), 'reviewed_commit':'a'*40,
+                         'review_rollout_sha256':'b'*64, 'paid_execution':False}
+        from ada.state import selection_successor_bridge as selection_bridge
+        with closing(entry.ReadOnlyLedger(stage)) as reader:
+            old_plan = reader.plan
+        with closing(entry.StageLedger(stage, old_plan)) as ledger:
+            frozen = entry.load_freeze(args.root, freeze)
+            contexts = entry.rebind_runs(ledger, frozen, runs, validate=False, readonly=True)
+            try:
+                binding = selection_bridge.bind(ledger, frozen, contexts)
+                binding['compatibility'] = [{'unit': row['unit']} for row in binding['compatibility']]
+                changed_binding = denied(lambda: ledger.amend_plan(
+                    runtime.upgrade_selection_successor_plan(old_plan, before, binding, software_review),
+                    runtime.SELECTION_AUTHORIZATION), 'selection_successor_host_binding_changed')
+                assert runtime.snapshot(ledger) == before
+                binding = selection_bridge.bind(ledger, frozen, contexts)
+                assert binding['compatibility'][0]['new_provider_calls'] == 0
+                binding['compatibility'][0]['new_provider_calls'] = False
+                typed_binding = denied(lambda: ledger.amend_plan(
+                    runtime.upgrade_selection_successor_plan(old_plan, before, binding, software_review),
+                    runtime.SELECTION_AUTHORIZATION), 'selection_successor_host_binding_changed')
+                assert runtime.snapshot(ledger) == before
+                binding = selection_bridge.bind(ledger, frozen, contexts)
+                proposed = runtime.upgrade_selection_successor_plan(old_plan, before, binding, software_review)
+                proposed['selection_successor']['baseline']['runs'] = float(before['runs'])
+                with patch.object(entry,'require_selection_review',return_value=software_review), \
+                        patch.object(runtime,'require_selection_execution'), \
+                        patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
+                    typed_plan = denied(lambda: ledger.amend_plan(proposed, runtime.SELECTION_AUTHORIZATION),
+                                        'selection_successor_amendment_changed')
+                assert runtime.snapshot(ledger) == before
+            finally:
+                for ctx in contexts.values():
+                    ctx['store'].close()
         try:
-            binding = selection_bridge.bind(ledger, frozen, contexts)
-            binding['compatibility'] = [{'unit': row['unit']} for row in binding['compatibility']]
-            changed_binding = denied(lambda: ledger.amend_plan(
-                runtime.upgrade_selection_successor_plan(old_plan, before, binding, software_review),
-                runtime.SELECTION_AUTHORIZATION), 'selection_successor_host_binding_changed')
-            assert runtime.snapshot(ledger) == before
-            binding = selection_bridge.bind(ledger, frozen, contexts)
-            proposed = runtime.upgrade_selection_successor_plan(old_plan, before, binding, software_review)
-            proposed['selection_successor']['baseline']['runs'] = float(before['runs'])
-            with patch.object(entry,'require_selection_review',return_value=software_review), \
-                    patch.object(runtime,'require_selection_execution'), \
-                    patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
-                typed_plan = denied(lambda: ledger.amend_plan(proposed, runtime.SELECTION_AUTHORIZATION),
-                                    'selection_successor_amendment_changed')
-            assert runtime.snapshot(ledger) == before
-        finally:
-            for ctx in contexts.values():
-                ctx['store'].close()
-    with patch.object(entry,'require_selection_review',side_effect=[software_review, PermissionError('copy_review_absent')]), \
-            patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
-        try:
-            with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,run_unit=policy.QUALIFICATION):
-                raise AssertionError('amendment reused the caller-provided proof')
+            with entry.session(args.root,stage,freeze,args.output/'wrong-runs',execute=True,mutate=True,
+                               run_unit=policy.QUALIFICATION):
+                raise AssertionError('wrong run directory reached the writer')
         except PermissionError as exc:
-            assert str(exc)=='copy_review_absent'
-    with closing(entry.ReadOnlyLedger(stage)) as reader:
-        assert runtime.snapshot(reader)==before
-    with patch.object(entry,'require_selection_review',return_value=software_review), \
-            patch.object(runtime,'require_selection_execution'), \
-            patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}), \
-            entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
-                          run_unit=policy.QUALIFICATION) as (ledger,frozen,contexts):
-        plan,records,state=runtime._checked(ledger);future=policy.future_reservation(plan,records)
-        assert state['accounted_micros']+future['protected_micros']==40764312
-        assert future['protected_requests']==46 and len(contexts)==13
-        assert ledger.plan['limits']['stage']==dict(calls=469,input_tokens=8769776,output_tokens=1854592,cost_micros=41000000)
-        assert ledger.plan['max_runs']==63
-        assert all(ctx['store'].connection.execute('PRAGMA query_only').fetchone()[0] for ctx in contexts.values())
-        historical={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
-        old=contexts[policy.REPRESENTATION_RETIRED_QUALIFICATION]
-        reviews=[json.loads(e['payload']['report_text'])['decision'] for e in old['store'].events()
-                 if e['kind']=='priority_review_completed']
-        assert reviews==['NOT_MET','NOT_MET']
-        retired=contexts[policy.SELECTION_RETIRED_QUALIFICATION]['store']
-        assert retired.load()['stop_reason']=='INCOMPLETE_MODEL_nonrepairable_contract_error'
-        old_request=ledger.request(retired.run_id+':ada:0')
-        assert runtime.request_config(ledger,retired.run_id,old_request['id'])['max_input_tokens']==20000
-        old_resume=denied(lambda:runtime.request_config(ledger,retired.run_id,retired.run_id+':ada:1'),
-                          'historical_run_sealed')
-        full_source,full_knowledge,_=entry.materials(frozen,policy.FULL)
-        full=entry.manifest_for(ledger,frozen,policy.FULL,full_source,full_knowledge)
-        early_full=denied(lambda:ledger.register_run('unadmitted-full',full),'qualification_incomplete')
-        source,knowledge,case=entry.materials(frozen,policy.QUALIFICATION)
-        manifest=entry.manifest_for(ledger,frozen,policy.QUALIFICATION,source,knowledge,case)
-        assert manifest['normal_source_review']=='normal-source-review-v1'
-        assert manifest['relation_representation']=='shared-context-selections-v2'
-        from ada.agent.readiness import context
-        from ada.state import reference_delivery,relation_reasoning
-        projections=[]
-        for unit,src,kn,m in ((policy.QUALIFICATION,source,knowledge,manifest),
-                              (policy.FULL,full_source,full_knowledge,full)):
-            s={'manifest':m,'source_version':src.version,'phase':'requirement_analysis','requirements':[],
-               'evidence':[],'model_calls':0,'tool_calls':0,'discovered':False,'gate_denials':0,
-               'alignments':0,'pending_effect':False,'done':False}
-            reference_delivery.initialize(s,kn);relation_reasoning.initialize(s)
-            envelope=context(src,s)
-            adapter=entry.ReadinessModel(entry.configuration(unit),entry.HTTPSJSONTransport())
-            adapter.interface_version='thin-contract-v1'
-            adapter.bind_audit_policy(m['audit_policy']);adapter.bind_mapping_policy(m['mapping_policy'])
-            adapter.bind_reference_policy(m['reference_policy']);adapter.bind_knowledge(kn)
-            adapter.bind_thin_request('offline-projection:ada:0');payload=adapter.project(envelope)
-            body=canonical(payload);wire=len(json.dumps(payload,separators=(',',':')).encode())
-            assert (len(body)+512)*10<=20000*9 and wire*10<=262144*9
-            for forbidden in ('host-rubric','NOT_MET','priority_authorization','historical_tables','old_freeze'):
-                assert forbidden.encode() not in body
-            projections.append({'unit':unit,'wire_bytes':wire,'conservative_input_tokens':len(body)+512,
-                                'projection_sha256':digest(payload),'host_history_absent':True})
-        with closing(ReadinessStore(runs)) as store:
-            invalid_id = denied(lambda:ledger.register_run(None,manifest),
-                                'selection_successor_invalid_run_id')
-            store.save({'manifest': 'not_this_run'})
-            stale_journal = denied(lambda:ledger.register_run(store.run_id,manifest,store=store),
-                                   'selection_successor_new_run_journal_not_empty')
-            store.connection.execute('DELETE FROM checkpoint')
-            store.connection.commit()
-            assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
-            changed_manifest=denied(lambda:ledger.register_run(store.run_id,dict(manifest, source_version='wrong')),
-                                    'registration_manifest_changed')
-            assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
-            with patch.dict(os.environ):
-                os.environ.pop(credential_name,None)
-                no_credential=denied(lambda:ledger.register_run(store.run_id,manifest),'credential_unavailable')
-            assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
-            missing_journal = denied(lambda:ledger.register_run('0'*32,manifest),
-                                     'selection_successor_open_run_journal_required')
-            assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
-            ledger.register_run(store.run_id,manifest,store=store)
-            ctx=entry.bind_context(ledger,frozen,store,policy.QUALIFICATION)
-            assert ctx['source'].version==source.version
-            rid=store.run_id+':ada:0'
-            assert runtime.request_config(ledger,store.run_id,rid)['max_input_tokens']==20000
-            new_restart=denied(lambda:ledger.register_run('second-qualification',manifest),'restart_forbidden')
-            history=runtime.verify_history(ledger);plan_after=digest(ledger.plan)
-            assert runtime.snapshot(ledger)['historical_tables']['requests']==before['historical_tables']['requests']
-            # Only the copy receives a synthetic settlement. The priced slot and
-            # settlement reuse go through the actual ledger, with transport disabled.
-            reservation=Reservation(**policy.amount(20000))
-            projection=projections[0]['projection_sha256']
-            with ledger.sender_guard():
-                assert ledger.reserve(rid,store.run_id,'requirements','ada',projection,reservation) is None
-                assert ledger.settle(rid,{'input_tokens':10,'output_tokens':20},180,'SOFTWARE_COPY_ONLY')
-            usage=ledger.usage()
-            assert historical=={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
-    reopened=entry.preflight(args.root,stage,freeze,runs)
-    with patch.dict(os.environ), \
-            patch.object(entry,'require_selection_review',side_effect=AssertionError('review journal reopened')):
-        os.environ.pop(credential_name,None)
-        assert credential_name not in os.environ
-        with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
-                           run_unit=policy.QUALIFICATION,resume=True) as (ledger,_,contexts):
-            current=contexts[policy.QUALIFICATION]['store'].run_id
-            assert current==store.run_id and ledger.usage()==usage
-            assert runtime.request_config(ledger,current,current+':ada:1')['max_input_tokens']==100000
-            with ledger.sender_guard():
-                saved=ledger.reserve(rid,current,'requirements','ada',projection,reservation)
-            assert saved['status']=='SETTLED' and saved['response']=='SOFTWARE_COPY_ONLY' and ledger.usage()==usage
-            assert runtime.verify_history(ledger)==history
-            assert historical=={key:table_hashes(contexts[key]['store'].connection) for key in historical}
-            with patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
-                software_send = denied(lambda: ledger.reserve(current+':ada:1',current,
-                    'requirements','ada','0'*64,Reservation(**policy.amount(100000))),
-                    'selection_successor_software_only')
-            assert ledger.usage() == usage
-    # A different normal case cannot reuse the approved freeze, even if its hash is updated.
-    tampered=json.loads(freeze.read_bytes())
-    tampered['qualification']=tampered['selection_successor']['old_freeze']['qualification']
-    bad=args.output/'changed-case-freeze.json';entry.write_new(bad,tampered,compact=True)
-    changed_case=denied(lambda:entry.load_freeze(args.root,bad),'qualification_materials_changed')
-    tampered=json.loads(freeze.read_bytes())
-    tampered['qualification']['knowledge']['as_of']='2026-10-21'
-    tampered['qualification']['knowledge'].pop('identity')
-    bad=args.output/'changed-clock-freeze.json';entry.write_new(bad,tampered,compact=True)
-    changed_clock=denied(lambda:entry.load_freeze(args.root,bad),'qualification_materials_changed')
-    with closing(entry.ReadOnlyLedger(args.stage)) as original:
-        assert runtime.snapshot(original)==before
-    result={'status':'PASS_ORIGINAL_LEDGER_COPY_ONLY','model_api_calls':0,'original_unchanged':True,
-        'original_fingerprint':before['ledger_fingerprint'],'prepared':prepared,'reopened':reopened,
-        'future':future,'accounted_micros':state['accounted_micros'],'worst_total_micros':40764312,
-        'history_chain':history,'new_plan_sha256':plan_after,'semantic_pass':False,
-        'old_semantic_reports':reviews,'early_full_rejected':early_full,'changed_case_rejected':changed_case,
-        'retired_resume_rejected':old_resume,'new_qualification_restart_rejected':new_restart,
-        'changed_clock_without_identity_rejected':changed_clock,
-        'copy_only_review_attestation':True,'private_output_mode':oct(args.output.stat().st_mode & 0o777),
-        'software_copy_new_reservation_rejected':software_send,
-        'spending_boundary_mocked_only_for_offline_copy_positive_paths':True,
-        'same_run_settled_slot_reused_without_second_charge':True,'synthetic_settlement_only_on_copy':True,
-        'recovery_reuses_ledger_review_attestation':True,
-        'recovery_without_api_credential':True,
-        'registration_without_credential_rejected_without_writing':no_credential,
-        'registration_with_changed_manifest_rejected_without_writing':changed_manifest,
-        'amendment_without_independent_review_verification_rejected_without_writing':True,
-        'amendment_with_mutated_binding_rejected_without_writing':changed_binding,
-        'amendment_with_float_baseline_rejected_without_writing':typed_plan,
-        'registration_without_open_journal_rejected_without_writing':missing_journal,
-        'registration_with_null_id_rejected_without_writing':invalid_id,
-        'registration_with_stale_checkpoint_rejected_without_writing':stale_journal,
-        'historical_contexts_readonly':13,'historical_journals_unchanged':True,
-        'actual_entry_initial_projections':projections,
-        'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),
-        'case_sha256':hashlib.sha256(entry.read_bytes(args.qualification/'case.json')).hexdigest()}
-    entry.write_new(args.output/'receipt.json',result)
-    print(json.dumps(result,ensure_ascii=False))
+            assert str(exc)=='selection_successor_original_runs_required'
+        with patch.object(entry,'require_selection_review',side_effect=[software_review, PermissionError('copy_review_absent')]), \
+                patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
+            try:
+                with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,run_unit=policy.QUALIFICATION):
+                    raise AssertionError('amendment reused the caller-provided proof')
+            except PermissionError as exc:
+                assert str(exc)=='copy_review_absent'
+        with closing(entry.ReadOnlyLedger(stage)) as reader:
+            assert runtime.snapshot(reader)==before
+        with patch.object(entry,'require_selection_review',return_value=software_review), \
+                patch.object(runtime,'require_selection_execution'), \
+                patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}), \
+                entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
+                              run_unit=policy.QUALIFICATION) as (ledger,frozen,contexts):
+            plan,records,state=runtime._checked(ledger);future=policy.future_reservation(plan,records)
+            assert state['accounted_micros']+future['protected_micros']==40764312
+            assert future['protected_requests']==46 and len(contexts)==13
+            assert ledger.plan['limits']['stage']==dict(calls=469,input_tokens=8769776,output_tokens=1854592,cost_micros=41000000)
+            assert ledger.plan['max_runs']==63
+            assert all(ctx['store'].connection.execute('PRAGMA query_only').fetchone()[0] for ctx in contexts.values())
+            historical={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
+            old=contexts[policy.REPRESENTATION_RETIRED_QUALIFICATION]
+            reviews=[json.loads(e['payload']['report_text'])['decision'] for e in old['store'].events()
+                     if e['kind']=='priority_review_completed']
+            assert reviews==['NOT_MET','NOT_MET']
+            retired=contexts[policy.SELECTION_RETIRED_QUALIFICATION]['store']
+            assert retired.load()['stop_reason']=='INCOMPLETE_MODEL_nonrepairable_contract_error'
+            old_request=ledger.request(retired.run_id+':ada:0')
+            assert runtime.request_config(ledger,retired.run_id,old_request['id'])['max_input_tokens']==20000
+            old_resume=denied(lambda:runtime.request_config(ledger,retired.run_id,retired.run_id+':ada:1'),
+                              'historical_run_sealed')
+            full_source,full_knowledge,_=entry.materials(frozen,policy.FULL)
+            full=entry.manifest_for(ledger,frozen,policy.FULL,full_source,full_knowledge)
+            early_full=denied(lambda:ledger.register_run('unadmitted-full',full),'qualification_incomplete')
+            source,knowledge,case=entry.materials(frozen,policy.QUALIFICATION)
+            manifest=entry.manifest_for(ledger,frozen,policy.QUALIFICATION,source,knowledge,case)
+            assert manifest['normal_source_review']=='normal-source-review-v1'
+            assert manifest['relation_representation']=='shared-context-selections-v2'
+            from ada.agent.readiness import context
+            from ada.state import reference_delivery,relation_reasoning
+            projections=[]
+            for unit,src,kn,m in ((policy.QUALIFICATION,source,knowledge,manifest),
+                                  (policy.FULL,full_source,full_knowledge,full)):
+                s={'manifest':m,'source_version':src.version,'phase':'requirement_analysis','requirements':[],
+                   'evidence':[],'model_calls':0,'tool_calls':0,'discovered':False,'gate_denials':0,
+                   'alignments':0,'pending_effect':False,'done':False}
+                reference_delivery.initialize(s,kn);relation_reasoning.initialize(s)
+                envelope=context(src,s)
+                adapter=entry.ReadinessModel(entry.configuration(unit),entry.HTTPSJSONTransport())
+                adapter.interface_version='thin-contract-v1'
+                adapter.bind_audit_policy(m['audit_policy']);adapter.bind_mapping_policy(m['mapping_policy'])
+                adapter.bind_reference_policy(m['reference_policy']);adapter.bind_knowledge(kn)
+                adapter.bind_thin_request('offline-projection:ada:0');payload=adapter.project(envelope)
+                body=canonical(payload);wire=len(json.dumps(payload,separators=(',',':')).encode())
+                assert (len(body)+512)*10<=20000*9 and wire*10<=262144*9
+                for forbidden in ('host-rubric','NOT_MET','priority_authorization','historical_tables','old_freeze'):
+                    assert forbidden.encode() not in body
+                projections.append({'unit':unit,'wire_bytes':wire,'conservative_input_tokens':len(body)+512,
+                                    'projection_sha256':digest(payload),'host_history_absent':True})
+            with closing(ReadinessStore(runs)) as store:
+                invalid_id = denied(lambda:ledger.register_run(None,manifest),
+                                    'selection_successor_invalid_run_id')
+                store.save({'manifest': 'not_this_run'})
+                stale_journal = denied(lambda:ledger.register_run(store.run_id,manifest,store=store),
+                                       'selection_successor_new_run_journal_not_empty')
+                store.connection.execute('DELETE FROM checkpoint')
+                store.connection.commit()
+                assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
+                changed_manifest=denied(lambda:ledger.register_run(store.run_id,dict(manifest, source_version='wrong')),
+                                        'registration_manifest_changed')
+                assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
+                with patch.dict(os.environ):
+                    os.environ.pop(credential_name,None)
+                    no_credential=denied(lambda:ledger.register_run(store.run_id,manifest),'credential_unavailable')
+                assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
+                missing_journal = denied(lambda:ledger.register_run('0'*32,manifest),
+                                         'selection_successor_open_run_journal_required')
+                assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
+                ledger.register_run(store.run_id,manifest,store=store)
+                ctx=entry.bind_context(ledger,frozen,store,policy.QUALIFICATION)
+                assert ctx['source'].version==source.version
+                rid=store.run_id+':ada:0'
+                assert runtime.request_config(ledger,store.run_id,rid)['max_input_tokens']==20000
+                new_restart=denied(lambda:ledger.register_run('second-qualification',manifest),'restart_forbidden')
+                history=runtime.verify_history(ledger);plan_after=digest(ledger.plan)
+                assert runtime.snapshot(ledger)['historical_tables']['requests']==before['historical_tables']['requests']
+                # Only the copy receives a synthetic settlement. The priced slot and
+                # settlement reuse go through the actual ledger, with transport disabled.
+                reservation=Reservation(**policy.amount(20000))
+                projection=projections[0]['projection_sha256']
+                with ledger.sender_guard():
+                    assert ledger.reserve(rid,store.run_id,'requirements','ada',projection,reservation) is None
+                    assert ledger.settle(rid,{'input_tokens':10,'output_tokens':20},180,'SOFTWARE_COPY_ONLY')
+                usage=ledger.usage()
+                assert historical=={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
+        reopened=entry.preflight(args.root,stage,freeze,runs)
+        with patch.dict(os.environ), \
+                patch.object(entry,'require_selection_review',side_effect=AssertionError('review journal reopened')):
+            os.environ.pop(credential_name,None)
+            assert credential_name not in os.environ
+            with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
+                               run_unit=policy.QUALIFICATION,resume=True) as (ledger,_,contexts):
+                current=contexts[policy.QUALIFICATION]['store'].run_id
+                assert current==store.run_id and ledger.usage()==usage
+                assert runtime.request_config(ledger,current,current+':ada:1')['max_input_tokens']==100000
+                with ledger.sender_guard():
+                    saved=ledger.reserve(rid,current,'requirements','ada',projection,reservation)
+                assert saved['status']=='SETTLED' and saved['response']=='SOFTWARE_COPY_ONLY' and ledger.usage()==usage
+                assert runtime.verify_history(ledger)==history
+                assert historical=={key:table_hashes(contexts[key]['store'].connection) for key in historical}
+                with patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
+                    software_send = denied(lambda: ledger.reserve(current+':ada:1',current,
+                        'requirements','ada','0'*64,Reservation(**policy.amount(100000))),
+                        'selection_successor_software_only')
+                assert ledger.usage() == usage
+        # A different normal case cannot reuse the approved freeze, even if its hash is updated.
+        tampered=json.loads(freeze.read_bytes())
+        tampered['qualification']=tampered['selection_successor']['old_freeze']['qualification']
+        bad=args.output/'changed-case-freeze.json';entry.write_new(bad,tampered,compact=True)
+        changed_case=denied(lambda:entry.load_freeze(args.root,bad),'qualification_materials_changed')
+        tampered=json.loads(freeze.read_bytes())
+        tampered['qualification']['knowledge']['as_of']='2026-10-21'
+        tampered['qualification']['knowledge'].pop('identity')
+        bad=args.output/'changed-clock-freeze.json';entry.write_new(bad,tampered,compact=True)
+        changed_clock=denied(lambda:entry.load_freeze(args.root,bad),'qualification_materials_changed')
+        with closing(entry.ReadOnlyLedger(args.stage)) as original:
+            assert runtime.snapshot(original)==before
+        result={'status':'PASS_ORIGINAL_LEDGER_COPY_ONLY','model_api_calls':0,'original_unchanged':True,
+            'original_fingerprint':before['ledger_fingerprint'],'prepared':prepared,'reopened':reopened,
+            'future':future,'accounted_micros':state['accounted_micros'],'worst_total_micros':40764312,
+            'history_chain':history,'new_plan_sha256':plan_after,'semantic_pass':False,
+            'old_semantic_reports':reviews,'early_full_rejected':early_full,'changed_case_rejected':changed_case,
+            'retired_resume_rejected':old_resume,'new_qualification_restart_rejected':new_restart,
+            'changed_clock_without_identity_rejected':changed_clock,
+            'copy_only_review_attestation':True,'private_output_mode':oct(args.output.stat().st_mode & 0o777),
+            'software_copy_new_reservation_rejected':software_send,
+            'spending_boundary_mocked_only_for_offline_copy_positive_paths':True,
+            'same_run_settled_slot_reused_without_second_charge':True,'synthetic_settlement_only_on_copy':True,
+            'recovery_reuses_ledger_review_attestation':True,
+            'recovery_without_api_credential':True,
+            'registration_without_credential_rejected_without_writing':no_credential,
+            'registration_with_changed_manifest_rejected_without_writing':changed_manifest,
+            'amendment_without_independent_review_verification_rejected_without_writing':True,
+            'amendment_with_mutated_binding_rejected_without_writing':changed_binding,
+            'amendment_with_float_baseline_rejected_without_writing':typed_plan,
+            'amendment_with_bool_binding_rejected_without_writing':typed_binding,
+            'wrong_runs_directory_rejected_before_writer':True,
+            'approved_runs_path_substituted_only_inside_network_disabled_copy':True,
+            'registration_without_open_journal_rejected_without_writing':missing_journal,
+            'registration_with_null_id_rejected_without_writing':invalid_id,
+            'registration_with_stale_checkpoint_rejected_without_writing':stale_journal,
+            'historical_contexts_readonly':13,'historical_journals_unchanged':True,
+            'actual_entry_initial_projections':projections,
+            'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),
+            'case_sha256':hashlib.sha256(entry.read_bytes(args.qualification/'case.json')).hexdigest()}
+        entry.write_new(args.output/'receipt.json',result)
+        print(json.dumps(result,ensure_ascii=False))
 
 
 if __name__=='__main__':

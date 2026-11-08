@@ -25,6 +25,7 @@ from ada.state.selection_successor_budget import SELECTION_AUTHORIZATION, SELECT
 
 # The owner-approved shared ledger; software backups never acquire spending rights.
 SELECTION_LEDGER_PATH = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.local/gate-a-stage-issue30/gate-a-issue30.sqlite')
+SELECTION_RUNS_DIRECTORY = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-priority-paid-20261025/runs')
 
 VERSION=policy.VERSION
 AUTHORIZATION={
@@ -209,6 +210,10 @@ def require_selection_execution(ledger, review=None):
     database = next((row[2] for row in ledger.db.execute('PRAGMA database_list') if row[1] == 'main'), '')
     if not database or Path(database).resolve() != SELECTION_LEDGER_PATH.resolve():
         raise PermissionError('selection_successor_original_ledger_required')
+    roots = {ctx['store'].directory.parent.resolve()
+             for ctx in ledger._selection_successor_contexts.values()}
+    if roots != {SELECTION_RUNS_DIRECTORY.resolve()}:
+        raise PermissionError('selection_successor_original_runs_required')
     if digest(implementation(project_root())) != review['code_sha256']:
         raise PermissionError('selection_successor_current_code_changed')
     # Launch with -B and a newly created, empty -X pycache_prefix directory.
@@ -655,12 +660,13 @@ def _amend_selection_successor(ledger,new_plan,evidence):
         validate_freeze(project_root(), freeze)
         # Only the first append needs a fresh binding; regular request checks
         # reuse the committed witness and the existing historical checks.
-        if bind(ledger, freeze, ledger._selection_successor_contexts) != bridge:
+        rebuilt = bind(ledger, freeze, ledger._selection_successor_contexts)
+        if json.dumps(rebuilt,sort_keys=True) != json.dumps(bridge,sort_keys=True):
             raise ValueError('selection_successor_host_binding_changed')
         require_selection_credential(expected_config(policy.SCHEDULES[policy.QUALIFICATION][0])['credential_ref'])
         launch_review = require_selection_review(project_root(), ledger._selection_successor_freeze['code'])
         require_selection_execution(ledger, launch_review)
-        expected = upgrade_selection_successor_plan(ledger.plan,prior,bridge,launch_review)
+        expected = upgrade_selection_successor_plan(ledger.plan,prior,rebuilt,launch_review)
         if json.dumps(new_plan,sort_keys=True)!=json.dumps(expected,sort_keys=True):
             raise ValueError('priority_selection_successor_amendment_changed')
         if ledger.db.execute("SELECT 1 FROM priority_admissions WHERE kind='qualification'").fetchone():

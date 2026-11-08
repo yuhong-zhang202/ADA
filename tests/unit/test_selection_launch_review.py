@@ -25,6 +25,7 @@ def test_spending_requires_original_ledger_reviewed_code_and_source_import(tmp_p
     code = {'file.py': 'reviewed'}
     review = {'paid_execution': True, 'code_sha256': digest(code)}
     monkeypatch.setattr(runtime, 'SELECTION_LEDGER_PATH', database)
+    monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
     monkeypatch.setattr(cli_gate_a, 'project_root', lambda: tmp_path)
     monkeypatch.setattr(entry, 'implementation', lambda root: code)
     cache = tmp_path / 'empty-import-cache'
@@ -32,9 +33,14 @@ def test_spending_requires_original_ledger_reviewed_code_and_source_import(tmp_p
     monkeypatch.setattr(runtime, 'sys', SimpleNamespace(pycache_prefix=str(cache),
         dont_write_bytecode=True, flags=SimpleNamespace(isolated=1,no_site=1)))
     db = sqlite3.connect(database)
-    ledger = SimpleNamespace(db=db)
+    ledger = SimpleNamespace(db=db, _selection_successor_contexts={
+        'history': {'store': SimpleNamespace(directory=tmp_path/'history')}})
     try:
         runtime.require_selection_execution(ledger, review)
+        monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path/'wrong-runs')
+        with pytest.raises(PermissionError, match='original_runs_required'):
+            runtime.require_selection_execution(ledger, review)
+        monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
         with pytest.raises(PermissionError, match='software_only'):
             runtime.require_selection_execution(ledger, dict(review, paid_execution=False))
         with sqlite3.connect(':memory:') as other:
@@ -80,6 +86,36 @@ def test_empty_import_prefix_ignores_unchecked_cache_beside_source(tmp_path):
     assert not list(cache.iterdir())
 
 
+def test_last_launch_check_rejects_ignored_bytecode_and_hidden_source_changes(tmp_path):
+    import py_compile
+    from docs.audits.gate_a_selection_launch_source import check
+
+    repo = tmp_path/'source'
+    (repo/'scripts').mkdir(parents=True)
+    def git(*args):
+        return subprocess.check_output(['git','-c','user.name=Test','-c','user.email=test@example.invalid',
+                                        *args],cwd=repo,text=True).strip()
+    (repo/'.gitignore').write_text('*.pyc\n')
+    source = repo/'scripts/core.py'
+    source.write_text('VALUE = 1\n')
+    git('init','-q');git('add','.');git('commit','-qm','source')
+    head = git('rev-parse','HEAD')
+    assert check(repo,head)['unreviewed_import_files'] == 0
+    payload = tmp_path/'payload.py'
+    payload.write_text("print('unreviewed')\n")
+    bytecode = repo/'scripts/__init__.pyc'
+    py_compile.compile(str(payload),cfile=str(bytecode))
+    assert git('status','--porcelain') == ''
+    with pytest.raises(ValueError,match='unreviewed_file'):
+        check(repo,head)
+    bytecode.unlink()
+    git('update-index','--assume-unchanged','scripts/core.py')
+    source.write_text('VALUE = 2\n')
+    assert git('status','--porcelain') == ''
+    with pytest.raises(ValueError,match='file_changed'):
+        check(repo,head)
+
+
 def test_material_loaded_after_preflight_must_match_the_frozen_version(monkeypatch):
     monkeypatch.setattr(entry, 'selection_qualification', lambda record: None)
     monkeypatch.setattr(entry, 'Source', lambda *args: SimpleNamespace(version='changed'))
@@ -90,6 +126,7 @@ def test_material_loaded_after_preflight_must_match_the_frozen_version(monkeypat
 
 
 def test_missing_review_blocks_selection_session_before_ledger_access(tmp_path, monkeypatch):
+    monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
     monkeypatch.setattr(entry, 'load_freeze', lambda *args: {
         'selection_successor': {}, 'qualification': {}, 'code': {},
     })
@@ -176,6 +213,12 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
 
     record({'overall_correctness': 'patch is correct', 'findings': []})
     assert entry.require_selection_review(repo, code)['code_sha256'] == digest(code)
+    (review_tree/'extra.py').write_text('extra = True\n')
+    git('-C', str(review_tree), 'add', 'extra.py')
+    git('-C', str(review_tree), 'commit', '-qm', 'another review')
+    with pytest.raises(PermissionError, match='review_commit_changed'):
+        entry.require_selection_review(repo, code)
+    git('-C', str(review_tree), 'checkout', '-q', '--detach', commit)
     authoritative = repo / '.local/authoritative-review-tree'
     review_tree.rename(authoritative)
     review_tree.symlink_to(authoritative)
@@ -232,6 +275,7 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
 
 
 def test_first_selection_amendment_cannot_run_from_review_command(tmp_path, monkeypatch):
+    monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
     monkeypatch.setattr(entry, 'load_freeze', lambda *args: {
         'selection_successor': {}, 'qualification': {}, 'code': {},
     })
@@ -250,6 +294,7 @@ def test_first_selection_amendment_cannot_run_from_review_command(tmp_path, monk
 
 @pytest.mark.parametrize('value', [None, ' ', 'invalid\nheader', 'invalid\x7fheader'])
 def test_unusable_launch_credential_cannot_consume_unique_run(tmp_path, monkeypatch, value):
+    monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
     monkeypatch.setattr(entry, 'load_freeze', lambda *args: {
         'selection_successor': {}, 'qualification': {}, 'code': {},
     })
@@ -277,6 +322,8 @@ def test_unusable_launch_credential_cannot_consume_unique_run(tmp_path, monkeypa
     ({'done': True}, True),
     ({'pending_effect': True}, True),
     ({'phase': 'execution', 'artifact': {'path': 'prepared-view.csv'}}, True),
+    ({'phase': 'execution', 'plan': {'id': 'p'}, 'approval': {'approved': True},
+      'acceptance_plan': {'id': 'a'}}, True),
     ({'phase': 'reporting', 'acceptance': {'passed': True},
       'stop_reason': 'REQUIREMENT_ACCEPTANCE_COMPLETE'}, True),
     ({'phase': 'reporting', 'acceptance': {'passed': True},

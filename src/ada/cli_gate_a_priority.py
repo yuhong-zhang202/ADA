@@ -430,6 +430,8 @@ def require_selection_review(root, code):
     if (git(review_tree, 'config', '--local', '--bool', '--get', 'core.useReplaceRefs') != 'false'
             or git(review_tree, 'for-each-ref', '--format=%(refname)', 'refs/replace')):
         raise PermissionError('selection_successor_review_replacement_refs')
+    if git(review_tree, '--no-replace-objects', 'rev-parse', 'HEAD') != commit:
+        raise PermissionError('selection_successor_review_commit_changed')
     if git(review_tree, 'status', '--porcelain', '--untracked-files=all', '--ignored'):
         raise PermissionError('selection_successor_review_checkout_changed')
     for ref, field in ((base, 'reviewed_base_tree'), (commit, 'reviewed_target_tree')):
@@ -1080,6 +1082,8 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
     if mutate and blockers(freeze):
         raise ValueError(blockers(freeze)[0])
     selected = 'selection_successor' in freeze
+    if mutate and selected and Path(runs).resolve() != runtime.SELECTION_RUNS_DIRECTORY.resolve():
+        raise PermissionError('selection_successor_original_runs_required')
     if mutate and selected and run_unit is not None and not resume:
         runtime.require_selection_credential(configuration(run_unit).credential_ref)
     reader = ReadOnlyLedger(stage)
@@ -1267,7 +1271,11 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
                     'REQUIREMENT_ACCEPTANCE_COMPLETE', 'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED'}
             )
             pending_validation = bool(checkpoint.get('artifact')) and not checkpoint.get('acceptance')
-            if not (checkpoint.get('done') or checkpoint.get('pending_effect') or pending_report or pending_validation):
+            pending_preparation = (ctx['manifest'].get('execute_approved_plan') and checkpoint.get('plan')
+                and checkpoint.get('approval') and checkpoint.get('acceptance_plan')
+                and not checkpoint.get('artifact'))
+            if not (checkpoint.get('done') or checkpoint.get('pending_effect') or pending_report
+                    or pending_validation or pending_preparation):
                 # An active resume can advance from local replay to a new request.
                 runtime.require_selection_credential(configuration(unit).credential_ref)
                 runtime.require_selection_execution(ledger)

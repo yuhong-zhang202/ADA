@@ -46,13 +46,14 @@ Python 的 `-B` 只阻止写入缓存，因此正式启动另使用新建空目�
 
 正式启动在原冻结和专门 Review 通过后，从同一 Git 提交新建 detached worktree。加载 Key 前逐文件核对提交树，确认没有额外文件；另复制已核对摘要的 interface-freeze.json 到同一相对路径（保持只读，不能使用被输入边界拒绝的符号链接），并增加指向已核验 Review 检出的证据链接。审查入口先解析该证据根目录，再以原会话目录、完整树和文件字节核对其身份。源码来自这个独立检出，运行日志仍用原获批路径，Git common-dir 仍指向原 StageLedger。解释器与依赖沿用原虚拟环境；使用 `-I -S` 关闭工作目录/PYTHONPATH 自动注入和 sitecustomize/.pth 启动，再显式加入核验后的 src、项目根目录及原虚拟环境依赖目录。正常资料和评分隔离方式不变。
 
-实际命令形态如下。`ada_paid_tree`、`ada_python`、`ada_sitepackages`、`ada_approved_freeze`、`ada_original_runs` 和空缓存目录均在加载 Key 前准备并完成无 Key 只读预检；不另发连接测试。
+实际命令形态如下。`ada_paid_tree`、`ada_python`、`ada_sitepackages`、`ada_approved_freeze`、`ada_original_runs` 和空缓存目录均在加载 Key 前准备并完成无 Key 只读预检；ada_launch_commit 为该检出的实际启动提交，ada_source_receipt 位于原私有启动目录。随后在加载 Key 的同一 shell 内再次检查实际检出，拒绝新增/隐藏的源文件及独立字节码；不另发连接测试。
 
 ```sh
 set +x
 set +v
 umask 077
 cd "$ada_paid_tree" || exit 70
+"$ada_python" -I -S -B "$ada_paid_tree/docs/audits/gate_a_selection_launch_source.py" --root "$ada_paid_tree" --head "$ada_launch_commit" > "$ada_source_receipt" || exit 72
 set -a
 . "$HOME/.config/ada/dashscope.env" >/dev/null 2>&1 || exit 71
 set +a
@@ -66,3 +67,5 @@ stdout/stderr 保存于原私有启动目录。完整运行只在两份独立语
 113项相关测试通过（含共用账本资金回归；与此前93项重叠）。副本19因新增登记接线尚未列入限定文件清单而正确拒绝；将仅登记接线的 stage.py 列入后，45项入口测试和副本20通过，原账本未变。副本20同时证明浮点基线、缺少日志、软件副本付费均被拒绝，正常追加和恢复仍通过。该变更不涉及任何已冻结业务提示、推导步骤、容量或语义口径。
 
 453e494 复审发现五处启动/恢复问题。接口冻结资料在独立检出中补入逐字核验的只读副本，无 Key 预检已实际通过；Review 根路径统一解析，真实 Git 回归覆盖正式符号链接布局。可能发请求的恢复在推进工作流前验证整个付费边界，错误解释器参数/来源环境在图外被拒绝；纯本地恢复保持。持久化登记在 StageLedger 边界拒绝空ID，且要求新日志的检查点和事件为空。119项相关测试及副本21通过，副本新增空ID/旧检查点无写入验证。原库仍423请求/61runs、¥23.238648，没有百炼请求或 Key 加载。本次实际启动尚待专门复审通过后的真实审查门副本验证。
+
+cd21f87 复审新增五项发现。最后一次源码检查现由只导入标准库的独立脚本在加载 Key 前执行，逐文件核对 Git 树并拒绝未跟踪/忽略的导入文件，只有两处既定证据资料例外；回归实际创建 scripts/__init__.pyc，确认检查拒绝，隐藏的已跟踪源码变更也被拒绝。不新增对抗并发宿主篡改的机制。原日志目录与原账本一同固定：首次追加、登记及可写恢复拒绝副本日志目录，纯只读副本仍可验证。Review 检出 HEAD 必须等于原会话受审提交。已有 plan/approval/acceptance_plan 的本地沙盒路径允许无 Key 恢复。首次追加直接用重新计算的绑定构造期望计划，并精确比较 JSON 类型。122项相关测试与副本22通过，包括错误日志目录写入前拒绝及0/false绑定拒绝；副本正向验证仅在禁网进程内替换原日志路径和付费边界。原账本和费用未变。
