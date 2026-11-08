@@ -4,6 +4,7 @@ from contextlib import closing
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import socket
 import sqlite3
@@ -18,7 +19,7 @@ from scripts.mapping_history_compatibility import table_hashes
 
 def denied(call,contains):
     try:call()
-    except ValueError as exc:
+    except (ValueError, PermissionError) as exc:
         if contains not in str(exc):raise
         return str(exc)
     raise AssertionError('expected_rejection_missing')
@@ -50,11 +51,12 @@ def main():
     freeze=args.output/'freeze.json'
     prepared=entry.prepare_representation_successor(args.root,stage,freeze,args.old_freeze,args.runs,
         selection=True,case=args.qualification/'case.json',corpus=args.qualification/'knowledge/corpus.json',grants=grants)
+    credential_name=entry.configuration(policy.QUALIFICATION).credential_ref[4:]
     # The simulated review attestation applies only to these copied files.
     # The executable blocks both socket and provider transport before main.
     with patch.object(entry,'require_selection_review',lambda root,code:{
             'code_sha256':digest(code), 'reviewed_commit':'a'*40, 'review_rollout_sha256':'b'*64}), \
-            patch.dict('os.environ',{entry.configuration(policy.QUALIFICATION).credential_ref[4:]:'SOFTWARE_COPY_ONLY'}), \
+            patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}), \
             entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
                           run_unit=policy.QUALIFICATION) as (ledger,frozen,contexts):
         plan,records,state=runtime._checked(ledger);future=policy.future_reservation(plan,records)
@@ -103,6 +105,10 @@ def main():
             projections.append({'unit':unit,'wire_bytes':wire,'conservative_input_tokens':len(body)+512,
                                 'projection_sha256':digest(payload),'host_history_absent':True})
         with closing(ReadinessStore(runs)) as store:
+            with patch.dict(os.environ):
+                os.environ.pop(credential_name,None)
+                no_credential=denied(lambda:ledger.register_run(store.run_id,manifest),'credential_unavailable')
+            assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
             ledger.register_run(store.run_id,manifest)
             ctx=entry.bind_context(ledger,frozen,store,policy.QUALIFICATION)
             assert ctx['source'].version==source.version
@@ -121,17 +127,20 @@ def main():
             usage=ledger.usage()
             assert historical=={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
     reopened=entry.preflight(args.root,stage,freeze,runs)
-    with patch.object(entry,'require_selection_review',side_effect=AssertionError('review journal reopened')), \
-            entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
-                          run_unit=policy.QUALIFICATION,resume=True) as (ledger,_,contexts):
-        current=contexts[policy.QUALIFICATION]['store'].run_id
-        assert current==store.run_id and ledger.usage()==usage
-        assert runtime.request_config(ledger,current,current+':ada:1')['max_input_tokens']==100000
-        with ledger.sender_guard():
-            saved=ledger.reserve(rid,current,'requirements','ada',projection,reservation)
-        assert saved['status']=='SETTLED' and saved['response']=='SOFTWARE_COPY_ONLY' and ledger.usage()==usage
-        assert runtime.verify_history(ledger)==history
-        assert historical=={key:table_hashes(contexts[key]['store'].connection) for key in historical}
+    with patch.dict(os.environ), \
+            patch.object(entry,'require_selection_review',side_effect=AssertionError('review journal reopened')):
+        os.environ.pop(credential_name,None)
+        assert credential_name not in os.environ
+        with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
+                           run_unit=policy.QUALIFICATION,resume=True) as (ledger,_,contexts):
+            current=contexts[policy.QUALIFICATION]['store'].run_id
+            assert current==store.run_id and ledger.usage()==usage
+            assert runtime.request_config(ledger,current,current+':ada:1')['max_input_tokens']==100000
+            with ledger.sender_guard():
+                saved=ledger.reserve(rid,current,'requirements','ada',projection,reservation)
+            assert saved['status']=='SETTLED' and saved['response']=='SOFTWARE_COPY_ONLY' and ledger.usage()==usage
+            assert runtime.verify_history(ledger)==history
+            assert historical=={key:table_hashes(contexts[key]['store'].connection) for key in historical}
     # A different normal case cannot reuse the approved freeze, even if its hash is updated.
     tampered=json.loads(freeze.read_bytes())
     tampered['qualification']=tampered['selection_successor']['old_freeze']['qualification']
@@ -155,6 +164,7 @@ def main():
         'same_run_settled_slot_reused_without_second_charge':True,'synthetic_settlement_only_on_copy':True,
         'recovery_reuses_ledger_review_attestation':True,
         'recovery_without_api_credential':True,
+        'registration_without_credential_rejected_without_writing':no_credential,
         'historical_contexts_readonly':13,'historical_journals_unchanged':True,
         'actual_entry_initial_projections':projections,
         'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),

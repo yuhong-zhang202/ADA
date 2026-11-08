@@ -1144,6 +1144,8 @@ def register(ledger,manifest):
     policy._prerequisites(unit,state,_admissions(ledger),plan)
     future=policy.future_reservation(plan,values)
     policy.check_affordability(state['accounted_micros'],0,future['protected_micros'],plan)
+    if 'selection_successor' in ledger.plan:
+        require_selection_credential(manifest['model_config']['credential_ref'])
 
 
 def preview_pricing(ledger,run_id,manifest,request_id,role,reservation):
