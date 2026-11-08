@@ -12,6 +12,7 @@ import os
 import pwd
 from pathlib import Path
 import sqlite3
+import subprocess
 from contextlib import contextmanager
 
 from ada.adapters.catalog import CatalogSource, canonical, digest
@@ -368,6 +369,7 @@ def require_selection_review(root, code):
         raise PermissionError('selection_successor_launch_review_required') from exc
     reviewed_code = digest(code)
     commit = receipt.get('reviewed_commit', '')
+    head = receipt.get('reviewed_head', '')
     base = runtime.SELECTION_AUTHORIZATION['proposal_commit']
     scope = f'Review the code changes introduced by commit {commit}. Provide prioritized, actionable findings.'
     user_texts = [item.get('text', '') for event in events if event['type'] == 'response_item'
@@ -376,19 +378,25 @@ def require_selection_review(root, code):
     if (receipt.get('decision') != 'PASS_NO_OPEN_FINDINGS'
             or receipt.get('proposal_sha256') != runtime.SELECTION_AUTHORIZATION['proposal_sha256']
             or receipt.get('reviewed_code_sha256') != reviewed_code
-            or not isinstance(commit, str) or len(commit) != 40
-            or not all(c in '0123456789abcdef' for c in commit)
+            or any(not isinstance(oid, str) or len(oid) != 40
+                   or not all(c in '0123456789abcdef' for c in oid) for oid in (commit, head))
             or receipt.get('review_rollout_sha256') != hashlib.sha256(raw).hexdigest()
             or meta[0].get('source') != {'subagent': 'review'}
             or meta[0].get('id') != receipt.get('review_session_id')
-            or meta[0].get('git', {}).get('commit_hash') != receipt.get('reviewed_head')
+            or meta[0].get('git', {}).get('commit_hash') != head
             or meta[0].get('cwd') != str(root.resolve())
             or not user_texts or user_texts[-1] != scope
             or verdict.get('overall_correctness') != 'patch is correct' or verdict.get('findings') != []
-            or git(root, 'rev-list', '--parents', '-n', '1', commit).split() != [commit, base]
-            or git(root, 'diff', '--name-only', commit, receipt['reviewed_head'])
-            or git(root, 'diff', '--name-only', commit, '--', *code)):
+            or git(root, '--no-replace-objects', 'rev-list', '--parents', '-n', '1', commit).split()
+                != [commit, base]
+            or git(root, '--no-replace-objects', 'rev-parse', commit + '^{tree}')
+                != git(root, '--no-replace-objects', 'rev-parse', head + '^{tree}')):
         raise PermissionError('selection_successor_launch_review_changed')
+    for relative, expected in code.items():
+        blob = subprocess.check_output(
+            ['git', '--no-replace-objects', 'cat-file', 'blob', f'{commit}:{relative}'], cwd=root)
+        if hashlib.sha256(blob).hexdigest() != expected:
+            raise PermissionError('selection_successor_reviewed_code_bytes_changed')
     return reviewed_code
 
 

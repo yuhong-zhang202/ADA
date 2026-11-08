@@ -1,4 +1,5 @@
 import json
+import subprocess
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,21 +27,36 @@ def test_missing_review_blocks_selection_session_before_ledger_access(tmp_path, 
 
 
 def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
-    from ada import cli_gate_a
+    repo = tmp_path / 'repo'
+    repo.mkdir()
 
-    code = {'src/ada/cli_gate_a_priority.py': 'a' * 64}
+    def git(*args):
+        return subprocess.check_output(
+            ['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', *args],
+            cwd=repo, text=True).strip()
+
+    git('init', '-q')
+    name = 'entry.py'
+    source = repo / name
+    source.write_bytes(b'baseline\n')
+    git('add', name)
+    git('commit', '-qm', 'baseline')
+    base = git('rev-parse', 'HEAD')
+    monkeypatch.setitem(runtime.SELECTION_AUTHORIZATION, 'proposal_commit', base)
+    source.write_bytes(b'reviewed\n')
+    git('add', name)
+    git('commit', '-qm', 'reviewed')
+    head = commit = git('rev-parse', 'HEAD')
+    code = {name: sha256(source.read_bytes()).hexdigest()}
     app_home = tmp_path / 'app-home'
-    monkeypatch.setattr(Path, 'home', lambda: tmp_path)
+    monkeypatch.setattr(Path, 'home', lambda: repo)
     monkeypatch.setattr(entry.pwd, 'getpwuid', lambda uid: SimpleNamespace(pw_dir=str(app_home)))
-    path = tmp_path / 'docs/reports/gate_a_selection_window_review.json'
+    path = repo / 'docs/reports/gate_a_selection_window_review.json'
     path.parent.mkdir(parents=True)
-    commit = 'a' * 40
-    head = 'b' * 40
     session_id = 'software-review-session'
     relative = '2026/11/08/rollout-software-review-session.jsonl'
     rollout = app_home / '.codex/sessions' / relative
     rollout.parent.mkdir(parents=True)
-    base = runtime.SELECTION_AUTHORIZATION['proposal_commit']
     receipt = {'decision': 'PASS_NO_OPEN_FINDINGS', 'reviewed_commit': commit, 'reviewed_head': head,
                'review_session_id': session_id,
                'review_rollout_path': relative,
@@ -50,7 +66,7 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
     def record(verdict, extra=''):
         events = [
             {'type': 'session_meta', 'payload': {'source': {'subagent': 'review'}, 'id': session_id,
-                'cwd': str(tmp_path.resolve()), 'git': {'commit_hash': head}}},
+                'cwd': str(repo.resolve()), 'git': {'commit_hash': head}}},
             {'type': 'response_item', 'payload': {'role': 'user', 'content': [{'type': 'input_text',
                 'text': f'Review the code changes introduced by commit {commit}. '
                         f'Provide prioritized, actionable findings.{extra}'}]}},
@@ -62,23 +78,31 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
         path.write_text(json.dumps(dict(receipt, review_rollout_sha256=sha256(raw).hexdigest())))
 
     record({'overall_correctness': 'patch is correct', 'findings': []})
-    monkeypatch.setattr(cli_gate_a, 'git', lambda root, command, *args:
-                        f'{commit} {base}' if command == 'rev-list' else '')
-    assert entry.require_selection_review(tmp_path, code) == digest(code)
+    assert entry.require_selection_review(repo, code) == digest(code)
     with pytest.raises(PermissionError, match='launch_review_changed'):
-        entry.require_selection_review(tmp_path, {})
+        entry.require_selection_review(repo, {})
     record({'overall_correctness': 'patch is incorrect', 'findings': [{'title': 'P1'}]})
     with pytest.raises(PermissionError, match='launch_review_changed'):
-        entry.require_selection_review(tmp_path, code)
+        entry.require_selection_review(repo, code)
     record({'overall_correctness': 'patch is correct', 'findings': []}, ' Only review documentation.')
     with pytest.raises(PermissionError, match='launch_review_changed'):
-        entry.require_selection_review(tmp_path, code)
+        entry.require_selection_review(repo, code)
     record({'overall_correctness': 'patch is correct', 'findings': []})
-    workspace_copy = tmp_path / '.codex/sessions' / relative
+    git('update-index', '--assume-unchanged', name)
+    source.write_bytes(b'unreviewed\n')
+    assert git('diff', '--name-only', commit, '--', name) == ''
+    changed = {name: sha256(source.read_bytes()).hexdigest()}
+    receipt['reviewed_code_sha256'] = digest(changed)
+    record({'overall_correctness': 'patch is correct', 'findings': []})
+    with pytest.raises(PermissionError, match='reviewed_code_bytes_changed'):
+        entry.require_selection_review(repo, changed)
+    receipt['reviewed_code_sha256'] = digest(code)
+    record({'overall_correctness': 'patch is correct', 'findings': []})
+    workspace_copy = repo / '.codex/sessions' / relative
     workspace_copy.parent.mkdir(parents=True)
     rollout.rename(workspace_copy)
     with pytest.raises(PermissionError, match='launch_review_required'):
-        entry.require_selection_review(tmp_path, code)
+        entry.require_selection_review(repo, code)
 
 
 def test_first_selection_amendment_cannot_run_from_review_command(tmp_path, monkeypatch):
