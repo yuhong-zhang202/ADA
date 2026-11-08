@@ -308,7 +308,7 @@ class StageLedger:
             self.db.execute("ROLLBACK")
             raise
 
-    def register_run(self, run_id, manifest):
+    def register_run(self, run_id, manifest, *, store=None):
         encoded = json.dumps(manifest, sort_keys=True)
         with self.transaction():
             self._check_plan()
@@ -334,7 +334,10 @@ class StageLedger:
                     from ada.state.gate_a_pilot_resume_budget import register
                 else:
                     from ada.state.gate_a_pilot_budget import register
-                register(self,manifest)
+                if self.plan['version']=='gate-a-stage-plan-v30-priority-delivery' and 'selection_successor' in self.plan:
+                    register(self,manifest,run_id=run_id,store=store)
+                else:
+                    register(self,manifest)
             if self.plan.get('version') == 'gate-a-stage-plan-v23':
                 _, window = self._run_model(manifest)
                 previous = [json.loads(r[0]).get('budget_window') for r in self.db.execute('SELECT manifest FROM runs')]

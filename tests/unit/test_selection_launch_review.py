@@ -29,8 +29,8 @@ def test_spending_requires_original_ledger_reviewed_code_and_source_import(tmp_p
     monkeypatch.setattr(entry, 'implementation', lambda root: code)
     cache = tmp_path / 'empty-import-cache'
     cache.mkdir()
-    monkeypatch.setattr(runtime.sys, 'pycache_prefix', str(cache))
-    monkeypatch.setattr(runtime.sys, 'dont_write_bytecode', True)
+    monkeypatch.setattr(runtime, 'sys', SimpleNamespace(pycache_prefix=str(cache),
+        dont_write_bytecode=True, flags=SimpleNamespace(isolated=1,no_site=1)))
     db = sqlite3.connect(database)
     ledger = SimpleNamespace(db=db)
     try:
@@ -45,6 +45,11 @@ def test_spending_requires_original_ledger_reviewed_code_and_source_import(tmp_p
             runtime.require_selection_execution(ledger, review)
         monkeypatch.setattr(entry, 'implementation', lambda root: code)
         (cache / 'unreviewed.pyc').write_bytes(b'cache')
+        with pytest.raises(PermissionError, match='source_import_required'):
+            runtime.require_selection_execution(ledger, review)
+        monkeypatch.setattr(runtime.sys, 'pycache_prefix', str(cache))
+        (cache / 'unreviewed.pyc').unlink()
+        runtime.sys.flags.no_site = 0
         with pytest.raises(PermissionError, match='source_import_required'):
             runtime.require_selection_execution(ledger, review)
         monkeypatch.setattr(runtime.sys, 'pycache_prefix', None)
@@ -64,9 +69,13 @@ def test_empty_import_prefix_ignores_unchecked_cache_beside_source(tmp_path):
     module.write_text("VALUE = 'source'\n")
     cache = tmp_path / 'empty-import-cache'
     cache.mkdir()
-    code = 'import sample_module; print(sample_module.VALUE)'
-    result = subprocess.check_output([sys.executable, '-B', '-X', 'pycache_prefix=' + str(cache),
-                                      '-c', code], cwd=tmp_path, text=True)
+    startup = tmp_path / 'sitecustomize.py'
+    startup.write_text("print('UNREVIEWED_STARTUP')\n")
+    py_compile.compile(str(startup), cfile=str(tmp_path/'sitecustomize.pyc'))
+    startup.unlink()
+    code = 'import sys; sys.path.append(sys.argv[1]); import sample_module; print(sample_module.VALUE)'
+    result = subprocess.check_output([sys.executable, '-I', '-S', '-B', '-X', 'pycache_prefix=' + str(cache),
+                                      '-c', code, str(tmp_path)], cwd=tmp_path, text=True)
     assert result.strip() == 'source'
     assert not list(cache.iterdir())
 

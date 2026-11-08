@@ -44,17 +44,23 @@ e8e9448 复审新增四项发现。软件副本现在显式记录 `paid_executio
 
 Python 的 `-B` 只阻止写入缓存，因此正式启动另使用新建空目录的 `-X pycache_prefix`；回归实际构造不校验源码的旧缓存，确认此启动方式读取源码且缓存目录仍为空。付费边界要求该目录为空、禁止写缓存，避免忽略文件绕开源码冻结。该范围信任宿主账户、标准 Python 解释器和已安装依赖；不试图防御操作者任意替换解释器、猴子补丁或改写原账本。副本正向审计只在禁止 socket/transport 的进程内替换付费边界，收据明确记录；负向检查恢复真实边界并证明副本不可付费。真实 Review 门的最终副本演练仅临时替换原账本路径为该副本，审查证据、代码及源码导入检查保持实际执行。
 
-正式启动在原冻结和专门 Review 通过后使用以下命令形态（同一 shell 内加载凭据；不另发连接测试）：
+正式启动在原冻结和专门 Review 通过后，从同一 Git 提交新建 detached worktree。加载 Key 前逐文件核对提交树，确认没有额外文件；只增加指向已核验 Review 检出的只读证据链接。源码来自这个独立检出，运行日志仍用原获批路径，Git common-dir 仍指向原 StageLedger。解释器与依赖沿用原虚拟环境；使用 `-I -S` 关闭工作目录/PYTHONPATH 自动注入和 sitecustomize/.pth 启动，再显式加入核验后的 src、项目根目录及原虚拟环境依赖目录。正常资料和评分隔离方式不变。
+
+实际命令形态如下。`ada_paid_tree`、`ada_python`、`ada_sitepackages`、`ada_approved_freeze`、`ada_original_runs` 和空缓存目录均在加载 Key 前准备并完成无 Key 只读预检；不另发连接测试。
 
 ```sh
 set +x
 set +v
 umask 077
-ada_import_cache=$(mktemp -d "$PWD/.local/gate-a-selection-window-20261108/import-cache.XXXXXX")
+cd "$ada_paid_tree" || exit 70
 set -a
 . "$HOME/.config/ada/dashscope.env" >/dev/null 2>&1 || exit 71
 set +a
-PYTHONPATH=src:. ../ada-development/.venv/bin/python -B -X "pycache_prefix=$ada_import_cache" -m ada.cli gate-a priority run --freeze "$ada_approved_freeze" --runs "$PWD/.local/gate-a-priority-paid-20261025/runs" --unit priority-qualification --execute
+"$ada_python" -I -S -B -X "pycache_prefix=$ada_import_cache" -c 'import sys,runpy; sys.path.extend(sys.argv[1:4]); sys.argv=["ada",*sys.argv[4:]]; runpy.run_module("ada.cli",run_name="__main__")' "$ada_paid_tree/src" "$ada_paid_tree" "$ada_sitepackages" gate-a priority run --freeze "$ada_approved_freeze" --runs "$ada_original_runs" --unit priority-qualification --execute
 ```
 
-`ada_approved_freeze` 使用本轮预检实际通过的绝对路径，stdout/stderr 保存于同一私有启动目录。完整运行只在两份独立语义 PASS 及程序准入后使用相同边界启动；本次尚未启动。原账本仍未追加，百炼新增费用为0。
+stdout/stderr 保存于原私有启动目录。完整运行只在两份独立语义 PASS 及程序准入后使用相同边界启动；本次尚未启动。原账本仍未追加，百炼新增费用为0。
+
+5452e82 复审确认独立 sitecustomize.pyc 仍能绕过仅 -B 的启动方式，现采用上述隔离启动，并用真实临时字节码验证不执行该启动模块且只导入源码。另将追加计划和登记清单改为精确序列化比较，防止61.0被当成整数61落账后破坏恢复。新资格/完整运行的首次登记绑定已打开的 ReadinessStore、实际ID/路径和检查点表，再占用唯一名额；旧窗口行为不变。此次在共用 StageLedger 登记增加一个仅 selection 窗口使用的可选 store 参数，属于限定接线，不改业务推理或语义合同。副本正向测试继续禁网，额外验证浮点基线和缺少日志的登记均被拒绝且无写入。
+
+113项相关测试通过（含共用账本资金回归；与此前93项重叠）。副本19因新增登记接线尚未列入限定文件清单而正确拒绝；将仅登记接线的 stage.py 列入后，45项入口测试和副本20通过，原账本未变。副本20同时证明浮点基线、缺少日志、软件副本付费均被拒绝，正常追加和恢复仍通过。该变更不涉及任何已冻结业务提示、推导步骤、容量或语义口径。

@@ -38,7 +38,7 @@ def main():
     changed={p for p in set(current)|set(prior) if current.get(p)!=prior.get(p)}
     assert changed=={'src/ada/cli_gate_a_priority.py','src/ada/state/priority_delivery_budget.py',
         'src/ada/state/priority_delivery_runtime.py','src/ada/state/selection_successor_budget.py',
-        'src/ada/state/selection_successor_bridge.py'}
+        'src/ada/state/selection_successor_bridge.py','src/ada/state/stage.py'}
     stage=args.output/'stage';stage.mkdir();runs=args.output/'runs'
     with closing(entry.ReadOnlyLedger(args.stage)) as original:
         before=runtime.snapshot(original)
@@ -68,6 +68,15 @@ def main():
             changed_binding = denied(lambda: ledger.amend_plan(
                 runtime.upgrade_selection_successor_plan(old_plan, before, binding, software_review),
                 runtime.SELECTION_AUTHORIZATION), 'selection_successor_host_binding_changed')
+            assert runtime.snapshot(ledger) == before
+            binding = selection_bridge.bind(ledger, frozen, contexts)
+            proposed = runtime.upgrade_selection_successor_plan(old_plan, before, binding, software_review)
+            proposed['selection_successor']['baseline']['runs'] = float(before['runs'])
+            with patch.object(entry,'require_selection_review',return_value=software_review), \
+                    patch.object(runtime,'require_selection_execution'), \
+                    patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
+                typed_plan = denied(lambda: ledger.amend_plan(proposed, runtime.SELECTION_AUTHORIZATION),
+                                    'selection_successor_amendment_changed')
             assert runtime.snapshot(ledger) == before
         finally:
             for ctx in contexts.values():
@@ -139,7 +148,10 @@ def main():
                 os.environ.pop(credential_name,None)
                 no_credential=denied(lambda:ledger.register_run(store.run_id,manifest),'credential_unavailable')
             assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
-            ledger.register_run(store.run_id,manifest)
+            missing_journal = denied(lambda:ledger.register_run('0'*32,manifest),
+                                     'selection_successor_open_run_journal_required')
+            assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
+            ledger.register_run(store.run_id,manifest,store=store)
             ctx=entry.bind_context(ledger,frozen,store,policy.QUALIFICATION)
             assert ctx['source'].version==source.version
             rid=store.run_id+':ada:0'
@@ -205,6 +217,8 @@ def main():
         'registration_with_changed_manifest_rejected_without_writing':changed_manifest,
         'amendment_without_independent_review_verification_rejected_without_writing':True,
         'amendment_with_mutated_binding_rejected_without_writing':changed_binding,
+        'amendment_with_float_baseline_rejected_without_writing':typed_plan,
+        'registration_without_open_journal_rejected_without_writing':missing_journal,
         'historical_contexts_readonly':13,'historical_journals_unchanged':True,
         'actual_entry_initial_projections':projections,
         'frozen_business_implementation_unchanged':True,'authorized_plumbing_changes':sorted(changed),

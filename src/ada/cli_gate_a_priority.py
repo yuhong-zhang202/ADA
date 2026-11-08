@@ -313,7 +313,7 @@ def selection_approval(root):
         raise ValueError('selection_successor_interface_freeze_changed')
     plumbing = {'src/ada/cli_gate_a_priority.py', 'src/ada/state/priority_delivery_budget.py',
                 'src/ada/state/priority_delivery_runtime.py', 'src/ada/state/selection_successor_budget.py',
-                'src/ada/state/selection_successor_bridge.py'}
+               'src/ada/state/selection_successor_bridge.py', 'src/ada/state/stage.py'}
     current, frozen = implementation(root), interface['implementation']
     if ({k: v for k, v in current.items() if k not in plumbing}
             != {k: v for k, v in frozen.items() if k not in plumbing}
@@ -1250,7 +1250,7 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
             runtime.register(ledger, manifest)  # Check before allocating a new journal.
             store = ReadinessStore(runs)
             try:
-                ledger.register_run(store.run_id, manifest)
+                ledger.register_run(store.run_id, manifest, store=store)
                 contexts[unit] = bind_context(ledger, freeze, store, unit)
             except Exception:
                 store.close()

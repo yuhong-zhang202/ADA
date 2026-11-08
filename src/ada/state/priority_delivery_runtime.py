@@ -214,7 +214,8 @@ def require_selection_execution(ledger, review=None):
     # Launch with -B and a newly created, empty -X pycache_prefix directory.
     # This prevents loading an ignored cache beside the reviewed source.
     prefix = Path(sys.pycache_prefix) if sys.pycache_prefix else None
-    if (not sys.dont_write_bytecode or prefix is None or not prefix.is_dir()
+    if (not sys.flags.isolated or not sys.flags.no_site
+            or not sys.dont_write_bytecode or prefix is None or not prefix.is_dir()
             or prefix.is_symlink() or any(prefix.iterdir())):
         raise PermissionError('selection_successor_source_import_required')
 
@@ -659,7 +660,8 @@ def _amend_selection_successor(ledger,new_plan,evidence):
         require_selection_credential(expected_config(policy.SCHEDULES[policy.QUALIFICATION][0])['credential_ref'])
         launch_review = require_selection_review(project_root(), ledger._selection_successor_freeze['code'])
         require_selection_execution(ledger, launch_review)
-        if new_plan!=upgrade_selection_successor_plan(ledger.plan,prior,bridge,launch_review):
+        expected = upgrade_selection_successor_plan(ledger.plan,prior,bridge,launch_review)
+        if json.dumps(new_plan,sort_keys=True)!=json.dumps(expected,sort_keys=True):
             raise ValueError('priority_selection_successor_amendment_changed')
         if ledger.db.execute("SELECT 1 FROM priority_admissions WHERE kind='qualification'").fetchone():
             raise ValueError('priority_selection_successor_old_qualification_admission')
@@ -1157,7 +1159,7 @@ def request_config(ledger,run_id,request_id):
     return _slot(ledger,run_id,request_id)[1]
 
 
-def register(ledger,manifest):
+def register(ledger,manifest,*,run_id=None,store=None):
     _authorized(ledger)
     unit=_unit(ledger,manifest);plan,values,state=_checked(ledger)
     if unit in state['units']:raise ValueError('priority_run_restart_forbidden')
@@ -1192,9 +1194,25 @@ def register(ledger,manifest):
         require_selection_execution(ledger)
         from ada.cli_gate_a_priority import manifest_for, materials
         freeze = ledger._selection_successor_freeze
-        if manifest != manifest_for(ledger, freeze, unit, *materials(freeze, unit)):
+        expected = manifest_for(ledger, freeze, unit, *materials(freeze, unit))
+        if json.dumps(manifest,sort_keys=True) != json.dumps(expected,sort_keys=True):
             raise ValueError('selection_successor_registration_manifest_changed')
         require_selection_credential(manifest['model_config']['credential_ref'])
+        if run_id is not None:
+            from ada.state.readiness_store import ReadinessStore
+            roots = {ctx['store'].directory.parent.resolve()
+                     for ctx in ledger._selection_successor_contexts.values()}
+            if (not isinstance(store,ReadinessStore) or not re.fullmatch('[0-9a-f]{32}',run_id)
+                    or store.run_id!=run_id
+                    or store.directory.parent.resolve() not in roots
+                    or store.directory.name!=run_id or store._lock.closed):
+                raise ValueError('selection_successor_open_run_journal_required')
+            database = next((row[2] for row in store.connection.execute('PRAGMA database_list')
+                             if row[1]=='main'), '')
+            if (not database or not Path(database).is_file()
+                    or Path(database).resolve()!=(store.directory/'state.sqlite').resolve()):
+                raise ValueError('selection_successor_open_run_journal_required')
+            store.load()  # The checkpoint table must already exist before occupying the slot.
 
 
 def preview_pricing(ledger,run_id,manifest,request_id,role,reservation):

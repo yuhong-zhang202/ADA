@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SELECTION_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "75216e1b0b9692118aaacfcb5d0d8a1b86f07cfaee003b507f883e8863db9259",
-    "bridge_sha256": "80656aba2f340481dda326e2d995557643cfb3e7a9b64be5ce4692da822b2167",
+    "freeze_sha256": "721aeb01dc50b8e3c407f7889f3c46a625dab206c719b7f4be3d41029041c1b8",
+    "bridge_sha256": "e4700c0d13b6d0f89b51848f531cef4429b0d11a1b4f09360eef6545e0b47f6f",
     "historical_interfaces": 7,
     "max_stage_requests": 469,
     "max_stage_runs": 63
@@ -23,8 +23,8 @@
       1288904,
       23238828
     ],
-    "freeze_sha256": "75216e1b0b9692118aaacfcb5d0d8a1b86f07cfaee003b507f883e8863db9259",
-    "bridge_sha256": "80656aba2f340481dda326e2d995557643cfb3e7a9b64be5ce4692da822b2167"
+    "freeze_sha256": "721aeb01dc50b8e3c407f7889f3c46a625dab206c719b7f4be3d41029041c1b8",
+    "bridge_sha256": "e4700c0d13b6d0f89b51848f531cef4429b0d11a1b4f09360eef6545e0b47f6f"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "503949ee7c30e6f5c84871f0740c2a126a96e529a30ac4c1d001ac469e1a2541",
+  "new_plan_sha256": "e35d5f784b2db9af346f93fde1823d40636d34bea8d016384ac4dcb39336e02f",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -61,6 +61,8 @@
   "registration_with_changed_manifest_rejected_without_writing": "selection_successor_registration_manifest_changed",
   "amendment_without_independent_review_verification_rejected_without_writing": true,
   "amendment_with_mutated_binding_rejected_without_writing": "selection_successor_host_binding_changed",
+  "amendment_with_float_baseline_rejected_without_writing": "priority_selection_successor_amendment_changed",
+  "registration_without_open_journal_rejected_without_writing": "selection_successor_open_run_journal_required",
   "historical_contexts_readonly": 13,
   "historical_journals_unchanged": true,
   "actual_entry_initial_projections": [
@@ -85,7 +87,8 @@
     "src/ada/state/priority_delivery_budget.py",
     "src/ada/state/priority_delivery_runtime.py",
     "src/ada/state/selection_successor_bridge.py",
-    "src/ada/state/selection_successor_budget.py"
+    "src/ada/state/selection_successor_budget.py",
+    "src/ada/state/stage.py"
   ],
   "case_sha256": "ba9740d398220537729bf522aec0f853a02a420bd250fdbf0cf19fa4303ccf58"
 }
