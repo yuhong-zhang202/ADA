@@ -54,7 +54,8 @@ def main():
     credential_name=entry.configuration(policy.QUALIFICATION).credential_ref[4:]
     # The simulated review attestation applies only to these copied files.
     # The executable blocks both socket and provider transport before main.
-    software_review={'code_sha256':digest(current), 'reviewed_commit':'a'*40, 'review_rollout_sha256':'b'*64}
+    software_review={'code_sha256':digest(current), 'reviewed_commit':'a'*40,
+                     'review_rollout_sha256':'b'*64, 'paid_execution':False}
     from ada.state import selection_successor_bridge as selection_bridge
     with closing(entry.ReadOnlyLedger(stage)) as reader:
         old_plan = reader.plan
@@ -81,6 +82,7 @@ def main():
     with closing(entry.ReadOnlyLedger(stage)) as reader:
         assert runtime.snapshot(reader)==before
     with patch.object(entry,'require_selection_review',return_value=software_review), \
+            patch.object(runtime,'require_selection_execution'), \
             patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}), \
             entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
                           run_unit=policy.QUALIFICATION) as (ledger,frozen,contexts):
@@ -169,6 +171,11 @@ def main():
             assert saved['status']=='SETTLED' and saved['response']=='SOFTWARE_COPY_ONLY' and ledger.usage()==usage
             assert runtime.verify_history(ledger)==history
             assert historical=={key:table_hashes(contexts[key]['store'].connection) for key in historical}
+            with patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}):
+                software_send = denied(lambda: ledger.reserve(current+':ada:1',current,
+                    'requirements','ada','0'*64,Reservation(**policy.amount(100000))),
+                    'selection_successor_software_only')
+            assert ledger.usage() == usage
     # A different normal case cannot reuse the approved freeze, even if its hash is updated.
     tampered=json.loads(freeze.read_bytes())
     tampered['qualification']=tampered['selection_successor']['old_freeze']['qualification']
@@ -189,6 +196,8 @@ def main():
         'retired_resume_rejected':old_resume,'new_qualification_restart_rejected':new_restart,
         'changed_clock_without_identity_rejected':changed_clock,
         'copy_only_review_attestation':True,'private_output_mode':oct(args.output.stat().st_mode & 0o777),
+        'software_copy_new_reservation_rejected':software_send,
+        'spending_boundary_mocked_only_for_offline_copy_positive_paths':True,
         'same_run_settled_slot_reused_without_second_charge':True,'synthetic_settlement_only_on_copy':True,
         'recovery_reuses_ledger_review_attestation':True,
         'recovery_without_api_credential':True,

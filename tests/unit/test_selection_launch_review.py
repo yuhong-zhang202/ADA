@@ -17,6 +17,60 @@ def test_empty_amendment_authority_is_rejected_before_ledger_access():
         runtime._amend_selection_successor(None, {}, None)
 
 
+def test_spending_requires_original_ledger_reviewed_code_and_source_import(tmp_path, monkeypatch):
+    import sqlite3
+    from ada import cli_gate_a
+
+    database = tmp_path / 'original.sqlite'
+    code = {'file.py': 'reviewed'}
+    review = {'paid_execution': True, 'code_sha256': digest(code)}
+    monkeypatch.setattr(runtime, 'SELECTION_LEDGER_PATH', database)
+    monkeypatch.setattr(cli_gate_a, 'project_root', lambda: tmp_path)
+    monkeypatch.setattr(entry, 'implementation', lambda root: code)
+    cache = tmp_path / 'empty-import-cache'
+    cache.mkdir()
+    monkeypatch.setattr(runtime.sys, 'pycache_prefix', str(cache))
+    monkeypatch.setattr(runtime.sys, 'dont_write_bytecode', True)
+    db = sqlite3.connect(database)
+    ledger = SimpleNamespace(db=db)
+    try:
+        runtime.require_selection_execution(ledger, review)
+        with pytest.raises(PermissionError, match='software_only'):
+            runtime.require_selection_execution(ledger, dict(review, paid_execution=False))
+        with sqlite3.connect(':memory:') as other:
+            with pytest.raises(PermissionError, match='original_ledger_required'):
+                runtime.require_selection_execution(SimpleNamespace(db=other), review)
+        monkeypatch.setattr(entry, 'implementation', lambda root: {'file.py': 'changed'})
+        with pytest.raises(PermissionError, match='current_code_changed'):
+            runtime.require_selection_execution(ledger, review)
+        monkeypatch.setattr(entry, 'implementation', lambda root: code)
+        (cache / 'unreviewed.pyc').write_bytes(b'cache')
+        with pytest.raises(PermissionError, match='source_import_required'):
+            runtime.require_selection_execution(ledger, review)
+        monkeypatch.setattr(runtime.sys, 'pycache_prefix', None)
+        with pytest.raises(PermissionError, match='source_import_required'):
+            runtime.require_selection_execution(ledger, review)
+    finally:
+        db.close()
+
+
+def test_empty_import_prefix_ignores_unchecked_cache_beside_source(tmp_path):
+    import py_compile
+    import sys
+
+    module = tmp_path / 'sample_module.py'
+    module.write_text("VALUE = 'cached'\n")
+    py_compile.compile(str(module), invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+    module.write_text("VALUE = 'source'\n")
+    cache = tmp_path / 'empty-import-cache'
+    cache.mkdir()
+    code = 'import sample_module; print(sample_module.VALUE)'
+    result = subprocess.check_output([sys.executable, '-B', '-X', 'pycache_prefix=' + str(cache),
+                                      '-c', code], cwd=tmp_path, text=True)
+    assert result.strip() == 'source'
+    assert not list(cache.iterdir())
+
+
 def test_material_loaded_after_preflight_must_match_the_frozen_version(monkeypatch):
     monkeypatch.setattr(entry, 'selection_qualification', lambda record: None)
     monkeypatch.setattr(entry, 'Source', lambda *args: SimpleNamespace(version='changed'))
@@ -207,6 +261,7 @@ def test_unusable_launch_credential_cannot_consume_unique_run(tmp_path, monkeypa
     ({'done': False}, False),
     ({'done': True}, True),
     ({'pending_effect': True}, True),
+    ({'phase': 'execution', 'artifact': {'path': 'prepared-view.csv'}}, True),
     ({'phase': 'reporting', 'acceptance': {'passed': True},
       'stop_reason': 'REQUIREMENT_ACCEPTANCE_COMPLETE'}, True),
     ({'phase': 'reporting', 'acceptance': {'passed': True},

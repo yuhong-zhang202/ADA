@@ -10,6 +10,8 @@ import hashlib
 import json
 import os
 import re
+import sys
+from pathlib import Path
 
 from ada.adapters.catalog import digest
 from ada.state import priority_delivery_budget as policy
@@ -20,6 +22,9 @@ from ada.state.staging_successor_budget import STAGING_AUTHORIZATION,STAGING_BAS
 from ada.state.representation_successor_budget import REPRESENTATION_AUTHORIZATION,REPRESENTATION_BASELINE
 
 from ada.state.selection_successor_budget import SELECTION_AUTHORIZATION, SELECTION_BASELINE
+
+# The owner-approved shared ledger; software backups never acquire spending rights.
+SELECTION_LEDGER_PATH = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.local/gate-a-stage-issue30/gate-a-issue30.sqlite')
 
 VERSION=policy.VERSION
 AUTHORIZATION={
@@ -179,13 +184,39 @@ def _selection_authorized(ledger=None,evidence=None):
 
 def _require_selection_review(review, bridge):
     if (not isinstance(review, dict)
-            or set(review) != {'code_sha256', 'reviewed_commit', 'review_rollout_sha256'}
+            or set(review) != {'code_sha256', 'reviewed_commit', 'review_rollout_sha256', 'paid_execution'}
+            or type(review['paid_execution']) is not bool
             or not policy._hash(review['code_sha256'])
             or review['code_sha256'] != bridge.get('code_sha256')
             or not isinstance(review['reviewed_commit'], str)
             or not re.fullmatch('[0-9a-f]{40}', review['reviewed_commit'])
             or not policy._hash(review['review_rollout_sha256'])):
         raise PermissionError('selection_successor_launch_review_required')
+
+
+def require_selection_execution(ledger, review=None):
+    """One spending boundary for first append, new run and new reservation.
+
+    Read-only inspection and reuse of a settled request need no spending authority.
+    Tests may replace this boundary only inside their network-disabled process.
+    """
+    from ada.cli_gate_a import project_root
+    from ada.cli_gate_a_priority import implementation
+    if review is None:
+        review = ledger.plan['selection_successor']['launch_review']
+    if review.get('paid_execution') is not True:
+        raise PermissionError('selection_successor_software_only')
+    database = next((row[2] for row in ledger.db.execute('PRAGMA database_list') if row[1] == 'main'), '')
+    if not database or Path(database).resolve() != SELECTION_LEDGER_PATH.resolve():
+        raise PermissionError('selection_successor_original_ledger_required')
+    if digest(implementation(project_root())) != review['code_sha256']:
+        raise PermissionError('selection_successor_current_code_changed')
+    # Launch with -B and a newly created, empty -X pycache_prefix directory.
+    # This prevents loading an ignored cache beside the reviewed source.
+    prefix = Path(sys.pycache_prefix) if sys.pycache_prefix else None
+    if (not sys.dont_write_bytecode or prefix is None or not prefix.is_dir()
+            or prefix.is_symlink() or any(prefix.iterdir())):
+        raise PermissionError('selection_successor_source_import_required')
 
 
 def snapshot(ledger):
@@ -627,6 +658,7 @@ def _amend_selection_successor(ledger,new_plan,evidence):
             raise ValueError('selection_successor_host_binding_changed')
         require_selection_credential(expected_config(policy.SCHEDULES[policy.QUALIFICATION][0])['credential_ref'])
         launch_review = require_selection_review(project_root(), ledger._selection_successor_freeze['code'])
+        require_selection_execution(ledger, launch_review)
         if new_plan!=upgrade_selection_successor_plan(ledger.plan,prior,bridge,launch_review):
             raise ValueError('priority_selection_successor_amendment_changed')
         if ledger.db.execute("SELECT 1 FROM priority_admissions WHERE kind='qualification'").fetchone():
@@ -1157,6 +1189,7 @@ def register(ledger,manifest):
     future=policy.future_reservation(plan,values)
     policy.check_affordability(state['accounted_micros'],0,future['protected_micros'],plan)
     if 'selection_successor' in ledger.plan:
+        require_selection_execution(ledger)
         from ada.cli_gate_a_priority import manifest_for, materials
         freeze = ledger._selection_successor_freeze
         if manifest != manifest_for(ledger, freeze, unit, *materials(freeze, unit)):
@@ -1184,6 +1217,7 @@ def pricing(ledger,run_id,manifest,request_id,role,reservation):
     _authorized(ledger)
     row,_=preview_pricing(ledger,run_id,manifest,request_id,role,reservation)
     if 'selection_successor' in ledger.plan:
+        require_selection_execution(ledger)
         require_selection_credential(json.loads(row[1])['credential_ref'])
     return row
 

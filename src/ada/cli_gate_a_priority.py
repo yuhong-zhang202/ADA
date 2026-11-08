@@ -460,7 +460,7 @@ def require_selection_review(root, code):
         if hashlib.sha256(read_bytes(review_tree / relative)).hexdigest() != expected:
             raise PermissionError('selection_successor_reviewed_code_bytes_changed')
     return {'code_sha256': reviewed_code, 'reviewed_commit': commit,
-            'review_rollout_sha256': receipt['review_rollout_sha256']}
+            'review_rollout_sha256': receipt['review_rollout_sha256'], 'paid_execution': True}
 
 
 def load_freeze(root, path):
@@ -1266,7 +1266,8 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
                     'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING', 'ACCEPTANCE_NOT_SATISFIED',
                     'REQUIREMENT_ACCEPTANCE_COMPLETE', 'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED'}
             )
-            if not (checkpoint.get('done') or checkpoint.get('pending_effect') or pending_report):
+            pending_validation = bool(checkpoint.get('artifact')) and not checkpoint.get('acceptance')
+            if not (checkpoint.get('done') or checkpoint.get('pending_effect') or pending_report or pending_validation):
                 # An active resume can advance from local replay to a new request.
                 runtime.require_selection_credential(configuration(unit).credential_ref)
         if ctx['case']:
