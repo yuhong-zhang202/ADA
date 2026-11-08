@@ -108,7 +108,6 @@ def _authorized(ledger=None,evidence=None):
         _representation_authorized(ledger)
     if ledger is not None and 'selection_successor' in ledger.plan:
         _selection_authorized(ledger)
-        _require_selection_review(ledger, ledger.plan['selection_successor']['bridge'])
 
 
 def _bound_authorized(ledger=None,evidence=None):
@@ -172,11 +171,19 @@ def _selection_authorized(ledger=None,evidence=None):
         raise PermissionError('priority_selection_successor_authorization_changed')
     if ledger is not None and ledger.plan.get('selection_authorization')!=SELECTION_AUTHORIZATION:
         raise PermissionError('priority_selection_successor_authorization_changed')
+    if ledger is not None and 'selection_successor' in ledger.plan:
+        window = ledger.plan['selection_successor']
+        _require_selection_review(window.get('launch_review'), window['bridge'])
 
 
-def _require_selection_review(ledger, bridge):
-    reviewed = getattr(ledger, '_selection_reviewed_code', None)
-    if not policy._hash(reviewed) or reviewed != bridge.get('code_sha256'):
+def _require_selection_review(review, bridge):
+    if (not isinstance(review, dict)
+            or set(review) != {'code_sha256', 'reviewed_commit', 'review_rollout_sha256'}
+            or not policy._hash(review['code_sha256'])
+            or review['code_sha256'] != bridge.get('code_sha256')
+            or not isinstance(review['reviewed_commit'], str)
+            or not re.fullmatch('[0-9a-f]{40}', review['reviewed_commit'])
+            or not policy._hash(review['review_rollout_sha256'])):
         raise PermissionError('selection_successor_launch_review_required')
 
 
@@ -565,7 +572,7 @@ def _amend_representation_successor(ledger,new_plan,evidence):
     ledger.plan=json.loads(new)
 
 
-def upgrade_selection_successor_plan(previous,prior_snapshot,bridge):
+def upgrade_selection_successor_plan(previous,prior_snapshot,bridge,launch_review=None):
     """Only accounting/authorization changes; preserve the six-step contract."""
     _selection_authorized()
     if (hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest()
@@ -583,9 +590,12 @@ def upgrade_selection_successor_plan(previous,prior_snapshot,bridge):
     policy.check_unknowns(prior_snapshot.get('unknowns'));_history_descriptor(prior_snapshot)
     from ada.state.selection_successor_bridge import validate_bridge_shape
     validate_bridge_shape(bridge)
+    if launch_review is not None:
+        _require_selection_review(launch_review, bridge)
     value=copy.deepcopy(previous)
     value['priority_policy']['selection_successor']=copy.deepcopy(policy.SELECTION_SUCCESSOR)
     value['selection_successor']={'baseline':copy.deepcopy(prior_snapshot),'bridge':copy.deepcopy(bridge)}
+    value['selection_successor']['launch_review'] = copy.deepcopy(launch_review)
     value['selection_authorization']=copy.deepcopy(SELECTION_AUTHORIZATION)
     for key in ('max_stage_input_tokens','max_stage_output_tokens'):
         value['priority_policy'][key]=policy.SELECTION_SUCCESSOR[key]
@@ -599,10 +609,11 @@ def _amend_selection_successor(ledger,new_plan,evidence):
     _authorized(ledger);_selection_authorized(evidence=evidence)
     from ada.state.selection_successor_bridge import verify_bridge
     bridge = new_plan.get('selection_successor', {}).get('bridge', {})
-    _require_selection_review(ledger, bridge)
+    launch_review = getattr(ledger, '_selection_launch_review', None)
+    _require_selection_review(launch_review, bridge)
     with ledger.sender_guard(),ledger.transaction():
         _checked(ledger);prior=snapshot(ledger)
-        if new_plan!=upgrade_selection_successor_plan(ledger.plan,prior,bridge):
+        if new_plan!=upgrade_selection_successor_plan(ledger.plan,prior,bridge,launch_review):
             raise ValueError('priority_selection_successor_amendment_changed')
         verify_bridge(ledger,bridge)
         if ledger.db.execute("SELECT 1 FROM priority_admissions WHERE kind='qualification'").fetchone():
@@ -644,7 +655,8 @@ def verify_history(ledger):
             raise ValueError('priority_selection_successor_amendment_changed')
         baseline=history_plan['selection_successor']['baseline']
         bridge=history_plan['selection_successor']['bridge']
-        if history_plan!=upgrade_selection_successor_plan(json.loads(prior[0][0]),baseline,bridge):
+        if history_plan!=upgrade_selection_successor_plan(
+                json.loads(prior[0][0]),baseline,bridge,history_plan['selection_successor']['launch_review']):
             raise ValueError('priority_selection_successor_plan_changed')
         _verify_snapshot_rows(ledger,baseline,prior[0][0])
         history_plan=json.loads(prior[0][0])

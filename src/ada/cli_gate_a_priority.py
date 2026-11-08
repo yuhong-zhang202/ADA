@@ -371,6 +371,7 @@ def require_selection_review(root, code):
     commit = receipt.get('reviewed_commit', '')
     head = receipt.get('reviewed_head', '')
     base = runtime.SELECTION_AUTHORIZATION['proposal_commit']
+    review_tree = root / '.local/gate-a-selection-window-20261108/review-tree'
     scope = f'Review the code changes introduced by commit {commit}. Provide prioritized, actionable findings.'
     user_texts = [item.get('text', '') for event in events if event['type'] == 'response_item'
                   and event['payload'].get('role') == 'user'
@@ -383,8 +384,8 @@ def require_selection_review(root, code):
             or receipt.get('review_rollout_sha256') != hashlib.sha256(raw).hexdigest()
             or meta[0].get('source') != {'subagent': 'review'}
             or meta[0].get('id') != receipt.get('review_session_id')
-            or meta[0].get('git', {}).get('commit_hash') != head
-            or meta[0].get('cwd') != str(root.resolve())
+            or meta[0].get('git', {}).get('commit_hash') != commit
+            or meta[0].get('cwd') != str(review_tree.resolve())
             or not user_texts or user_texts[-1] != scope
             or verdict.get('overall_correctness') != 'patch is correct' or verdict.get('findings') != []
             or git(root, '--no-replace-objects', 'rev-list', '--parents', '-n', '1', commit).split()
@@ -392,12 +393,21 @@ def require_selection_review(root, code):
             or git(root, '--no-replace-objects', 'rev-parse', commit + '^{tree}')
                 != git(root, '--no-replace-objects', 'rev-parse', head + '^{tree}')):
         raise PermissionError('selection_successor_launch_review_changed')
+    if (git(review_tree, 'config', '--local', '--bool', '--get', 'core.useReplaceRefs') != 'false'
+            or git(review_tree, 'for-each-ref', '--format=%(refname)', 'refs/replace')):
+        raise PermissionError('selection_successor_review_replacement_refs')
+    for ref, field in ((base, 'reviewed_base_tree'), (commit, 'reviewed_target_tree')):
+        if (git(review_tree, '--no-replace-objects', 'rev-parse', ref + '^{tree}')
+                != receipt.get(field)
+                or git(root, '--no-replace-objects', 'rev-parse', ref + '^{tree}') != receipt[field]):
+            raise PermissionError('selection_successor_review_trees_changed')
     for relative, expected in code.items():
         blob = subprocess.check_output(
             ['git', '--no-replace-objects', 'cat-file', 'blob', f'{commit}:{relative}'], cwd=root)
         if hashlib.sha256(blob).hexdigest() != expected:
             raise PermissionError('selection_successor_reviewed_code_bytes_changed')
-    return reviewed_code
+    return {'code_sha256': reviewed_code, 'reviewed_commit': commit,
+            'review_rollout_sha256': receipt['review_rollout_sha256']}
 
 
 def load_freeze(root, path):
@@ -1004,18 +1014,25 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
     freeze = load_freeze(root, freeze_path)
     if mutate and blockers(freeze):
         raise ValueError(blockers(freeze)[0])
-    reviewed_code = (require_selection_review(root, freeze['code'])
-                     if mutate and 'selection_successor' in freeze else None)
-    if reviewed_code is not None and run_unit is not None:
+    selected = 'selection_successor' in freeze
+    if mutate and selected and run_unit is not None:
         credential = os.environ.get(configuration(run_unit).credential_ref[4:], '')
         if not credential or not all('!' <= char <= '~' for char in credential):
             raise PermissionError('selection_successor_credential_unavailable_or_invalid')
     reader = ReadOnlyLedger(stage)
+    launch_review = None
     try:
         old_plan = reader.plan
-        if (mutate and 'selection_successor' in freeze and 'selection_successor' not in old_plan
-                and (run_unit != policy.QUALIFICATION or resume)):
-            raise PermissionError('selection_successor_first_qualification_start_required')
+        if mutate and selected:
+            if 'selection_successor' in old_plan:
+                runtime._selection_authorized(reader)
+                launch_review = old_plan['selection_successor']['launch_review']
+                if launch_review['code_sha256'] != digest(freeze['code']):
+                    raise PermissionError('selection_successor_launch_review_changed')
+            else:
+                if run_unit != policy.QUALIFICATION or resume:
+                    raise PermissionError('selection_successor_first_qualification_start_required')
+                launch_review = require_selection_review(root, freeze['code'])
         if old_plan.get('version') != runtime.VERSION and runtime.snapshot(reader) != freeze['prior_snapshot']:
             raise ValueError('priority_original_ledger_changed')
     finally:
@@ -1023,8 +1040,8 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
     if old_plan.get('version') != runtime.VERSION and not mutate:
         raise ValueError('priority_paid_window_not_started')
     ledger = StageLedger(stage, old_plan) if mutate else ReadOnlyLedger(stage)
-    if reviewed_code is not None:
-        ledger._selection_reviewed_code = reviewed_code
+    if launch_review is not None:
+        ledger._selection_launch_review = launch_review
     contexts = {}
     try:
         if 'selection_successor' in freeze:
@@ -1034,7 +1051,8 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
             if 'selection_successor' not in old_plan:
                 if runtime.snapshot(ledger) != freeze['selection_successor']['prior_snapshot']:
                     raise ValueError('selection_successor_original_ledger_changed')
-                proposed = runtime.upgrade_selection_successor_plan(old_plan, freeze['selection_successor']['prior_snapshot'], receipt)
+                proposed = runtime.upgrade_selection_successor_plan(
+                    old_plan, freeze['selection_successor']['prior_snapshot'], receipt, launch_review)
                 if mutate: ledger.amend_plan(proposed, runtime.SELECTION_AUTHORIZATION)
             runtime._checked(ledger)
             runtime._admissions(ledger)

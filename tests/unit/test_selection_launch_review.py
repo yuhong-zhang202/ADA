@@ -20,9 +20,12 @@ def test_missing_review_blocks_selection_session_before_ledger_access(tmp_path, 
         pytest.fail('review check must run before opening the ledger')
 
     monkeypatch.setattr(entry, 'StageLedger', forbidden)
-    monkeypatch.setattr(entry, 'ReadOnlyLedger', forbidden)
+    monkeypatch.setattr(entry, 'ReadOnlyLedger', lambda *args:
+                        SimpleNamespace(plan={'version': runtime.VERSION}, close=lambda: None))
+    monkeypatch.setenv(entry.configuration(entry.policy.QUALIFICATION).credential_ref[4:], 'SOFTWARE_COPY_ONLY')
     with pytest.raises(PermissionError, match='launch_review_required'):
-        with entry.session(tmp_path, tmp_path, tmp_path, tmp_path, execute=True, mutate=True):
+        with entry.session(tmp_path, tmp_path, tmp_path, tmp_path, execute=True, mutate=True,
+                           run_unit=entry.policy.QUALIFICATION):
             pytest.fail('unreviewed window opened')
 
 
@@ -47,6 +50,10 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
     git('add', name)
     git('commit', '-qm', 'reviewed')
     head = commit = git('rev-parse', 'HEAD')
+    review_tree = repo / '.local/gate-a-selection-window-20261108/review-tree'
+    review_tree.parent.mkdir(parents=True)
+    git('clone', '-q', str(repo), str(review_tree))
+    git('-C', str(review_tree), 'config', '--local', 'core.useReplaceRefs', 'false')
     code = {name: sha256(source.read_bytes()).hexdigest()}
     app_home = tmp_path / 'app-home'
     monkeypatch.setattr(Path, 'home', lambda: repo)
@@ -58,6 +65,8 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
     rollout = app_home / '.codex/sessions' / relative
     rollout.parent.mkdir(parents=True)
     receipt = {'decision': 'PASS_NO_OPEN_FINDINGS', 'reviewed_commit': commit, 'reviewed_head': head,
+               'reviewed_base_tree': git('rev-parse', base + '^{tree}'),
+               'reviewed_target_tree': git('rev-parse', commit + '^{tree}'),
                'review_session_id': session_id,
                'review_rollout_path': relative,
                'proposal_sha256': runtime.SELECTION_AUTHORIZATION['proposal_sha256'],
@@ -66,7 +75,7 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
     def record(verdict, extra=''):
         events = [
             {'type': 'session_meta', 'payload': {'source': {'subagent': 'review'}, 'id': session_id,
-                'cwd': str(repo.resolve()), 'git': {'commit_hash': head}}},
+                'cwd': str(review_tree.resolve()), 'git': {'commit_hash': commit}}},
             {'type': 'response_item', 'payload': {'role': 'user', 'content': [{'type': 'input_text',
                 'text': f'Review the code changes introduced by commit {commit}. '
                         f'Provide prioritized, actionable findings.{extra}'}]}},
@@ -78,7 +87,11 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
         path.write_text(json.dumps(dict(receipt, review_rollout_sha256=sha256(raw).hexdigest())))
 
     record({'overall_correctness': 'patch is correct', 'findings': []})
-    assert entry.require_selection_review(repo, code) == digest(code)
+    assert entry.require_selection_review(repo, code)['code_sha256'] == digest(code)
+    git('-C', str(review_tree), 'config', '--local', 'core.useReplaceRefs', 'true')
+    with pytest.raises(PermissionError, match='replacement_refs'):
+        entry.require_selection_review(repo, code)
+    git('-C', str(review_tree), 'config', '--local', 'core.useReplaceRefs', 'false')
     with pytest.raises(PermissionError, match='launch_review_changed'):
         entry.require_selection_review(repo, {})
     record({'overall_correctness': 'patch is incorrect', 'findings': [{'title': 'P1'}]})
