@@ -340,6 +340,20 @@ def selection_qualification(record):
     load_knowledge(record['knowledge'])
 
 
+def selection_review_prompt(root, base_tree, target_tree):
+    diff = subprocess.check_output(
+        ['git', '--no-replace-objects', 'diff', '--no-ext-diff', '--no-textconv', '--no-renames',
+         '--no-color', '--full-index', '--binary', '--src-prefix=a/', '--dst-prefix=b/',
+         base_tree, target_tree, '--'], cwd=root)
+    checksum = hashlib.sha256(diff).hexdigest()
+    prompt = (
+        f'Review this exact Gate A selection-window diff from Git tree {base_tree} to {target_tree}. '
+        f'Diff SHA-256 is {checksum}. Inspect all changed code and relevant callers. '
+        'Use this supplied diff as the review scope, without substituting a commit-parent comparison. '
+        'Provide prioritized, actionable findings.\n\n' + diff.decode('utf-8'))
+    return prompt.strip(), checksum
+
+
 def require_selection_review(root, code):
     """Require the host's completed-review record before opening a writer."""
     from ada.cli_gate_a import git
@@ -372,7 +386,6 @@ def require_selection_review(root, code):
     head = receipt.get('reviewed_head', '')
     base = runtime.SELECTION_AUTHORIZATION['proposal_commit']
     review_tree = root / '.local/gate-a-selection-window-20261108/review-tree'
-    scope = f'Review the code changes introduced by commit {commit}. Provide prioritized, actionable findings.'
     user_texts = [item.get('text', '') for event in events if event['type'] == 'response_item'
                   and event['payload'].get('role') == 'user'
                   for item in event['payload'].get('content', []) if item.get('type') == 'input_text']
@@ -386,7 +399,6 @@ def require_selection_review(root, code):
             or meta[0].get('id') != receipt.get('review_session_id')
             or meta[0].get('git', {}).get('commit_hash') != commit
             or meta[0].get('cwd') != str(review_tree.resolve())
-            or not user_texts or user_texts[-1] != scope
             or verdict.get('overall_correctness') != 'patch is correct' or verdict.get('findings') != []
             or git(root, '--no-replace-objects', 'rev-list', '--parents', '-n', '1', commit).split()
                 != [commit, base]
@@ -401,6 +413,9 @@ def require_selection_review(root, code):
                 != receipt.get(field)
                 or git(root, '--no-replace-objects', 'rev-parse', ref + '^{tree}') != receipt[field]):
             raise PermissionError('selection_successor_review_trees_changed')
+    prompt, checksum = selection_review_prompt(root, receipt['reviewed_base_tree'], receipt['reviewed_target_tree'])
+    if not user_texts or user_texts[-1].strip() != prompt or receipt.get('reviewed_diff_sha256') != checksum:
+        raise PermissionError('selection_successor_review_diff_changed')
     for relative, expected in code.items():
         blob = subprocess.check_output(
             ['git', '--no-replace-objects', 'cat-file', 'blob', f'{commit}:{relative}'], cwd=root)

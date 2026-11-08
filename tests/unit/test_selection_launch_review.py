@@ -71,14 +71,16 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
                'review_rollout_path': relative,
                'proposal_sha256': runtime.SELECTION_AUTHORIZATION['proposal_sha256'],
                'reviewed_code_sha256': digest(code)}
+    prompt, checksum = entry.selection_review_prompt(repo, receipt['reviewed_base_tree'],
+                                                      receipt['reviewed_target_tree'])
+    receipt['reviewed_diff_sha256'] = checksum
 
     def record(verdict, extra=''):
         events = [
             {'type': 'session_meta', 'payload': {'source': {'subagent': 'review'}, 'id': session_id,
                 'cwd': str(review_tree.resolve()), 'git': {'commit_hash': commit}}},
             {'type': 'response_item', 'payload': {'role': 'user', 'content': [{'type': 'input_text',
-                'text': f'Review the code changes introduced by commit {commit}. '
-                        f'Provide prioritized, actionable findings.{extra}'}]}},
+                'text': prompt + extra}]}},
             {'type': 'event_msg', 'payload': {'type': 'task_complete',
                 'last_agent_message': json.dumps(verdict)}},
         ]
@@ -98,7 +100,7 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
     with pytest.raises(PermissionError, match='launch_review_changed'):
         entry.require_selection_review(repo, code)
     record({'overall_correctness': 'patch is correct', 'findings': []}, ' Only review documentation.')
-    with pytest.raises(PermissionError, match='launch_review_changed'):
+    with pytest.raises(PermissionError, match='review_diff_changed'):
         entry.require_selection_review(repo, code)
     record({'overall_correctness': 'patch is correct', 'findings': []})
     git('update-index', '--assume-unchanged', name)
