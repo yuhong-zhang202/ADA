@@ -1084,6 +1084,8 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
     selected = 'selection_successor' in freeze
     if mutate and selected and Path(runs).resolve() != runtime.SELECTION_RUNS_DIRECTORY.resolve():
         raise PermissionError('selection_successor_original_runs_required')
+    if mutate and selected and (Path(stage) / 'gate-a-issue30.sqlite').resolve() != runtime.SELECTION_LEDGER_PATH.resolve():
+        raise PermissionError('selection_successor_original_ledger_required')
     if mutate and selected and run_unit is not None and not resume:
         runtime.require_selection_credential(configuration(run_unit).credential_ref)
     reader = ReadOnlyLedger(stage)
@@ -1274,8 +1276,11 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
             pending_preparation = (ctx['manifest'].get('execute_approved_plan') and checkpoint.get('plan')
                 and checkpoint.get('approval')
                 and not checkpoint.get('artifact'))
+            pending_requirement_review = (checkpoint.get('phase') == delivery.PHASE
+                and (not checkpoint.get('delivery_snapshot')
+                     or delivery._registered(checkpoint, store.events()) is None))
             if not (checkpoint.get('done') or checkpoint.get('pending_effect') or pending_report
-                    or pending_validation or pending_preparation):
+                    or pending_validation or pending_preparation or pending_requirement_review):
                 # An active resume can advance from local replay to a new request.
                 runtime.require_selection_credential(configuration(unit).credential_ref)
                 runtime.require_selection_execution(ledger)

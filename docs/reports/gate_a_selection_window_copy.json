@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SELECTION_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "13966a7ac0e0d9bfd5df1ebbbcf23879d90874b77f8df7057772428310ae7315",
-    "bridge_sha256": "42e530e76da5749a60da46a70496b7695c13e0e58553088d60adeeeb224b0b75",
+    "freeze_sha256": "d9caec1e2b322a0a00123ec420f5a3921ebd8ce1f40996ac63141a1af4856fb4",
+    "bridge_sha256": "ae51d144f188f1e85f60b47b0e7ebff1fe7695837abcdf4f1b57bcf395e11e7b",
     "historical_interfaces": 7,
     "max_stage_requests": 469,
     "max_stage_runs": 63
@@ -23,8 +23,8 @@
       1288904,
       23238828
     ],
-    "freeze_sha256": "13966a7ac0e0d9bfd5df1ebbbcf23879d90874b77f8df7057772428310ae7315",
-    "bridge_sha256": "42e530e76da5749a60da46a70496b7695c13e0e58553088d60adeeeb224b0b75"
+    "freeze_sha256": "d9caec1e2b322a0a00123ec420f5a3921ebd8ce1f40996ac63141a1af4856fb4",
+    "bridge_sha256": "ae51d144f188f1e85f60b47b0e7ebff1fe7695837abcdf4f1b57bcf395e11e7b"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "a155b0c5702d911e9e010b762afee4eaa9176d30b6358e54d062123dfbdd6b79",
+  "new_plan_sha256": "d4287fc7737b9f10e23fb963e05f88fd30b28ca44f26875775fabad0e85bc2f8",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -65,7 +65,7 @@
   "amendment_with_bool_binding_rejected_without_writing": "selection_successor_host_binding_changed",
   "amendment_with_mismatched_frozen_snapshot_rejected_without_writing": "selection_successor_frozen_ledger_changed",
   "wrong_runs_directory_rejected_before_writer": true,
-  "approved_runs_path_substituted_only_inside_network_disabled_copy": true,
+  "approved_ledger_and_runs_paths_substituted_only_inside_network_disabled_copy": true,
   "registration_without_open_journal_rejected_without_writing": "selection_successor_open_run_journal_required",
   "registration_with_null_id_rejected_without_writing": "selection_successor_invalid_run_id",
   "registration_with_stale_checkpoint_rejected_without_writing": "selection_successor_new_run_journal_not_empty",

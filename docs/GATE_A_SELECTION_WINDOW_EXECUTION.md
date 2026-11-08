@@ -46,14 +46,14 @@ Python 的 `-B` 只阻止写入缓存，因此正式启动另使用新建空目�
 
 正式启动在原冻结和专门 Review 通过后，从同一 Git 提交新建 detached worktree。加载 Key 前逐文件核对提交树，确认没有额外文件；另复制已核对摘要的 interface-freeze.json 到同一相对路径（保持只读，不能使用被输入边界拒绝的符号链接），并增加指向已核验 Review 检出的证据链接。审查入口先解析该证据根目录，再以原会话目录、完整树和文件字节核对其身份。源码来自这个独立检出，运行日志仍用原获批路径，Git common-dir 仍指向原 StageLedger。解释器与依赖沿用原虚拟环境；使用 `-I -S` 关闭工作目录/PYTHONPATH 自动注入和 sitecustomize/.pth 启动，再显式加入核验后的 src、项目根目录及原虚拟环境依赖目录。正常资料和评分隔离方式不变。
 
-实际命令形态如下。`ada_paid_tree`、`ada_python`、`ada_sitepackages`、`ada_approved_freeze`、`ada_original_runs` 和空缓存目录均在加载 Key 前准备并完成无 Key 只读预检；ada_launch_commit 为该检出的实际启动提交，ada_source_receipt 位于原私有启动目录。随后在加载 Key 的同一 shell 内再次检查实际检出，拒绝新增/隐藏的源文件及独立字节码；不另发连接测试。
+实际命令形态如下。`ada_paid_tree`、`ada_python`、`ada_sitepackages`、`ada_approved_freeze`、`ada_original_runs` 和空缓存目录均在加载 Key 前准备并完成无 Key 只读预检；ada_launch_commit 为该检出的实际启动提交，ada_source_receipt 位于原私有启动目录。ada_reviewed_commit 必须由操作者从实际完成的原始 Review 核定并固定为字面提交号，不从待检查目录或自由配置选取。随后从该不可变 Git 对象运行检查器，先检查实际检出，再核验原始审查凭据；两者均通过后才在同一 shell 加载 Key。不执行待检查目录中的检查器文件，不另发连接测试。
 
 ```sh
 set +x
 set +v
 umask 077
 cd "$ada_paid_tree" || exit 70
-"$ada_python" -I -S -B "$ada_paid_tree/docs/audits/gate_a_selection_launch_source.py" --root "$ada_paid_tree" --head "$ada_launch_commit" --reviewed-commit "$ada_reviewed_commit" > "$ada_source_receipt" || exit 72
+"$ada_python" -I -S -B -c 'import subprocess,sys; anchor=sys.argv.pop(1); raw=subprocess.check_output(["git","--no-replace-objects","cat-file","blob",anchor+":docs/audits/gate_a_selection_launch_source.py"]); exec(compile(raw,"reviewed-launch-checker","exec"))' "$ada_reviewed_commit" --root "$ada_paid_tree" --head "$ada_launch_commit" --reviewed-commit "$ada_reviewed_commit" > "$ada_source_receipt" || exit 72
 set -a
 . "$HOME/.config/ada/dashscope.env" >/dev/null 2>&1 || exit 71
 set +a
@@ -71,3 +71,14 @@ stdout/stderr 保存于原私有启动目录。完整运行只在两份独立语
 cd21f87 复审新增五项发现。最后一次源码检查现由只导入标准库的独立脚本在加载 Key 前执行，逐文件核对 Git 树并拒绝未跟踪/忽略的导入文件，只有两处既定证据资料例外；回归实际创建 scripts/__init__.pyc，确认检查拒绝，隐藏的已跟踪源码变更也被拒绝。不新增对抗并发宿主篡改的机制。原日志目录与原账本一同固定：首次追加、登记及可写恢复拒绝副本日志目录，纯只读副本仍可验证。Review 检出 HEAD 必须等于原会话受审提交。已有 plan/approval/acceptance_plan 的本地沙盒路径允许无 Key 恢复。首次追加直接用重新计算的绑定构造期望计划，并精确比较 JSON 类型。122项相关测试与副本22通过，包括错误日志目录写入前拒绝及0/false绑定拒绝；副本正向验证仅在禁网进程内替换原日志路径和付费边界。原账本和费用未变。
 
 1c7bf20 复审指出后续付费启动仍需固定到原受审提交树。源码检查和实际付费边界现对照持久化的受审树，拒绝后续新增可执行文件；加载 Key 前的检查还从原账本核对审查锚点。首次追加精确核对冻结材料中的原账本快照，拒绝空快照而不落账。本地恢复以实际图路由为准：已批准计划等待独立验收时无需 Key，真实登记 PASS 后继续本地沙盒与验收；未登记/NOT_MET 则保持等待。126项相关测试及副本23通过，包含真实登记、关闭重开、CLI及图的三种恢复路径（模型和沙盒为软件替身，不是业务 PASS）。原账本指纹、423请求/61runs及¥23.238648未变。
+
+
+## 2026-11-08：按负责人要求暂停执行并全局复盘
+
+d45ad9d 专门复审有两项 P1、两项 P2，本次最小任务完成修复与离线验证，尚未完成修复后的独立复审。启动文档改为从操作者已独立核定的不可变受审 Git 对象运行检查器，检查实际源码后、加载 Key 前核验原始审查凭据；不能从待检查工作文件运行检查器。可写会话同时固定原账本和原日志路径，副本只读能力保留。需求候选尚未冻结、无评审或 NOT_MET 时可无 Key 本地恢复；已登记 PASS 且将继续业务请求时仍先校验付费条件。真实 Git 回归验证被隐藏替换的检查器不能自报成功；实际 Graph/登记/关闭重开/CLI 回归验证四种需求评审状态。134项相关测试通过（与此前结果重叠）；首次收集因新测试漏写参数失败，修正后完整目标集通过。原账本副本24通过。见[暂停收据](reports/gate_a_selection_window_pause.json)。这些是软件证据，不是业务 PASS。
+
+负责人要求完成当前最小任务后先暂停，故未继续启动新 Review、追加原账本、加载 Key 或付费资格。原账本保持423请求/61runs、¥23.238648，含旧 UNKNOWN ¥0.303264；本轮百炼新增¥0。旧 launch-20 对应 d45ad9d，不能用于本次修复后的启动。以后恢复时先完成必要复审及真实审查门副本演练，再冻结对应启动版本。已授权窗口本身未使用，不因为暂停而增加或重置次数。
+
+全局判断：此前接口容量阻断已通过新版完整离线矩阵解决，正常规则逐项核对也已实现；但旧真实语义双 NOT_MET 的缺口尚无新候选证明已经解决，自主调查、可信关联修复和正式容器外验收仍缺当前版本实证。近期入口加固反复引入待修问题，工程复杂度正在挤占业务验证，这是推进方式的问题，不能据此断言千问能力不足。建议保留必要安全/预算/恢复边界，停止扩展通用防篡改机制，下一轮只围绕获批固定启动路径闭合实质问题，然后用唯一资格获取业务证据。若语义失败，再根据具体遗漏改需求分析方法；不盲目换模型或扩大窗口。
+
+此建议依据项目原文资料：Anthropic《Building effective agents》PDF第2–3、10页主张先用最简单可行结构，只在效果需要时增加复杂度；Google《Agent Quality》PDF第18–19页主张先判断是否实现用户目标，再沿轨迹定位失败。这些支持取舍方法，不证明 ADA 一定能通过。工程估计仍约82%，不是验收比例；GA-AC-01～10尚未全部完成。PR保持Draft、Issue开放，Gate B/C未启动。

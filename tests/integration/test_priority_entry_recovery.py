@@ -11,6 +11,7 @@ from ada.state import readiness_recovery as recovery
 from ada.state.readiness_store import ReadinessStore
 from ada.state.readiness_review import registered_acceptance_review
 from tests.integration.test_gate_a_recovery import waiting, acceptance
+from tests.integration.test_gate_a_delivery import case, pause, register
 import pytest
 
 
@@ -103,3 +104,50 @@ def test_selection_cli_resumes_registered_local_acceptance_without_key(tmp_path,
                                          else 'WAITING_INDEPENDENT_ACCEPTANCE_REVIEW')
     finally:
         reopened.close()
+
+
+@pytest.mark.parametrize('decision', ['UNFROZEN', None, 'NOT_MET', 'PASS'])
+def test_cli_requirement_review_resume_only_requires_key_after_pass(case, monkeypatch, decision):
+    from contextlib import contextmanager
+    from ada import cli_gate_a
+    from ada.state import gate_a_delivery as delivery
+    from ada.state import priority_delivery_runtime as runtime
+
+    if decision == 'UNFROZEN':
+        def interrupted(*args, **kwargs):
+            raise RuntimeError('interrupted-before-freeze')
+        with monkeypatch.context() as patch:
+            patch.setattr(delivery,'advance',interrupted)
+            with pytest.raises(RuntimeError,match='interrupted-before-freeze'):
+                run(case.source,case.model,case.tools,case.store,case.manifest)
+        assert case.store.load()['phase'] == delivery.PHASE
+        assert not case.store.load().get('delivery_snapshot')
+    else:
+        pause(case)
+        if decision:
+            register(case,decision=decision)
+    calls = len(case.model.calls)
+    run_id = case.store.run_id
+    runs = case.store.directory.parent
+    case.store.close();case.store = ReadinessStore(runs,run_id)
+    before = case.store.load(); events = case.store.events()
+    context = {'store':case.store,'source':case.source,'knowledge':case.knowledge,
+               'model':case.model,'manifest':case.manifest,'case':None}
+    @contextmanager
+    def session(*args, **kwargs):
+        yield SimpleNamespace(usage=lambda: ()), {'selection_successor': {}}, {policy.FULL:context}
+    monkeypatch.setattr(entry,'session',session)
+    monkeypatch.setattr(runtime,'_authorized',lambda: None)
+    monkeypatch.delenv(entry.configuration(policy.FULL).credential_ref[4:],raising=False)
+    monkeypatch.setattr(cli_gate_a,'git',lambda *args: '')
+    monkeypatch.setattr(cli_gate_a,'runner',lambda directory: None)
+    if decision == 'PASS':
+        with pytest.raises(PermissionError,match='credential_unavailable'):
+            entry.execute_unit(case.root,case.root,case.root,runs,policy.FULL,execute=True,resume=True)
+        assert case.store.load() == before and case.store.events() == events
+    else:
+        result = entry.execute_unit(case.root,case.root,case.root,runs,policy.FULL,execute=True,resume=True)
+        assert result['stop_reason'] == delivery.WAITING
+        assert case.store.load()['delivery_snapshot']
+        delivery.review_packet(case.source,case.store,case.knowledge,case.model.original_request_reader)
+    assert len(case.model.calls) == calls

@@ -53,8 +53,8 @@ def main():
     prepared=entry.prepare_representation_successor(args.root,stage,freeze,args.old_freeze,args.runs,
         selection=True,case=args.qualification/'case.json',corpus=args.qualification/'knowledge/corpus.json',grants=grants)
     credential_name=entry.configuration(policy.QUALIFICATION).credential_ref[4:]
-    # Only this network-disabled copy process substitutes the approved journal path.
-    with patch.object(runtime,'SELECTION_RUNS_DIRECTORY',runs.resolve()):
+    # Only this network-disabled copy process substitutes the approved ledger and journal paths.
+    with patch.object(runtime,'SELECTION_RUNS_DIRECTORY',runs.resolve()), patch.object(runtime,'SELECTION_LEDGER_PATH',stage/'gate-a-issue30.sqlite'):
         # The simulated review attestation applies only to these copied files.
         # The executable blocks both socket and provider transport before main.
         software_review={'code_sha256':digest(current), 'reviewed_commit':'a'*40,
@@ -252,7 +252,7 @@ def main():
             'amendment_with_bool_binding_rejected_without_writing':typed_binding,
             'amendment_with_mismatched_frozen_snapshot_rejected_without_writing':frozen_ledger,
             'wrong_runs_directory_rejected_before_writer':True,
-            'approved_runs_path_substituted_only_inside_network_disabled_copy':True,
+            'approved_ledger_and_runs_paths_substituted_only_inside_network_disabled_copy':True,
             'registration_without_open_journal_rejected_without_writing':missing_journal,
             'registration_with_null_id_rejected_without_writing':invalid_id,
             'registration_with_stale_checkpoint_rejected_without_writing':stale_journal,

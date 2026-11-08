@@ -1,7 +1,10 @@
 """Check the actual isolated checkout immediately before loading the API Key.
 
-Run with Python -I -S. This checker imports only the standard library, never ADA
-or a module from the checkout it is inspecting. The host account, interpreter,
+Run the immutable reviewed Git blob with Python -I -S, not this working file.
+The operator independently verifies that blob's commit against the actual native
+Review before choosing the literal launch anchor. Only after all checkout bytes
+pass does the initial launch import ADA to verify the original Review, still
+before loading the Key. The host account, interpreter,
 Git and installed dependencies are trusted; concurrent host tampering is outside
 this task's boundary.
 """
@@ -11,6 +14,7 @@ import json
 from pathlib import Path
 import subprocess
 import sqlite3
+import sys
 
 ORIGINAL_LEDGER = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.local/gate-a-stage-issue30/gate-a-issue30.sqlite')
 
@@ -58,4 +62,13 @@ if __name__ == '__main__':
     if ('selection_successor' in plan
             and args.reviewed_commit != plan['selection_successor']['launch_review']['reviewed_commit']):
         raise ValueError('launch_source_review_anchor_changed')
-    print(json.dumps(check(args.root, args.head, args.reviewed_commit)))
+    result = check(args.root, args.head, args.reviewed_commit)
+    if 'selection_successor' not in plan:
+        sys.path.extend([str(args.root / 'src'), str(args.root),
+            '/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/lib/python3.12/site-packages'])
+        from ada.cli_gate_a_priority import require_selection_review, implementation
+        review = require_selection_review(args.root, implementation(args.root))
+        if review['reviewed_commit'] != args.reviewed_commit:
+            raise ValueError('launch_source_review_anchor_changed')
+        result['original_review_verified_before_key'] = True
+    print(json.dumps(result))

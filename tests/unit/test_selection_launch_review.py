@@ -135,8 +135,42 @@ def test_material_loaded_after_preflight_must_match_the_frozen_version(monkeypat
         entry.materials(freeze, entry.policy.QUALIFICATION)
 
 
+def test_writable_session_cannot_pair_a_ledger_copy_with_original_journals(tmp_path, monkeypatch):
+    monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
+    monkeypatch.setattr(runtime, 'SELECTION_LEDGER_PATH', tmp_path/'original/gate-a-issue30.sqlite')
+    monkeypatch.setattr(entry, 'load_freeze', lambda *args: {'selection_successor': {}, 'qualification': {}})
+    monkeypatch.setattr(entry, 'ReadOnlyLedger', lambda *args: pytest.fail('copy reached ledger access'))
+    with pytest.raises(PermissionError, match='original_ledger_required'):
+        with entry.session(tmp_path,tmp_path/'copy',tmp_path,tmp_path,execute=True,mutate=True):
+            pytest.fail('copy opened writable journals')
+
+
+def test_git_blob_checker_rejects_replacement_of_its_working_file(tmp_path):
+    import sys
+    from docs.audits import gate_a_selection_launch_source as checker
+    repo = tmp_path/'repo'; repo.mkdir()
+    name = 'checker.py'
+    (repo/name).write_bytes(Path(checker.__file__).read_bytes())
+    def git(*args):
+        return subprocess.check_output(['git','-c','user.name=Test','-c','user.email=test@example.invalid',
+                                        *args],cwd=repo,text=True).strip()
+    git('init','-q');git('add','.');git('commit','-qm','checker')
+    head = git('rev-parse','HEAD')
+    git('update-index','--assume-unchanged',name)
+    (repo/name).write_text('print("FALSE_SUCCESS")\n')
+    assert git('status','--porcelain') == ''
+    code = ('import subprocess,sys; from pathlib import Path; '
+            'raw=subprocess.check_output(["git","--no-replace-objects","cat-file","blob",sys.argv[1]+":checker.py"]); '
+            'scope={"__name__":"trusted_checker"}; exec(compile(raw,"reviewed-checker","exec"),scope); '
+            'scope["check"](Path.cwd(),sys.argv[1],sys.argv[1])')
+    result = subprocess.run([sys.executable,'-I','-S','-B','-c',code,head],cwd=repo,capture_output=True,text=True)
+    assert result.returncode != 0 and 'launch_source_file_changed' in result.stderr
+    assert 'FALSE_SUCCESS' not in result.stdout
+
+
 def test_missing_review_blocks_selection_session_before_ledger_access(tmp_path, monkeypatch):
     monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
+    monkeypatch.setattr(runtime, 'SELECTION_LEDGER_PATH', tmp_path/'gate-a-issue30.sqlite')
     monkeypatch.setattr(entry, 'load_freeze', lambda *args: {
         'selection_successor': {}, 'qualification': {}, 'code': {},
     })
@@ -286,6 +320,7 @@ def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch):
 
 def test_first_selection_amendment_cannot_run_from_review_command(tmp_path, monkeypatch):
     monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
+    monkeypatch.setattr(runtime, 'SELECTION_LEDGER_PATH', tmp_path/'gate-a-issue30.sqlite')
     monkeypatch.setattr(entry, 'load_freeze', lambda *args: {
         'selection_successor': {}, 'qualification': {}, 'code': {},
     })
@@ -305,6 +340,7 @@ def test_first_selection_amendment_cannot_run_from_review_command(tmp_path, monk
 @pytest.mark.parametrize('value', [None, ' ', 'invalid\nheader', 'invalid\x7fheader'])
 def test_unusable_launch_credential_cannot_consume_unique_run(tmp_path, monkeypatch, value):
     monkeypatch.setattr(runtime, 'SELECTION_RUNS_DIRECTORY', tmp_path)
+    monkeypatch.setattr(runtime, 'SELECTION_LEDGER_PATH', tmp_path/'gate-a-issue30.sqlite')
     monkeypatch.setattr(entry, 'load_freeze', lambda *args: {
         'selection_successor': {}, 'qualification': {}, 'code': {},
     })
@@ -329,6 +365,7 @@ def test_unusable_launch_credential_cannot_consume_unique_run(tmp_path, monkeypa
 @pytest.mark.parametrize('key_present', [False, True])
 @pytest.mark.parametrize(('checkpoint', 'may_run_locally'), [
     ({'done': False}, False),
+    ({'phase': 'delivery_requirement_review'}, True),
     ({'done': True}, True),
     ({'pending_effect': True}, True),
     ({'phase': 'execution', 'artifact': {'path': 'prepared-view.csv'}}, True),
