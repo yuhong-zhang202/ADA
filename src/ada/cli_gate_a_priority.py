@@ -464,8 +464,12 @@ def require_selection_review(root, code):
 
 
 def load_freeze(root, path):
-    coverage = coverage_admission(root)
     freeze = json.loads(read_bytes(path, 4194304))
+    return validate_freeze(root, freeze)
+
+
+def validate_freeze(root, freeze):
+    coverage = coverage_admission(root)
     if (freeze.get('version') != VERSION or freeze.get('code') != implementation(root)
             or freeze.get('coverage_admission') != coverage
             or freeze.get('semantic_answers_in_runtime') is not False):
@@ -874,10 +878,18 @@ def materials(freeze, unit):
         q = freeze['qualification']
         if q is None:
             raise ValueError('priority_qualification_materials_missing')
-        return Source(freeze['environment'], q['case_path']), load_knowledge(q['knowledge']), None
+        if 'selection_successor' in freeze:
+            selection_qualification(q)
+        source = Source(freeze['environment'], q['case_path'])
+        if source.version != q['source_version']:
+            raise ValueError('priority_qualification_changed')
+        return source, load_knowledge(q['knowledge']), None
     if unit != policy.FULL:
         raise ValueError('priority_unit_invalid')
-    return Source(freeze['environment']), load_knowledge(freeze['knowledge']), None
+    source = Source(freeze['environment'])
+    if source.version != freeze['source_version']:
+        raise ValueError('priority_environment_changed')
+    return source, load_knowledge(freeze['knowledge']), None
 
 
 def manifest_for(ledger, freeze, unit, source, knowledge, case=None):

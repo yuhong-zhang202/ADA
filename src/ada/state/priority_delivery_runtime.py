@@ -607,14 +607,17 @@ def upgrade_selection_successor_plan(previous,prior_snapshot,bridge,launch_revie
 
 
 def _amend_selection_successor(ledger,new_plan,evidence):
+    if evidence != SELECTION_AUTHORIZATION:
+        raise PermissionError('priority_selection_successor_authorization_changed')
     _authorized(ledger);_selection_authorized(evidence=evidence)
     from ada.cli_gate_a import project_root
-    from ada.cli_gate_a_priority import require_selection_review
+    from ada.cli_gate_a_priority import require_selection_review, validate_freeze
     from ada.state.selection_successor_bridge import verify_bridge
     bridge = new_plan.get('selection_successor', {}).get('bridge', {})
     with ledger.sender_guard(),ledger.transaction():
         _checked(ledger);prior=snapshot(ledger)
         verify_bridge(ledger,bridge)
+        validate_freeze(project_root(), ledger._selection_successor_freeze)
         require_selection_credential(expected_config(policy.SCHEDULES[policy.QUALIFICATION][0])['credential_ref'])
         launch_review = require_selection_review(project_root(), ledger._selection_successor_freeze['code'])
         if new_plan!=upgrade_selection_successor_plan(ledger.plan,prior,bridge,launch_review):

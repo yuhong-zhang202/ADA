@@ -12,6 +12,20 @@ from ada.adapters.catalog import digest
 from ada.state import priority_delivery_runtime as runtime
 
 
+def test_empty_amendment_authority_is_rejected_before_ledger_access():
+    with pytest.raises(PermissionError, match='selection_successor_authorization_changed'):
+        runtime._amend_selection_successor(None, {}, None)
+
+
+def test_material_loaded_after_preflight_must_match_the_frozen_version(monkeypatch):
+    monkeypatch.setattr(entry, 'selection_qualification', lambda record: None)
+    monkeypatch.setattr(entry, 'Source', lambda *args: SimpleNamespace(version='changed'))
+    freeze = {'selection_successor': {}, 'environment': 'normal',
+              'qualification': {'case_path': 'case', 'source_version': 'approved', 'knowledge': {}}}
+    with pytest.raises(ValueError, match='qualification_changed'):
+        entry.materials(freeze, entry.policy.QUALIFICATION)
+
+
 def test_missing_review_blocks_selection_session_before_ledger_access(tmp_path, monkeypatch):
     monkeypatch.setattr(entry, 'load_freeze', lambda *args: {
         'selection_successor': {}, 'qualification': {}, 'code': {},
