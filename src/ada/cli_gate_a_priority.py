@@ -420,6 +420,14 @@ def require_selection_review(root, code):
                 or git(root, '--no-replace-objects', 'rev-parse', ref + '^{tree}') != receipt[field]):
             raise PermissionError('selection_successor_review_trees_changed')
     prompt, checksum = selection_review_prompt(root, receipt['reviewed_base_tree'], receipt['reviewed_target_tree'])
+    # Codex still includes the account's own instructions when project docs are disabled.
+    account_rules_path = app_home / '.codex/AGENTS.md'
+    if account_rules_path.is_file():
+        account_rules = read_bytes(account_rules_path).decode('utf-8').strip()
+        if account_rules:
+            expected = f'# AGENTS.md instructions\n\n<INSTRUCTIONS>\n{account_rules}\n</INSTRUCTIONS>'
+            if not user_texts or user_texts.pop(0) != expected:
+                raise PermissionError('selection_successor_review_account_rules_changed')
     if (len(user_texts) != 2 or not user_texts[0].startswith('<environment_context>')
             or not user_texts[0].rstrip().endswith('</environment_context>')
             or user_texts[1].strip() != prompt or receipt.get('reviewed_diff_sha256') != checksum):
