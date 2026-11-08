@@ -9,6 +9,7 @@ import copy
 import hashlib
 import json
 import os
+import pwd
 from pathlib import Path
 import sqlite3
 from contextlib import contextmanager
@@ -354,7 +355,8 @@ def require_selection_review(root, code):
                 or not rollout.name.startswith('rollout-')
                 or not rollout.name.endswith('-' + receipt['review_session_id'] + '.jsonl')):
             raise ValueError('selection_review_session_path_invalid')
-        raw = read_bytes(Path.home() / '.codex/sessions' / rollout, 8388608)
+        app_home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+        raw = read_bytes(app_home / '.codex/sessions' / rollout, 8388608)
         events = [json.loads(line) for line in raw.splitlines()]
         meta = [v['payload'] for v in events if v['type'] == 'session_meta']
         completed = [v['payload'] for v in events if v['type'] == 'event_msg'
@@ -366,7 +368,8 @@ def require_selection_review(root, code):
         raise PermissionError('selection_successor_launch_review_required') from exc
     reviewed_code = digest(code)
     commit = receipt.get('reviewed_commit', '')
-    scope = 'The merge base commit for this comparison is ' + runtime.SELECTION_AUTHORIZATION['proposal_commit'] + '.'
+    base = runtime.SELECTION_AUTHORIZATION['proposal_commit']
+    scope = f'Review the code changes introduced by commit {commit}. Provide prioritized, actionable findings.'
     user_texts = [item.get('text', '') for event in events if event['type'] == 'response_item'
                   and event['payload'].get('role') == 'user'
                   for item in event['payload'].get('content', []) if item.get('type') == 'input_text']
@@ -378,11 +381,12 @@ def require_selection_review(root, code):
             or receipt.get('review_rollout_sha256') != hashlib.sha256(raw).hexdigest()
             or meta[0].get('source') != {'subagent': 'review'}
             or meta[0].get('id') != receipt.get('review_session_id')
-            or meta[0].get('git', {}).get('commit_hash') != commit
+            or meta[0].get('git', {}).get('commit_hash') != receipt.get('reviewed_head')
             or meta[0].get('cwd') != str(root.resolve())
-            or not any(text.startswith('Review the code changes against the base branch ')
-                       and scope in text for text in user_texts)
+            or not user_texts or user_texts[-1] != scope
             or verdict.get('overall_correctness') != 'patch is correct' or verdict.get('findings') != []
+            or git(root, 'rev-list', '--parents', '-n', '1', commit).split() != [commit, base]
+            or git(root, 'diff', '--name-only', commit, receipt['reviewed_head'])
             or git(root, 'diff', '--name-only', commit, '--', *code)):
         raise PermissionError('selection_successor_launch_review_changed')
     return reviewed_code
@@ -994,9 +998,10 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
         raise ValueError(blockers(freeze)[0])
     reviewed_code = (require_selection_review(root, freeze['code'])
                      if mutate and 'selection_successor' in freeze else None)
-    if (reviewed_code is not None and run_unit is not None
-            and not os.environ.get(configuration(run_unit).credential_ref[4:])):
-        raise PermissionError('selection_successor_credential_unavailable')
+    if reviewed_code is not None and run_unit is not None:
+        credential = os.environ.get(configuration(run_unit).credential_ref[4:], '')
+        if not credential or not all('!' <= char <= '~' for char in credential):
+            raise PermissionError('selection_successor_credential_unavailable_or_invalid')
     reader = ReadOnlyLedger(stage)
     try:
         old_plan = reader.plan
