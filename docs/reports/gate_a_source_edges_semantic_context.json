@@ -1,5 +1,5 @@
 {
-  "source": "Historical material author/validator base contexts retained; current developer/tool allowlist uses the no-material agents.enabled=false native probe before any business candidate. No grading/candidate text published.",
+  "source": "Historical contexts retained; current allowlist uses no-material native tool-reduction probe. No grading or candidate text published.",
   "records": [
     {
       "native_session_id": "01a1dfc1-4a8c-7701-9bde-c0491b507ddb",
@@ -130,5 +130,50 @@
       "business_case_rubric_candidate_in_probe": false,
       "model_api_calls_bailian": 0
     }
+  },
+  "current_no_material_tool_configuration": {
+    "native_session_id": "01a1e14e-7951-75b1-bd13-dbd570e6e7ab",
+    "native_journal_sha256": "e912158365e8e4c9b0e0d7fd39aa17d3f6f42b95355eb134b7a27ae1ed30b7a2",
+    "developer_text_sha256": [
+      "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+      "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+      "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+      "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+    ],
+    "toolset_sha256": "102fcd2ef757efc830c0c448e9ba3374a146427910fb4e40c8520a5e80e628c5",
+    "tool_names": [
+      "functions.exec",
+      "functions.wait",
+      "functions.request_user_input",
+      "functions.request_user_input_async",
+      "functions.send_message_to_user_async"
+    ],
+    "image_generation_description_present": false,
+    "native_index_matches_actual_journal": true,
+    "tool_calls": [],
+    "business_material_supplied": false,
+    "bailian_requests": 0,
+    "meaning": "Current configuration removes image generation and local image viewing; residual tool surface exists, so this is not a claim that all tools are unavailable.",
+    "code_mode_host_disabled": true,
+    "actual_attempt_rejected": "code-mode host is disabled"
+  },
+  "current_no_material_tool_followup": {
+    "native_session_id": "01a1e14e-7951-75b1-bd13-dbd570e6e7ab",
+    "original_sha256": "e912158365e8e4c9b0e0d7fd39aa17d3f6f42b95355eb134b7a27ae1ed30b7a2",
+    "original_bytes": 102562,
+    "current_sha256": "bd07da4ab991eb3fde86104794a6ff9b65ee7fed456dec6eb8b938b93bb9b996",
+    "same_indexed_path": true,
+    "original_prefix_preserved": true,
+    "completed_turns": 2,
+    "models": [
+      "gpt-6.1-sol",
+      "gpt-6.1-sol"
+    ],
+    "developer_and_tool_hashes_unchanged": true,
+    "probe_requested_only_registry_names": true,
+    "code_mode_exec_rejected_before_body": true,
+    "registry_enumeration_succeeded": false,
+    "original_material": "No business case, rubric or candidate",
+    "bailian_requests": 0
   }
 }

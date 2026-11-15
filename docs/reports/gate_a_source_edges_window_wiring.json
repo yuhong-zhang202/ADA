@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "ACTUAL_LAUNCH_RECEIPT_AND_PRE_SUBMISSION_CONTEXT_SELF_TESTED_DEDICATED_REVIEW_PENDING",
+  "review_status": "TWENTYSIXTH_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -357,7 +357,9 @@
     "Twenty-fourth: fixed private host directory holds one exclusive 0600 claim keyed by run/task/revision; changing output paths or a failed native process cannot reopen it; real SQLite CLI tests leave original journal bytes unchanged and reject unknown, duplicate, completed, premature or changed-basis/report slots",
     "Twenty-fifth: successful fixed native invocation records its unique actual CLI session ID and output log hash in an exclusive 0600 completion bound to the consumed claim; verify checks claim/completion/input/log/session for every original/follow-up turn",
     "Twenty-fifth: no claim, wrong claimed session, substituted input or modified log cannot yield a receipt; failed process or missing/ambiguous/wrong resumed session ID retains claim without a completion",
-    "Twenty-fifth: before slot consumption, exact frozen account AGENTS bytes and no override are required; existing native year/month/day ancestors cannot redirect via symlink; actual host check passes, negative CLI tests stop before claim/native invocation"
+    "Twenty-fifth: before slot consumption, exact frozen account AGENTS bytes and no override are required; existing native year/month/day ancestors cannot redirect via symlink; actual host check passes, negative CLI tests stop before claim/native invocation",
+    "Twenty-sixth: native image/view/goals/sleep and code-mode execution disabled with existing CLI flags; material-free original/resume probe observes image tool absent and exec rejected by native router before script execution; residual tool descriptions are not misreported as empty",
+    "Twenty-sixth: fixed native state_5.sqlite read-only index and unique matching journal bind actual session path; completion binds native byte length/hash and turn, follow-up preverification rejects stale snapshots/additions and final verification requires preserved original prefix"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -2025,5 +2027,64 @@
     ],
     "business_case_rubric_candidate_in_probe": false,
     "model_api_calls_bailian": 0
+  },
+  "twentysixth_review": {
+    "reviewed_head": "60baa307fa090c9c3a9968124cd4f83f5f0ff219",
+    "review_target": "d9e5158f5517f78185b8bab26e00ec2faa2c42aa",
+    "review_session_id": "01a1e146-ca2d-7181-a57f-097f5a7c3068",
+    "parent_session_id": "01a1e146-c734-7272-9352-d0edd42abfcf",
+    "review_rollout_path": "2026/11/15/rollout-2026-11-15T23-14-35-01a1e146-ca2d-7181-a57f-097f5a7c3068.jsonl",
+    "review_rollout_sha256": "e8bd7adcdd72b60c39b37d623cb7e2255d21e555e75a566f8e7944f21d2e5a4a",
+    "review_log_sha256": "82432717c7cc9e00c864c6955ffc80cf42513a98f5594f76a190af365129ff7c",
+    "findings": [
+      {
+        "title": "[P2] 在发送盲评材料前禁用实际可调用的工具",
+        "body": "固定启动命令关闭了 shell、网页和委派，但与记录摘要一致的无业务材料探测仍公布了 `functions.exec`，其原生工具描述明确列出 `image_gen__imagegen`。如果评审调用它，评分或候选就可能作为参数传给评审之外的工具；`verify()` 事后拒发回执不能撤回提交。请在领取名额前使用实际禁止工具执行的配置，并用无业务材料验证；当前探测只证明没有调用工具，不证明工具不可调用。[原生探测记录](docs/reports/gate_a_source_edges_semantic_context.json#L63-L76) · [批准的外发范围](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L52) · [AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 360,
+            "end": 365
+          }
+        }
+      },
+      {
+        "title": "[P2] 将复核绑定到实际续接的原生日志和轮次",
+        "body": "复核前核验的是操作者指定的 `--session-journal`，实际 `codex exec resume` 却只接收会话 ID；完成记录也只绑定该 ID 和 CLI 输出摘要，不绑定原生日志或轮次。如果 `sessions` 下留有首轮快照，而客户端按同一 ID 打开的是已多出一轮的活动日志，快照仍可通过核验，脚本随后会提交材料并消耗唯一复核名额。请在首轮完成时记录实际原生日志及其摘要，续接前确认客户端将打开的就是仍未变化的原日志，续接后再将完成记录绑定到新增轮次。[批准的单次同会话复核](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.93,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 347,
+            "end": 353
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "盲评启动仍可调用未获准的工具，复核也未绑定到客户端实际续接的日志和轮次。指定两棵树的差异 SHA-256 一致，16 项定向测试通过；未启动真实盲评或付费运行。",
+    "overall_confidence_score": 0.95
+  },
+  "native_tool_execution_disabled_probe": {
+    "native_session_id": "01a1e14e-7951-75b1-bd13-dbd570e6e7ab",
+    "original_sha256": "e912158365e8e4c9b0e0d7fd39aa17d3f6f42b95355eb134b7a27ae1ed30b7a2",
+    "original_bytes": 102562,
+    "current_sha256": "bd07da4ab991eb3fde86104794a6ff9b65ee7fed456dec6eb8b938b93bb9b996",
+    "same_indexed_path": true,
+    "original_prefix_preserved": true,
+    "completed_turns": 2,
+    "models": [
+      "gpt-6.1-sol",
+      "gpt-6.1-sol"
+    ],
+    "developer_and_tool_hashes_unchanged": true,
+    "probe_requested_only_registry_names": true,
+    "code_mode_exec_rejected_before_body": true,
+    "registry_enumeration_succeeded": false,
+    "original_material": "No business case, rubric or candidate",
+    "bailian_requests": 0
   }
 }

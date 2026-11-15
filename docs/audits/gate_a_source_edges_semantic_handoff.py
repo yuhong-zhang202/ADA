@@ -15,6 +15,7 @@ from datetime import date
 import re
 import subprocess
 import sys
+import sqlite3
 from contextlib import closing
 from ada.state.readiness_store import ReadOnlyReadinessStore
 from ada.state.priority_delivery_runtime import SELECTION_RUNS_DIRECTORY
@@ -23,10 +24,10 @@ CASE_SHA256='0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec'
 RUBRIC_SHA256='3e58126d3102b182642d53fb7118dc8585c15a2e0ffed26431cc2c24fe7f67b2'
 
 # Base contexts observed before any candidate; developer/tools pinned to the
-# no-material agents.enabled=false native probe recorded in semantic_context.json.
+# no-material tool-execution-disabled probe recorded in semantic_context.json.
 NATIVE_BASE_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'd12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032']
 NATIVE_DEVELOPER_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7', '29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d', '7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b']
-NATIVE_TOOLSET_SHA256='902844ce872dae3cf2847588dbb1c48f58997e89109347068602248dd53804ce'
+NATIVE_TOOLSET_SHA256='102fcd2ef757efc830c0c448e9ba3374a146427910fb4e40c8520a5e80e628c5'
 NATIVE_ACCOUNT_FILE_SHA256='e94af2e86c0f1578ef5db0af560f4e758fb55e0cba5bf6efb8bd45848ca71779'
 NATIVE_ACCOUNT_SHA256='131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009'
 REVIEW_CWD='/private/tmp/ada-source-edges-review-20261115'
@@ -241,8 +242,11 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
             date.fromisoformat(envelope[1])
         if len(inputs)!=1 or inputs[0].strip()!=prompt.strip() or turn['report'].strip()!=output.strip():
             raise ValueError('semantic_review_completed_turn_changed')
+    if native_journal(metadata[0]['id'])!=path:
+        raise ValueError('semantic_review_active_journal_changed')
     for revision,prompt in enumerate(expected_inputs):
-        require_launch(packet,report['task_id'],revision,prompt.encode(),metadata[0]['id'])
+        require_launch(packet,report['task_id'],revision,prompt.encode(),metadata[0]['id'],path,raw,
+            final=revision==identity['revision'])
     from ada.state.priority_admission import review_projection
     return dict(authority='host_operator_verified_native_review_input',
         report_summary_sha256=digest(review_projection(report)),
@@ -283,19 +287,42 @@ def claim_review(packet,task_id,previous_report,revision_basis,actual_input):
     return claim
 
 
+def native_journal(session_id):
+    """Resolve this fixed client's indexed session; reject ambiguous snapshots."""
+    sessions=private_sessions()
+    with closing(sqlite3.connect((sessions.parent/'state_5.sqlite').as_uri()+'?mode=ro',uri=True)) as db:
+        row=db.execute('SELECT rollout_path, archived FROM threads WHERE id=?',(session_id,)).fetchone()
+    if row is None or row[1]:
+        raise ValueError('semantic_review_active_journal_required')
+    path=Path(row[0]).resolve();path.relative_to(sessions)
+    matches=list(sessions.glob('**/rollout-*-'+session_id+'.jsonl'))
+    if len(matches)!=1 or matches[0].resolve()!=path:
+        raise ValueError('semantic_review_active_journal_ambiguous')
+    return path
+
+
 def finish_launch(claim,log_path,original_session=None):
     """Bind the consumed slot to the actual fixed CLI launch, after it exits."""
     raw=log_path.read_bytes()
     ids=re.findall(rb'^session id: ([a-z0-9-]+)$',raw,re.MULTILINE)
     if len(ids)!=1 or (original_session is not None and ids[0].decode()!=original_session):
         raise ValueError('semantic_review_launch_session_missing_or_changed')
-    record=dict(claim_sha256=sha256(claim.read_bytes()).hexdigest(),session_id=ids[0].decode(),
-        native_log_path=str(log_path),native_log_sha256=sha256(raw).hexdigest())
+    session_id=ids[0].decode();journal=native_journal(session_id);native=journal.read_bytes()
+    events=[json.loads(line) for line in native.splitlines()]
+    started=[e['payload']['turn_id'] for e in events if e['type']=='event_msg' and e['payload'].get('type')=='task_started']
+    completed=[e['payload']['turn_id'] for e in events if e['type']=='event_msg' and e['payload'].get('type')=='task_complete']
+    claim_raw=claim.read_bytes();revision=json.loads(claim_raw)['revision']
+    if started!=completed or len(completed)!=revision+1:
+        raise ValueError('semantic_review_launch_turns_changed')
+    record=dict(claim_sha256=sha256(claim_raw).hexdigest(),session_id=session_id,
+        native_log_path=str(log_path),native_log_sha256=sha256(raw).hexdigest(),
+        native_journal_path=str(journal),native_journal_bytes=len(native),
+        native_journal_sha256=sha256(native).hexdigest(),turn_id=completed[-1])
     with os.fdopen(os.open(claim.with_suffix('.completed.json'),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as stream:
         json.dump(record,stream,sort_keys=True)
 
 
-def require_launch(packet,task_id,revision,actual_input,session_id):
+def require_launch(packet,task_id,revision,actual_input,session_id,journal,native,*,final=True):
     directory=private_directory(HOST_REVIEW_DIRECTORY)
     path=directory/('semantic-launch-'+digest([packet['run_id'],task_id,revision])+'.json')
     if not path.is_file() or not path.with_suffix('.completed.json').is_file():
@@ -316,6 +343,15 @@ def require_launch(packet,task_id,revision,actual_input,session_id):
     private_directory(log_path.parent)
     if sha256(log_path.read_bytes()).hexdigest()!=completed['native_log_sha256']:
         raise ValueError('semantic_review_launch_log_changed')
+    size=completed.get('native_journal_bytes')
+    if (completed.get('native_journal_path')!=str(journal) or type(size) is not int or size<=0
+            or size>len(native) or (final and size!=len(native))
+            or sha256(native[:size]).hexdigest()!=completed.get('native_journal_sha256')):
+        raise ValueError('semantic_review_launch_journal_changed')
+    turns=[e['payload']['turn_id'] for e in map(json.loads,native[:size].splitlines())
+        if e['type']=='event_msg' and e['payload'].get('type')=='task_complete']
+    if len(turns)!=revision+1 or turns[-1]!=completed.get('turn_id'):
+        raise ValueError('semantic_review_launch_turns_changed')
 
 
 def main():
@@ -362,7 +398,11 @@ def main():
                 '-c','project_doc_max_bytes=0','-c','memories.use_memories=false',
                 '-c','memories.generate_memories=false','-c','features.apps=false',
                 '-c','features.plugins=false','-c','features.shell_tool=false',
-                '-c','agents.enabled=false','-c','web_search="disabled"']
+                '-c','agents.enabled=false','-c','web_search="disabled"',
+                '-c','features.image_generation=false','-c','features.view_image=false',
+                '-c','features.goals=false','-c','features.sleep_tool=false',
+                '-c','features.code_mode_host=false','-c','features.code_mode=false',
+                '-c','features.code_mode_only=false']
             if original_model:command+=['-m',original_model]
             command+=['resume',session_id,'-'] if session_id else ['-']
             with os.fdopen(os.open(log_target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:

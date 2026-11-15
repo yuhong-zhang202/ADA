@@ -352,6 +352,7 @@ def test_pre_key_uses_actual_supplied_runs_alias(tmp_path, monkeypatch):
 @pytest.fixture
 def native_review_home(tmp_path,monkeypatch):
     import os
+    import sqlite3
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     # A local environment view: do not inherit CODEX_HOME or modify real HOME.
     monkeypatch.setattr(handoff,'os',SimpleNamespace(**{**vars(os),'environ':{'HOME':str(tmp_path)}}))
@@ -359,12 +360,18 @@ def native_review_home(tmp_path,monkeypatch):
     account=tmp_path/'.codex';account.mkdir()
     (account/'AGENTS.md').write_bytes(b'Software account rules')
     monkeypatch.setattr(handoff,'NATIVE_ACCOUNT_FILE_SHA256',hashlib.sha256(b'Software account rules').hexdigest())
+    with sqlite3.connect(account/'state_5.sqlite') as db:
+        db.execute('CREATE TABLE threads (id TEXT PRIMARY KEY, rollout_path TEXT, archived INTEGER)')
+    def register(session_id,path,archived=0):
+        with sqlite3.connect(account/'state_5.sqlite') as db:
+            db.execute('INSERT OR REPLACE INTO threads VALUES (?,?,?)',(session_id,str(path),archived))
+    return register
 
 
 @pytest.mark.parametrize('revision,changed,include_trace', [(revision, changed, False) for revision in (False,True)
     for changed in (None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input',
         'native_report', 'unfinished_new_turn', 'memory_on', 'extra_developer', 'account_prefix',
-        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed', 'unclaimed_session', 'other_claimed_session', 'launch_input_replaced', 'finished_log_changed')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True),(True,'wrong_original_session',False)])
+        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed', 'unclaimed_session', 'other_claimed_session', 'launch_input_replaced', 'finished_log_changed', 'native_snapshot', 'journal_after_completion', 'completed_turn_changed', 'native_index_changed')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True),(True,'wrong_original_session',False)])
 def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, monkeypatch, changed, revision, include_trace):
     import json
     from ada.adapters.catalog import digest
@@ -423,18 +430,21 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         native[-2]['payload']['content'][-1]['text']=prompt.decode().replace('approved','retired')
         native += [dict(type='event_msg',payload=dict(type='task_started',turn_id='unfinished')),
             dict(type='response_item',payload=dict(role='user',content=[dict(type='input_text',text=prompt.decode())]))]
-    journal=tmp_path/'.codex/sessions/2026/11/15/rollout-software-native.jsonl';journal.parent.mkdir(parents=True)
+    journal=tmp_path/'.codex/sessions/2026/11/15/rollout-test-software-native.jsonl';journal.parent.mkdir(parents=True)
     (tmp_path/'.codex/sessions').chmod(0o700)
-    journal.write_text('\n'.join(json.dumps(v) for v in native))
+    native_review_home('software-native',journal)
+    complete_native=native[:-2] if changed=='unfinished_new_turn' else native
     claims=tmp_path/'claims';claims.mkdir(mode=0o700)
     monkeypatch.setattr(handoff,'HOST_REVIEW_DIRECTORY',claims)
     for number,actual in enumerate([original_prompt,prompt] if revision else [prompt]):
+        journal.write_text('\n'.join(json.dumps(v) for v in (complete_native[:-4] if revision and number==0 else complete_native))+'\n')
         claim=claims/('semantic-launch-'+digest([packet['run_id'],'software-task',number])+'.json')
         claim.write_text(json.dumps(dict(run_id=packet['run_id'],task_id='software-task',revision=number,
             started_event_id='software-start-'+str(number),packet_sha256=digest(packet),
             actual_input_sha256=hashlib.sha256(actual).hexdigest(),status='CLAIMED_BEFORE_NATIVE_SUBMISSION')))
         log=claims/('software-launch-'+str(number)+'.log');log.write_bytes(b'session id: software-native\n')
         handoff.finish_launch(claim,log)
+    journal.write_text('\n'.join(json.dumps(v) for v in native)+'\n')
     if changed=='unclaimed_session':claim.unlink()
     if changed=='other_claimed_session':
         completed=claim.with_suffix('.completed.json');value=json.loads(completed.read_text())
@@ -442,6 +452,14 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
     if changed=='launch_input_replaced':
         value=json.loads(claim.read_text());value['actual_input_sha256']='0'*64;claim.write_text(json.dumps(value))
     if changed=='finished_log_changed':log.write_bytes(b'changed launch log')
+    if changed=='native_snapshot':
+        snapshot=journal.with_name('rollout-snapshot-software-native.jsonl');snapshot.write_bytes(journal.read_bytes())
+        journal.write_text(journal.read_text()+'\n');journal=snapshot
+    if changed=='journal_after_completion':journal.write_text(journal.read_text()+'\n')
+    if changed=='completed_turn_changed':
+        completed=claim.with_suffix('.completed.json');value=json.loads(completed.read_text())
+        value['turn_id']='another-turn';completed.write_text(json.dumps(value))
+    if changed=='native_index_changed':native_review_home('software-native',journal.with_name('other.jsonl'))
     if changed:
         with pytest.raises(ValueError):handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis,include_trace=include_trace)
     else:
@@ -456,7 +474,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         # Native first-turn verification is real; outgoing CLI/slot are isolated here.
         monkeypatch.setattr(handoff,'claim_review',lambda *args:None)
         monkeypatch.setattr(handoff,'finish_launch',lambda *args:None)
-        journal.write_text('\n'.join(json.dumps(v) for v in native[:-4]))
+        journal.write_text('\n'.join(json.dumps(v) for v in native[:-4])+'\n')
         (tmp_path/'packet.json').write_text(json.dumps(packet))
         (tmp_path/'previous.json').write_bytes(previous)
         (tmp_path/'basis.json').write_text(json.dumps(basis))
@@ -703,6 +721,7 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
         calls.append(command)
         assert 'resume' not in command and command[-1]=='-'
         assert kwargs['input']==b'verified software input'
+        assert 'features.image_generation=false' in command and 'features.code_mode_host=false' in command
         assert os.fstat(kwargs['stdout'].fileno()).st_mode & 0o777==0o600
         kwargs['stdout'].write(b'software only')
     monkeypatch.setattr(handoff.subprocess,'run',run)
@@ -773,8 +792,9 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     # Original native report verification is covered above; this test exercises
     # the real journal/claim gate through main, with no outgoing model call.
     monkeypatch.setattr(handoff,'verify',lambda *args,**kwargs:{'session_id':'software-original'})
-    journal=tmp_path/'original.jsonl'
+    journal=tmp_path/'.codex/sessions/rollout-test-software-original.jsonl'
     journal.write_text(json.dumps({'type':'turn_context','payload':{'model':'software-model'}}))
+    native_review_home('software-original',journal)
     previous_file=tmp_path/'previous.json';basis_file=tmp_path/'basis.json'
     if previous is not None:
         previous_file.write_bytes(previous);basis_file.write_text(json.dumps(basis))
@@ -783,6 +803,9 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
         if command[0]!='codex':return actual_run(command,**kwargs)
         calls.append(command);kwargs['stdout'].write(b'session id: software-original\nsoftware subprocess only')
         if scenario=='native_failure':raise handoff.subprocess.CalledProcessError(1,command)
+        rows=[dict(type='turn_context',payload={'model':'software-model'})]+[dict(type='event_msg',payload=dict(type=kind,turn_id=str(number)))
+            for number in range(1+int(previous is not None)) for kind in ('task_started','task_complete')]
+        journal.write_text('\n'.join(json.dumps(v) for v in rows))
     monkeypatch.setattr(handoff.subprocess,'run',run)
     def launch(suffix):
         argv=['handoff','launch','--materials',str(tmp_path),'--packet',str(packet_file),
@@ -804,7 +827,7 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
             assert not files[0].with_suffix('.completed.json').exists()
         else:
             assert files[0].with_suffix('.completed.json').stat().st_mode & 0o777==0o600
-            handoff.require_launch(packet,task,int(previous is not None),b'actual software prompt','software-original')
+            handoff.require_launch(packet,task,int(previous is not None),b'actual software prompt','software-original',journal,journal.read_bytes())
         assert value['actual_input_sha256']==hashlib.sha256(b'actual software prompt').hexdigest()
         with pytest.raises(FileExistsError):
             launch('different-output-names')
@@ -855,3 +878,18 @@ def test_host_launch_missing_or_wrong_completion_preserves_claim(tmp_path,log_co
     with pytest.raises(ValueError,match='launch_session_missing_or_changed'):
         handoff.finish_launch(claim,log,original or None)
     assert claim.read_bytes()==before and not claim.with_suffix('.completed.json').exists()
+
+
+@pytest.mark.parametrize('changed',[None,'archived','duplicate','missing_index','indexed_elsewhere'])
+def test_host_launch_native_index_is_readonly_and_unambiguous(tmp_path,native_review_home,changed):
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    sessions=tmp_path/'.codex/sessions';sessions.mkdir(mode=0o700)
+    journal=sessions/'rollout-probe-software-session.jsonl';journal.write_text('software native log')
+    if changed!='missing_index':
+        native_review_home('software-session',journal if changed!='indexed_elsewhere' else sessions/'other.jsonl',int(changed=='archived'))
+    if changed=='duplicate':(sessions/'rollout-snapshot-software-session.jsonl').write_bytes(journal.read_bytes())
+    database=tmp_path/'.codex/state_5.sqlite';before=database.read_bytes()
+    if changed:
+        with pytest.raises(ValueError,match='active_journal'):handoff.native_journal('software-session')
+    else:assert handoff.native_journal('software-session')==journal
+    assert database.read_bytes()==before
