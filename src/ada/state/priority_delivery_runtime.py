@@ -1228,12 +1228,12 @@ def register(ledger,manifest,*,run_id=None,store=None):
                 raise ValueError('selection_successor_open_run_journal_required')
             if store.load() is not None or store.events():
                 raise ValueError('selection_successor_new_run_journal_not_empty')
-            # Probe the actual connection without adding journal rows.
+            # Exercise SQLite's journal creation, then roll back the probe row.
             if store.connection.in_transaction:
                 raise ValueError('selection_successor_open_run_journal_required')
             try:
                 store.connection.execute('BEGIN IMMEDIATE')
-                store.connection.execute('UPDATE checkpoint SET body=body WHERE 0')
+                store.connection.execute("INSERT INTO checkpoint VALUES (1, 'null')")
             except sqlite3.OperationalError:
                 raise ValueError('selection_successor_writable_run_journal_required') from None
             finally:

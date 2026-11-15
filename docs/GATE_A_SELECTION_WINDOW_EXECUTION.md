@@ -49,6 +49,7 @@ Python 的 `-B` 只阻止写入缓存，因此正式启动另使用新建空目�
 实际命令形态如下。`ada_paid_tree`、`ada_python`、`ada_sitepackages`、`ada_approved_freeze`、`ada_original_runs` 和空缓存目录均在加载 Key 前准备并完成无 Key 只读预检；ada_launch_commit 为该检出的实际启动提交，ada_source_receipt 位于原私有启动目录。ada_reviewed_commit 必须由操作者从实际完成的原始 Review 核定并固定为字面提交号，不从待检查目录或自由配置选取。随后从该不可变 Git 对象运行检查器，先检查实际检出，再核验原始审查凭据；两者均通过后才在同一 shell 加载 Key。不执行待检查目录中的检查器文件，不另发连接测试。
 
 ```sh
+(
 set +x
 set +v
 umask 077
@@ -60,6 +61,7 @@ set -a
 set +a
 test -n "${DASHSCOPE_API_KEY:-}" || exit 71
 "$ada_python" -I -S -B -X "pycache_prefix=$ada_import_cache" -c 'import sys,runpy; sys.path.extend(sys.argv[1:4]); sys.argv=["ada",*sys.argv[4:]]; runpy.run_module("ada.cli",run_name="__main__")' "$ada_paid_tree/src" "$ada_paid_tree" "$ada_sitepackages" gate-a priority run --freeze "$ada_approved_freeze" --runs "$ada_original_runs" --unit priority-qualification --execute
+)
 ```
 
 stdout/stderr 保存于原私有启动目录。完整运行只在两份独立语义 PASS 及程序准入后使用相同边界启动；本次尚未启动。原账本仍未追加，百炼新增费用为0。
@@ -97,3 +99,6 @@ b7f47de专门复审完成，剩两项P2：启动前应清除继承的DASHSCOPE_A
 
 
 199b4db复审提出实际连接可写性及历史收据引用两项意见。登记边界新增零行UPDATE后回滚，不写入事件/检查点；类型相同但query_only或mode=ro的真实SQLite连接均拒绝，运行数不变。副本26证明仅BEGIN IMMEDIATE不充分并保留失败；修正后副本27通过，68项受影响测试通过（重复不累加）。历史暂停收据固定引用b7f47de的副本24，原SHA-256逐字核对一致，不改旧验证结果。原账本未改；等待本版复审。
+
+
+bcc6706复审进一步要求验证SQLite实际落页/回滚日志权限，并把加载Key的命令放入短生命周期子shell。现登记前向空checkpoint插入探针行并在finally回滚；副本28验证目录不可写、连接只读及query_only均拒绝，正常登记后日志仍为空，原账本不变。68项受影响测试通过；软件哨兵验证子shell结束后父shell无新凭据变量。没有读取真实Key或付费，等待本版复审。

@@ -181,6 +181,14 @@ def main():
                 assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
                 store.connection.close()
                 store.connection = sqlite3.connect(store.directory/'state.sqlite')
+                store.directory.chmod(0o500)
+                try:
+                    readonly_directory = denied(lambda:ledger.register_run(store.run_id,manifest,store=store),
+                                                'selection_successor_writable_run_journal_required')
+                    assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
+                    assert store.load() is None and not store.events()
+                finally:
+                    store.directory.chmod(0o700)
                 invalid_id = denied(lambda:ledger.register_run(None,manifest),
                                     'selection_successor_invalid_run_id')
                 store.save({'manifest': 'not_this_run'})
@@ -272,6 +280,7 @@ def main():
             'approved_ledger_and_runs_paths_substituted_only_inside_network_disabled_copy':True,
             'registration_without_open_journal_rejected_without_writing':missing_journal,
             'registration_with_null_id_rejected_without_writing':invalid_id,
+            'registration_with_readonly_directory_rejected':readonly_directory,
             'registration_with_query_only_connection_rejected':query_only_journal,
             'registration_with_actual_readonly_connection_rejected':readonly_connection,
             'registration_with_readonly_journal_rejected_without_writing':readonly_journal,
