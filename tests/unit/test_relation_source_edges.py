@@ -178,6 +178,7 @@ def test_prompt_distinguishes_derived_source_links_from_required_relation_operat
     prompt = payload['messages'][0]['content']
     assert '由你选择 operation_ids，必须引用该来源的操作。' not in prompt
     assert '用操作依据的来源角色1表达逐来源关联选择' in prompt
+    assert 'Exception: in parameters.plan.operations[*].basis.sources' in prompt
     assert 'parameters.obligations[*].ops' in prompt and 'plan.relations[*].ops as required' in prompt
     parameters = json.loads(binding.schema_json)['properties']['parameters']['properties']
     assert 'ops' not in parameters['obligations']['items']['properties']
@@ -220,6 +221,7 @@ def test_six_steps_keep_receipts_and_all_other_basis_sets_boolean():
         admit(state, action, VERSION)
     action = critique(state); _, payload, _, _ = projected(state, action)
     assert 'parameters.source_reviews[*].finding_ids' in payload['messages'][0]['content']
+    assert 'Exception: in parameters.critique.findings[*].basis.sources' in payload['messages'][0]['content']
     assert 'parameters.plan.' not in payload['messages'][0]['content']
     admit(state, action, VERSION)
     old_receipts = copy.deepcopy({key: state[key] for key in ('source_obligation_plan', 'source_obligation_review')})

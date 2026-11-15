@@ -345,7 +345,7 @@ def project(payload, schema, envelope):
             container, members, rows, selected = edge
             rows = ALIASES.get(rows, rows); selected = ALIASES.get(selected, selected)
             payload['messages'][0]['content'] += (
-                f' In parameters.{container}.{members}[*].basis.sources use integer 0=basis only, '
+                f' Exception: in parameters.{container}.{members}[*].basis.sources use integer 0=basis only, '
                 '1=basis AND selected by that source row. A present 0 remains a basis. '
                 f'Omit parameters.{rows}[*].{selected}; the host derives these links from role 1 '
                 f'in declaration order. parameters.{rows} rows follow normal_source_ids; omit their source field.')
