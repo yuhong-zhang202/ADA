@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "THIRTYFIRST_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "THIRTYSECOND_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -370,7 +370,9 @@
     "Thirtieth: fixed neutral working directory must exist and permit entry before creating launch inputs/logs or claiming a review slot; actual temporary missing/file/non-searchable directory tests stop before claim/subprocess. Started or ambiguous failed submissions remain non-retryable; no new queue or retry protocol.",
     "Thirty-first: documented launch and verify use the isolated paid-worktree after the existing immutable Git checker, Python -I -S -B and a fresh import cache; normal material and host outputs remain at approved absolute locations. No editable development-script imports.",
     "Thirty-first: neutral working directory must resolve to its fixed canonical path before a slot claim; redirected real temporary-directory test rejects before native startup.",
-    "Thirty-first: launch checks write/search access for the native current UTC journal destination or verified original resumed journal, plus the fixed account index and directory, before claiming; verify remains read-only. Actual temporary read-only day/index/file cases stop without claim or output. No retry or background monitoring added."
+    "Thirty-first: launch checks write/search access for the native current UTC journal destination or verified original resumed journal, plus the fixed account index and directory, before claiming; verify remains read-only. Actual temporary read-only day/index/file cases stop without claim or output. No retry or background monitoring added.",
+    "Thirty-second: correct the author UTC assumption using the actual pre-existing material-free native journal: 2026-11-15T23:04:25Z wrote under 2026/11/16 on the fixed Berlin host. Compute the destination in Europe/Berlin, independent of inherited TZ overrides; regression distinguishes writable previous UTC day from read-only actual local day.",
+    "Thirty-second: require expected destination types before write-access checks: calendar/nearest ancestor must be a directory, an existing index or resumed journal must be a regular file. Writable wrong types reject before claim."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -1574,13 +1576,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "74f69bbb124f0a3a163ff90cbd3226f0f440c93e",
-    "tested_tree": "a17a7bd45d1249c3dda40be397c33113547dbe38",
-    "passed": 112,
+    "tested_commit": "63ebea361203a64aad78e6e32de9889964c07dc5",
+    "tested_tree": "7feedac61cbaa4135e35da25eb7001be609c0566",
+    "passed": 115,
     "deselected": 66,
     "failed": 0,
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_74f69bb.txt",
-    "log_sha256": "b954b6f36df8eb7506acbddfbe5aea50c6f610f1b76eba2970d24faada03a734",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_63ebea3.txt",
+    "log_sha256": "00ac1d86825449f96961cb73216b5afc3e2b83238e303e1580b4b7f75ad81980",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
     "overlaps_previous_tests_do_not_add": true,
     "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
@@ -2251,6 +2253,18 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
       "overlaps_previous_tests_do_not_add": true,
       "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
+    },
+    {
+      "tested_commit": "74f69bbb124f0a3a163ff90cbd3226f0f440c93e",
+      "tested_tree": "a17a7bd45d1249c3dda40be397c33113547dbe38",
+      "passed": 112,
+      "deselected": 66,
+      "failed": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_74f69bb.txt",
+      "log_sha256": "b954b6f36df8eb7506acbddfbe5aea50c6f610f1b76eba2970d24faada03a734",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "overlaps_previous_tests_do_not_add": true,
+      "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
     }
   ],
   "twentyninth_review": {
@@ -2527,6 +2541,57 @@
     "log_sha256": "f3bba16e49e70a0b81471188fe12daa0cbcbd5c28304369b7ec095697b1d8b2b",
     "host_material_loaded": false,
     "native_model_invoked": false,
+    "bailian_requests": 0
+  },
+  "thirtysecond_review": {
+    "reviewed_head": "b09d2b35551702e01500d589ebb70c50be7ee5c1",
+    "review_target": "f6bb21106bec236e3f354a7ba4f022d530b9f704",
+    "review_session_id": "01a1e18c-d697-78d0-b132-d46807fd1e68",
+    "parent_session_id": "01a1e18c-d4ae-77b2-8381-a2ce259edd11",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T00-31-06-01a1e18c-d697-78d0-b132-d46807fd1e68.jsonl",
+    "review_rollout_sha256": "fe450775e8604ed2bc2cd07130e16f43c587b7cd991a71210c92ac6af0f26117",
+    "review_log_sha256": "31a17a0aa71a25731843f6aedd936794a6ad51736d6fbd72f404fcc2700634bc",
+    "findings": [
+      {
+        "title": "[P2] Check the native journal directory using the host’s local date",
+        "body": "Between local midnight and UTC midnight on the approved Berlin host, the preflight checks the previous day’s directory. The recorded material-free `exec` probe started at 23:04 UTC on November 15 but wrote its journal under `2026/11/16` ([probe record](docs/reports/gate_a_source_edges_semantic_context.json#L194-L197)). If the previous day is writable but the actual destination is not, `launch` can permanently consume one of the two required review slots without producing a verifiable journal. Match the client’s local calendar and add a midnight-boundary regression test. [AGENTS.md:45](AGENTS.md#L45)",
+        "confidence_score": 0.99,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 411,
+            "end": 412
+          }
+        }
+      },
+      {
+        "title": "[P2] Reject invalid native storage paths before claiming a review slot",
+        "body": "The preflight can accept a writable file where the client needs a calendar directory, or a writable directory named `state_5.sqlite`. The loop adapts the permission check to whichever object exists instead of requiring the type the client needs. In either case, the native client cannot produce the journal or index entry that `finish_launch()` requires, but the slot has already been claimed. Require a directory for the calendar destination or its nearest existing ancestor, and a regular file for an existing index. [AGENTS.md:45](AGENTS.md#L45)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 414,
+            "end": 417
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "The exact tree diff matched the supplied SHA-256, and the recorded v14 capacity evidence passed offline verification. Forty-seven selected tests passed; 15 could not start because the read-only sandbox had no writable temporary directory. The native handoff can still consume an irreplaceable review slot after checking the wrong journal directory or accepting an invalid storage path.",
+    "overall_confidence_score": 0.98
+  },
+  "native_calendar_observation": {
+    "native_session_id": "01a1e174-677b-71a1-a15a-26e62b596a6a",
+    "event_timestamp": "2026-11-15T23:04:25.164Z",
+    "actual_calendar": "2026/11/16",
+    "host_berlin_calendar": "2026/11/16",
+    "utc_calendar": "2026/11/15",
+    "actual_calendar_matches_host_not_utc": true,
+    "new_probe_invoked": false,
+    "runtime_matches_launch14": true,
     "bailian_requests": 0
   }
 }
