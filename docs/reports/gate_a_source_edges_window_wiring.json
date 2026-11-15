@@ -1293,6 +1293,24 @@
       "overall_correctness": "patch is incorrect",
       "overall_explanation": "已核对指定两棵 Git 树的差异，SHA-256 一致；重跑的 48 项定向测试通过，未运行付费流程。补丁仍会为部分确定无法恢复的运行放行 Key 加载，也未完全隔离盲评评分正文。",
       "overall_confidence_score": 0.98
-    }
+    },
+    "rollout_snapshot_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/fifteenth-original-native-journal.jsonl",
+    "native_journal_resumed_for_targeted_dispute": true
+  },
+  "pending_changes": {
+    "tested_commit": "c29f2ace46ef4d085be98a9622a2aa192c166050",
+    "targeted_tests_passed": 137,
+    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_c29f2ac_targeted.txt",
+    "log_sha256": "e8e89383c986087cc4b41bf18d6279b30eed65cf5b7b6588221b99e2f5433099",
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/integration/test_gate_a_delivery.py -q",
+    "fixes": [
+      "Reject extra fields in new qualification reports and request rubric identifiers only",
+      "Create blind review input exclusively with mode 0600",
+      "Mark launch-10 as historical"
+    ],
+    "disputed_finding": "Existing full-run replay rejects incomplete evidence before any new model call; requirement to move this check before Key loading is under original-reviewer reconsideration",
+    "final_regression_and_capacity_pending": true,
+    "launch_11_applies_to_prior_f68415f_only": true,
+    "model_api_calls": 0
   }
 }
