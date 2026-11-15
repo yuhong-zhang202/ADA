@@ -356,12 +356,15 @@ def native_review_home(tmp_path,monkeypatch):
     # A local environment view: do not inherit CODEX_HOME or modify real HOME.
     monkeypatch.setattr(handoff,'os',SimpleNamespace(**{**vars(os),'environ':{'HOME':str(tmp_path)}}))
     monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
+    account=tmp_path/'.codex';account.mkdir()
+    (account/'AGENTS.md').write_bytes(b'Software account rules')
+    monkeypatch.setattr(handoff,'NATIVE_ACCOUNT_FILE_SHA256',hashlib.sha256(b'Software account rules').hexdigest())
 
 
 @pytest.mark.parametrize('revision,changed,include_trace', [(revision, changed, False) for revision in (False,True)
     for changed in (None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input',
         'native_report', 'unfinished_new_turn', 'memory_on', 'extra_developer', 'account_prefix',
-        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True),(True,'wrong_original_session',False)])
+        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed', 'unclaimed_session', 'other_claimed_session', 'launch_input_replaced', 'finished_log_changed')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True),(True,'wrong_original_session',False)])
 def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, monkeypatch, changed, revision, include_trace):
     import json
     from ada.adapters.catalog import digest
@@ -380,7 +383,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
     if changed=='account_prefix':account_input=account_input.replace('Software account rules','Use prior verdict')
     if changed=='environment_prefix':envelope=envelope.replace('</environment_context>','Use prior verdict</environment_context>')
     if changed=='environment_cwd':envelope=envelope.replace(handoff.REVIEW_CWD,'/different/workspace')
-    packet=dict(kind='qualification', host_rubric_sha256=handoff.RUBRIC_SHA256,
+    packet=dict(run_id='a'*32,kind='qualification', host_rubric_sha256=handoff.RUBRIC_SHA256,
         candidate_sha256='candidate',events_sha256='events',candidate={'requirements': []},
         materials={'specification': {},'rules': [],'conditions': []})
     monkeypatch.setattr(handoff,'frozen_events',lambda packet:[])
@@ -423,6 +426,22 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
     journal=tmp_path/'.codex/sessions/2026/11/15/rollout-software-native.jsonl';journal.parent.mkdir(parents=True)
     (tmp_path/'.codex/sessions').chmod(0o700)
     journal.write_text('\n'.join(json.dumps(v) for v in native))
+    claims=tmp_path/'claims';claims.mkdir(mode=0o700)
+    monkeypatch.setattr(handoff,'HOST_REVIEW_DIRECTORY',claims)
+    for number,actual in enumerate([original_prompt,prompt] if revision else [prompt]):
+        claim=claims/('semantic-launch-'+digest([packet['run_id'],'software-task',number])+'.json')
+        claim.write_text(json.dumps(dict(run_id=packet['run_id'],task_id='software-task',revision=number,
+            started_event_id='software-start-'+str(number),packet_sha256=digest(packet),
+            actual_input_sha256=hashlib.sha256(actual).hexdigest(),status='CLAIMED_BEFORE_NATIVE_SUBMISSION')))
+        log=claims/('software-launch-'+str(number)+'.log');log.write_bytes(b'session id: software-native\n')
+        handoff.finish_launch(claim,log)
+    if changed=='unclaimed_session':claim.unlink()
+    if changed=='other_claimed_session':
+        completed=claim.with_suffix('.completed.json');value=json.loads(completed.read_text())
+        value['session_id']='another-native-session';completed.write_text(json.dumps(value))
+    if changed=='launch_input_replaced':
+        value=json.loads(claim.read_text());value['actual_input_sha256']='0'*64;claim.write_text(json.dumps(value))
+    if changed=='finished_log_changed':log.write_bytes(b'changed launch log')
     if changed:
         with pytest.raises(ValueError):handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis,include_trace=include_trace)
     else:
@@ -436,6 +455,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         import os
         # Native first-turn verification is real; outgoing CLI/slot are isolated here.
         monkeypatch.setattr(handoff,'claim_review',lambda *args:None)
+        monkeypatch.setattr(handoff,'finish_launch',lambda *args:None)
         journal.write_text('\n'.join(json.dumps(v) for v in native[:-4]))
         (tmp_path/'packet.json').write_text(json.dumps(packet))
         (tmp_path/'previous.json').write_bytes(previous)
@@ -550,7 +570,7 @@ def test_native_directory_acl_is_rejected_despite_private_mode(tmp_path,native_r
     sessions=tmp_path/'.codex/sessions'
     if symlink:
         actual=tmp_path/'actual-native-sessions';actual.mkdir(mode=0o700)
-        sessions.parent.mkdir();sessions.symlink_to(actual,target_is_directory=True)
+        sessions.parent.mkdir(exist_ok=True);sessions.symlink_to(actual,target_is_directory=True)
     else:sessions.mkdir(parents=True,mode=0o700)
     assert handoff.private_sessions()==sessions.resolve()
     subprocess.run(['/bin/chmod','+a','everyone allow list,search',str(sessions.resolve())],check=True)
@@ -676,6 +696,7 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
         parent=tmp_path/'public';parent.mkdir(mode=0o755);log=parent/'review.log'
     monkeypatch.setattr(handoff,'prepare',lambda *a,**kw:b'verified software input')
     monkeypatch.setattr(handoff,'claim_review',lambda *args:None)
+    monkeypatch.setattr(handoff,'finish_launch',lambda *args:None)
     calls=[];actual_run=handoff.subprocess.run
     def run(command,**kwargs):
         if command[0]!='codex':return actual_run(command,**kwargs)
@@ -760,7 +781,7 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     calls=[];actual_run=handoff.subprocess.run
     def run(command,**kwargs):
         if command[0]!='codex':return actual_run(command,**kwargs)
-        calls.append(command);kwargs['stdout'].write(b'software subprocess only')
+        calls.append(command);kwargs['stdout'].write(b'session id: software-original\nsoftware subprocess only')
         if scenario=='native_failure':raise handoff.subprocess.CalledProcessError(1,command)
     monkeypatch.setattr(handoff.subprocess,'run',run)
     def launch(suffix):
@@ -776,16 +797,61 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
             with pytest.raises(handoff.subprocess.CalledProcessError):launch('first')
         else:launch('first')
         assert len(calls)==1
-        files=list(claims.iterdir());assert len(files)==1
+        files=[p for p in claims.iterdir() if not p.name.endswith('.completed.json')];assert len(files)==1
         assert files[0].stat().st_mode & 0o777==0o600
         value=json.loads(files[0].read_text());assert value['task_id']==task
+        if scenario=='native_failure':
+            assert not files[0].with_suffix('.completed.json').exists()
+        else:
+            assert files[0].with_suffix('.completed.json').stat().st_mode & 0o777==0o600
+            handoff.require_launch(packet,task,int(previous is not None),b'actual software prompt','software-original')
         assert value['actual_input_sha256']==hashlib.sha256(b'actual software prompt').hexdigest()
         with pytest.raises(FileExistsError):
             launch('different-output-names')
         assert len(calls)==1
-        assert len(list(claims.iterdir()))==1
+        assert len(list(claims.iterdir()))==(1 if scenario=='native_failure' else 2)
     else:
         with pytest.raises(ValueError,match='registered_pending_slot_required|registered_basis_changed'):
             launch('rejected')
         assert not calls and list(claims.iterdir())==[]
     assert database.read_bytes()==before
+
+
+@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','calendar_year','calendar_month','calendar_day'])
+def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim(tmp_path,native_review_home,monkeypatch,changed):
+    import sys
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    sessions=tmp_path/'.codex/sessions';sessions.mkdir(mode=0o700)
+    if changed=='account_changed':(tmp_path/'.codex/AGENTS.md').write_text('changed rules')
+    if changed=='account_missing':(tmp_path/'.codex/AGENTS.md').unlink()
+    if changed=='account_override':(tmp_path/'.codex/AGENTS.override.md').write_text('different rules')
+    if changed.startswith('calendar_'):
+        depth={'calendar_year':0,'calendar_month':1,'calendar_day':2}[changed]
+        parts=['2026','11','15'];directory=sessions
+        for part in parts[:depth]:directory/=part;directory.mkdir()
+        outside=tmp_path/'shared';outside.mkdir(mode=0o755)
+        (directory/parts[depth]).symlink_to(outside,target_is_directory=True)
+    packet=tmp_path/'packet.json';packet.write_text('{}');output=tmp_path/'input.txt';log=tmp_path/'launch.log'
+    monkeypatch.setattr(handoff,'prepare',lambda *args,**kwargs:b'software only')
+    claims=[];monkeypatch.setattr(handoff,'claim_review',lambda *args:claims.append(args))
+    calls=[];actual_run=handoff.subprocess.run
+    def run(command,**kwargs):
+        if command[0]!='codex':return actual_run(command,**kwargs)
+        calls.append(command)
+    monkeypatch.setattr(handoff.subprocess,'run',run)
+    monkeypatch.setattr(sys,'argv',['handoff','launch','--materials',str(tmp_path),'--packet',str(packet),
+        '--task-id','software','--input',str(output),'--log',str(log)])
+    with pytest.raises((ValueError,PermissionError),match='account_rules_changed|native_calendar_link'):
+        handoff.main()
+    assert not claims and not calls and not output.exists() and not log.exists()
+
+
+@pytest.mark.parametrize('log_content,original',[(b'no startup identity',''),
+    (b'session id: one\nsession id: two\n',''),(b'session id: other-session\n','original-session')])
+def test_host_launch_missing_or_wrong_completion_preserves_claim(tmp_path,log_content,original):
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    claim=tmp_path/'claim.json';claim.write_text('{"software_claim":true}')
+    before=claim.read_bytes();log=tmp_path/'native.log';log.write_bytes(log_content)
+    with pytest.raises(ValueError,match='launch_session_missing_or_changed'):
+        handoff.finish_launch(claim,log,original or None)
+    assert claim.read_bytes()==before and not claim.with_suffix('.completed.json').exists()

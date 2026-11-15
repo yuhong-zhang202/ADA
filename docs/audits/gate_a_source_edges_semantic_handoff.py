@@ -27,6 +27,7 @@ RUBRIC_SHA256='3e58126d3102b182642d53fb7118dc8585c15a2e0ffed26431cc2c24fe7f67b2'
 NATIVE_BASE_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'd12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032']
 NATIVE_DEVELOPER_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7', '29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d', '7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b']
 NATIVE_TOOLSET_SHA256='902844ce872dae3cf2847588dbb1c48f58997e89109347068602248dd53804ce'
+NATIVE_ACCOUNT_FILE_SHA256='e94af2e86c0f1578ef5db0af560f4e758fb55e0cba5bf6efb8bd45848ca71779'
 NATIVE_ACCOUNT_SHA256='131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009'
 REVIEW_CWD='/private/tmp/ada-source-edges-review-20261115'
 HOST_REVIEW_DIRECTORY=SELECTION_RUNS_DIRECTORY.parents[2]/'.local/gate-a-source-edges-window-20261115'
@@ -145,7 +146,27 @@ def private_sessions():
     override=os.environ.get('CODEX_HOME')
     if override is not None and Path(override)!=home:
         raise PermissionError('semantic_review_native_home_changed')
-    return private_directory(home/'sessions')
+    sessions=private_directory(home/'sessions')
+    # Native journals use year/month/day folders. Reject redirected ancestors
+    # before either a fresh session or an original-session continuation writes.
+    directories=[sessions]
+    for _ in range(3):
+        following=[]
+        for directory in directories:
+            for child in directory.iterdir():
+                if child.is_symlink():
+                    raise PermissionError('semantic_review_native_calendar_link')
+                if child.is_dir():following.append(child)
+        directories=following
+    return sessions
+
+
+def require_account_rules():
+    home=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex'
+    account=home/'AGENTS.md'
+    if (os.path.lexists(home/'AGENTS.override.md') or not account.is_file()
+            or sha256(account.read_bytes()).hexdigest()!=NATIVE_ACCOUNT_FILE_SHA256):
+        raise ValueError('semantic_review_account_rules_changed')
 
 
 def verify(materials, packet, input_bytes, report_bytes, session_journal, *, previous_report=None, revision_basis=None, include_trace=False):
@@ -220,6 +241,8 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
             date.fromisoformat(envelope[1])
         if len(inputs)!=1 or inputs[0].strip()!=prompt.strip() or turn['report'].strip()!=output.strip():
             raise ValueError('semantic_review_completed_turn_changed')
+    for revision,prompt in enumerate(expected_inputs):
+        require_launch(packet,report['task_id'],revision,prompt.encode(),metadata[0]['id'])
     from ada.state.priority_admission import review_projection
     return dict(authority='host_operator_verified_native_review_input',
         report_summary_sha256=digest(review_projection(report)),
@@ -257,6 +280,42 @@ def claim_review(packet,task_id,previous_report,revision_basis,actual_input):
         actual_input_sha256=sha256(actual_input).hexdigest(),status='CLAIMED_BEFORE_NATIVE_SUBMISSION')
     with os.fdopen(os.open(claim,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as stream:
         json.dump(record,stream,sort_keys=True)
+    return claim
+
+
+def finish_launch(claim,log_path,original_session=None):
+    """Bind the consumed slot to the actual fixed CLI launch, after it exits."""
+    raw=log_path.read_bytes()
+    ids=re.findall(rb'^session id: ([a-z0-9-]+)$',raw,re.MULTILINE)
+    if len(ids)!=1 or (original_session is not None and ids[0].decode()!=original_session):
+        raise ValueError('semantic_review_launch_session_missing_or_changed')
+    record=dict(claim_sha256=sha256(claim.read_bytes()).hexdigest(),session_id=ids[0].decode(),
+        native_log_path=str(log_path),native_log_sha256=sha256(raw).hexdigest())
+    with os.fdopen(os.open(claim.with_suffix('.completed.json'),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as stream:
+        json.dump(record,stream,sort_keys=True)
+
+
+def require_launch(packet,task_id,revision,actual_input,session_id):
+    directory=private_directory(HOST_REVIEW_DIRECTORY)
+    path=directory/('semantic-launch-'+digest([packet['run_id'],task_id,revision])+'.json')
+    if not path.is_file() or not path.with_suffix('.completed.json').is_file():
+        raise ValueError('semantic_review_launch_record_required')
+    raw=path.read_bytes();claim=json.loads(raw)
+    expected=dict(run_id=packet['run_id'],task_id=task_id,revision=revision,
+        packet_sha256=digest(packet),actual_input_sha256=sha256(actual_input).hexdigest(),
+        status='CLAIMED_BEFORE_NATIVE_SUBMISSION')
+    if (set(claim)!=set(expected)|{'started_event_id'}
+            or digest({k:claim[k] for k in expected})!=digest(expected)
+            or not isinstance(claim['started_event_id'],str) or not claim['started_event_id']):
+        raise ValueError('semantic_review_launch_claim_changed')
+    completed=json.loads(path.with_suffix('.completed.json').read_bytes())
+    if (completed.get('claim_sha256')!=sha256(raw).hexdigest()
+            or completed.get('session_id')!=session_id):
+        raise ValueError('semantic_review_launch_binding_changed')
+    log_path=Path(completed['native_log_path'])
+    private_directory(log_path.parent)
+    if sha256(log_path.read_bytes()).hexdigest()!=completed['native_log_sha256']:
+        raise ValueError('semantic_review_launch_log_changed')
 
 
 def main():
@@ -284,6 +343,7 @@ def main():
         prepared=prepare(args.materials,packet,args.task_id,previous_report=previous,revision_basis=basis,include_trace=args.include_trace)
         session_id=None;original_model=None
         if args.mode=='launch':
+            require_account_rules()
             if previous is not None:
                 if args.session_journal is None:parser.error('follow-up launch requires original --session-journal')
                 original_input=prepare(args.materials,packet,args.task_id)
@@ -306,10 +366,11 @@ def main():
             if original_model:command+=['-m',original_model]
             command+=['resume',session_id,'-'] if session_id else ['-']
             with os.fdopen(os.open(log_target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
-                claim_review(packet,args.task_id,previous,basis,prepared)
+                claim=claim_review(packet,args.task_id,previous,basis,prepared)
                 # Submit verified in-memory bytes, not a re-opened editable file.
                 subprocess.run(command,input=prepared,stdout=stream,stderr=subprocess.STDOUT,
                     cwd=REVIEW_CWD,env={k:v for k,v in os.environ.items() if k!='CODEX_HOME'},check=True)
+            finish_launch(claim,log_target,session_id)
     else:
         if args.report is None or args.receipt is None or args.session_journal is None:parser.error('verify requires --report, --receipt and --session-journal')
         receipt=verify(args.materials,packet,args.input.read_bytes(),args.report.read_bytes(),args.session_journal,previous_report=previous,revision_basis=basis,include_trace=args.include_trace)
