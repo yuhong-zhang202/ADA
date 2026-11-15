@@ -273,6 +273,10 @@ def _review_records(packet,events):
                     and report.get('host_rubric_sha256') != packet['host_rubric_sha256']):
                 raise ValueError('priority_review_rubric_changed')
             if 'host_rubric_sha256' in packet:
+                if set(report) - {'task_id','reviewer_kind','candidate_sha256','events_sha256',
+                        'packet_sha256','host_rubric_sha256','revision','previous_report_sha256',
+                        'revision_basis','decision','unresolved','findings','disputes','assessment'}:
+                    raise ValueError('priority_review_report_fields_changed')
                 receipt=p.get('input_receipt')
                 expected={'authority':'host_operator_verified_native_review_input',
                     'task_id':key[0], 'revision':rev, 'packet_sha256':digest(packet),

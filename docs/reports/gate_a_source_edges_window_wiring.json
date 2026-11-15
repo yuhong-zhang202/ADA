@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "FIXED_AND_RETESTED_DEDICATED_REVIEW_PENDING",
+  "review_status": "REVIEW_COMPLETED_THREE_FIXES_AND_ONE_DISPUTED_PRE_KEY_FINDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -1227,6 +1227,71 @@
       ],
       "overall_correctness": "patch is incorrect",
       "overall_explanation": "The exact tree-diff SHA-256 matched, and the recorded paid-grants capacity report passed offline verification. The pre-Key gate still clears an unrecoverable correction, and the review handoff does not fully enforce reviewer independence or the host-only scoring boundary. I reran 56 tests; 233 requiring writable temporary storage were not rerun.",
+      "overall_confidence_score": 0.98
+    }
+  },
+  "fifteenth_review": {
+    "reviewed_head": "b19e7a54eb7890ea6c2f663ddda4a1976b1615b6",
+    "session_id": "01a1e097-4ce3-79d0-8507-c8b210536148",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T20-02-54-01a1e097-4ce3-79d0-8507-c8b210536148.jsonl",
+    "rollout_sha256": "b50186a62fa9596361a3f0232cd0b735aebbebfb9839cf2da32d58602f7a2931",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] 加载 Key 前验证完整运行的日志能否重放",
+          "body": "完整运行若在写入成功的 `execution` 事件后、写入对应 `evidence` 前中断，检查点仍可能显示可恢复，当前前检会放行。随后 `readiness.run()` 在进入工作流前重放日志，并以 `delivery_execution_evidence_missing` 拒绝启动（`src/ada/agent/readiness.py:817–821`、`src/ada/state/gate_a_delivery.py:462–466`）。这不会新增扣费，但会在已知无法恢复的情况下加载 Key。请在只读前检中复用完整运行已有的日志重放校验。[AGENTS.md:45](AGENTS.md#L45)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 79,
+              "end": 81
+            }
+          }
+        },
+        {
+          "title": "[P2] 拒绝评审报告携带额外评分正文",
+          "body": "新盲评提示包含完整评分表，但运行时只限制输入收据的字段，不限制原始评审 JSON 的额外字段。我用软件样例确认，评审报告即使额外回显 `frozen_host_rubric`，只要身份、结论和收据有效，`complete_review()` 仍会把整份报告写进 ADA 日志。这不表示评分已发给百炼，但违反了评分正文仅留在验收侧的约束。请在写入前校验新窗口的报告字段，并要求评审引用评分项编号而不回显评分原文。[AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/state/priority_admission.py",
+            "line_range": {
+              "start": 272,
+              "end": 275
+            }
+          }
+        },
+        {
+          "title": "[P2] 以仅属主可读写的权限保存盲评输入",
+          "body": "`prepare` 将完整评分表和未公开候选写入 `--input`，但 `open('xb')` 只保证不覆盖现有文件。在常见的 `umask 022` 下，如果输出放在其他账户可访问的目录，生成的文件会是 `0644`，超出本窗口允许的验收人员范围。请保留独占创建，并明确以 `0600` 创建该文件。[AGENTS.md:51](AGENTS.md#L51)",
+          "confidence_score": 0.97,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 174,
+              "end": 176
+            }
+          }
+        },
+        {
+          "title": "[P3] 将 launch-10 明确标为历史版本",
+          "body": "执行记录第 13 行指定当前冻结为 `launch-11`，但收尾仍把 `launch-10` 写成新启动冻结。按收尾准备启动的操作者会选错冻结，随后被绑定到 v11 容量报告的启动门拒绝。请只保留一个当前启动版本，并把 v10 明确标为历史证据。[AGENTS.md:49](AGENTS.md#L49)",
+          "confidence_score": 0.99,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md",
+            "line_range": {
+              "start": 50,
+              "end": 50
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "已核对指定两棵 Git 树的差异，SHA-256 一致；重跑的 48 项定向测试通过，未运行付费流程。补丁仍会为部分确定无法恢复的运行放行 Key 加载，也未完全隔离盲评评分正文。",
       "overall_confidence_score": 0.98
     }
   }

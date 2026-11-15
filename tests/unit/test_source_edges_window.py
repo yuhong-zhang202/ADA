@@ -173,6 +173,16 @@ def test_semantic_report_must_echo_frozen_host_rubric(rubric):
         events[-1]['payload']['input_receipt']['review_input']='host-only rubric must not be stored'
         with pytest.raises(ValueError, match='actual_input_receipt_required'):
             admission._review_records(packet, events)
+        del events[-1]['payload']['input_receipt']['review_input']
+        completed=events[-1]['payload']
+        extra=json.dumps(dict(report,frozen_host_rubric={'software_scoring_body':'must remain host-only'}))
+        completed['report_text']=extra
+        completed['report_sha256']=hashlib.sha256(extra.encode()).hexdigest()
+        completed['input_receipt']['report_sha256']=completed['report_sha256']
+        with pytest.raises(ValueError,match='priority_review_report_fields_changed'):
+            admission._review_records(packet,events)
+        completed['report_text']=raw
+        completed['report_sha256']=hashlib.sha256(raw.encode()).hexdigest()
         del events[-1]['payload']['input_receipt']
         with pytest.raises(ValueError, match='actual_input_receipt_required'):
             admission._review_records(packet, events)
@@ -467,3 +477,21 @@ def test_resume_deduplicates_replayed_gate_denials(action_ids,blocked):
         with pytest.raises(ValueError,match='source_edges_paid_resume_stopped'):
             entry.require_source_edges_paid_resume({},events)
     else:entry.require_source_edges_paid_resume({},events)
+
+
+def test_host_review_cli_creates_private_input_exclusively(tmp_path,monkeypatch):
+    import os
+    import sys
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    packet=tmp_path/'packet.json';packet.write_text('{}')
+    target=tmp_path/'review-input.txt'
+    monkeypatch.setattr(handoff,'prepare',lambda *args,**kwargs:b'private software review material')
+    monkeypatch.setattr(sys,'argv',['handoff','prepare','--materials',str(tmp_path),'--packet',str(packet),
+                                  '--input',str(target),'--task-id','software-review'])
+    previous=os.umask(0o022)
+    try:
+        handoff.main()
+        assert target.stat().st_mode & 0o777==0o600
+        with pytest.raises(FileExistsError):handoff.main()
+        assert target.read_bytes()==b'private software review material'
+    finally:os.umask(previous)

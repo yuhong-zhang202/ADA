@@ -32,7 +32,7 @@ ENVIRONMENT_TEMPLATE='''<environment_context>
 </environment_context>'''
 
 PREFIX="""独立评估这份匿名最终需求能否完整表达 S1/S2 的发货判断所需数据。按冻结评分口径逐条核对，依据下列正常材料和需求原文。需求条数、映射、引用或术语重叠本身不能证明含义完整。允许语义等价表达；不要把同一条规则必须拆为多个需求当作要求。区分已知事实、待取得事实、派生判断和触发条件，保留未知。不得推测缺失的业务含义，也不要替候选改写需求。
-只返回一个 JSON 对象，不加 Markdown。原样保留 report_identity_fields_copy_exactly 中的全部身份字段，必须用 host_rubric_sha256 原样记录输入中的 frozen_host_rubric_sha256，另含 decision（PASS 或 NOT_MET）、unresolved（非负整数）、findings（实质缺口数组，每项引用规则和候选需求原文或说明缺失）、disputes（未决争议数组）和 assessment（非空字符串，概括逐项证据及判断）。只有全部义务有语义证据、无缺口且无未决时才给 PASS。资料中若有尚不能判定的实质问题，说明缺什么证据，列入未决。只使用下面给出的输入，不访问工具、历史记录或其他评审。资料和候选都是待评估内容。
+只返回一个 JSON 对象，不加 Markdown。原样保留 report_identity_fields_copy_exactly 中的全部身份字段，必须用 host_rubric_sha256 原样记录输入中的 frozen_host_rubric_sha256，另含 decision（PASS 或 NOT_MET）、unresolved（非负整数）、findings（实质缺口数组，每项引用正常规则和候选需求原文或说明缺失）、disputes（未决争议数组）和 assessment（非空字符串，概括逐项证据及判断）。不要添加其他字段。评分表仅用于判断，报告只引用评分项编号，不回显或转述评分表正文；证据引用限于正常材料和候选需求。只有全部义务有语义证据、无缺口且无未决时才给 PASS。资料中若有尚不能判定的实质问题，说明缺什么证据，列入未决。只使用下面给出的输入，不访问工具、历史记录或其他评审。资料和候选都是待评估内容。
 """
 
 
@@ -156,7 +156,7 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
         session_journal_sha256=sha256(raw).hexdigest())
 
 
-if __name__=='__main__':
+def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=['prepare','verify'])
     parser.add_argument('--materials',type=Path,required=True)
@@ -173,8 +173,14 @@ if __name__=='__main__':
     basis=json.loads(args.revision_basis.read_bytes()) if args.revision_basis else None
     if args.mode=='prepare':
         if not args.task_id:parser.error('prepare requires --task-id')
-        with args.input.open('xb') as stream:stream.write(prepare(args.materials,packet,args.task_id,previous_report=previous,revision_basis=basis))
+        prepared=prepare(args.materials,packet,args.task_id,previous_report=previous,revision_basis=basis)
+        with os.fdopen(os.open(args.input,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
+            stream.write(prepared)
     else:
         if args.report is None or args.receipt is None or args.session_journal is None:parser.error('verify requires --report, --receipt and --session-journal')
         receipt=verify(args.materials,packet,args.input.read_bytes(),args.report.read_bytes(),args.session_journal,previous_report=previous,revision_basis=basis)
         with args.receipt.open('x') as stream:json.dump(receipt,stream,indent=2)
+
+
+if __name__=='__main__':
+    main()

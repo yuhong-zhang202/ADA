@@ -167,6 +167,27 @@ def test_changed_checkpoint_or_original_events_fail_before_model(case, change):
     assert len(case.model.calls)==11
 
 
+def test_interrupted_execution_without_evidence_rejects_before_new_model_call(case, monkeypatch):
+    """The existing full-run replay refuses this crash gap before graph execution."""
+    class Crash(BaseException):
+        pass
+    append=case.store.append
+    def interrupt(identity,kind,payload,**kwargs):
+        result=append(identity,kind,payload,**kwargs)
+        if kind=='execution' and payload.get('success'):
+            raise Crash()
+        return result
+    monkeypatch.setattr(case.store,'append',interrupt)
+    with pytest.raises(Crash):
+        run(case.source,case.model,case.tools,case.store,case.manifest)
+    monkeypatch.setattr(case.store,'append',append)
+    calls=list(case.model.calls);originals=copy.deepcopy(case.model.originals)
+    assert calls and any(e['kind']=='execution' for e in case.store.events())
+    with pytest.raises(ValueError,match='delivery_execution_evidence_missing'):
+        run(case.source,case.model,case.tools,case.store,case.manifest)
+    assert case.model.calls==calls and case.model.originals==originals
+
+
 @pytest.mark.parametrize('change',['source','permission'])
 def test_source_change_or_revoked_material_blocks_review_and_resume(case,change):
     pause(case)
