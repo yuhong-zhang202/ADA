@@ -1243,7 +1243,7 @@ def source_edges_report_only(checkpoint, manifest=None):
             'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED'}))
 
 
-def require_source_edges_paid_resume(checkpoint, events, *, allow_local_report=False):
+def require_source_edges_paid_resume(checkpoint, events, *, ledger=None, allow_local_report=False):
     """Check checkpoint and already committed stops before any new request."""
     from ada.state import readiness_recovery as recovery, relation_reasoning as relations
     if allow_local_report and source_edges_report_only(checkpoint):
@@ -1258,6 +1258,19 @@ def require_source_edges_paid_resume(checkpoint, events, *, allow_local_report=F
         or len({e['payload'].get('action_id') for e in denials})>=2 or any(actions.get(e['payload'].get('action_id'),{}).get('origin')=='parent_query_revalidation' for e in denials))
     if (source_edges_report_only(checkpoint) or checkpoint.get('stop_reason') not in resumable or durable_stop):
         raise ValueError('source_edges_paid_resume_stopped')
+    # A claimed correction cannot be sent again. Reuse its existing settled-child
+    # check before loading credentials, including the claim/reservation crash gap.
+    from ada.state import contract_repair_session as repair
+    for event in events:
+        if event['kind'] == 'contract_repair_claimed':
+            claim = event['payload']
+            if ledger is None:
+                raise ValueError('source_edges_paid_resume_stopped')
+            try:
+                repair._checked_child(ledger, ledger.request(claim['parent_request_id']),
+                                      claim['repair_request_id'], claim['repair_payload_sha256'])
+            except (repair.ContractRepairError, KeyError, TypeError):
+                raise ValueError('source_edges_paid_resume_stopped') from None
 
 
 @contextmanager
@@ -1315,7 +1328,7 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
             runtime._admissions(ledger)
             if mutate and resume and run_unit is not None and run_unit in contexts:
                 require_source_edges_paid_resume(contexts[run_unit]['store'].load() or {},
-                    contexts[run_unit]['store'].events(),
+                    contexts[run_unit]['store'].events(), ledger=ledger,
                     allow_local_report=not os.environ.get(configuration(run_unit).credential_ref[4:]))
             yield ledger, freeze, contexts
             return

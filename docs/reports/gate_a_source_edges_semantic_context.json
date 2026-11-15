@@ -18,7 +18,9 @@
         "6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e"
       ],
       "toolset_sha256": "e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975",
-      "memory_mode": "disabled"
+      "memory_mode": "disabled",
+      "account_input_sha256": "131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009",
+      "environment_input_sha256": "c2e0d821ec700ad6a2c6ea7e0ac6188c56418221ccf89662ffd3bbdc8cc04881"
     },
     {
       "native_session_id": "01a1dfc3-6ece-7f60-a6d9-36afceebe374",
@@ -37,7 +39,15 @@
         "6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e"
       ],
       "toolset_sha256": "e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975",
-      "memory_mode": "disabled"
+      "memory_mode": "disabled",
+      "account_input_sha256": "131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009",
+      "environment_input_sha256": "c2e0d821ec700ad6a2c6ea7e0ac6188c56418221ccf89662ffd3bbdc8cc04881"
     }
-  ]
+  ],
+  "review_launch_context": {
+    "cwd": "/private/tmp/ada-source-edges-review-20261115",
+    "account_input_sha256": "131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009",
+    "environment": "Exact observed read-only zsh Europe/Berlin envelope with cwd and workspace root set to the fixed neutral review directory; only a valid ISO calendar date varies",
+    "followup": "Native turn model must equal the original review turn model; original session and report remain bound"
+  }
 }

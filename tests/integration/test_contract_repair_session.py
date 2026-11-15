@@ -128,6 +128,7 @@ def test_settled_replay_after_reopen_does_not_send_or_charge_again(fixture):
 
 
 def test_crash_after_claim_before_reserve_never_resends(fixture):
+    from ada.cli_gate_a_priority import require_source_edges_paid_resume
     def crash(**kwargs):
         fixture['count'] += 1
         raise Crash()
@@ -135,6 +136,10 @@ def test_crash_after_claim_before_reserve_never_resends(fixture):
         invoke(fixture, send_repair=crash)
     assert fixture['ledger'].request(fixture['parent'] + ':contract:1') is None
     reopen(fixture)
+    usage = fixture['ledger'].usage()
+    with pytest.raises(ValueError, match='source_edges_paid_resume_stopped'):
+        require_source_edges_paid_resume(fixture['store'].load(),fixture['store'].events(),ledger=fixture['ledger'])
+    assert fixture['ledger'].usage() == usage
     with pytest.raises(ContractRepairError, match='consumed_without_settled_child'):
         invoke(fixture)
     assert fixture['count'] == 1 and fixture['transport'] == 0
@@ -142,10 +147,12 @@ def test_crash_after_claim_before_reserve_never_resends(fixture):
 
 
 def test_crash_after_settle_replays_without_second_send(fixture):
+    from ada.cli_gate_a_priority import require_source_edges_paid_resume
     with pytest.raises(Crash):
         invoke(fixture, send_repair=sender(fixture, after='settle'))
     usage = fixture['ledger'].usage()
     reopen(fixture)
+    require_source_edges_paid_resume(fixture['store'].load(),fixture['store'].events(),ledger=fixture['ledger'])
     candidate, receipt = invoke(fixture, allow_send=False)
     assert candidate == corrected(fixture) and receipt['replayed'] is True
     assert fixture['count'] == fixture['transport'] == 1 and fixture['ledger'].usage() == usage

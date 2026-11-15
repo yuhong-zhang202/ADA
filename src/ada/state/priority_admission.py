@@ -280,7 +280,9 @@ def _review_records(packet,events):
                     'actual_rubric_sha256':packet['host_rubric_sha256'], 'report_sha256':p['report_sha256'],
                     'previous_report_sha256':start['payload'].get('previous_report_sha256'),
                     'revision_basis_sha256':digest(start['payload'].get('revision_basis'))}
-                if (not isinstance(receipt,dict) or any(receipt.get(k)!=v for k,v in expected.items())
+                if (not isinstance(receipt,dict)
+                        or set(receipt) != set(expected) | {'session_id','actual_input_sha256','session_journal_sha256'}
+                        or any(receipt.get(k)!=v for k,v in expected.items())
                         or not isinstance(receipt.get('session_id'),str) or not receipt['session_id']
                         or any(not isinstance(receipt.get(k),str) or len(receipt[k])!=64
                             or any(c not in '0123456789abcdef' for c in receipt[k])

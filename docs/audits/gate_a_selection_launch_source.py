@@ -78,7 +78,7 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
         policy._prerequisites(unit, runtime._checked(ledger)[2], runtime._admissions(ledger), ledger.plan['priority_policy'])
         if resume:
             checkpoint = contexts[unit]['store'].load() or {}
-            require_source_edges_paid_resume(checkpoint, contexts[unit]['store'].events())
+            require_source_edges_paid_resume(checkpoint, contexts[unit]['store'].events(), ledger=ledger)
     if 'source_edges_successor' in plan:
         window = plan['source_edges_successor']
         if (digest(freeze) != window['bridge']['current_workflow_freeze']
