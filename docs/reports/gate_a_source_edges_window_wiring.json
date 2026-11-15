@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "HOST_PATH_FIX_PENDING_REVIEW_RUNTIME_EVIDENCE_UNCHANGED",
+  "review_status": "HOST_REAL_PATH_FIX_SELF_TESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -341,7 +341,8 @@
     "Sixteenth: convergence report labels launch-10 facts as fourteenth-review history and links the sole active execution record",
     "Seventeenth: fixed macOS native session preparation/verification rejects any ACL entry using system ls; real temporary ACL under 0700 rejected",
     "Seventeenth: legacy qualification rejects new input_receipt before review-completion append; no legacy format change",
-    "Seventeenth: Sprint points to the single current execution record instead of duplicating launch/test versions"
+    "Seventeenth: Sprint points to the single current execution record instead of duplicating launch/test versions",
+    "Eighteenth: resolve native sessions path before owner, mode and ACL checks; actual direct and symbolic-link temporary directories with ACL tested; current real directory check passes"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -754,7 +755,7 @@
     "copy_ledger_unchanged": true,
     "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-16 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "Legacy receipt rejection changed runtime in dae30dc; copy-16, launch-14 and v14 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
+  "capacity_and_copy_reused_reason": "235d1dc changes only host audit script and its tests/docs; actual implementation mapping exactly equals launch-14 code mapping. Runtime dae30dc, copy-16, pre-key v12 and capacity v14 remain applicable; no unaffected matrix rerun.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -1543,5 +1544,16 @@
       "overall_explanation": "指定 Git 树的差异 SHA-256 一致，46 项定向测试通过，现有容量报告和账本副本通过只读核验。盲评日志的 ACL 检查仍可能查错目录；未执行付费流程。",
       "overall_confidence_score": 0.97
     }
-  }
+  },
+  "latest_host_tests": {
+    "tested_commit": "235d1dc41f859188e13b2e740014f41ea2473300",
+    "tested_tree": "02d5abb506de07dcd1e94a5223c6d144f548b020",
+    "passed": 35,
+    "deselected": 66,
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl' -q",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_235d1dc.txt",
+    "log_sha256": "bb5fba9a49f2f1e4c07d8c2f7cf923683d82b2b28915d5086406b2fe09db2997",
+    "overlaps_prior_full_tests": true
+  },
+  "current_host_permissions_checked": true
 }
