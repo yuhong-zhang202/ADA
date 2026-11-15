@@ -1233,10 +1233,10 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
 
 
 
-def source_edges_report_only(checkpoint):
+def source_edges_report_only(checkpoint, manifest=None):
     """Match readiness.run's pre-graph report paths; they cannot call a model."""
     return bool(checkpoint.get('done') or checkpoint.get('pending_effect') or (
-        checkpoint.get('manifest',{}).get('execute_approved_plan')
+        (checkpoint.get('manifest',{}) if manifest is None else manifest).get('execute_approved_plan')
         and checkpoint.get('phase')=='reporting' and checkpoint.get('acceptance')
         and checkpoint.get('stop_reason') in {'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING',
             'ACCEPTANCE_NOT_SATISFIED','REQUIREMENT_ACCEPTANCE_COMPLETE',
@@ -1473,7 +1473,7 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
         if resume and 'selection_successor' in freeze:
             checkpoint = store.load() or {}
             # Match the frozen readiness.run() paths that return before the graph.
-            pending_report = source_edges_report_only(checkpoint)
+            pending_report = source_edges_report_only(checkpoint, ctx['manifest'])
             pending_validation = bool(checkpoint.get('artifact')) and not checkpoint.get('acceptance')
             pending_preparation = (ctx['manifest'].get('execute_approved_plan') and checkpoint.get('plan')
                 and checkpoint.get('approval')
