@@ -26,13 +26,14 @@ RUBRIC_SHA256='3e58126d3102b182642d53fb7118dc8585c15a2e0ffed26431cc2c24fe7f67b2'
 # Base contexts observed before any candidate; developer/tools pinned to the
 # no-material tool-execution-disabled probe recorded in semantic_context.json.
 NATIVE_BASE_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'd12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032']
-NATIVE_DEVELOPER_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7', '29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d', '7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b']
-NATIVE_TOOLSET_SHA256='102fcd2ef757efc830c0c448e9ba3374a146427910fb4e40c8520a5e80e628c5'
+NATIVE_DEVELOPER_SHA256=['d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032', 'b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7', '29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d', '7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b']
+NATIVE_TOOLSET_SHA256='c0160120a51f0ed95145a04475dd432df669a7c3a7a10832c02fc99738880cc7'
 NATIVE_ACCOUNT_FILE_SHA256='e94af2e86c0f1578ef5db0af560f4e758fb55e0cba5bf6efb8bd45848ca71779'
 NATIVE_ACCOUNT_SHA256='131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009'
 REVIEW_CWD='/private/tmp/ada-source-edges-review-20261115'
 NATIVE_CODEX='/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
 NATIVE_CODEX_VERSION='codex-cli 0.169.0-alpha.11.1'
+NATIVE_ENVIRONMENT={'HOME','PATH','SHELL','USER','LOGNAME','LANG','LC_ALL','LC_CTYPE','TMPDIR'}
 HOST_REVIEW_DIRECTORY=SELECTION_RUNS_DIRECTORY.parents[2]/'.local/gate-a-source-edges-window-20261115'
 ENVIRONMENT_TEMPLATE='''<environment_context>
   <cwd>'''+REVIEW_CWD+'''</cwd>
@@ -154,6 +155,9 @@ def private_sessions():
         raise PermissionError('semantic_review_native_sqlite_home_changed')
     # The native account index also stores the first user message.
     private_directory(home)
+    for suffix in ('','-wal','-shm','-journal'):
+        if (home/('state_5.sqlite'+suffix)).is_symlink():
+            raise PermissionError('semantic_review_native_index_link')
     sessions=private_directory(home/'sessions')
     # Native journals use year/month/day folders. Reject redirected ancestors
     # before either a fresh session or an original-session continuation writes.
@@ -419,7 +423,7 @@ def main():
                 claim=claim_review(packet,args.task_id,previous,basis,prepared)
                 # Submit verified in-memory bytes, not a re-opened editable file.
                 subprocess.run(command,input=prepared,stdout=stream,stderr=subprocess.STDOUT,
-                    cwd=REVIEW_CWD,env={k:v for k,v in os.environ.items() if k not in {'CODEX_HOME','CODEX_SQLITE_HOME'}},check=True)
+                    cwd=REVIEW_CWD,env={k:v for k,v in os.environ.items() if k in NATIVE_ENVIRONMENT},check=True)
             finish_launch(claim,log_target,session_id)
     else:
         if args.report is None or args.receipt is None or args.session_journal is None:parser.error('verify requires --report, --receipt and --session-journal')

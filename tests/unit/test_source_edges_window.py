@@ -484,6 +484,9 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         (tmp_path/'previous.json').write_bytes(previous)
         (tmp_path/'basis.json').write_text(json.dumps(basis))
         output=tmp_path/'followup-input.txt';log=tmp_path/'followup.log';calls=[]
+        monkeypatch.setitem(handoff.os.environ,'CODEX_ROLLOUT_TRACE_ROOT',str(tmp_path/'unapproved-trace'))
+        monkeypatch.setitem(handoff.os.environ,'UNRELATED_PLUGIN_SETTING','software-only')
+        monkeypatch.setitem(handoff.os.environ,'SHELL','/bin/zsh')
         actual_run=handoff.subprocess.run
         def run(command,**kwargs):
             if command[0]!=handoff.NATIVE_CODEX:return actual_run(command,**kwargs)
@@ -491,7 +494,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
             assert command[-3:]==['resume','software-native','-']
             assert command[command.index('-m')+1]=='software-model'
             assert 'agents.enabled=false' in command and kwargs['cwd']==handoff.REVIEW_CWD
-            assert not {'CODEX_HOME','CODEX_SQLITE_HOME'} & kwargs['env'].keys()
+            assert kwargs['env']=={'HOME':str(tmp_path),'SHELL':'/bin/zsh'}
             assert os.fstat(kwargs['stdout'].fileno()).st_mode & 0o777==0o600
             kwargs['stdout'].write(b'software native output')
         monkeypatch.setattr(handoff.subprocess,'run',run)
@@ -716,6 +719,10 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
     if log_state is None:
         monkeypatch.setitem(handoff.os.environ,'CODEX_HOME',str(tmp_path/'.codex'))
         monkeypatch.setitem(handoff.os.environ,'CODEX_SQLITE_HOME',str(tmp_path/'.codex'))
+        monkeypatch.setitem(handoff.os.environ,'CODEX_ROLLOUT_TRACE_ROOT',str(tmp_path/'unapproved-trace'))
+        monkeypatch.setitem(handoff.os.environ,'UNRELATED_PLUGIN_SETTING','software-only')
+        monkeypatch.setitem(handoff.os.environ,'DASHSCOPE_API_KEY','software-not-a-real-credential')
+        monkeypatch.setitem(handoff.os.environ,'PATH','/usr/bin:/bin')
     external.write_bytes(b'keep existing bytes');external.chmod(0o644)
     if log_state=='existing':log.write_bytes(b'keep existing log');log.chmod(0o644)
     if log_state=='symlink':log.symlink_to(external)
@@ -731,7 +738,7 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
         assert 'resume' not in command and command[-1]=='-'
         assert kwargs['input']==b'verified software input'
         assert 'features.image_generation=false' in command and 'features.code_mode_host=false' in command
-        assert not {'CODEX_HOME','CODEX_SQLITE_HOME'} & kwargs['env'].keys()
+        assert kwargs['env']=={'HOME':str(tmp_path),'PATH':'/usr/bin:/bin'}
         assert os.fstat(kwargs['stdout'].fileno()).st_mode & 0o777==0o600
         kwargs['stdout'].write(b'software only')
     monkeypatch.setattr(handoff.subprocess,'run',run)
@@ -850,11 +857,16 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     assert database.read_bytes()==before
 
 
-@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day'])
+@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal'])
 def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim(tmp_path,native_review_home,monkeypatch,changed):
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     sessions=tmp_path/'.codex/sessions';sessions.mkdir(mode=0o700)
+    if changed.startswith('index_'):
+        suffix={'index_database':'','index_wal':'-wal','index_shm':'-shm','index_journal':'-journal'}[changed]
+        index=tmp_path/'.codex'/('state_5.sqlite'+suffix);index.unlink(missing_ok=True)
+        outside_index=tmp_path/'outside-index';outside_index.write_bytes(b'unchanged external software index')
+        index.symlink_to(outside_index)
     if changed=='account_public':(tmp_path/'.codex').chmod(0o755)
     if changed=='client_changed':
         actual_output=handoff.subprocess.check_output
@@ -878,9 +890,10 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
     monkeypatch.setattr(handoff.subprocess,'run',run)
     monkeypatch.setattr(sys,'argv',['handoff','launch','--materials',str(tmp_path),'--packet',str(packet),
         '--task-id','software','--input',str(output),'--log',str(log)])
-    with pytest.raises((ValueError,PermissionError),match='account_rules_changed|native_calendar_link|native_client_changed|private_sessions_required'):
+    with pytest.raises((ValueError,PermissionError),match='account_rules_changed|native_calendar_link|native_client_changed|private_sessions_required|native_index_link'):
         handoff.main()
     assert not claims and not calls and not output.exists() and not log.exists()
+    if changed.startswith('index_'):assert outside_index.read_bytes()==b'unchanged external software index'
 
 
 @pytest.mark.parametrize('log_content,original',[(b'no startup identity',''),

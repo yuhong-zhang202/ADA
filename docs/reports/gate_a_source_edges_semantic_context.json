@@ -1,5 +1,5 @@
 {
-  "source": "Historical contexts retained; current allowlist uses no-material native tool-reduction probe. No grading or candidate text published.",
+  "source": "Historical contexts retained; current developer and tool hashes use the actual minimal-environment no-material first/resumed session. No grading or candidate text published.",
   "records": [
     {
       "native_session_id": "01a1dfc1-4a8c-7701-9bde-c0491b507ddb",
@@ -131,7 +131,22 @@
       "model_api_calls_bailian": 0
     }
   },
-  "current_no_material_tool_configuration": {
+  "current_native_client_and_account_storage": {
+    "native_client_path": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+    "native_client_version": "codex-cli 0.169.0-alpha.11.1",
+    "path_lookup_matches_pinned": true,
+    "native_account_mode": "0o700",
+    "previous_account_mode": "0o755",
+    "native_account_acl_entries": 0,
+    "sessions_mode": "0o700",
+    "native_account_first_message_observed_bytes": 104,
+    "probe_first_message_sha256": "29e3299f7bc3c538456c0b159adf3dc5334e1e5c65f5b6a9b2413fb406c29d43",
+    "candidate_or_rubric_supplied": false,
+    "model_api_calls": 0,
+    "account_configuration_content_changed": false,
+    "actual_unauthorized_read_observed": false
+  },
+  "previous_no_material_tool_configuration": {
     "native_session_id": "01a1e14e-7951-75b1-bd13-dbd570e6e7ab",
     "native_journal_sha256": "e912158365e8e4c9b0e0d7fd39aa17d3f6f42b95355eb134b7a27ae1ed30b7a2",
     "developer_text_sha256": [
@@ -157,7 +172,7 @@
     "code_mode_host_disabled": true,
     "actual_attempt_rejected": "code-mode host is disabled"
   },
-  "current_no_material_tool_followup": {
+  "previous_no_material_tool_followup": {
     "native_session_id": "01a1e14e-7951-75b1-bd13-dbd570e6e7ab",
     "original_sha256": "e912158365e8e4c9b0e0d7fd39aa17d3f6f42b95355eb134b7a27ae1ed30b7a2",
     "original_bytes": 102562,
@@ -176,19 +191,109 @@
     "original_material": "No business case, rubric or candidate",
     "bailian_requests": 0
   },
-  "current_native_client_and_account_storage": {
-    "native_client_path": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
-    "native_client_version": "codex-cli 0.169.0-alpha.11.1",
-    "path_lookup_matches_pinned": true,
-    "native_account_mode": "0o700",
-    "previous_account_mode": "0o755",
-    "native_account_acl_entries": 0,
-    "sessions_mode": "0o700",
-    "native_account_first_message_observed_bytes": 104,
-    "probe_first_message_sha256": "29e3299f7bc3c538456c0b159adf3dc5334e1e5c65f5b6a9b2413fb406c29d43",
-    "candidate_or_rubric_supplied": false,
-    "model_api_calls": 0,
-    "account_configuration_content_changed": false,
-    "actual_unauthorized_read_observed": false
+  "current_minimal_environment_probe": {
+    "native_session_id": "01a1e174-677b-71a1-a15a-26e62b596a6a",
+    "native_journal_sha256": "8abb87d5d20f13e1a2a9cf2f140829a4680322ac4f8e8f9b9ad5704ba0b928ba",
+    "native_log_sha256": "eb171d0a63cf0430bd1e80a801afc48efe52c9254a4cc6ea44b2f464e90d23a2",
+    "toolset_sha256": "c0160120a51f0ed95145a04475dd432df669a7c3a7a10832c02fc99738880cc7",
+    "developer_text_sha256": [
+      "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+      "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+      "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+    ],
+    "base_sha256": "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+    "base_already_in_pre_candidate_allowlist": true,
+    "only_tool_change": "send_message_to_user_async removed; all remaining four definitions identical",
+    "remaining_developer_and_account_context_unchanged": true,
+    "tool_calls": [],
+    "models": [
+      "gpt-6.1-sol"
+    ],
+    "outcome": {
+      "configuration_probe": "minimal_environment_ok"
+    },
+    "command": [
+      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+      "--sandbox",
+      "read-only",
+      "exec",
+      "--ignore-user-config",
+      "--strict-config",
+      "--skip-git-repo-check",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "project_doc_max_bytes=0",
+      "-c",
+      "memories.use_memories=false",
+      "-c",
+      "memories.generate_memories=false",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
+      "-c",
+      "features.shell_tool=false",
+      "-c",
+      "agents.enabled=false",
+      "-c",
+      "web_search=\"disabled\"",
+      "-c",
+      "features.image_generation=false",
+      "-c",
+      "features.view_image=false",
+      "-c",
+      "features.goals=false",
+      "-c",
+      "features.sleep_tool=false",
+      "-c",
+      "features.code_mode_host=false",
+      "-c",
+      "features.code_mode=false",
+      "-c",
+      "features.code_mode_only=false",
+      "-"
+    ],
+    "environment_names": [
+      "HOME",
+      "LANG",
+      "LC_ALL",
+      "LC_CTYPE",
+      "LOGNAME",
+      "PATH",
+      "SHELL",
+      "TMPDIR",
+      "USER"
+    ],
+    "trace_override_not_forwarded": true,
+    "trace_directory_not_created": true,
+    "business_material_supplied": false,
+    "bailian_requests": 0
+  },
+  "current_minimal_environment_followup": {
+    "native_session_id": "01a1e174-677b-71a1-a15a-26e62b596a6a",
+    "original_sha256": "8abb87d5d20f13e1a2a9cf2f140829a4680322ac4f8e8f9b9ad5704ba0b928ba",
+    "original_bytes": 96998,
+    "current_sha256": "baa6b2efcf1dcb1bf532afb2f72456b2c0758ef0c54cf0060a60287361812ed0",
+    "native_log_sha256": "0a8916289986b29ada53f25fc0350ff2bc905ab06dc8f792d2de4cbc5a395096",
+    "same_indexed_path": true,
+    "original_prefix_preserved": true,
+    "completed_turns": 2,
+    "models": [
+      "gpt-6.1-sol",
+      "gpt-6.1-sol"
+    ],
+    "developer_text_sha256": [
+      "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+      "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+      "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+    ],
+    "toolset_sha256": "c0160120a51f0ed95145a04475dd432df669a7c3a7a10832c02fc99738880cc7",
+    "tool_calls": [],
+    "trace_directory_not_created": true,
+    "business_material_supplied": false,
+    "bailian_requests": 0
   }
 }
