@@ -2,7 +2,11 @@
 
 2026-11-15，负责人明确批准 `7df6850` 的[唯一有限窗口](GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md)。范围为一次资格最多7请求，两份独立语义评审通过后一次完整八条款流程最多39请求；百炼北京 `qwen3.7-plus-2026-05-26`，累计¥41，最坏¥40.822016。原账本424请求/62runs、¥23.296352及两笔旧UNKNOWN预留¥0.303264保留。旧66ca资格失败不重解释，不复活旧窗口。
 
-## 当前状态：首轮冻结候选与实际启动目录核验待复审
+## 当前状态：统一宿主评审启动入口待复审
+
+第二十三轮对815e653复审未通过：Python相等性混同true和1、复核会话未在提交前核验、重定向可能跟随旧日志链接。现冻结包比较规范化JSON摘要；宿主launch入口统一执行准备、目录核验、原轮verify、独占私有日志及固定原生命令，原会话/模型直接从已验证记录取得。错误原会话、旧日志或外部链接在原生命令前拒绝。没有增加业务步骤、评审机会或额度；仅把原批准操作集中到同一程序入口，prepare/verify保留。改后验证及独立复审仍待闭合，原账本未追加。
+
+以下为第二十二轮历史处理：
 
 第二十二轮对88857ff复审未通过：首轮prepare未复用冻结事件核验，且实际启动shell仍需核对目录。现所有输入均先只读核对本run冻结packet及日志前缀，轨迹投影复用已验证前缀；不存在的run、替换候选或来源、变更前缀均在准备提示前拒绝。首轮和原会话复核都在实际启动同一shell先执行既有private_sessions，失败即退出，不重设HOME。运行时代码、容量、业务方法、评分及预算未变；原账本仍未追加。
 
@@ -82,21 +86,18 @@ CLI review-complete必须提供 `--review-input-receipt`；准入核对packet、
 
 ## 固定独立评审启动与按需轨迹
 
-所有输入、输出日志、原报告和回执放在已核验的本窗口私有目录。先用宿主脚本prepare生成输入；在中性目录/private/tmp/ada-source-edges-review-20261115下采用下列固定命令形态。prepare与verify要求继承的HOME等于系统账户主目录，固定命令清除CODEX_HOME并设置agents.enabled=false禁用委派。不得加入其他上下文、HOME覆盖、额外工具或其他命令行配置；INPUT/LOG分别指向已核验私有目录中的本次文件。此处只是获准步骤的执行说明，不表示已产生资格候选或发起评审。
+实际提交统一使用宿主脚本的launch模式，不再把prepare与手工codex命令拼接。程序先检查本run冻结候选、实际HOME/会话目录和输入/日志父目录；在私有目录独占创建0600输入及日志。Codex直接接收已验证的内存字节，不重新打开可能被换掉的提示文件；固定只读、无记忆/项目指导/应用/插件/shell/网页/委派配置及中性cwd。prepare只用于离线查看，不能替代launch的提交前检查。
 
 ```sh
-set -e
-umask 077
-# In the same shell immediately before either initial or resumed Codex launch:
 ada_review_root=/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$ada_review_root/src:$ada_review_root" \
-  "$ada_review_root/../ada-development/.venv/bin/python" -c \
-  'from docs.audits.gate_a_source_edges_semantic_handoff import private_sessions; private_sessions()'
-env -u CODEX_HOME codex --sandbox read-only exec --ignore-user-config --strict-config --skip-git-repo-check \
-  -c 'model_reasoning_effort="high"' -c project_doc_max_bytes=0 \
-  -c memories.use_memories=false -c memories.generate_memories=false \
-  -c features.apps=false -c features.plugins=false -c features.shell_tool=false -c agents.enabled=false \
-  -c 'web_search="disabled"' - < "$ada_review_input" > "$ada_review_log" 2>&1
+  "$ada_review_root/../ada-development/.venv/bin/python" \
+  "$ada_review_root/docs/audits/gate_a_source_edges_semantic_handoff.py" launch \
+  --materials "$ada_review_root/.local/gate-a-source-edges-qualification-20261115" \
+  --packet "$ada_review_packet" --task-id "$ada_review_task" \
+  --input "$ada_review_input" --log "$ada_review_log"
 ```
 
-先完成两份原始JSON报告。若原评审明确需要轨迹，在其至多一次同候选复核中，prepare和verify同时使用--previous-report、--revision-basis及--include-trace；从原固定runs目录读取冻结前缀，不接受手写轨迹文件。复核同样在实际启动shell中先执行上述private_sessions检查（失败立即退出），原生命令保留所有固定配置与env -u CODEX_HOME，使用exec resume加原session id（不使用--last或fork）。没有轨迹需求时不加该开关；首轮加开关会拒绝。若这个有限视图不足以解除实质未决，继续保留NOT_MET/未决，不增加轮次或重建候选。
+两份原始JSON报告完成后，原评审至多一次同候选复核仍使用launch，增加--previous-report、--revision-basis和原轮--session-journal。程序复用verify核验所选原生会话只完成匹配本候选、本任务及原报告的首轮，然后从已验证日志取得原会话ID和模型，执行固定resume；操作者不另填session id，不使用--last或fork。错误会话在提交前停止。首次launch禁止传入session-journal，避免误恢复旧会话。
+
+若原评审明确需要轨迹，在这一唯一复核中，launch和之后verify同时加--include-trace。从原固定runs目录的冻结前缀生成，不接受手写轨迹文件；首轮不允许。若有限视图仍不能解除未决，保留NOT_MET，不加轮次、不改候选。输入/日志已存在、进程失败或原会话绑定失败时保留证据，不能换路径自动重试。实际报告仍须verify取得回执，再由运行时review-complete和独立准入消费；程序启动成功不是语义PASS。

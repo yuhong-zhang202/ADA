@@ -361,7 +361,7 @@ def native_review_home(tmp_path,monkeypatch):
 @pytest.mark.parametrize('revision,changed,include_trace', [(revision, changed, False) for revision in (False,True)
     for changed in (None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input',
         'native_report', 'unfinished_new_turn', 'memory_on', 'extra_developer', 'account_prefix',
-        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True)])
+        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True),(True,'wrong_original_session',False)])
 def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, monkeypatch, changed, revision, include_trace):
     import json
     from ada.adapters.catalog import digest
@@ -414,7 +414,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
                 model=None if changed=='missing_model' else 'another-model' if changed=='followup_model' and number==1 else 'software-model')),
             dict(type='response_item',payload=dict(role='user',content=([dict(type='input_text',text=account_input),dict(type='input_text',text=envelope)] if number==0 else [])+[dict(type='input_text',text=text)])),
             dict(type='event_msg',payload=dict(type='task_complete',turn_id=str(number),last_agent_message=output))]
-    if revision:native+=turn(0,original_prompt.decode(),previous.decode())
+    if revision:native+=turn(0,original_prompt.decode().replace('software-task','other-reviewer') if changed=='wrong_original_session' else original_prompt.decode(),previous.decode().replace('software-task','other-reviewer') if changed=='wrong_original_session' else previous.decode())
     native += turn(int(revision),prompt.decode().replace('approved','retired') if changed=='native_input' else prompt.decode(), '{}' if changed=='native_report' else raw.decode())
     if changed=='unfinished_new_turn':
         native[-2]['payload']['content'][-1]['text']=prompt.decode().replace('approved','retired')
@@ -430,6 +430,40 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         assert receipt['actual_rubric_sha256']==handoff.RUBRIC_SHA256
         assert receipt['actual_input_sha256']==hashlib.sha256(prompt).hexdigest()
         assert receipt['session_journal_sha256']==hashlib.sha256(journal.read_bytes()).hexdigest()
+
+    if revision and changed in (None,'wrong_original_session'):
+        import sys
+        import os
+        # Native first-turn verification is real; only the outgoing CLI is a stub.
+        journal.write_text('\n'.join(json.dumps(v) for v in native[:-4]))
+        (tmp_path/'packet.json').write_text(json.dumps(packet))
+        (tmp_path/'previous.json').write_bytes(previous)
+        (tmp_path/'basis.json').write_text(json.dumps(basis))
+        output=tmp_path/'followup-input.txt';log=tmp_path/'followup.log';calls=[]
+        actual_run=handoff.subprocess.run
+        def run(command,**kwargs):
+            if command[0]!='codex':return actual_run(command,**kwargs)
+            calls.append((command,kwargs['input']))
+            assert command[-3:]==['resume','software-native','-']
+            assert command[command.index('-m')+1]=='software-model'
+            assert 'agents.enabled=false' in command and kwargs['cwd']==handoff.REVIEW_CWD
+            assert 'CODEX_HOME' not in kwargs['env']
+            assert os.fstat(kwargs['stdout'].fileno()).st_mode & 0o777==0o600
+            kwargs['stdout'].write(b'software native output')
+        monkeypatch.setattr(handoff.subprocess,'run',run)
+        argv=['handoff','launch','--materials',str(tmp_path),'--packet',str(tmp_path/'packet.json'),
+            '--input',str(output),'--task-id','software-task','--log',str(log),
+            '--previous-report',str(tmp_path/'previous.json'),'--revision-basis',str(tmp_path/'basis.json'),
+            '--session-journal',str(journal)]
+        if include_trace:argv.append('--include-trace')
+        monkeypatch.setattr(sys,'argv',argv)
+        if changed:
+            with pytest.raises(ValueError):handoff.main()
+            assert not calls and not output.exists() and not log.exists()
+        else:
+            handoff.main()
+            assert len(calls)==1 and calls[0][1]==output.read_bytes()
+            assert log.read_bytes()==b'software native output'
 
 
 @pytest.mark.parametrize('event', [
@@ -573,7 +607,7 @@ def test_semantic_trace_first_round_is_rejected(tmp_path):
         handoff.prepare(tmp_path,{},'software',include_trace=True)
 
 
-@pytest.mark.parametrize('corrupt',[None,'packet','journal','missing_run','candidate','materials'])
+@pytest.mark.parametrize('corrupt',[None,'packet','journal','missing_run','candidate','materials','boolean_as_integer'])
 def test_redacted_trace_reads_only_actual_frozen_candidate_prefix(tmp_path,monkeypatch,corrupt):
     import json
     import sqlite3
@@ -593,7 +627,7 @@ def test_redacted_trace_reads_only_actual_frozen_candidate_prefix(tmp_path,monke
     monkeypatch.setattr(handoff,'RUBRIC_SHA256',hashlib.sha256(rubric).hexdigest())
     candidate={'requirements':['software final requirement']}
     packet=dict(run_id=store.run_id,kind='qualification',candidate_sha256=digest(candidate),
-        candidate=candidate,materials={'specification':{},'rules':[],'conditions':[]},
+        candidate=candidate,materials={'specification':{},'rules':[],'conditions':[{'value':True}]},
         host_rubric_sha256=handoff.RUBRIC_SHA256,
         events_sha256=digest(store.events()),event_count=len(store.events()))
     store.append(identity,'priority_candidate_frozen',packet)
@@ -604,6 +638,7 @@ def test_redacted_trace_reads_only_actual_frozen_candidate_prefix(tmp_path,monke
     if corrupt=='missing_run':packet['run_id']='0'*32
     if corrupt=='candidate':packet['candidate']['requirements']=['different candidate']
     if corrupt=='materials':packet['materials']['rules']=['unapproved source']
+    if corrupt=='boolean_as_integer':packet['materials']['conditions'][0]['value']=1
     if corrupt=='journal':
         with sqlite3.connect(database) as db:
             db.execute('UPDATE events SET payload=? WHERE id=?',(json.dumps({'tool':'other','parameters':{}}),action))
@@ -623,3 +658,36 @@ def test_redacted_trace_reads_only_actual_frozen_candidate_prefix(tmp_path,monke
         assert 'PRIVATE_' not in json.dumps(trace)
         assert trace['events_sha256']==packet['events_sha256']
     assert database.read_bytes()==before
+
+
+@pytest.mark.parametrize('log_state',[None,'existing','symlink','public_parent'])
+def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home,monkeypatch,log_state):
+    import sys
+    import os
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    (tmp_path/'.codex/sessions').mkdir(parents=True,mode=0o700)
+    packet=tmp_path/'packet.json';packet.write_text('{}')
+    output=tmp_path/'input.txt';log=tmp_path/'review.log';external=tmp_path/'old-log.txt'
+    external.write_bytes(b'keep existing bytes');external.chmod(0o644)
+    if log_state=='existing':log.write_bytes(b'keep existing log');log.chmod(0o644)
+    if log_state=='symlink':log.symlink_to(external)
+    if log_state=='public_parent':
+        parent=tmp_path/'public';parent.mkdir(mode=0o755);log=parent/'review.log'
+    monkeypatch.setattr(handoff,'prepare',lambda *a,**kw:b'verified software input')
+    calls=[];actual_run=handoff.subprocess.run
+    def run(command,**kwargs):
+        if command[0]!='codex':return actual_run(command,**kwargs)
+        calls.append(command)
+        assert 'resume' not in command and command[-1]=='-'
+        assert kwargs['input']==b'verified software input'
+        assert os.fstat(kwargs['stdout'].fileno()).st_mode & 0o777==0o600
+        kwargs['stdout'].write(b'software only')
+    monkeypatch.setattr(handoff.subprocess,'run',run)
+    monkeypatch.setattr(sys,'argv',['handoff','launch','--materials',str(tmp_path),'--packet',str(packet),
+        '--input',str(output),'--task-id','software','--log',str(log)])
+    if log_state:
+        with pytest.raises((FileExistsError,PermissionError)):handoff.main()
+        assert not calls and external.read_bytes()==b'keep existing bytes'
+        if log_state=='existing':assert log.read_bytes()==b'keep existing log'
+    else:
+        handoff.main();assert len(calls)==1 and log.read_bytes()==b'software only'

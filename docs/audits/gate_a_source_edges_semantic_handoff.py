@@ -1,8 +1,8 @@
 """Host-only blinded review handoff; never imported by ADA or sent to Bailian.
 
-The operator submits the saved input verbatim to an isolated reviewer, then runs
-verify on that same input and the original report before CLI review-complete and
-admission. The operator remains the trusted external-task witness.
+The launch mode submits verified bytes directly to the fixed isolated reviewer.
+The operator then runs verify on the saved input and original report before CLI
+review-complete and admission. The operator remains the trusted external-task witness.
 """
 from hashlib import sha256
 from ada.adapters.catalog import digest
@@ -49,7 +49,7 @@ def frozen_events(packet):
     count=packet['event_count']
     if (type(count) is not int or not 0<count<len(events)
             or events[count]['kind']!='priority_candidate_frozen'
-            or events[count]['payload']!=packet
+            or digest(events[count]['payload'])!=digest(packet)
             or digest(events[:count])!=packet['events_sha256']):
         raise ValueError('semantic_review_frozen_candidate_changed')
     return events[:count]
@@ -232,11 +232,12 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['prepare','verify'])
+    parser.add_argument('mode', choices=['prepare','launch','verify'])
     parser.add_argument('--materials',type=Path,required=True)
     parser.add_argument('--packet',type=Path,required=True)
     parser.add_argument('--input',type=Path,required=True)
     parser.add_argument('--task-id')
+    parser.add_argument('--log',type=Path)
     parser.add_argument('--report',type=Path)
     parser.add_argument('--receipt',type=Path)
     parser.add_argument('--session-journal',type=Path)
@@ -246,13 +247,39 @@ def main():
     args=parser.parse_args();packet=json.loads(args.packet.read_bytes())
     previous=args.previous_report.read_bytes() if args.previous_report else None
     basis=json.loads(args.revision_basis.read_bytes()) if args.revision_basis else None
-    if args.mode=='prepare':
-        if not args.task_id:parser.error('prepare requires --task-id')
+    if args.mode in {'prepare','launch'}:
+        if not args.task_id:parser.error('prepare/launch requires --task-id')
+        if args.mode=='launch' and args.log is None:parser.error('launch requires --log')
         private_sessions()
         target=private_directory(args.input.parent)/args.input.name
         prepared=prepare(args.materials,packet,args.task_id,previous_report=previous,revision_basis=basis,include_trace=args.include_trace)
+        session_id=None;original_model=None
+        if args.mode=='launch':
+            if previous is not None:
+                if args.session_journal is None:parser.error('follow-up launch requires original --session-journal')
+                original_input=prepare(args.materials,packet,args.task_id)
+                original=verify(args.materials,packet,original_input,previous,args.session_journal)
+                session_id=original['session_id']
+                native_rows=[json.loads(line) for line in args.session_journal.read_bytes().splitlines()]
+                original_model=next(e['payload']['model'] for e in native_rows if e['type']=='turn_context')
+            elif args.session_journal is not None:
+                parser.error('initial launch cannot resume a session')
+            log_target=private_directory(args.log.parent)/args.log.name
         with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
             stream.write(prepared)
+        if args.mode=='launch':
+            command=['codex','--sandbox','read-only','exec','--ignore-user-config',
+                '--strict-config','--skip-git-repo-check','-c','model_reasoning_effort="high"',
+                '-c','project_doc_max_bytes=0','-c','memories.use_memories=false',
+                '-c','memories.generate_memories=false','-c','features.apps=false',
+                '-c','features.plugins=false','-c','features.shell_tool=false',
+                '-c','agents.enabled=false','-c','web_search="disabled"']
+            if original_model:command+=['-m',original_model]
+            command+=['resume',session_id,'-'] if session_id else ['-']
+            with os.fdopen(os.open(log_target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
+                # Submit verified in-memory bytes, not a re-opened editable file.
+                subprocess.run(command,input=prepared,stdout=stream,stderr=subprocess.STDOUT,
+                    cwd=REVIEW_CWD,env={k:v for k,v in os.environ.items() if k!='CODEX_HOME'},check=True)
     else:
         if args.report is None or args.receipt is None or args.session_journal is None:parser.error('verify requires --report, --receipt and --session-journal')
         receipt=verify(args.materials,packet,args.input.read_bytes(),args.report.read_bytes(),args.session_journal,previous_report=previous,revision_basis=basis,include_trace=args.include_trace)
