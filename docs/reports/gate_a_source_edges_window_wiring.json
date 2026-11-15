@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "BLOCKED_REVIEW_SLOT_PRE_SUBMISSION_CLAIM_MISSING",
+  "review_status": "REGISTERED_REVIEW_SLOT_CLAIM_SELF_TESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -352,7 +352,9 @@
     "Twenty-second: initial and resumed native commands require the existing private_sessions check in the actual launch shell with set -e, before handing input to Codex; no HOME reassignment",
     "Twenty-third: frozen packet uses canonical JSON digest equality, preserving Boolean/integer distinction; real SQLite type-substitution regression rejects before preparing input",
     "Twenty-third: host launch reuses original-turn verification before follow-up submission, derives original session/model from verified native record, rejects wrong original session before output or subprocess; native process is a software stub in tests, journal verifier is real",
-    "Twenty-third: one host launch checks actual home and private input/log parents, exclusively creates 0600 artifacts, submits verified in-memory bytes with fixed native options; existing files/symlinks/public log parents reject before native invocation; no new paid calls or reviewer turns"
+    "Twenty-third: one host launch checks actual home and private input/log parents, exclusively creates 0600 artifacts, submits verified in-memory bytes with fixed native options; existing files/symlinks/public log parents reject before native invocation; no new paid calls or reviewer turns",
+    "Twenty-fourth: host launch reads actual review events and reuses _review_records before native submission; only registered pending task/revision with matching previous report and basis can proceed",
+    "Twenty-fourth: fixed private host directory holds one exclusive 0600 claim keyed by run/task/revision; changing output paths or a failed native process cannot reopen it; real SQLite CLI tests leave original journal bytes unchanged and reject unknown, duplicate, completed, premature or changed-basis/report slots"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -765,7 +767,7 @@
     "copy_ledger_unchanged": true,
     "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-16 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "18c3112 changes only host launch, host tests and docs. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Fifty-nine host tests replace overlapping prior host tests, not cumulative.",
+  "capacity_and_copy_reused_reason": "3a2e299 changes only host launch claims, host tests and docs. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Sixty-seven host tests replace overlapping prior host tests, not cumulative.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -1556,13 +1558,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "18c311203ec23fb44322d4d5b043d3f3544bd490",
-    "tested_tree": "847042f1a52eaef22e1df7c45faf6d9eb3cfeab2",
-    "passed": 59,
+    "tested_commit": "3a2e2993803e3dcd18393cc5a76ef55eaf55d539",
+    "tested_tree": "5f0209c44fcc31794844304768a306f475c354dd",
+    "passed": 67,
     "deselected": 66,
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_18c3112.txt",
-    "log_sha256": "af3b6ab2dc7bc3a305c80eec23e44f3da1c398ebbc8f526523335507e423dff3",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_3a2e299.txt",
+    "log_sha256": "b838f4916154e417b616b55b32dfc3467eab6f8c41d4d5826c4598a61d39a9b1",
     "overlaps_prior_full_tests": true
   },
   "current_host_permissions_checked": true,
@@ -1641,6 +1643,16 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace' -q",
       "public_log_path": "docs/reports/gate_a_source_edges_host_tests_9a26b2c.txt",
       "log_sha256": "7d4bf7c703ec73ebb23dabb41bbf0745aa380a970ebf4729ada220d487efe703",
+      "overlaps_prior_full_tests": true
+    },
+    {
+      "tested_commit": "18c311203ec23fb44322d4d5b043d3f3544bd490",
+      "tested_tree": "847042f1a52eaef22e1df7c45faf6d9eb3cfeab2",
+      "passed": 59,
+      "deselected": 66,
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_18c3112.txt",
+      "log_sha256": "af3b6ab2dc7bc3a305c80eec23e44f3da1c398ebbc8f526523335507e423dff3",
       "overlaps_prior_full_tests": true
     }
   ],
