@@ -1,0 +1,130 @@
+{
+  "status": "CODE_REVIEW_CLOSED",
+  "method": "native Codex exec review --commit; initial implementation plus sequential affected-change reviews",
+  "reviews": [
+    {
+      "reviewed_commit": "15136d6b05473508a28b4e88437c2cc270f0fe0a",
+      "native_review_session": "01a1dfa1-9f96-7da1-97f3-5842ef1922c2",
+      "review_source": {
+        "subagent": "review"
+      },
+      "session_sha256": "e404769ffeaafac8bc4f03efa5676cd54d0281447fc885b92f82d630e7af8f6c",
+      "log_sha256": "625bc59a175f5633546c7824701e924d71e59f3cf79635d499a0c53c88075591",
+      "result": {
+        "findings": [
+          {
+            "title": "[P1] 禁止纠错改写已知来源的非法角色",
+            "body": "v3 对已知来源键仍启用了通用纠错。我离线复现了两种违规放行：普通来源的 `[1]` 可以被拆成 `1`；合法来源 ID 恰好叫 `ops` 时，`true` 或 `9` 会被当成引用错误，允许模型改成 `0` 或 `1`。后者能改变逐来源行选中的操作，且替换可以通过完整主机校验。应禁止对角色值生成通用纠错目标，只允许重命名持有合法整数角色的未知键，落实[已确认的纠错边界](docs/GATE_A_SOURCE_LINK_DECISION.md#L37)和[仓库范围规则](AGENTS.md#L72)。",
+            "confidence_score": 0.99,
+            "priority": 1,
+            "code_location": {
+              "absolute_file_path": "src/ada/adapters/public_contract_checks.py",
+              "line_range": {
+                "start": 239,
+                "end": 242
+              }
+            }
+          },
+          {
+            "title": "[P2] 让 v3 规划提示明确哪些关联字段必须省略",
+            "body": "v3 规划请求仍会拼入[旧提示](src/ada/domain/source_obligations.py#L83)，要求模型为每个来源选择 `operation_ids`，随后却笼统地说 `Omit row ops/finding_ids`。实际 schema 只禁止 `obligations[*].ops`，仍要求 `plan.relations[*].ops`；输出前者或省略后者都会被拒绝。应仅在 v3 把旧选择指令改为通过角色 `1` 表达，并写明省略字段的完整路径，保留[方案规定的旧版提示和关系字段](docs/GATE_A_SOURCE_LINK_DECISION.md#L25-L26)。",
+            "confidence_score": 0.92,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "src/ada/adapters/relation_representation.py",
+              "line_range": {
+                "start": 340,
+                "end": 345
+              }
+            }
+          }
+        ],
+        "overall_correctness": "patch is incorrect",
+        "overall_explanation": "已离线复现 v3 会放行本应终止的非法角色纠错，规划提示也未完全对齐新输出结构。86 项定向单测通过；未调用真实模型。",
+        "overall_confidence_score": 0.99
+      },
+      "resolved_by_commit": "5bc5df90fbaaafe11a5719a950970f2f941d3319"
+    },
+    {
+      "reviewed_commit": "5bc5df90fbaaafe11a5719a950970f2f941d3319",
+      "native_review_session": "01a1dfa7-0411-7233-b21b-6ffdc7bff0b3",
+      "review_source": {
+        "subagent": "review"
+      },
+      "session_sha256": "3f874dff2bb98bd0ddadac38fcb5b9d852b89cb51724e23d3c9893c2845e489e",
+      "log_sha256": "5d7115f296db4c6fb7d03dafcacf05226c0588db8f9e532aa9b5d185cfc4ae7d",
+      "result": {
+        "findings": [
+          {
+            "title": "[P2] 按阶段生成来源关联提示",
+            "body": "新版提示在所有阶段都要求保留 `plan.relations[*].ops`，但复核响应没有 `plan`，修订响应中必填的是 `plan_updates.relations[*].ops`。同时，`Omit ONLY` 与紧接着要求省略行标识 `source` 和 `issue_id` 的说明冲突。若模型照字面补出这些字段，严格校验会拒绝响应。建议只在规划阶段说明保留 `plan.relations[*].ops`，并按阶段列出由主机补齐的字段，符合 [AGENTS.md:20](AGENTS.md#L20) 所要求遵循的[设计边界](docs/GATE_A_SOURCE_LINK_DECISION.md#L25)。",
+            "confidence_score": 0.94,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "src/ada/adapters/relation_representation.py",
+              "line_range": {
+                "start": 343,
+                "end": 344
+              }
+            }
+          }
+        ],
+        "overall_correctness": "patch is incorrect",
+        "overall_explanation": "232 项相关单元测试通过，但实际生成的复核和修订提示仍要求保留响应结构中不存在的字段。已核对提示与响应结构，未验证真实模型是否因此生成无效输出。",
+        "overall_confidence_score": 0.94
+      },
+      "resolved_by_commit": "5fa3a46640316b2e9fec29025a8e0a3f06f5d4f7"
+    },
+    {
+      "reviewed_commit": "5fa3a46640316b2e9fec29025a8e0a3f06f5d4f7",
+      "native_review_session": "01a1dfab-764a-70c1-98e1-a5bc142eaf14",
+      "review_source": {
+        "subagent": "review"
+      },
+      "session_sha256": "053b0e51faddcaea119a484a6dcbaa5e1053424ccda0979bf5885914442fd464",
+      "log_sha256": "52c6b6dea45a6368674316a651fd1ab389a92600eb8183ff47a3c68c193105ea",
+      "result": {
+        "findings": [
+          {
+            "title": "[P2] Exclude integer source roles from the boolean rule",
+            "body": "In v3 planning and critique, `basis.sources` is declared in the schema, so the new `ID:true` rule reads as applying to the same field the next sentence tells the model to fill with `0` or `1`. If the model follows the boolean instruction, `output_from_wire()` rejects `true` rather than treating it as role `1`. Restore an explicit exception for the phase-specific role field while keeping `true` for the other selection objects.",
+            "confidence_score": 0.88,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "src/ada/adapters/relation_representation.py",
+              "line_range": {
+                "start": 340,
+                "end": 341
+              }
+            }
+          }
+        ],
+        "overall_correctness": "patch is incorrect",
+        "overall_explanation": "All 109 targeted unit tests passed, but the v3 planning and critique prompts no longer explicitly exempt integer source roles from the boolean rule. The schema and decoder still require integers at those paths.",
+        "overall_confidence_score": 0.88
+      },
+      "resolved_by_commit": "ab7ae060c03c702a06def2aa8f7368305b099468"
+    },
+    {
+      "reviewed_commit": "ab7ae060c03c702a06def2aa8f7368305b099468",
+      "native_review_session": "01a1dfae-3787-78d2-b512-e0366f061926",
+      "review_source": {
+        "subagent": "review"
+      },
+      "session_sha256": "a607dd8e5f5fd3473d4b37d94820979b4b5c3b96325155b7eeddeedef469cbb2",
+      "log_sha256": "4a8d830a9326a6302a4f28d47244f103400b72ca27494f9150bf260c3620ab50",
+      "result": {
+        "findings": [],
+        "overall_correctness": "patch is correct",
+        "overall_explanation": "未发现 HEAD 引入的缺陷。改动只在 v3 的规划和批评阶段明确整数来源角色是布尔集合规则的例外，未修改模式定义或编解码逻辑。相关的 89 项单元测试通过；未验证真实模型对提示的理解。",
+        "overall_confidence_score": 0.98
+      },
+      "resolved_by_commit": null
+    }
+  ],
+  "final_implementation_commit": "ab7ae060c03c702a06def2aa8f7368305b099468",
+  "all_actionable_findings_resolved": true,
+  "business_acceptance": false,
+  "new_bailian_api_calls": 0,
+  "evidence_review": "pending"
+}

@@ -1,0 +1,138 @@
+{
+  "tested_commit": "ab7ae060c03c702a06def2aa8f7368305b099468",
+  "status": "ALL_SELECTED_TESTS_PASSED",
+  "unique_tests_passed": 801,
+  "final_affected_tests_passed": 233,
+  "all_tests_rerun_on_final_commit": false,
+  "counting": "798 distinct tests passed on 15136d6; final affected group passed 233 on ab7ae06, including three new nodes, for 801 distinct passing nodes. Unaffected earlier results are reused, not claimed rerun on ab7ae06",
+  "test_files": [
+    "tests/unit/test_relation_source_edges.py",
+    "tests/unit/test_relation_selections.py",
+    "tests/unit/test_contract_repair.py",
+    "tests/unit/test_public_contract_checks.py",
+    "tests/integration/test_source_obligations_handoff.py",
+    "tests/integration/test_relation_staging_correction.py",
+    "tests/integration/test_relation_representation_handoff.py",
+    "tests/integration/test_relation_source_edge_correction.py",
+    "tests/unit/test_relation_representation.py",
+    "tests/unit/test_thin_contract.py",
+    "tests/unit/test_thin_model_adapter.py",
+    "tests/unit/test_source_obligations.py",
+    "tests/unit/test_relation_staging.py",
+    "tests/unit/test_relation_contract_v2.py",
+    "tests/unit/test_reference_contract_diagnostics.py",
+    "tests/unit/test_relation_reference_checks.py",
+    "tests/unit/test_reference_wire_schema.py",
+    "tests/integration/test_source_obligations_correction.py",
+    "tests/integration/test_relation_staging_handoff.py",
+    "tests/integration/test_gate_a_delivery.py",
+    "tests/integration/test_thin_contract_runtime.py",
+    "tests/integration/test_thin_delivery_ledger.py",
+    "tests/integration/test_reference_policy_handoff.py",
+    "tests/integration/test_reference_contract_correction.py",
+    "tests/integration/test_mapping_representation_adapter.py",
+    "tests/integration/test_mapping_representation_handoff.py",
+    "tests/integration/test_contract_repair_session.py",
+    "tests/integration/test_reference_capacity.py",
+    "tests/unit/test_mapping_representation_capacity.py",
+    "tests/unit/test_reference_anchor_domain.py",
+    "tests/unit/test_representation_successor_entry.py",
+    "tests/unit/test_representation_successor_budget.py",
+    "tests/integration/test_priority_readonly_ledger.py",
+    "tests/integration/test_priority_entry_recovery.py",
+    "tests/unit/test_source_reference_checks.py",
+    "tests/integration/test_relation_reference_repair_runtime.py"
+  ],
+  "collected_nodeids_sha256": "b3198eec416a9e57852370720f3269dbf26ac1a312b653b9af200c445bae6659",
+  "groups": [
+    {
+      "tested_commit": "15136d6b05473508a28b4e88437c2cc270f0fe0a",
+      "files": [
+        "tests/unit/test_relation_source_edges.py",
+        "tests/unit/test_relation_selections.py",
+        "tests/unit/test_contract_repair.py",
+        "tests/unit/test_public_contract_checks.py"
+      ],
+      "passed": 204,
+      "log": "unit-initial.log",
+      "log_sha256": "875c8e11a0d8265abd8f667f999011db9240d1cadcf955f9a2ebc3fba8ac5a4a"
+    },
+    {
+      "tested_commit": "15136d6b05473508a28b4e88437c2cc270f0fe0a",
+      "files": [
+        "tests/integration/test_source_obligations_handoff.py",
+        "tests/integration/test_relation_staging_correction.py",
+        "tests/integration/test_relation_representation_handoff.py"
+      ],
+      "passed": 45,
+      "log": "integration-initial.log",
+      "log_sha256": "7b14347284cd73450c87faffab4361cdf0dfb467425225a8bbe209f2a1f6d3f9"
+    },
+    {
+      "tested_commit": "15136d6b05473508a28b4e88437c2cc270f0fe0a",
+      "files": [
+        "tests/integration/test_relation_source_edge_correction.py"
+      ],
+      "passed": 4,
+      "log": "role-correction-initial.log",
+      "log_sha256": "ad93ad5dcc6a38cb4eac6dd2fa748c41e27a22235cdeb90fe9c9f1e3fa299296"
+    },
+    {
+      "tested_commit": "15136d6b05473508a28b4e88437c2cc270f0fe0a",
+      "files": [
+        "tests/unit/test_relation_representation.py",
+        "tests/unit/test_thin_contract.py",
+        "tests/unit/test_thin_model_adapter.py",
+        "tests/unit/test_source_obligations.py",
+        "tests/unit/test_relation_staging.py",
+        "tests/unit/test_relation_contract_v2.py",
+        "tests/unit/test_reference_contract_diagnostics.py",
+        "tests/unit/test_relation_reference_checks.py",
+        "tests/unit/test_reference_wire_schema.py",
+        "tests/integration/test_source_obligations_correction.py",
+        "tests/integration/test_relation_staging_handoff.py",
+        "tests/integration/test_gate_a_delivery.py",
+        "tests/integration/test_thin_contract_runtime.py",
+        "tests/integration/test_thin_delivery_ledger.py",
+        "tests/integration/test_reference_policy_handoff.py",
+        "tests/integration/test_reference_contract_correction.py",
+        "tests/integration/test_mapping_representation_adapter.py",
+        "tests/integration/test_mapping_representation_handoff.py",
+        "tests/integration/test_contract_repair_session.py",
+        "tests/integration/test_reference_capacity.py",
+        "tests/unit/test_mapping_representation_capacity.py",
+        "tests/unit/test_reference_anchor_domain.py",
+        "tests/unit/test_representation_successor_entry.py",
+        "tests/unit/test_representation_successor_budget.py",
+        "tests/integration/test_priority_readonly_ledger.py",
+        "tests/integration/test_priority_entry_recovery.py",
+        "tests/unit/test_source_reference_checks.py",
+        "tests/integration/test_relation_reference_repair_runtime.py",
+        "tests/unit/test_relation_source_edges.py"
+      ],
+      "passed": 573,
+      "log": "regression.log",
+      "log_sha256": "066fedbb521d5c8e3ff9e7ba8c6f3129dd45206e53c9c3433ea56ec519e51aae",
+      "junit_sha256": "d7aad2a1bfcf16c68cfa69d0d88183b4222c41e9b34f5d54a1591c9b4d992927"
+    },
+    {
+      "tested_commit": "ab7ae060c03c702a06def2aa8f7368305b099468",
+      "passed": 233,
+      "log": "final-affected-tests.log",
+      "log_sha256": "36fa823f8b0a10a6f1c36f4bfce857e17b59cb7492a4774b4a50ea8bc706f95c",
+      "files": [
+        "tests/unit/test_relation_source_edges.py",
+        "tests/unit/test_relation_selections.py",
+        "tests/unit/test_public_contract_checks.py",
+        "tests/unit/test_relation_representation.py",
+        "tests/unit/test_source_obligations.py",
+        "tests/unit/test_thin_model_adapter.py",
+        "tests/integration/test_relation_source_edge_correction.py"
+      ]
+    }
+  ],
+  "initial_failures": "source-row local variable shadowing and critic anyOf item schema path; fixed before the recorded passing groups",
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest -q --tb=short <group.files>; regression also used -p no:cacheprovider and --junitxml",
+  "bailian_api_calls": 0,
+  "formal_acceptance": false
+}
