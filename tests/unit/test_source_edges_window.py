@@ -194,25 +194,40 @@ def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypat
         entry.source_edges_qualification(record)
 
 
-@pytest.mark.parametrize('already_started,stop', [
-    (False, None), (True, None), (False, 'source_edges_successor_original_ledger_changed'),
-    (True, 'priority_historical_content_changed'), (True, 'priority_new_or_changed_unknown'),
-    (True, 'reference_successor_historical_records_changed'), (True, 'priority_request_billing_pending')])
-def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, already_started, stop):
+@pytest.mark.parametrize('already_started,stop,unit,resume', [
+    (False, None, p.QUALIFICATION, False), (True, None, p.QUALIFICATION, True),
+    (False, 'source_edges_successor_original_ledger_changed', p.QUALIFICATION, False),
+    (True, 'priority_historical_content_changed', p.QUALIFICATION, True),
+    (True, 'priority_new_or_changed_unknown', p.QUALIFICATION, True),
+    (True, 'reference_successor_historical_records_changed', p.QUALIFICATION, True),
+    (True, 'priority_request_billing_pending', p.QUALIFICATION, True),
+    (True, 'priority_qualification_incomplete', p.FULL, False), (True, None, p.FULL, False),
+    (True, 'priority_existing_run_requires_resume', p.QUALIFICATION, False),
+    (False, 'priority_resume_run_missing', p.QUALIFICATION, True)])
+def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, already_started, stop, unit, resume):
+    from contextlib import contextmanager
     from ada.adapters.catalog import digest
     from docs.audits import gate_a_selection_launch_source as launch
     approved = {'version': 'approved'}
     calls = []
-    def preflight(root, stage, freeze, runs):
+    @contextmanager
+    def session(root, stage, freeze, runs):
         assert (root, stage, runs) == (tmp_path, launch.ORIGINAL_LEDGER.parent, r.SELECTION_RUNS_DIRECTORY)
         calls.append(freeze)
-        if stop and stop != 'priority_request_billing_pending': raise ValueError(stop)
-    monkeypatch.setattr(entry, 'ReadOnlyLedger', lambda *a: SimpleNamespace(
-        close=lambda: None, db=SimpleNamespace(execute=lambda *a: SimpleNamespace(
-            fetchone=lambda: (1,) if stop == 'priority_request_billing_pending' else None))))
-    monkeypatch.setattr(entry, 'preflight', preflight)
-    monkeypatch.setattr(entry, 'load_freeze', lambda root, path: approved if path == 'approved' else dict(approved, version='wrong'))
+        if stop not in {None, 'priority_request_billing_pending', 'priority_qualification_incomplete',
+                        'priority_existing_run_requires_resume', 'priority_resume_run_missing'}: raise ValueError(stop)
+        ledger=SimpleNamespace(plan={'priority_policy': {}}, db=SimpleNamespace(execute=lambda *a: SimpleNamespace(
+            fetchone=lambda: (1,) if stop == 'priority_request_billing_pending' else None)))
+        yield ledger, approved if freeze == 'approved' else dict(approved, version='wrong'), {p.QUALIFICATION: None} if already_started else {}
+    monkeypatch.setattr(entry, 'session', session)
     monkeypatch.setattr(entry, 'implementation', lambda root: {})
+    monkeypatch.setattr(r, '_checked', lambda ledger: ({}, [], {'checked': True}))
+    monkeypatch.setattr(r, '_admissions', lambda ledger: {'verified': True})
+    def prerequisites(selected, state, admissions, plan):
+        assert (selected, state, admissions, plan) == (unit, {'checked': True}, {'verified': True}, {})
+        calls.append('prerequisites')
+        if stop == 'priority_qualification_incomplete': raise ValueError(stop)
+    monkeypatch.setattr(p, '_prerequisites', prerequisites)
     def check(root, code, *, source_edges, freeze):
         assert source_edges and calls
         if freeze != approved: raise PermissionError('source_edges_launch_capacity_required')
@@ -222,11 +237,11 @@ def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, alr
                                      'launch_review': {'reviewed_commit': 'a'*40}}} if already_started else {}
     if stop:
         with pytest.raises(ValueError, match=stop):
-            launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40)
+            launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, resume=resume)
     else:
-        assert launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40) == digest(approved)
+        assert launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, resume=resume) == digest(approved)
         with pytest.raises((ValueError, PermissionError)):
-            launch.source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40)
+            launch.source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40, unit, resume=resume)
     assert calls[0] == 'approved'
 
 
