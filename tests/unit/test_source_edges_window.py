@@ -866,7 +866,7 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     assert database.read_bytes()==before
 
 
-@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal','cwd_missing','cwd_file','cwd_inaccessible','cwd_redirected','native_day_readonly','native_index_readonly'])
+@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal','cwd_missing','cwd_file','cwd_inaccessible','cwd_redirected','native_day_readonly','native_index_readonly','native_midnight_day_readonly','native_calendar_file','native_index_directory'])
 def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim(tmp_path,native_review_home,monkeypatch,changed):
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
@@ -879,10 +879,18 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
         if changed=='cwd_inaccessible':cwd.chmod(0o600)
         if changed=='cwd_redirected':
             outside=tmp_path/'other-cwd';outside.mkdir();cwd.symlink_to(outside,target_is_directory=True)
-    if changed=='native_day_readonly':
-        day=sessions/handoff.datetime.now(handoff.timezone.utc).strftime('%Y/%m/%d')
-        day.mkdir(parents=True);day.chmod(0o500)
+    if changed=='native_midnight_day_readonly':
+        from datetime import datetime, timezone
+        instant=datetime(2026,11,15,23,4,tzinfo=timezone.utc)
+        monkeypatch.setattr(handoff,'datetime',SimpleNamespace(now=lambda tz:instant.astimezone(tz)))
+        (sessions/'2026/11/15').mkdir(parents=True,mode=0o700)
+    if changed in {'native_day_readonly','native_midnight_day_readonly','native_calendar_file'}:
+        day=sessions/handoff.datetime.now(handoff.ZoneInfo('Europe/Berlin')).strftime('%Y/%m/%d')
+        if changed=='native_calendar_file':day.parent.mkdir(parents=True);day.write_text('not a directory')
+        else:day.mkdir(parents=True);day.chmod(0o500)
     if changed=='native_index_readonly':(tmp_path/'.codex/state_5.sqlite').chmod(0o400)
+    if changed=='native_index_directory':
+        index=tmp_path/'.codex/state_5.sqlite';index.unlink();index.mkdir()
     if changed.startswith('index_'):
         suffix={'index_database':'','index_wal':'-wal','index_shm':'-shm','index_journal':'-journal'}[changed]
         index=tmp_path/'.codex'/('state_5.sqlite'+suffix);index.unlink(missing_ok=True)
@@ -911,7 +919,7 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
     monkeypatch.setattr(handoff.subprocess,'run',run)
     monkeypatch.setattr(sys,'argv',['handoff','launch','--materials',str(tmp_path),'--packet',str(packet),
         '--task-id','software','--input',str(output),'--log',str(log)])
-    with pytest.raises((ValueError,PermissionError),match='account_rules_changed|native_calendar_link|native_client_changed|private_sessions_required|native_index_link|working_directory_unavailable|native_storage_unwritable'):
+    with pytest.raises((ValueError,PermissionError),match='account_rules_changed|native_calendar_link|native_client_changed|private_sessions_required|native_index_link|working_directory_unavailable|native_storage_unwritable|native_storage_type'):
         handoff.main()
     assert not claims and not calls and not output.exists() and not log.exists()
     if changed.startswith('index_'):assert outside_index.read_bytes()==b'unchanged external software index'

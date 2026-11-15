@@ -183,7 +183,7 @@ runpy.run_module('docs.audits.gate_a_source_edges_semantic_handoff',run_name='__
 PY
 ```
 
-verify使用同一检查/隔离导入命令，将launch改为verify，并按实际产物传--input、--report、--receipt、--session-journal及对应的原报告/复核依据参数。中性cwd必须是其固定规范路径且可进入；领取前检查本次原生日志实际目标（首轮UTC日期目录的最近存在祖先，复核原文件）、账户索引和其父目录可写。verify只读，不因历史日志只读而拒绝合法核验。
+verify使用同一检查/隔离导入命令，将launch改为verify，并按实际产物传--input、--report、--receipt、--session-journal及对应的原报告/复核依据参数。中性cwd必须是其固定规范路径且可进入；领取前检查本次原生日志实际目标（首轮固定柏林宿主本地日期目录的最近存在祖先，复核原文件）、账户索引和其父目录可写。verify只读，不因历史日志只读而拒绝合法核验。
 
 两份原始JSON报告完成后，原评审至多一次同候选复核仍使用launch，增加--previous-report、--revision-basis和原轮--session-journal。程序复用verify核验所选原生会话只完成匹配本候选、本任务及原报告的首轮，然后从已验证日志取得原会话ID和模型，执行固定resume；操作者不另填session id，不使用--last或fork。错误会话在提交前停止。首次launch禁止传入session-journal，避免误恢复旧会话。
 

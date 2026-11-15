@@ -11,7 +11,8 @@ import os
 import pwd
 import json
 from pathlib import Path
-from datetime import date, datetime, timezone
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 import re
 import subprocess
 import sys
@@ -406,13 +407,19 @@ def main():
                 original_model=next(e['payload']['model'] for e in native_rows if e['type']=='turn_context')
             elif args.session_journal is not None:
                 parser.error('initial launch cannot resume a session')
-            # Native journals use UTC date folders; a resumed turn appends to
+            # Native journals use the fixed Berlin host local date; a resumed turn appends to
             # the already verified original journal. Check only launch writers.
             journal=(args.session_journal.resolve() if previous is not None else
-                sessions/datetime.now(timezone.utc).strftime('%Y/%m/%d'))
+                sessions/datetime.now(ZoneInfo('Europe/Berlin')).strftime('%Y/%m/%d'))
             home=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex'
-            for destination in (home,home/'state_5.sqlite',journal):
-                while not destination.exists():destination=destination.parent
+            for destination,is_file in ((home,False),(home/'state_5.sqlite',True),(journal,previous is not None)):
+                if destination.exists():
+                    if not (destination.is_file() if is_file else destination.is_dir()):
+                        raise PermissionError('semantic_review_native_storage_type')
+                else:
+                    while not destination.exists():destination=destination.parent
+                    if not destination.is_dir():
+                        raise PermissionError('semantic_review_native_storage_type')
                 mode=os.W_OK | (os.X_OK if destination.is_dir() else 0)
                 if not os.access(destination,mode):
                     raise PermissionError('semantic_review_native_storage_unwritable')
