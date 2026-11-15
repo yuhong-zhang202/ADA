@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "REVIEW_FAILED_NATIVE_HOME_AND_APPROVED_TRACE_PATH_NOT_CLOSED",
+  "review_status": "HOST_NATIVE_HOME_AND_APPROVED_TRACE_SELF_TESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -343,7 +343,9 @@
     "Seventeenth: legacy qualification rejects new input_receipt before review-completion append; no legacy format change",
     "Seventeenth: Sprint points to the single current execution record instead of duplicating launch/test versions",
     "Eighteenth: resolve native sessions path before owner, mode and ACL checks; actual direct and symbolic-link temporary directories with ACL tested; current real directory check passes",
-    "Nineteenth: reuse resolved owner-only/no-ACL directory check for actual input parent before preparing material; exclusive 0600 creation uses that canonical path; public/inheritable-ACL parents rejected before material preparation"
+    "Nineteenth: reuse resolved owner-only/no-ACL directory check for actual input parent before preparing material; exclusive 0600 creation uses that canonical path; public/inheritable-ACL parents rejected before material preparation",
+    "Twentieth: reject differing or empty CODEX_HOME before preparing private material; fixed native invocation clears CODEX_HOME so the actual native session uses the verified default directory",
+    "Twentieth: optional trace only in original reviewer follow-up; read-only original run journal prefix and frozen packet are hash-checked, only business actions and gate/execution outcomes projected; actual native input receipt binds trace; no runtime event/body or extra review turn"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -756,7 +758,7 @@
     "copy_ledger_unchanged": true,
     "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-16 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "0e811df changes only host audit script/tests/docs; implementation mapping still exactly matches launch-14. Reuse runtime dae30dc, copy-16, pre-key v12 and capacity v14. Latest host tests replace overlapping older host tests, not cumulative.",
+  "capacity_and_copy_reused_reason": "b44f2ad changes host semantic handoff and tests/docs only. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Forty-six latest host tests replace overlapping prior host tests, not cumulative.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -1547,13 +1549,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "0e811dfbe8d7aa8cffc2d046db74532c4cf8498f",
-    "tested_tree": "89ac53da9108d235a61e625370477dcef8f63746",
-    "passed": 37,
+    "tested_commit": "b44f2ad5fe9fe28fec7490be35b218e45e2f2d00",
+    "tested_tree": "09606aaee2fc93bcf8b42cdef79ac146b4aa18d0",
+    "passed": 46,
     "deselected": 66,
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects' -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_0e811df.txt",
-    "log_sha256": "e94b18feac2b5fd434cf24512eeaae0627fffd723b78f37cdbdf2842262de9f0",
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace' -q",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_b44f2ad.txt",
+    "log_sha256": "9fd42948a02b4288756b9cb6ff745355fc902a2f02cd9a96b0428cfb636aa405",
     "overlaps_prior_full_tests": true
   },
   "current_host_permissions_checked": true,
@@ -1592,6 +1594,16 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl' -q",
       "public_log_path": "docs/reports/gate_a_source_edges_host_tests_235d1dc.txt",
       "log_sha256": "bb5fba9a49f2f1e4c07d8c2f7cf923683d82b2b28915d5086406b2fe09db2997",
+      "overlaps_prior_full_tests": true
+    },
+    {
+      "tested_commit": "0e811dfbe8d7aa8cffc2d046db74532c4cf8498f",
+      "tested_tree": "89ac53da9108d235a61e625370477dcef8f63746",
+      "passed": 37,
+      "deselected": 66,
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects' -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_0e811df.txt",
+      "log_sha256": "e94b18feac2b5fd434cf24512eeaae0627fffd723b78f37cdbdf2842262de9f0",
       "overlaps_prior_full_tests": true
     }
   ],
@@ -1633,5 +1645,25 @@
       "overall_explanation": "指定树差异的 SHA-256 一致，46 项定向测试及账本副本只读预检通过；需要可写临时目录的检查未能重跑，未执行付费流程。盲评仍需核验实际日志落点，并保留批准方案允许的按需轨迹核查。",
       "overall_confidence_score": 0.94
     }
+  },
+  "docker_readiness": {
+    "profile": "ada",
+    "previous_state": "Stopped",
+    "state": "Running",
+    "start_flags": [
+      "--profile",
+      "ada",
+      "--activate=false",
+      "--save-config=false"
+    ],
+    "docker_host": "unix:///Users/yuhongzhang/.colima/ada/docker.sock",
+    "server_version": "29.5.2",
+    "frozen_image": "alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8",
+    "image_id": "sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8",
+    "global_context_after": "default",
+    "config_save": false,
+    "business_containers_started": 0,
+    "bailian_calls": 0,
+    "credentials_loaded": false
   }
 }

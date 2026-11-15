@@ -2,9 +2,15 @@
 
 2026-11-15，负责人明确批准 `7df6850` 的[唯一有限窗口](GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md)。范围为一次资格最多7请求，两份独立语义评审通过后一次完整八条款流程最多39请求；百炼北京 `qwen3.7-plus-2026-05-26`，累计¥41，最坏¥40.822016。原账本424请求/62runs、¥23.296352及两笔旧UNKNOWN预留¥0.303264保留。旧66ca资格失败不重解释，不复活旧窗口。
 
-## 当前状态：盲评文件落点修复待复审，付费未启动
+## 当前状态：固定原生目录与按需轨迹修复待复审
 
-最新第十九轮对c81ec09完整Review仍未通过，仅剩输入输出目录可继承ACL这一条件风险；当前私有目录未发现额外ACL。0e811df复用实际私有目录检查，先确认输出父目录属主/0700/无ACL，再创建0600独占文件，使用解析后的实际路径。37项受影响检查通过，包括真实临时继承ACL和公开目录拒绝。当前原生会话/实际输出目录检查通过，程序运行代码与launch-14完全相同，继续复用副本16、前检v12和容量v14，不重跑无影响矩阵。改后独立复审和真实Review门副本仍待闭合，付费未启动。
+最新第二十轮对b266020完整Review仍未通过：原生CODEX_HOME覆盖可能使日志写往别处，且未支持批准的按需轨迹核查。b44f2ad在准备正文前拒绝不同/空的CODEX_HOME，固定原生命令清除该覆盖；原评审的唯一一次复核可加--include-trace，只读核对当前run冻结packet及事件前缀摘要，提取业务动作、门禁和执行结果。模型/费用/原始响应/隐藏思考/评审事件不投影；原始业务参数不改写，轨迹不能替代最终需求含义。实际输入收据绑定包含轨迹的完整提示，轨迹不进入业务日志。46项受影响检查通过，运行时代码和launch-14一致，继续复用原副本/容量。待独立复审及真实门禁副本闭合，仍无新资格或费用。
+
+ADA专用Colima实例原为Stopped，已按原配置启动（--activate=false --save-config=false）；Docker 29.5.2及冻结Alpine镜像存在，全局Docker上下文保持default。没有启动业务容器，环境恢复不是产物验收。
+
+以下为第十九轮历史处理：
+
+第十九轮对c81ec09完整Review仍未通过，仅剩输入输出目录可继承ACL这一条件风险；当前私有目录未发现额外ACL。0e811df复用实际私有目录检查，先确认输出父目录属主/0700/无ACL，再创建0600独占文件，使用解析后的实际路径。37项受影响检查通过，包括真实临时继承ACL和公开目录拒绝。当前原生会话/实际输出目录检查通过，程序运行代码与launch-14完全相同，继续复用副本16、前检v12和容量v14，不重跑无影响矩阵。改后独立复审和真实Review门副本仍待闭合，付费未启动。
 
 以下为第十八轮历史处理：
 
@@ -64,3 +70,19 @@ CLI review-complete必须提供 `--review-input-receipt`；准入核对packet、
 付费入口同时检查检查点及已提交的终止日志，包括terminal=true的纠错停止；非终止记录不妨碍已结算子请求的恢复。重复重放同一个action_id只计一次拒绝，父查询重验的立即停止保持。无Key时保留原有仅补报告路径，重新验证本次实际产物后写出report.json；真实Graph/文件的软件集成检查覆盖未改及被改产物，后者撤销旧验收。模型、沙盒执行器和语义评审仍是软件替身，不是业务PASS。
 
 历史启动冻结launch-10及其v10容量证据已由launch-11/v11替代；当时861条必要容量及程序核验通过，48个预期停止、6个极端失败保留。历史launch-08曾因同时读取已有独占日志锁未完成，随后改为顺序准备，没有新增并发机制。业务方法、正常案例、评分、模型、次数和额度均保持批准版本。待完整必要容量、专门复审和真实审查门禁副本通过后，才执行唯一资格。当前无新资格候选或语义结论，原账本424请求/62runs、¥23.296352不变，Key未加载、无新百炼调用。GA-AC-01～10继续保留失败/PARTIAL/未验证，交负责人验收。
+
+
+## 固定独立评审启动与按需轨迹
+
+所有输入、输出日志、原报告和回执放在已核验的本窗口私有目录。先用宿主脚本prepare生成输入；在中性目录/private/tmp/ada-source-edges-review-20261115下采用下列固定命令形态。不得加入其他上下文、HOME覆盖、额外工具或其他命令行配置；INPUT/LOG分别指向已核验私有目录中的本次文件。此处只是获准步骤的执行说明，不表示已产生资格候选或发起评审。
+
+```sh
+umask 077
+env -u CODEX_HOME codex --sandbox read-only exec --ignore-user-config --strict-config --skip-git-repo-check \
+  -c 'model_reasoning_effort="high"' -c project_doc_max_bytes=0 \
+  -c memories.use_memories=false -c memories.generate_memories=false \
+  -c features.apps=false -c features.plugins=false -c features.shell_tool=false \
+  -c 'web_search="disabled"' - < "$ada_review_input" > "$ada_review_log" 2>&1
+```
+
+先完成两份原始JSON报告。若原评审明确需要轨迹，在其至多一次同候选复核中，prepare和verify同时使用--previous-report、--revision-basis及--include-trace；从原固定runs目录读取冻结前缀，不接受手写轨迹文件。复核原生命令保留上述所有固定配置与env -u CODEX_HOME，使用exec resume加原session id（不使用--last或fork）。没有轨迹需求时不加该开关；首轮加开关会拒绝。若这个有限视图不足以解除实质未决，继续保留NOT_MET/未决，不增加轮次或重建候选。
