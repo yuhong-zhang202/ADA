@@ -22,10 +22,11 @@ from ada.state.priority_delivery_runtime import SELECTION_RUNS_DIRECTORY
 CASE_SHA256='0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec'
 RUBRIC_SHA256='3e58126d3102b182642d53fb7118dc8585c15a2e0ffed26431cc2c24fe7f67b2'
 
-# Native contexts observed during approved material preparation, before any candidate.
+# Base contexts observed before any candidate; developer/tools pinned to the
+# no-material agents.enabled=false native probe recorded in semantic_context.json.
 NATIVE_BASE_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'd12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032']
-NATIVE_DEVELOPER_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7', '29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d', '7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b', '7069a9f039694cd8325c7e2e3dc61f6da1eead8f92d0d42b606edda70ad42515', '6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e']
-NATIVE_TOOLSET_SHA256='e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975'
+NATIVE_DEVELOPER_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7', '29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d', '7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b']
+NATIVE_TOOLSET_SHA256='902844ce872dae3cf2847588dbb1c48f58997e89109347068602248dd53804ce'
 NATIVE_ACCOUNT_SHA256='131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009'
 REVIEW_CWD='/private/tmp/ada-source-edges-review-20261115'
 ENVIRONMENT_TEMPLATE='''<environment_context>
@@ -135,7 +136,10 @@ def private_directory(directory):
 
 
 def private_sessions():
-    home=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex'
+    account_home=Path(pwd.getpwuid(os.getuid()).pw_dir)
+    if os.environ.get('HOME')!=str(account_home):
+        raise PermissionError('semantic_review_native_home_changed')
+    home=account_home/'.codex'
     override=os.environ.get('CODEX_HOME')
     if override is not None and Path(override)!=home:
         raise PermissionError('semantic_review_native_home_changed')

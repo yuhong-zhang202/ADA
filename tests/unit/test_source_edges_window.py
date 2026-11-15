@@ -349,11 +349,20 @@ def test_pre_key_uses_actual_supplied_runs_alias(tmp_path, monkeypatch):
         launch.source_edges_pre_key(tmp_path, 'unused', {}, 'a'*40, p.QUALIFICATION, runs=alias)
 
 
+@pytest.fixture
+def native_review_home(tmp_path,monkeypatch):
+    import os
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    # A local environment view: do not inherit CODEX_HOME or modify real HOME.
+    monkeypatch.setattr(handoff,'os',SimpleNamespace(**{**vars(os),'environ':{'HOME':str(tmp_path)}}))
+    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
+
+
 @pytest.mark.parametrize('revision,changed,include_trace', [(revision, changed, False) for revision in (False,True)
     for changed in (None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input',
         'native_report', 'unfinished_new_turn', 'memory_on', 'extra_developer', 'account_prefix',
-        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True)])
-def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, changed, revision, include_trace):
+        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True)])
+def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, monkeypatch, changed, revision, include_trace):
     import json
     from ada.adapters.catalog import digest
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
@@ -361,7 +370,6 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     (tmp_path/'case.json').write_bytes(case);(tmp_path/'host-rubric.json').write_bytes(rubric)
     monkeypatch.setattr(handoff, 'CASE_SHA256', hashlib.sha256(case).hexdigest())
     monkeypatch.setattr(handoff, 'RUBRIC_SHA256', hashlib.sha256(rubric).hexdigest())
-    monkeypatch.setattr(handoff.pwd, 'getpwuid', lambda uid: SimpleNamespace(pw_dir=str(tmp_path)))
     native_base='software native instructions';native_hash=hashlib.sha256(native_base.encode()).hexdigest()
     monkeypatch.setattr(handoff,'NATIVE_BASE_SHA256',[native_hash])
     monkeypatch.setattr(handoff,'NATIVE_DEVELOPER_SHA256',[native_hash])
@@ -395,6 +403,8 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     native=[dict(type='session_meta',payload=dict(id='software-native',source='exec',cwd=handoff.REVIEW_CWD,memory_mode='enabled' if changed=='memory_on' else 'disabled',base_instructions={'text':native_base})),
         dict(type='response_item',payload=dict(type='additional_tools',role='developer',tools=[])),
         dict(type='response_item',payload=dict(type='message',role='developer',content=[dict(type='input_text',text=native_base)]))]
+    if changed=='toolset_changed':
+        native[1]['payload']['tools'].append({'name':'collaboration','tools':[{'name':'spawn_agent'}]})
     if changed=='extra_developer':native.append(dict(type='response_item',payload=dict(type='message',role='developer',content=[dict(type='input_text',text='use prior verdict')])) )
     def turn(number, text, output):
         return [dict(type='event_msg',payload=dict(type='task_started',turn_id=str(number))),
@@ -457,13 +467,12 @@ def test_resume_deduplicates_replayed_gate_denials(action_ids,blocked):
     else:entry.require_source_edges_paid_resume({},events)
 
 
-def test_host_review_cli_creates_private_input_exclusively(tmp_path,monkeypatch):
+def test_host_review_cli_creates_private_input_exclusively(tmp_path,native_review_home,monkeypatch):
     import os
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     packet=tmp_path/'packet.json';packet.write_text('{}')
     target=tmp_path/'review-input.txt'
-    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
     sessions=tmp_path/'.codex/sessions';sessions.mkdir(parents=True,mode=0o700)
     monkeypatch.setattr(handoff,'prepare',lambda *args,**kwargs:b'private software review material')
     monkeypatch.setattr(sys,'argv',['handoff','prepare','--materials',str(tmp_path),'--packet',str(packet),
@@ -478,10 +487,9 @@ def test_host_review_cli_creates_private_input_exclusively(tmp_path,monkeypatch)
 
 
 @pytest.mark.parametrize('mode',[0o700,0o750,0o755])
-def test_semantic_handoff_requires_private_native_directory_before_input(tmp_path,monkeypatch,mode):
+def test_semantic_handoff_requires_private_native_directory_before_input(tmp_path,native_review_home,monkeypatch,mode):
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
-    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
     sessions=tmp_path/'.codex/sessions';sessions.mkdir(parents=True);sessions.chmod(mode)
     packet=tmp_path/'packet.json';packet.write_text('{}')
     output=tmp_path/'input.txt'
@@ -498,12 +506,11 @@ def test_semantic_handoff_requires_private_native_directory_before_input(tmp_pat
 
 
 @pytest.mark.parametrize('symlink',[False,True])
-def test_native_directory_acl_is_rejected_despite_private_mode(tmp_path,monkeypatch,symlink):
+def test_native_directory_acl_is_rejected_despite_private_mode(tmp_path,native_review_home,monkeypatch,symlink):
     import subprocess
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     if sys.platform!='darwin':pytest.skip('fixed macOS native review host')
-    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
     sessions=tmp_path/'.codex/sessions'
     if symlink:
         actual=tmp_path/'actual-native-sessions';actual.mkdir(mode=0o700)
@@ -520,12 +527,11 @@ def test_native_directory_acl_is_rejected_despite_private_mode(tmp_path,monkeypa
 
 
 @pytest.mark.parametrize('unsafe',['public_mode','inherited_acl'])
-def test_review_input_rejects_unsafe_output_before_material_creation(tmp_path,monkeypatch,unsafe):
+def test_review_input_rejects_unsafe_output_before_material_creation(tmp_path,native_review_home,monkeypatch,unsafe):
     import subprocess
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     if unsafe=='inherited_acl' and sys.platform!='darwin':pytest.skip('macOS ACL inheritance')
-    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
     (tmp_path/'.codex/sessions').mkdir(parents=True,mode=0o700)
     destination=tmp_path/'output';destination.mkdir(mode=0o700)
     if unsafe=='public_mode':destination.chmod(0o755)
@@ -544,13 +550,13 @@ def test_review_input_rejects_unsafe_output_before_material_creation(tmp_path,mo
         if unsafe=='inherited_acl':subprocess.run(['/bin/chmod','-N',str(destination)],check=True)
 
 
+@pytest.mark.parametrize('variable',['HOME','CODEX_HOME'])
 @pytest.mark.parametrize('override',['different',''])
-def test_native_home_override_rejected_before_prepare(tmp_path,monkeypatch,override):
+def test_native_home_override_rejected_before_prepare(tmp_path,native_review_home,monkeypatch,override,variable):
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
-    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
     (tmp_path/'.codex/sessions').mkdir(parents=True,mode=0o700)
-    monkeypatch.setenv('CODEX_HOME',str(tmp_path/'different-native-home') if override else '')
+    monkeypatch.setitem(handoff.os.environ,variable,str(tmp_path/'different-native-home') if override else '')
     packet=tmp_path/'packet.json';packet.write_text('{}');output=tmp_path/'input.txt'
     monkeypatch.setattr(sys,'argv',['handoff','prepare','--materials',str(tmp_path),'--packet',str(packet),
         '--input',str(output),'--task-id','software'])

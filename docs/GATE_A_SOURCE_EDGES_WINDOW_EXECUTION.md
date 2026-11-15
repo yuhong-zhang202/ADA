@@ -2,7 +2,11 @@
 
 2026-11-15，负责人明确批准 `7df6850` 的[唯一有限窗口](GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md)。范围为一次资格最多7请求，两份独立语义评审通过后一次完整八条款流程最多39请求；百炼北京 `qwen3.7-plus-2026-05-26`，累计¥41，最坏¥40.822016。原账本424请求/62runs、¥23.296352及两笔旧UNKNOWN预留¥0.303264保留。旧66ca资格失败不重解释，不复活旧窗口。
 
-## 当前状态：固定原生目录与按需轨迹修复待复审
+## 当前状态：实际主目录与评审委派修复待复审
+
+第二十一轮对013cc0e的Review未通过：HOME继承可能改变原生日志目录、委派工具仍可用、宿主测试受CODEX_HOME影响。现准备/核验均要求HOME等于系统账户目录；测试使用局部环境视图，不更改真实HOME/CODEX_HOME。固定首轮与复核命令使用官方agents.enabled=false；无评分/案例/候选实测会话已确认无collaboration工具，开发者/工具白名单改绑该实测版本。旧features.multi_agent=false探测未移除工具，失败收据保留，不当作有效防护。仅宿主脚本/测试/执行记录改变，业务运行代码和launch-14不变；待改后专门复审与真实门禁副本。
+
+以下为第二十轮历史处理：
 
 最新第二十轮对b266020完整Review仍未通过：原生CODEX_HOME覆盖可能使日志写往别处，且未支持批准的按需轨迹核查。b44f2ad在准备正文前拒绝不同/空的CODEX_HOME，固定原生命令清除该覆盖；原评审的唯一一次复核可加--include-trace，只读核对当前run冻结packet及事件前缀摘要，提取业务动作、门禁和执行结果。模型/费用/原始响应/隐藏思考/评审事件不投影；原始业务参数不改写，轨迹不能替代最终需求含义。实际输入收据绑定包含轨迹的完整提示，轨迹不进入业务日志。46项受影响检查通过，运行时代码和launch-14一致，继续复用原副本/容量。待独立复审及真实门禁副本闭合，仍无新资格或费用。
 
@@ -63,7 +67,7 @@ PR #38保持Draft和原base，Issue #30开放，不合并，不进入Gate B/C。
 
 此前运行时代码 `7e771b9` 的289项相关检查通过，原账本禁网副本12及宿主预检13路径通过。第十三次复审指出独立会话隔离配置、终止纠错记录及重放gate拒绝的计数问题，现已修复并复测。旧版本回归失败、被代码变化作废的容量记录和全部审查意见保留，不重复累加测试。
 
-独立资格评审使用[宿主交接脚本](audits/gate_a_source_edges_semantic_handoff.py)：核对批准case/评分原文；逐个匹配原生会话的开始轮次、输入、同轮完成报告；拒绝未完成或附加输入。现还核对memory_mode=disabled、只读/never审批/无摘要的turn设置，以及[材料准备期间已观察的原生上下文摘要](reports/gate_a_source_edges_semantic_context.json)。两个候选产生前的独立材料会话具有相同开发者/工具上下文，保留其两种原生基础指令版本。收到额外开发者材料、记忆、工具上下文变化或实际工具调用均拒绝。该记录只公开摘要，不公开评分或原生指令正文；不声称证明供应商未记录的隐藏上下文不存在。
+独立资格评审使用[宿主交接脚本](audits/gate_a_source_edges_semantic_handoff.py)：核对批准case/评分原文；逐个匹配原生会话的开始轮次、输入、同轮完成报告；拒绝未完成或附加输入。现还核对memory_mode=disabled、只读/never审批/无摘要的turn设置，以及[候选前实际观察的原生上下文摘要](reports/gate_a_source_edges_semantic_context.json)。历史材料会话的两种原生基础指令版本保留；当前开发者/工具摘要只允许无业务材料、agents.enabled=false实测会话的版本，旧含委派工具的摘要不再放行。收到额外开发者材料、记忆、工具上下文变化或实际工具调用均拒绝。该记录只公开摘要，不公开评分或原生指令正文；不声称证明供应商未记录的隐藏上下文不存在。
 
 CLI review-complete必须提供 `--review-input-receipt`；准入核对packet、原始报告、评分摘要及会话绑定，两名原评审会话须不同。一次同候选定向复核必须使用原会话，分别核对原始及复核轮次，绑定原报告摘要、逐项依据和未变的候选/评分；不得更换评审者或候选。运行时消费可信宿主核验后的摘要回执，评分和原生会话正文只在宿主验收侧。
 
@@ -74,14 +78,14 @@ CLI review-complete必须提供 `--review-input-receipt`；准入核对packet、
 
 ## 固定独立评审启动与按需轨迹
 
-所有输入、输出日志、原报告和回执放在已核验的本窗口私有目录。先用宿主脚本prepare生成输入；在中性目录/private/tmp/ada-source-edges-review-20261115下采用下列固定命令形态。不得加入其他上下文、HOME覆盖、额外工具或其他命令行配置；INPUT/LOG分别指向已核验私有目录中的本次文件。此处只是获准步骤的执行说明，不表示已产生资格候选或发起评审。
+所有输入、输出日志、原报告和回执放在已核验的本窗口私有目录。先用宿主脚本prepare生成输入；在中性目录/private/tmp/ada-source-edges-review-20261115下采用下列固定命令形态。prepare与verify要求继承的HOME等于系统账户主目录，固定命令清除CODEX_HOME并设置agents.enabled=false禁用委派。不得加入其他上下文、HOME覆盖、额外工具或其他命令行配置；INPUT/LOG分别指向已核验私有目录中的本次文件。此处只是获准步骤的执行说明，不表示已产生资格候选或发起评审。
 
 ```sh
 umask 077
 env -u CODEX_HOME codex --sandbox read-only exec --ignore-user-config --strict-config --skip-git-repo-check \
   -c 'model_reasoning_effort="high"' -c project_doc_max_bytes=0 \
   -c memories.use_memories=false -c memories.generate_memories=false \
-  -c features.apps=false -c features.plugins=false -c features.shell_tool=false \
+  -c features.apps=false -c features.plugins=false -c features.shell_tool=false -c agents.enabled=false \
   -c 'web_search="disabled"' - < "$ada_review_input" > "$ada_review_log" 2>&1
 ```
 

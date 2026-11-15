@@ -1,5 +1,5 @@
 {
-  "source": "Approved fresh material author and validator before any business candidate; native developer/tool context agrees; two observed vendor base instruction variants; no rubric or candidate text published",
+  "source": "Historical material author/validator base contexts retained; current developer/tool allowlist uses the no-material agents.enabled=false native probe before any business candidate. No grading/candidate text published.",
   "records": [
     {
       "native_session_id": "01a1dfc1-4a8c-7701-9bde-c0491b507ddb",
@@ -48,6 +48,51 @@
     "cwd": "/private/tmp/ada-source-edges-review-20261115",
     "account_input_sha256": "131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009",
     "environment": "Exact observed read-only zsh Europe/Berlin envelope with cwd and workspace root set to the fixed neutral review directory; only a valid ISO calendar date varies",
-    "followup": "Native turn model must equal the original review turn model; original session and report remain bound"
+    "followup": "Native turn model must equal the original review turn model; original session and report remain bound",
+    "agents_enabled": false,
+    "current_native_probe": {
+      "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+      "native_journal_sha256": "ec17b3635967faff3df41efa5c9fc8c76fb33774b7f195e5bb55d49fe62acd3b",
+      "base_sha256": "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "developer_text_sha256": [
+        "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+        "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+        "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+        "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+      ],
+      "toolset_sha256": "902844ce872dae3cf2847588dbb1c48f58997e89109347068602248dd53804ce",
+      "memory_mode": "disabled",
+      "cwd": "/private/tmp/ada-source-edges-review-20261115",
+      "tool_names": [
+        "functions.exec",
+        "functions.wait",
+        "functions.request_user_input",
+        "functions.request_user_input_async",
+        "functions.send_message_to_user_async",
+        "clock.sleep"
+      ],
+      "delegation_name_found": false,
+      "tool_calls": [],
+      "configuration_probe_only": true
+    },
+    "superseded_ineffective_feature_probe": {
+      "native_session_id": "01a1e108-8d06-7661-b856-5dc55fbf887d",
+      "native_journal_sha256": "231265ab44af424bab4a819ba7e5d952e36a020bc018072dc763e17e5c0b56a7",
+      "base_sha256": "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+      "developer_text_sha256": [
+        "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+        "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+        "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+        "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b",
+        "7069a9f039694cd8325c7e2e3dc61f6da1eead8f92d0d42b606edda70ad42515",
+        "6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e"
+      ],
+      "toolset_sha256": "e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975",
+      "memory_mode": "disabled",
+      "cwd": "/private/tmp/ada-source-edges-review-20261115",
+      "tool_calls": [],
+      "configuration_probe_only": true
+    },
+    "configuration_source": "https://learn.chatgpt.com/docs/config-file/config-reference"
   }
 }
