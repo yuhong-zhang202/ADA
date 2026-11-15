@@ -340,7 +340,45 @@ def selection_qualification(record):
     load_knowledge(record['knowledge'])
 
 
-def selection_review_prompt(root, base_tree, target_tree):
+def source_edges_approval(root):
+    runtime._source_edges_authorized()
+    authority = runtime.SOURCE_EDGES_AUTHORIZATION
+    if hashlib.sha256(read_bytes(Path(root) / authority['proposal_path'])).hexdigest() != authority['proposal_sha256']:
+        raise ValueError('source_edges_successor_approval_proposal_changed')
+    interface = json.loads(read_bytes(Path(root) /
+        '.local/gate-a-source-edges-qualification-20261115/interface-freeze.json'))
+    if digest(interface) != 'c8ddbcddeacece1c65daa6d8fa73816d0acdf9a2e58abf5117be99e90c2b16f2':
+        raise ValueError('source_edges_successor_interface_freeze_changed')
+    plumbing = {'src/ada/cli_gate_a_priority.py', 'src/ada/state/priority_delivery_budget.py',
+                'src/ada/state/priority_delivery_runtime.py', 'src/ada/state/source_edges_successor_budget.py',
+               'src/ada/state/source_edges_successor_bridge.py'}
+    current, frozen = implementation(root), interface['implementation']
+    if ({k: v for k, v in current.items() if k not in plumbing}
+            != {k: v for k, v in frozen.items() if k not in plumbing}
+            or hashlib.sha256(read_bytes(Path(root) / 'knowledge/analysis-method-v1.json')).hexdigest()
+                != interface['method_sha256']):
+        raise ValueError('source_edges_successor_business_implementation_changed')
+
+
+def source_edges_qualification(record):
+    """Pin approved normal inputs only; no rubric or historical answer is loaded."""
+    if (set(record) != {'case_path', 'source_version', 'knowledge'}
+            or hashlib.sha256(read_bytes(record['case_path'])).hexdigest()
+               != '0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec'
+            or record['source_version'] != '6705b2494003f4f1b14d7ca02bc1d99073090392e0275f237a7b47c576ca0365'
+            or record['knowledge']['corpus_sha256'] != '14ec8acbc85c8444ae08cc7dff78ad69ee84d22233aa6d976d5162dd336c816a'
+            or record['knowledge']['enterprise'] != 'gate-a-synthetic'
+            or record['knowledge'].get('as_of') != '2026-10-20'
+            or 'identity' not in record['knowledge']
+            or json.loads(read_bytes(record['knowledge']['grants'])) != {
+                'version': 'knowledge-grants-v1', 'documents': {
+                    name: {'local_roles': ['ada'], 'cloud_roles': ['ada']}
+                    for name in ('analysis-method', 'enterprise-rules')}}):
+        raise ValueError('source_edges_successor_qualification_materials_changed')
+    load_knowledge(record['knowledge'])
+
+
+def selection_review_prompt(root, base_tree, target_tree, *, source_edges=False):
     diff = subprocess.check_output(
         ['git', '--no-replace-objects', 'diff', '--no-ext-diff', '--no-textconv', '--no-renames',
          '--no-color', '--full-index', '--binary', '--src-prefix=a/', '--dst-prefix=b/',
@@ -348,8 +386,9 @@ def selection_review_prompt(root, base_tree, target_tree):
     checksum = hashlib.sha256(diff).hexdigest()
     rules = subprocess.check_output(
         ['git', '--no-replace-objects', 'cat-file', 'blob', target_tree + ':AGENTS.md'], cwd=root)
+    label = 'source-edges-window' if source_edges else 'selection-window'
     prompt = (
-        f'Review this exact Gate A selection-window diff from Git tree {base_tree} to {target_tree}. '
+        f'Review this exact Gate A {label} diff from Git tree {base_tree} to {target_tree}. '
         f'Diff SHA-256 is {checksum}. Inspect all changed code and relevant callers. '
         'Use this supplied diff as the review scope, without substituting a commit-parent comparison. '
         'Provide prioritized, actionable findings.\n\n'
@@ -375,11 +414,13 @@ def verify_selection_review_checkout(root, tree):
             raise PermissionError('selection_successor_review_checkout_changed')
 
 
-def require_selection_review(root, code):
+def require_selection_review(root, code, *, source_edges=False):
     """Require the host's completed-review record before opening a writer."""
     from ada.cli_gate_a import git
     root = Path(root)
-    receipt_path = 'docs/reports/gate_a_selection_window_review.json'
+    receipt_path = ('docs/reports/gate_a_source_edges_launch_review.json' if source_edges
+                    else 'docs/reports/gate_a_selection_window_review.json')
+    authority = runtime.SOURCE_EDGES_AUTHORIZATION if source_edges else runtime.SELECTION_AUTHORIZATION
     try:
         receipt = json.loads(read_bytes(root / receipt_path))
         rollout = Path(receipt['review_rollout_path'])
@@ -406,13 +447,14 @@ def require_selection_review(root, code):
     reviewed_code = digest(code)
     commit = receipt.get('reviewed_commit', '')
     head = receipt.get('reviewed_head', '')
-    base = runtime.SELECTION_AUTHORIZATION['proposal_commit']
-    review_tree = (root / '.local/gate-a-selection-window-20261108/review-tree').resolve()
+    base = authority['proposal_commit']
+    review_tree = (root / ('.local/gate-a-source-edges-window-20261115/review-tree' if source_edges
+                          else '.local/gate-a-selection-window-20261108/review-tree')).resolve()
     user_texts = [item.get('text', '') for event in events if event['type'] == 'response_item'
                   and event['payload'].get('role') == 'user'
                   for item in event['payload'].get('content', []) if item.get('type') == 'input_text']
     if (receipt.get('decision') != 'PASS_NO_OPEN_FINDINGS'
-            or receipt.get('proposal_sha256') != runtime.SELECTION_AUTHORIZATION['proposal_sha256']
+            or receipt.get('proposal_sha256') != authority['proposal_sha256']
             or receipt.get('reviewed_code_sha256') != reviewed_code
             or any(not isinstance(oid, str) or len(oid) != 40
                    or not all(c in '0123456789abcdef' for c in oid) for oid in (commit, head))
@@ -444,7 +486,7 @@ def require_selection_review(root, code):
          receipt['reviewed_target_tree'], 'HEAD^{tree}', '--'], cwd=root)
     if changes not in {b'', receipt_path.encode() + b'\0'}:
         raise PermissionError('selection_successor_launch_tree_changed')
-    prompt, checksum = selection_review_prompt(root, receipt['reviewed_base_tree'], receipt['reviewed_target_tree'])
+    prompt, checksum = selection_review_prompt(root, receipt['reviewed_base_tree'], receipt['reviewed_target_tree'], source_edges=source_edges)
     # Codex still includes the account's own instructions when project docs are disabled.
     account_rules_path = app_home / '.codex/AGENTS.md'
     if account_rules_path.is_file():
@@ -466,7 +508,9 @@ def require_selection_review(root, code):
 
 
 def load_freeze(root, path):
-    freeze = json.loads(read_bytes(path, 4194304))
+    # Host-only append history is 8.1 MB for the approved source-edges window.
+    # This bound is unrelated to model payload, output or correction limits.
+    freeze = json.loads(read_bytes(path, 8388608))
     return validate_freeze(root, freeze)
 
 
@@ -490,7 +534,20 @@ def validate_freeze(root, freeze):
             unit: digest(interface_material(module.build(unit))) for unit in policy.COMPATIBILITY}:
         raise ValueError('priority_interfaces_changed')
     proposed = policy.proposal(freeze['prior_snapshot'])
-    if 'selection_successor' in freeze:
+    if 'source_edges_successor' in freeze:
+        from ada.state import source_edges_successor_bridge as successor
+        value = freeze['source_edges_successor']; old = value.get('old_freeze')
+        if (set(value) != {'old_freeze', 'prior_snapshot'} or digest(old) != successor.OLD_FREEZE
+                or {k: v for k, v in freeze.items() if k not in {'code', 'proposed_policy', 'source_edges_successor', 'qualification'}}
+                != {k: v for k, v in old.items() if k not in {'code', 'proposed_policy', 'qualification'}}):
+            raise ValueError('source_edges_successor_materials_changed')
+        source_edges_approval(root)
+        source_edges_qualification(freeze['qualification'])
+        proposed = copy.deepcopy(old['proposed_policy'])
+        proposed['source_edges_successor'] = copy.deepcopy(policy.SOURCE_EDGES_SUCCESSOR)
+        for key in ('max_stage_input_tokens', 'max_stage_output_tokens'):
+            proposed[key] = policy.SOURCE_EDGES_SUCCESSOR[key]
+    elif 'selection_successor' in freeze:
         from ada.state import selection_successor_bridge as successor
         value = freeze['selection_successor']; old = value.get('old_freeze')
         if (set(value) != {'old_freeze', 'prior_snapshot'} or digest(old) != successor.OLD_FREEZE
@@ -575,9 +632,14 @@ def validate_freeze(root, freeze):
     return freeze
 
 
-def prepare_representation_successor(root, stage, output, old_path, runs, *, case, corpus, grants, selection=False):
+def prepare_representation_successor(root, stage, output, old_path, runs, *, case, corpus, grants, selection=False, source_edges=False):
     """Read-only preparation of the approved pair; amendment happens separately."""
-    if selection:
+    if source_edges:
+        from ada.state import source_edges_successor_bridge as bridge
+        window, window_policy = 'source_edges_successor', policy.SOURCE_EDGES_SUCCESSOR
+        approve, validate = source_edges_approval, source_edges_qualification
+        upgrade = runtime.upgrade_source_edges_successor_plan
+    elif selection:
         from ada.state import selection_successor_bridge as bridge
         window, window_policy = 'selection_successor', policy.SELECTION_SUCCESSOR
         approve, validate = selection_approval, selection_qualification
@@ -797,6 +859,13 @@ def bound_capacity(ctx):
 
 def preflight(root, stage, freeze_path, runs=None):
     freeze = load_freeze(root, freeze_path)
+    if 'source_edges_successor' in freeze:
+        if runs is None: raise ValueError('source_edges_successor_original_runs_required')
+        with session(root, stage, freeze_path, runs) as (ledger, _, contexts):
+            return {'status': 'SOURCE_EDGES_SUCCESSOR_READ_ONLY_CHECKED', 'model_api_calls': 0,
+                    'paid_enabled': False, 'gate_a_pass': False, 'stage_usage': ledger.usage(),
+                    'freeze_sha256': digest(freeze),
+                    'bridge_sha256': digest(ledger._source_edges_successor_bridge)}
     if 'selection_successor' in freeze:
         if runs is None: raise ValueError('selection_successor_original_runs_required')
         with session(root, stage, freeze_path, runs) as (ledger, _, contexts):
@@ -880,7 +949,9 @@ def materials(freeze, unit):
         q = freeze['qualification']
         if q is None:
             raise ValueError('priority_qualification_materials_missing')
-        if 'selection_successor' in freeze:
+        if 'source_edges_successor' in freeze:
+            source_edges_qualification(q)
+        elif 'selection_successor' in freeze:
             selection_qualification(q)
         source = Source(freeze['environment'], q['case_path'])
         if source.version != q['source_version']:
@@ -916,7 +987,8 @@ def manifest_for(ledger, freeze, unit, source, knowledge, case=None):
         result['relation_reasoning'] = 'relation-reasoning-v3'
     if 'representation_successor' in freeze and case is None:
         result['normal_source_review'] = 'normal-source-review-v1'
-        result['relation_representation'] = ('shared-context-selections-v2'
+        result['relation_representation'] = ('shared-context-source-edges-v3'
+            if 'source_edges_successor' in freeze else 'shared-context-selections-v2'
             if 'selection_successor' in freeze else 'shared-context-fields-v1')
     result.update(plan=copy.deepcopy(ledger.plan), code=freeze['code'], source_version=source.version,
         budget_window=unit, model_config=runtime.expected_config(policy.SCHEDULES[unit][0]),
@@ -932,8 +1004,12 @@ def bind_context(ledger, freeze, store, unit, *, transport=None):
     from ada.state import staging_successor_bridge as staging_successor
     from ada.state import representation_successor_bridge as representation_successor
     from ada.state import selection_successor_bridge as selection_successor
-    selection_historical = 'selection_successor' in freeze and store.run_id in selection_successor.PINS
-    effective_freeze = freeze['selection_successor']['old_freeze'] if selection_historical else freeze
+    from ada.state import source_edges_successor_bridge as source_edges_successor
+    source_edges_historical = 'source_edges_successor' in freeze and store.run_id in source_edges_successor.PINS
+    effective_freeze = freeze['source_edges_successor']['old_freeze'] if source_edges_historical else freeze
+    selection_historical = 'selection_successor' in effective_freeze and store.run_id in selection_successor.PINS
+    if selection_historical:
+        effective_freeze = effective_freeze['selection_successor']['old_freeze']
     representation_historical = ('representation_successor' in effective_freeze
                                  and store.run_id in representation_successor.PINS)
     if representation_historical:
@@ -967,11 +1043,12 @@ def bind_context(ledger, freeze, store, unit, *, transport=None):
     model = StageAccountedModel(adapter, ledger, store.run_id, lambda: runtime._authorized(ledger),
         allow_contract_repair_send=bound or unit in (policy.QUALIFICATION, policy.FULL))
     model.bind_repair_store(store)
-    if historical or mapping_historical or reference_historical or staging_historical or representation_historical or selection_historical:
+    if historical or mapping_historical or reference_historical or staging_historical or representation_historical or selection_historical or source_edges_historical:
         from types import SimpleNamespace
         expected = manifest_for(SimpleNamespace(plan=saved['plan']), effective_freeze,
                                 unit, source, knowledge, case)
-        pins = (selection_successor.PINS if selection_historical else
+        pins = (source_edges_successor.PINS if source_edges_historical else
+                selection_successor.PINS if selection_historical else
                 representation_successor.PINS if representation_historical else
                 staging_successor.PINS if staging_historical else
                 reference_successor.PINS if reference_historical else
@@ -997,6 +1074,7 @@ def bind_context(ledger, freeze, store, unit, *, transport=None):
 def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly=False):
     """Reconstruct all host callbacks from code, never from a serialized callable."""
     from ada.state import selection_successor_bridge as selection_successor
+    from ada.state import source_edges_successor_bridge as source_edges_successor
     contexts = {}
     try:
         for run_id, body in ledger.db.execute('SELECT id,manifest FROM runs ORDER BY rowid').fetchall():
@@ -1020,6 +1098,8 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
                 key = policy.REPRESENTATION_RETIRED_QUALIFICATION
             if 'selection_successor' in freeze and run_id == selection_successor.FAILED_QUALIFICATION:
                 key = policy.SELECTION_RETIRED_QUALIFICATION
+            if 'source_edges_successor' in freeze and run_id == source_edges_successor.FAILED_QUALIFICATION:
+                key = policy.SOURCE_EDGES_RETIRED_QUALIFICATION
             if key in contexts:
                 raise ValueError('priority_run_restart_forbidden')
             historical = (('audit_successor' in freeze and run_id in successor.PINS)
@@ -1027,7 +1107,8 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
                           or ('reference_successor' in freeze and run_id in reference_successor.PINS)
                           or ('staging_successor' in freeze and run_id in staging_successor.PINS)
                           or ('representation_successor' in freeze and run_id in representation_successor.PINS)
-                          or ('selection_successor' in freeze and run_id in selection_successor.PINS))
+                          or ('selection_successor' in freeze and run_id in selection_successor.PINS)
+                          or ('source_edges_successor' in freeze and run_id in source_edges_successor.PINS))
             store = (ReadOnlyReadinessStore(runs, run_id) if readonly or historical
                      else ReadinessStore(runs, run_id))
             try:
@@ -1037,7 +1118,9 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
                 raise
         if not validate:
             return contexts
-        if 'selection_successor' in freeze:
+        if 'source_edges_successor' in freeze:
+            source_edges_successor.bind(ledger, freeze, contexts)
+        elif 'selection_successor' in freeze:
             selection_successor.bind(ledger, freeze, contexts)
         elif 'representation_successor' in freeze:
             representation_successor.bind(ledger, freeze, contexts)
@@ -1082,6 +1165,8 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
     if mutate and blockers(freeze):
         raise ValueError(blockers(freeze)[0])
     selected = 'selection_successor' in freeze
+    edged = 'source_edges_successor' in freeze
+    window = 'source_edges_successor' if edged else 'selection_successor'
     if mutate and selected and Path(runs).resolve() != runtime.SELECTION_RUNS_DIRECTORY.resolve():
         raise PermissionError('selection_successor_original_runs_required')
     if mutate and selected and (Path(stage) / 'gate-a-issue30.sqlite').resolve() != runtime.SELECTION_LEDGER_PATH.resolve():
@@ -1093,15 +1178,15 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
     try:
         old_plan = reader.plan
         if mutate and selected:
-            if 'selection_successor' in old_plan:
-                runtime._selection_authorized(reader)
-                launch_review = old_plan['selection_successor']['launch_review']
+            if window in old_plan:
+                (runtime._source_edges_authorized if edged else runtime._selection_authorized)(reader)
+                launch_review = old_plan[window]['launch_review']
                 if launch_review['code_sha256'] != digest(freeze['code']):
                     raise PermissionError('selection_successor_launch_review_changed')
             else:
                 if run_unit != policy.QUALIFICATION or resume:
                     raise PermissionError('selection_successor_first_qualification_start_required')
-                launch_review = require_selection_review(root, freeze['code'])
+                launch_review = require_selection_review(root, freeze['code'], source_edges=edged)
         if old_plan.get('version') != runtime.VERSION and runtime.snapshot(reader) != freeze['prior_snapshot']:
             raise ValueError('priority_original_ledger_changed')
     finally:
@@ -1111,6 +1196,20 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
     ledger = StageLedger(stage, old_plan) if mutate else ReadOnlyLedger(stage)
     contexts = {}
     try:
+        if 'source_edges_successor' in freeze:
+            from ada.state import source_edges_successor_bridge as bridge
+            contexts = rebind_runs(ledger, freeze, runs, validate=False, readonly=not mutate)
+            receipt = bridge.bind(ledger, freeze, contexts)
+            if 'source_edges_successor' not in old_plan:
+                if runtime.snapshot(ledger) != freeze['source_edges_successor']['prior_snapshot']:
+                    raise ValueError('source_edges_successor_original_ledger_changed')
+                proposed = runtime.upgrade_source_edges_successor_plan(
+                    old_plan, freeze['source_edges_successor']['prior_snapshot'], receipt, launch_review)
+                if mutate: ledger.amend_plan(proposed, runtime.SOURCE_EDGES_AUTHORIZATION)
+            runtime._checked(ledger)
+            runtime._admissions(ledger)
+            yield ledger, freeze, contexts
+            return
         if 'selection_successor' in freeze:
             from ada.state import selection_successor_bridge as bridge
             contexts = rebind_runs(ledger, freeze, runs, validate=False, readonly=not mutate)
@@ -1432,7 +1531,7 @@ def export_stages(contexts, unit, output):
 def main(argv=None):
     from ada.cli_gate_a import project_root, shared_stage
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', choices=['prepare', 'prepare-recovery', 'prepare-audit-successor', 'prepare-mapping-successor', 'prepare-reference-successor', 'prepare-staging-successor', 'prepare-representation-successor', 'prepare-selection-successor', 'preflight', 'run', 'review', 'export-stages'])
+    parser.add_argument('operation', choices=['prepare', 'prepare-recovery', 'prepare-audit-successor', 'prepare-mapping-successor', 'prepare-reference-successor', 'prepare-staging-successor', 'prepare-representation-successor', 'prepare-selection-successor', 'prepare-source-edges-successor', 'preflight', 'run', 'review', 'export-stages'])
     parser.add_argument('--freeze', type=Path, required=True)
     parser.add_argument('--runs', type=Path, default=Path('.local/gate-a/priority-runs'))
     parser.add_argument('--unit', choices=policy.UNITS)
@@ -1451,12 +1550,13 @@ def main(argv=None):
     parser.add_argument('--previous-report-sha256')
     args = parser.parse_args(argv)
     root = project_root(); stage = shared_stage(root)
-    if args.operation in ('prepare-representation-successor', 'prepare-selection-successor'):
+    if args.operation in ('prepare-representation-successor', 'prepare-selection-successor', 'prepare-source-edges-successor'):
         if not all((args.previous_freeze, args.qualification_case, args.qualification_corpus, args.qualification_grants)):
             parser.error(args.operation + ' requires previous-freeze and qualification case/corpus/grants')
         result = prepare_representation_successor(root, stage, args.freeze, args.previous_freeze, args.runs,
             case=args.qualification_case, corpus=args.qualification_corpus, grants=args.qualification_grants,
-            selection=args.operation == 'prepare-selection-successor')
+            selection=args.operation == 'prepare-selection-successor',
+            source_edges=args.operation == 'prepare-source-edges-successor')
     elif args.operation == 'prepare-staging-successor':
         if not args.previous_freeze: parser.error('prepare-staging-successor requires --previous-freeze')
         result = prepare_staging_successor(root, stage, args.freeze, args.previous_freeze, args.runs)

@@ -19,7 +19,7 @@ import sys
 ORIGINAL_LEDGER = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.local/gate-a-stage-issue30/gate-a-issue30.sqlite')
 
 
-def check(root, expected_head, reviewed_commit):
+def check(root, expected_head, reviewed_commit, *, source_edges=False):
     def git(*args):
         return subprocess.check_output(['git', '--no-replace-objects', *args], cwd=root)
 
@@ -27,13 +27,18 @@ def check(root, expected_head, reviewed_commit):
         raise ValueError('launch_source_head_changed')
     changes = git('diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--name-only', '-z',
                   reviewed_commit+'^{tree}', 'HEAD^{tree}', '--')
-    if changes not in {b'', b'docs/reports/gate_a_selection_window_review.json\0'}:
+    receipt = (b'docs/reports/gate_a_source_edges_launch_review.json\0' if source_edges
+               else b'docs/reports/gate_a_selection_window_review.json\0')
+    if changes not in {b'', receipt}:
         raise ValueError('launch_source_not_reviewed')
     if git('status', '--porcelain', '--untracked-files=all'):
         raise ValueError('launch_source_dirty')
     extras = set(git('ls-files', '--others', '--ignored', '--exclude-standard', '-z').split(b'\0')) - {b''}
     allowed = {b'.local/gate-a-selection-qualification-20261029/interface-freeze.json',
                b'.local/gate-a-selection-window-20261108/review-tree'}
+    if source_edges:
+        allowed = {b'.local/gate-a-source-edges-qualification-20261115/interface-freeze.json',
+                   b'.local/gate-a-source-edges-window-20261115/review-tree'}
     if not extras <= allowed:
         raise ValueError('launch_source_unreviewed_file')
     entries = git('ls-tree', '-rz', '--full-tree', 'HEAD').split(b'\0')[:-1]
@@ -56,18 +61,20 @@ if __name__ == '__main__':
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--head', required=True)
     parser.add_argument('--reviewed-commit', required=True)
+    parser.add_argument('--source-edges', action='store_true')
     args = parser.parse_args()
+    window = 'source_edges_successor' if args.source_edges else 'selection_successor'
     with sqlite3.connect(ORIGINAL_LEDGER.as_uri()+'?mode=ro',uri=True) as db:
         plan = json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
-    if ('selection_successor' in plan
-            and args.reviewed_commit != plan['selection_successor']['launch_review']['reviewed_commit']):
+    if (window in plan
+            and args.reviewed_commit != plan[window]['launch_review']['reviewed_commit']):
         raise ValueError('launch_source_review_anchor_changed')
-    result = check(args.root, args.head, args.reviewed_commit)
-    if 'selection_successor' not in plan:
+    result = check(args.root, args.head, args.reviewed_commit, source_edges=args.source_edges)
+    if window not in plan:
         sys.path.extend([str(args.root / 'src'), str(args.root),
             '/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/lib/python3.12/site-packages'])
         from ada.cli_gate_a_priority import require_selection_review, implementation
-        review = require_selection_review(args.root, implementation(args.root))
+        review = require_selection_review(args.root, implementation(args.root), source_edges=args.source_edges)
         if review['reviewed_commit'] != args.reviewed_commit:
             raise ValueError('launch_source_review_anchor_changed')
         result['original_review_verified_before_key'] = True
