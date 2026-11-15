@@ -434,7 +434,8 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
     if revision and changed in (None,'wrong_original_session'):
         import sys
         import os
-        # Native first-turn verification is real; only the outgoing CLI is a stub.
+        # Native first-turn verification is real; outgoing CLI/slot are isolated here.
+        monkeypatch.setattr(handoff,'claim_review',lambda *args:None)
         journal.write_text('\n'.join(json.dumps(v) for v in native[:-4]))
         (tmp_path/'packet.json').write_text(json.dumps(packet))
         (tmp_path/'previous.json').write_bytes(previous)
@@ -674,6 +675,7 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
     if log_state=='public_parent':
         parent=tmp_path/'public';parent.mkdir(mode=0o755);log=parent/'review.log'
     monkeypatch.setattr(handoff,'prepare',lambda *a,**kw:b'verified software input')
+    monkeypatch.setattr(handoff,'claim_review',lambda *args:None)
     calls=[];actual_run=handoff.subprocess.run
     def run(command,**kwargs):
         if command[0]!='codex':return actual_run(command,**kwargs)
@@ -691,3 +693,99 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
         if log_state=='existing':assert log.read_bytes()==b'keep existing log'
     else:
         handoff.main();assert len(calls)==1 and log.read_bytes()==b'software only'
+
+
+@pytest.mark.parametrize('scenario',['original','unknown','completed','premature_followup','followup','basis_changed','previous_changed','native_failure'])
+def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_review_home,monkeypatch,scenario):
+    import json
+    import os
+    from ada.adapters.catalog import digest
+    from ada.state.readiness_store import ReadinessStore
+    from ada.state.priority_admission import review_projection,_basis_projection
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    runs=tmp_path/'runs';store=ReadinessStore(runs);identity=SimpleNamespace(id='software',version='v1')
+    store.append(identity,'software_seed',{})
+    packet=dict(kind='qualification',run_id=store.run_id,candidate_sha256='c'*64,
+        host_rubric_sha256='f'*64,events_sha256=digest(store.events()),event_count=len(store.events()))
+    store.append(identity,'priority_candidate_frozen',packet)
+    def start(task,revision=0,previous=None,basis=None):
+        payload=dict(task_id=task,revision=revision,candidate_sha256=packet['candidate_sha256'],
+            events_sha256=packet['events_sha256'],packet_sha256=digest(packet),
+            previous_report_sha256=hashlib.sha256(previous).hexdigest() if previous else None,
+            revision_basis=_basis_projection(basis),revision_basis_sha256=digest(basis))
+        return store.append(identity,'priority_review_started',payload)
+    def complete(task,event):
+        report=dict(task_id=task,revision=0,reviewer_kind='independent_semantic_review',
+            candidate_sha256=packet['candidate_sha256'],events_sha256=packet['events_sha256'],
+            packet_sha256=digest(packet),host_rubric_sha256=packet['host_rubric_sha256'],
+            previous_report_sha256=None,revision_basis=None,decision='NOT_MET',unresolved=1,
+            findings=['software omission'],disputes=[],assessment='software only')
+        raw=json.dumps(report).encode();summary=review_projection(report);report_sha=hashlib.sha256(raw).hexdigest()
+        receipt=dict(authority='host_operator_verified_native_review_input',task_id=task,revision=0,
+            packet_sha256=digest(packet),candidate_sha256=packet['candidate_sha256'],events_sha256=packet['events_sha256'],
+            actual_rubric_sha256=packet['host_rubric_sha256'],report_sha256=report_sha,previous_report_sha256=None,
+            revision_basis_sha256=digest(None),report_summary_sha256=digest(summary),session_id='software-'+task,
+            actual_input_sha256='a'*64,session_journal_sha256='b'*64)
+        store.append(identity,'priority_review_completed',dict(task_id=task,revision=0,started_event_id=event,
+            packet_sha256=digest(packet),report_sha256=report_sha,report_summary=summary,
+            authority='host_operator_attested_external_task_completion',input_receipt=receipt))
+        return raw
+    first=start('one');second=start('two');previous=None;basis=None;task='one'
+    if scenario not in ('original','unknown','native_failure'):
+        previous=complete('one',first)
+        basis=[dict(report_sha256=hashlib.sha256(previous).hexdigest(),path='/findings/0',
+            issue_sha256=digest('software omission'),resolution='software reconsideration')]
+    if scenario in ('followup','basis_changed','previous_changed'):
+        complete('two',second);start('one',1,previous,basis)
+    if scenario=='unknown':task='third'
+    if scenario=='completed':previous=None;basis=None
+    if scenario=='basis_changed':basis[0]['resolution']='different basis'
+    if scenario=='previous_changed':previous+=b' '
+    database=store.directory/'state.sqlite';store.close();before=database.read_bytes()
+    claims=tmp_path/'claims';claims.mkdir(mode=0o700)
+    monkeypatch.setattr(handoff,'SELECTION_RUNS_DIRECTORY',runs)
+    monkeypatch.setattr(handoff,'HOST_REVIEW_DIRECTORY',claims)
+    import sys
+    (tmp_path/'.codex/sessions').mkdir(parents=True,mode=0o700)
+    packet_file=tmp_path/'packet.json';packet_file.write_text(json.dumps(packet))
+    monkeypatch.setattr(handoff,'prepare',lambda *args,**kwargs:b'actual software prompt')
+    # Original native report verification is covered above; this test exercises
+    # the real journal/claim gate through main, with no outgoing model call.
+    monkeypatch.setattr(handoff,'verify',lambda *args,**kwargs:{'session_id':'software-original'})
+    journal=tmp_path/'original.jsonl'
+    journal.write_text(json.dumps({'type':'turn_context','payload':{'model':'software-model'}}))
+    previous_file=tmp_path/'previous.json';basis_file=tmp_path/'basis.json'
+    if previous is not None:
+        previous_file.write_bytes(previous);basis_file.write_text(json.dumps(basis))
+    calls=[];actual_run=handoff.subprocess.run
+    def run(command,**kwargs):
+        if command[0]!='codex':return actual_run(command,**kwargs)
+        calls.append(command);kwargs['stdout'].write(b'software subprocess only')
+        if scenario=='native_failure':raise handoff.subprocess.CalledProcessError(1,command)
+    monkeypatch.setattr(handoff.subprocess,'run',run)
+    def launch(suffix):
+        argv=['handoff','launch','--materials',str(tmp_path),'--packet',str(packet_file),
+            '--task-id',task,'--input',str(tmp_path/('input-'+suffix)),
+            '--log',str(tmp_path/('log-'+suffix))]
+        if previous is not None:
+            argv+=['--previous-report',str(previous_file),'--revision-basis',str(basis_file),
+                '--session-journal',str(journal)]
+        monkeypatch.setattr(sys,'argv',argv);handoff.main()
+    if scenario in ('original','followup','native_failure'):
+        if scenario=='native_failure':
+            with pytest.raises(handoff.subprocess.CalledProcessError):launch('first')
+        else:launch('first')
+        assert len(calls)==1
+        files=list(claims.iterdir());assert len(files)==1
+        assert files[0].stat().st_mode & 0o777==0o600
+        value=json.loads(files[0].read_text());assert value['task_id']==task
+        assert value['actual_input_sha256']==hashlib.sha256(b'actual software prompt').hexdigest()
+        with pytest.raises(FileExistsError):
+            launch('different-output-names')
+        assert len(calls)==1
+        assert len(list(claims.iterdir()))==1
+    else:
+        with pytest.raises(ValueError,match='registered_pending_slot_required|registered_basis_changed'):
+            launch('rejected')
+        assert not calls and list(claims.iterdir())==[]
+    assert database.read_bytes()==before

@@ -29,6 +29,7 @@ NATIVE_DEVELOPER_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c
 NATIVE_TOOLSET_SHA256='902844ce872dae3cf2847588dbb1c48f58997e89109347068602248dd53804ce'
 NATIVE_ACCOUNT_SHA256='131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009'
 REVIEW_CWD='/private/tmp/ada-source-edges-review-20261115'
+HOST_REVIEW_DIRECTORY=SELECTION_RUNS_DIRECTORY.parents[2]/'.local/gate-a-source-edges-window-20261115'
 ENVIRONMENT_TEMPLATE='''<environment_context>
   <cwd>'''+REVIEW_CWD+'''</cwd>
   <shell>zsh</shell>
@@ -230,6 +231,34 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
         session_journal_sha256=sha256(raw).hexdigest())
 
 
+def claim_review(packet,task_id,previous_report,revision_basis,actual_input):
+    """Consume one registered host review slot before the native submission.
+
+    Only the private host claim is written. A failed/uncertain native launch keeps
+    its claim; changing output names cannot authorize another attempt.
+    """
+    from ada.state.priority_admission import _review_records
+    revision=int(previous_report is not None)
+    with closing(ReadOnlyReadinessStore(SELECTION_RUNS_DIRECTORY,packet['run_id'])) as store:
+        events=store.events()
+    _,_,pending=_review_records(packet,events)
+    if (task_id,revision) not in pending:
+        raise ValueError('semantic_review_registered_pending_slot_required')
+    started=next(e for e in events if e['kind']=='priority_review_started'
+        and e['payload']['task_id']==task_id and e['payload']['revision']==revision)
+    previous_sha=sha256(previous_report).hexdigest() if previous_report is not None else None
+    if (started['payload']['previous_report_sha256']!=previous_sha
+            or started['payload']['revision_basis_sha256']!=digest(revision_basis)):
+        raise ValueError('semantic_review_registered_basis_changed')
+    directory=private_directory(HOST_REVIEW_DIRECTORY)
+    claim=directory/('semantic-launch-'+digest([packet['run_id'],task_id,revision])+'.json')
+    record=dict(run_id=packet['run_id'],task_id=task_id,revision=revision,
+        started_event_id=started['id'],packet_sha256=digest(packet),
+        actual_input_sha256=sha256(actual_input).hexdigest(),status='CLAIMED_BEFORE_NATIVE_SUBMISSION')
+    with os.fdopen(os.open(claim,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w') as stream:
+        json.dump(record,stream,sort_keys=True)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=['prepare','launch','verify'])
@@ -277,6 +306,7 @@ def main():
             if original_model:command+=['-m',original_model]
             command+=['resume',session_id,'-'] if session_id else ['-']
             with os.fdopen(os.open(log_target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
+                claim_review(packet,args.task_id,previous,basis,prepared)
                 # Submit verified in-memory bytes, not a re-opened editable file.
                 subprocess.run(command,input=prepared,stdout=stream,stderr=subprocess.STDOUT,
                     cwd=REVIEW_CWD,env={k:v for k,v in os.environ.items() if k!='CODEX_HOME'},check=True)

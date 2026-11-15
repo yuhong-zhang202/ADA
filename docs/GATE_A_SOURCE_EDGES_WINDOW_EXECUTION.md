@@ -2,7 +2,11 @@
 
 2026-11-15，负责人明确批准 `7df6850` 的[唯一有限窗口](GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md)。范围为一次资格最多7请求，两份独立语义评审通过后一次完整八条款流程最多39请求；百炼北京 `qwen3.7-plus-2026-05-26`，累计¥41，最坏¥40.822016。原账本424请求/62runs、¥23.296352及两笔旧UNKNOWN预留¥0.303264保留。旧66ca资格失败不重解释，不复活旧窗口。
 
-## 当前状态：独立复审未通过，待补提交前评审名额领取
+## 当前状态：评审名额约束已实现，待独立复审
+
+针对第二十四轮意见，launch现在只读复用_review_records检查已登记且未完成的任务/轮次，并核对原报告和复核依据摘要；提交前在固定宿主私有目录按run、task、revision独占创建0600领取记录。换输入/日志文件名不产生新名额，原生进程失败仍保留领取，不自动重试或删除记录。检查发生在原生命令之前，不改原账本或业务运行日志。相关软件检查覆盖正常首轮/复核、未登记、重复、过早复核、依据/原报告变化及启动失败保留。改后专门复审及真实Review门副本仍待闭合，未启动付费。
+
+以下为第二十四轮发现时的历史状态：
 
 第二十四轮对749a94a复审已结束，仍有一项P2：launch未读取现有priority_review_started登记并按任务/轮次独占领取，换输入/日志文件名仍可重复或提前提交。当前不追加原账本、不启动资格。下一步仅复用现有_review_records检查登记/轮次/复核依据，并按固定名额保存一次领取；需覆盖未登记、重复、两份原报告未完成及有效路径，随后独立复审。该修复尚未实施，不视为启动通过。
 
@@ -92,7 +96,7 @@ CLI review-complete必须提供 `--review-input-receipt`；准入核对packet、
 
 ## 固定独立评审启动与按需轨迹
 
-实际提交统一使用宿主脚本的launch模式，不再把prepare与手工codex命令拼接。程序先检查本run冻结候选、实际HOME/会话目录和输入/日志父目录；在私有目录独占创建0600输入及日志。Codex直接接收已验证的内存字节，不重新打开可能被换掉的提示文件；固定只读、无记忆/项目指导/应用/插件/shell/网页/委派配置及中性cwd。prepare只用于离线查看，不能替代launch的提交前检查。
+先通过ADA现有review入口（--kind qualification --review-operation begin）登记两个原评审任务；复核须在两份原报告均登记完成后，通过同一入口登记原评审的revision=1及对应依据。实际提交统一使用宿主脚本的launch模式，不再把prepare与手工codex命令拼接。程序先检查本run冻结候选、实际HOME/会话目录和输入/日志父目录；在私有目录独占创建0600输入及日志。Codex直接接收已验证的内存字节，不重新打开可能被换掉的提示文件；固定只读、无记忆/项目指导/应用/插件/shell/网页/委派配置及中性cwd。prepare只用于离线查看，不能替代launch的提交前检查。
 
 ```sh
 ada_review_root=/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled
@@ -106,4 +110,4 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$ada_review_root/src:$ada_review_root" \
 
 两份原始JSON报告完成后，原评审至多一次同候选复核仍使用launch，增加--previous-report、--revision-basis和原轮--session-journal。程序复用verify核验所选原生会话只完成匹配本候选、本任务及原报告的首轮，然后从已验证日志取得原会话ID和模型，执行固定resume；操作者不另填session id，不使用--last或fork。错误会话在提交前停止。首次launch禁止传入session-journal，避免误恢复旧会话。
 
-若原评审明确需要轨迹，在这一唯一复核中，launch和之后verify同时加--include-trace。从原固定runs目录的冻结前缀生成，不接受手写轨迹文件；首轮不允许。若有限视图仍不能解除未决，保留NOT_MET，不加轮次、不改候选。输入/日志已存在、进程失败或原会话绑定失败时保留证据，不能换路径自动重试。实际报告仍须verify取得回执，再由运行时review-complete和独立准入消费；程序启动成功不是语义PASS。
+若原评审明确需要轨迹，在这一唯一复核中，launch和之后verify同时加--include-trace。从原固定runs目录的冻结前缀生成，不接受手写轨迹文件；首轮不允许。若有限视图仍不能解除未决，保留NOT_MET，不加轮次、不改候选。launch提交前只读校验已登记名额，并在固定本窗口宿主目录独占写入按run/task/revision命名的领取记录；换输出文件名不能重复领取。输入/日志已存在、进程失败或原会话绑定失败时保留证据，不能换路径自动重试。领取后原生启动失败或结果不明仍保留记录，禁止删除它来重新获得名额。实际报告仍须verify取得回执，再由运行时review-complete和独立准入消费；程序启动成功不是语义PASS。
