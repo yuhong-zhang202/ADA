@@ -40,7 +40,7 @@ def test_previous_launch_review_cannot_authorize_new_window(tmp_path, monkeypatc
     monkeypatch.setattr(entry, 'StageLedger', lambda *args: pytest.fail('unreviewed new window opened writer'))
     monkeypatch.setenv(entry.configuration(p.QUALIFICATION).credential_ref[4:], 'SOFTWARE_ONLY')
     calls = []
-    def missing(root, code, *, source_edges=False):
+    def missing(root, code, *, source_edges=False, freeze=None):
         calls.append(source_edges)
         raise PermissionError('new_window_review_required')
     monkeypatch.setattr(entry, 'require_selection_review', missing)
@@ -63,3 +63,88 @@ def test_new_run_requires_new_contract_not_old_window(field, value):
     manifest[field] = value
     with pytest.raises(ValueError, match='source_edges_manifest_changed'):
         r._unit(SimpleNamespace(plan=plan), manifest)
+
+
+@pytest.fixture
+def capacity_bound(tmp_path, monkeypatch):
+    import json
+    from ada.adapters.catalog import digest
+    code = {'src/ada/projection.py': 'a'*64}
+    knowledge = {'identity': 'k'*64, 'grants_sha256': 'g'*64}
+    normal = {'source_version': 's'*64, 'knowledge': knowledge}
+    freeze = dict(normal, code=code, qualification=normal)
+    monkeypatch.setattr(entry, 'load_freeze', lambda *args: freeze)
+    rows = [dict(case='two_clauses_40', phase='relation_plan', variant=str(i), scenario='reachable',
+                 admitted=True) for i in range(861)]
+    overlay = {'freeze_sha256': digest(freeze), 'source_version': normal['source_version'],
+               'knowledge_identity': knowledge['identity'], 'rubric_or_candidate_loaded': False,
+               'normal_input_file_sha256': {'knowledge/grants': knowledge['grants_sha256']}}
+    capacity = {'mandatory_route_capacity_status': 'GO_OFFLINE_CAPACITY_ONLY', 'implementation_unchanged': True,
+                'relation_representation': 'shared-context-source-edges-v3', 'required_payload_count': 861,
+                'model_api_calls': 0, 'implementation_sha256': code,
+                'reports': [{'plan_family': 'software', 'anchor_profile': 'software', 'ordinary': rows,
+                             'corrections': [], 'cases': [{'case': case, 'normal_input_overlay': copy.deepcopy(overlay)}
+                                 for case in ('two_clauses_40', 'eight_clauses_40')]}], 'additional_ordinary': []}
+    reference = {'required_results': [dict(row, plan_family='software', anchor_profile='software',
+                                         measure_kind='ordinary') for row in rows], 'expected_stop_results': []}
+    report = tmp_path/'capacity.json'
+    ref = tmp_path/'docs/reports/gate_a_source_edges_qualification_capacity.json'
+    ref.parent.mkdir(parents=True);ref.write_text(json.dumps(reference))
+    receipt = {'execution_freeze_path': str(tmp_path/'freeze.json'), 'execution_freeze_sha256': digest(freeze),
+               'capacity_report_path': str(report)}
+    def save():
+        report.write_text(json.dumps(capacity))
+        receipt['capacity_report_sha256'] = hashlib.sha256(report.read_bytes()).hexdigest()
+    save()
+    return code, freeze, capacity, receipt, save
+
+
+def test_passing_capacity_bound_to_exact_freeze_and_grants(tmp_path, capacity_bound):
+    code, freeze, _, receipt, _ = capacity_bound
+    entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)
+    with pytest.raises(PermissionError, match='launch_capacity_required'):
+        entry.require_source_edges_capacity(tmp_path, {}, code, freeze)
+    with pytest.raises(PermissionError, match='launch_capacity_required'):
+        entry.require_source_edges_capacity(tmp_path, receipt, code, dict(freeze, changed=True))
+
+
+@pytest.mark.parametrize('changed', ['failed', 'missing_route', 'duplicate_route', 'wrong_freeze',
+                                    'wrong_grants', 'old_source_code', 'no_normal_cases', 'raw_report', 'relabel_failure'])
+def test_capacity_mismatch_stops_before_paid_launch(tmp_path, capacity_bound, changed):
+    code, freeze, capacity, receipt, save = capacity_bound
+    report = capacity['reports'][0]
+    if changed == 'failed': report['ordinary'][0]['admitted'] = False
+    elif changed == 'missing_route': report['ordinary'].pop()
+    elif changed == 'duplicate_route': report['ordinary'][0] = copy.deepcopy(report['ordinary'][1])
+    elif changed == 'wrong_freeze': report['cases'][0]['normal_input_overlay']['freeze_sha256'] = 'wrong'
+    elif changed == 'wrong_grants': report['cases'][0]['normal_input_overlay']['normal_input_file_sha256']['knowledge/grants'] = 'wrong'
+    elif changed == 'old_source_code': capacity['implementation_sha256'] = {'src/ada/projection.py': 'old'}
+    elif changed == 'no_normal_cases': report['cases'] = []
+    elif changed == 'relabel_failure': report['ordinary'][0].update(admitted=False, expected_contract_stop=True)
+    save()
+    if changed == 'raw_report': receipt['capacity_report_sha256'] = 'wrong'
+    with pytest.raises(PermissionError, match='launch_capacity_required'):
+        entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)
+
+
+@pytest.mark.parametrize('rubric', [None, 'initial-rubric', 'approved-rubric'])
+def test_semantic_report_must_echo_frozen_host_rubric(rubric):
+    import json
+    from ada.adapters.catalog import digest
+    from ada.state import priority_admission as admission
+    packet = dict(candidate_sha256='c'*64, events_sha256='e'*64, host_rubric_sha256='approved-rubric')
+    start = dict(task_id='independent', revision=0, packet_sha256=digest(packet),
+                 candidate_sha256=packet['candidate_sha256'], events_sha256=packet['events_sha256'])
+    report = dict(start, reviewer_kind='independent_semantic_review', decision='PASS', unresolved=0,
+                  findings=[], disputes=[], assessment='software fixture', host_rubric_sha256=rubric)
+    raw = json.dumps(report)
+    events = [{'id':'start', 'kind':'priority_review_started', 'payload':start},
+              {'id':'complete', 'kind':'priority_review_completed', 'payload':dict(
+                  task_id='independent', revision=0, started_event_id='start', packet_sha256=digest(packet),
+                  authority='host_operator_attested_external_task_completion', report_text=raw,
+                  report_sha256=hashlib.sha256(raw.encode()).hexdigest())}]
+    if rubric == 'approved-rubric':
+        assert len(admission._review_records(packet, events)[0]) == 1
+    else:
+        with pytest.raises(ValueError, match='review_rubric_changed'):
+            admission._review_records(packet, events)

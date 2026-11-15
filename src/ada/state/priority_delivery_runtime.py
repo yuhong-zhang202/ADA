@@ -759,7 +759,7 @@ def _amend_source_edges_successor(ledger,new_plan,evidence):
         if json.dumps(rebuilt,sort_keys=True) != json.dumps(bridge,sort_keys=True):
             raise ValueError('source_edges_successor_host_binding_changed')
         require_selection_credential(expected_config(policy.SCHEDULES[policy.QUALIFICATION][0])['credential_ref'])
-        launch_review = require_selection_review(project_root(), ledger._source_edges_successor_freeze['code'], source_edges=True)
+        launch_review = require_selection_review(project_root(), freeze['code'], source_edges=True, freeze=freeze)
         require_selection_execution(ledger, launch_review, source_edges=True)
         expected = upgrade_source_edges_successor_plan(ledger.plan,prior,rebuilt,launch_review)
         if json.dumps(new_plan,sort_keys=True)!=json.dumps(expected,sort_keys=True):

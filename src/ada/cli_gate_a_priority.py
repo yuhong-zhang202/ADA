@@ -351,7 +351,7 @@ def source_edges_approval(root):
         raise ValueError('source_edges_successor_interface_freeze_changed')
     plumbing = {'src/ada/cli_gate_a_priority.py', 'src/ada/state/priority_delivery_budget.py',
                 'src/ada/state/priority_delivery_runtime.py', 'src/ada/state/source_edges_successor_budget.py',
-               'src/ada/state/source_edges_successor_bridge.py'}
+               'src/ada/state/source_edges_successor_bridge.py', 'src/ada/state/priority_admission.py'}
     current, frozen = implementation(root), interface['implementation']
     if ({k: v for k, v in current.items() if k not in plumbing}
             != {k: v for k, v in frozen.items() if k not in plumbing}
@@ -414,7 +414,55 @@ def verify_selection_review_checkout(root, tree):
             raise PermissionError('selection_successor_review_checkout_changed')
 
 
-def require_selection_review(root, code, *, source_edges=False):
+def require_source_edges_capacity(root, receipt, code, expected_freeze=None):
+    """Bind the existing offline matrix to this exact launch, before any Key/write."""
+    from collections import Counter
+    try:
+        freeze = load_freeze(root, receipt['execution_freeze_path'])
+        raw = read_bytes(receipt['capacity_report_path'], 4194304)
+        capacity = json.loads(raw)
+        if (digest(freeze) != receipt['execution_freeze_sha256']
+                or freeze['code'] != code
+                or expected_freeze is not None and digest(freeze) != digest(expected_freeze)
+                or hashlib.sha256(raw).hexdigest() != receipt['capacity_report_sha256']
+                or capacity['mandatory_route_capacity_status'] != 'GO_OFFLINE_CAPACITY_ONLY'
+                or capacity['implementation_unchanged'] is not True
+                or capacity['relation_representation'] != 'shared-context-source-edges-v3'
+                or capacity['required_payload_count'] != 861
+                or capacity['model_api_calls'] != 0
+                or {k: v for k, v in capacity['implementation_sha256'].items() if k.startswith('src/')}
+                    != {k: v for k, v in code.items() if k.startswith('src/')}):
+            raise ValueError('capacity_binding_changed')
+        reference = json.loads(read_bytes(root / 'docs/reports/gate_a_source_edges_qualification_capacity.json', 4194304))
+        rows = [dict(row, plan_family=report['plan_family'], anchor_profile=report['anchor_profile'], measure_kind=kind)
+                for report in capacity['reports'] for kind in ('ordinary', 'corrections') for row in report[kind]]
+        rows += [dict(row, measure_kind='ordinary') for row in capacity['additional_ordinary']]
+        rows = [row for row in rows if row['scenario'].startswith('reachable')]
+        fields = ('case', 'phase', 'variant', 'scenario', 'anchor_profile', 'plan_family', 'measure_kind')
+        ids = lambda values: Counter(tuple(row.get(k) for k in fields) for row in values)
+        required = [row for row in rows if not row.get('expected_contract_stop')]
+        stops = [row for row in rows if row.get('expected_contract_stop')]
+        if (ids(required) != ids(reference['required_results'])
+                or ids(stops) != ids(reference['expected_stop_results'])
+                or any(row['admitted'] is not True for row in required)):
+            raise ValueError('capacity_routes_incomplete')
+        for report in capacity['reports']:
+            if {case['case'] for case in report['cases']} != {'two_clauses_40', 'eight_clauses_40'}:
+                raise ValueError('capacity_normal_inputs_missing')
+            for case in report['cases']:
+                overlay = case['normal_input_overlay']
+                inputs = freeze['qualification'] if case['case'] == 'two_clauses_40' else freeze
+                if (overlay['freeze_sha256'] != digest(freeze)
+                        or overlay['source_version'] != inputs['source_version']
+                        or overlay['knowledge_identity'] != inputs['knowledge']['identity']
+                        or overlay['normal_input_file_sha256']['knowledge/grants'] != inputs['knowledge']['grants_sha256']
+                        or overlay['rubric_or_candidate_loaded'] is not False):
+                    raise ValueError('capacity_normal_inputs_changed')
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise PermissionError('source_edges_launch_capacity_required') from exc
+
+
+def require_selection_review(root, code, *, source_edges=False, freeze=None):
     """Require the host's completed-review record before opening a writer."""
     from ada.cli_gate_a import git
     root = Path(root)
@@ -444,6 +492,8 @@ def require_selection_review(root, code, *, source_edges=False):
         verdict = json.loads(completed[0]['last_agent_message'])
     except (ValueError, OSError, KeyError, TypeError) as exc:
         raise PermissionError('selection_successor_launch_review_required') from exc
+    if source_edges:
+        require_source_edges_capacity(root, receipt, code, freeze)
     reviewed_code = digest(code)
     commit = receipt.get('reviewed_commit', '')
     head = receipt.get('reviewed_head', '')
@@ -537,7 +587,9 @@ def validate_freeze(root, freeze):
     if 'source_edges_successor' in freeze:
         from ada.state import source_edges_successor_bridge as successor
         value = freeze['source_edges_successor']; old = value.get('old_freeze')
-        if (set(value) != {'old_freeze', 'prior_snapshot'} or digest(old) != successor.OLD_FREEZE
+        if (set(value) != {'old_freeze', 'prior_snapshot', 'host_rubric_sha256'}
+                or value['host_rubric_sha256'] != policy.SOURCE_EDGES_SUCCESSOR['qualification_rubric_sha256']
+                or digest(old) != successor.OLD_FREEZE
                 or {k: v for k, v in freeze.items() if k not in {'code', 'proposed_policy', 'source_edges_successor', 'qualification'}}
                 != {k: v for k, v in old.items() if k not in {'code', 'proposed_policy', 'qualification'}}):
             raise ValueError('source_edges_successor_materials_changed')
@@ -663,6 +715,8 @@ def prepare_representation_successor(root, stage, output, old_path, runs, *, cas
         freeze['code'] = implementation(root)
         freeze['qualification'] = qualification
         freeze[window] = {'old_freeze': old, 'prior_snapshot': runtime.snapshot(reader)}
+        if source_edges:
+            freeze[window]['host_rubric_sha256'] = policy.SOURCE_EDGES_SUCCESSOR['qualification_rubric_sha256']
         freeze['proposed_policy'][window] = copy.deepcopy(window_policy)
         for key in ('max_stage_input_tokens', 'max_stage_output_tokens'):
             freeze['proposed_policy'][key] = window_policy[key]
@@ -1186,7 +1240,7 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
             else:
                 if run_unit != policy.QUALIFICATION or resume:
                     raise PermissionError('selection_successor_first_qualification_start_required')
-                launch_review = require_selection_review(root, freeze['code'], source_edges=edged)
+                launch_review = require_selection_review(root, freeze['code'], source_edges=edged, freeze=freeze)
         if old_plan.get('version') != runtime.VERSION and runtime.snapshot(reader) != freeze['prior_snapshot']:
             raise ValueError('priority_original_ledger_changed')
     finally:

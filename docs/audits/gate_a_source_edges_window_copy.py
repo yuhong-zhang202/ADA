@@ -39,7 +39,7 @@ def main():
     changed={p for p in set(current)|set(prior) if current.get(p)!=prior.get(p)}
     assert changed=={'src/ada/cli_gate_a_priority.py','src/ada/state/priority_delivery_budget.py',
         'src/ada/state/priority_delivery_runtime.py','src/ada/state/source_edges_successor_budget.py',
-        'src/ada/state/source_edges_successor_bridge.py'}
+        'src/ada/state/source_edges_successor_bridge.py','src/ada/state/priority_admission.py'}
     stage=args.output/'stage';stage.mkdir();runs=args.output/'runs'
     with closing(entry.ReadOnlyLedger(args.stage)) as original:
         before=runtime.snapshot(original)

@@ -9,6 +9,7 @@ SOURCE_EDGES_SUCCESSOR = {
     'relation_reasoning': 'relation-reasoning-v3',
     'normal_source_review': 'normal-source-review-v1',
     'relation_representation': 'shared-context-source-edges-v3',
+    'qualification_rubric_sha256': '3e58126d3102b182642d53fb7118dc8585c15a2e0ffed26431cc2c24fe7f67b2',
     'max_stage_requests': 470, 'max_stage_runs': 64,
     'max_new_requests': 46, 'max_new_runs': 2,
     'max_stage_input_tokens': 8772568, 'max_stage_output_tokens': 1861107,

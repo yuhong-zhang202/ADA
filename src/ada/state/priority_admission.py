@@ -190,6 +190,8 @@ def qualification_packet(ledger, *, read_only=False):
     packet={'version':VERSION,'kind':'qualification','run_id':run_id,'candidate':candidate,
         'candidate_sha256':digest(candidate),'materials':_materials(ctx),
         'method':state.get('method_reference'),'event_count':count,'events_sha256':digest(events[:count])}
+    if 'source_edges_successor' in ledger.plan:
+        packet['host_rubric_sha256'] = ledger.plan['priority_policy']['source_edges_successor']['qualification_rubric_sha256']
     if frozen and (len(frozen)!=1 or frozen[0]['payload']!=packet):
         raise ValueError('priority_qualification_frozen_candidate_changed')
     if not frozen:
@@ -267,6 +269,9 @@ def _review_records(packet,events):
                     or report.get('previous_report_sha256')!=start['payload'].get('previous_report_sha256')
                     or report.get('revision_basis')!=start['payload'].get('revision_basis')):
                 raise ValueError('priority_review_materials_or_assessment_required')
+            if ('host_rubric_sha256' in packet
+                    and report.get('host_rubric_sha256') != packet['host_rubric_sha256']):
+                raise ValueError('priority_review_rubric_changed')
             completed[key]=p;reports.append(copy.deepcopy(p));latest[key[0]]=p
             if rev==0:initial.append(p)
     return reports,latest,set(starts)-set(completed)

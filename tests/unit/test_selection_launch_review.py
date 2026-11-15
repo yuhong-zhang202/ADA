@@ -191,6 +191,8 @@ def test_missing_review_blocks_selection_session_before_ledger_access(tmp_path, 
 
 @pytest.mark.parametrize('source_edges', [False, True])
 def test_receipt_must_match_reviewed_code_and_actual_log(tmp_path, monkeypatch, source_edges):
+    # Capacity binding is exercised separately; this fixture tests native Review provenance.
+    monkeypatch.setattr(entry, 'require_source_edges_capacity', lambda *args: None)
     authority = runtime.SOURCE_EDGES_AUTHORIZATION if source_edges else runtime.SELECTION_AUTHORIZATION
     review_dir = 'gate-a-source-edges-window-20261115' if source_edges else 'gate-a-selection-window-20261108'
     receipt_name = 'gate_a_source_edges_launch_review.json' if source_edges else 'gate_a_selection_window_review.json'

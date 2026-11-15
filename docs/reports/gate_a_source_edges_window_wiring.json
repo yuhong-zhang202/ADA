@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "19b97d7dbb96f24b75d10dcdc2201f1598160b7ad139b11412b87eb7ecbe41bf",
-    "bridge_sha256": "a1e6209b047cc1576948429b6edc438ce5cdfd8175de52b36d532967a37bae63",
+    "freeze_sha256": "ae6629a5789e8d0c8f184d81c736ebfc8dcf74a911affe8440f395c951664145",
+    "bridge_sha256": "77019b59fc774d72e97a0d1901df34410b9a1c4f13ef52910bffe762b661b9b6",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "19b97d7dbb96f24b75d10dcdc2201f1598160b7ad139b11412b87eb7ecbe41bf",
-    "bridge_sha256": "a1e6209b047cc1576948429b6edc438ce5cdfd8175de52b36d532967a37bae63"
+    "freeze_sha256": "ae6629a5789e8d0c8f184d81c736ebfc8dcf74a911affe8440f395c951664145",
+    "bridge_sha256": "77019b59fc774d72e97a0d1901df34410b9a1c4f13ef52910bffe762b661b9b6"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "931295b30ad364f09f1685f0316a5e222044c68b3d349fbef680e0b53405948e",
+  "new_plan_sha256": "eb283415911a2c91401f07561993bb089303f9bf2381689c3d71e6dd963977e5",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -96,6 +96,7 @@
   "frozen_business_implementation_unchanged": true,
   "authorized_plumbing_changes": [
     "src/ada/cli_gate_a_priority.py",
+    "src/ada/state/priority_admission.py",
     "src/ada/state/priority_delivery_budget.py",
     "src/ada/state/priority_delivery_runtime.py",
     "src/ada/state/source_edges_successor_bridge.py",
@@ -137,7 +138,7 @@
     "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
     "src/ada/cli.py": "849958541cf3c0b42a62f684e66f6966539f9245590323670a14e984c7aeec9e",
     "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
-    "src/ada/cli_gate_a_priority.py": "a2ba9bc432cebd18c2ca8b8840881ef32e443795d1a7fd9944678d7e00bd6eb7",
+    "src/ada/cli_gate_a_priority.py": "133cf78e6bca33b1e00ec02c8ef735fa79be7a83cafdb0b8ebd08de08870b018",
     "src/ada/cli_gate_a_recovery.py": "a6303f7a253ca2652a1a2f288eafde22679c1167d675cb80813dc700f0a8d313",
     "src/ada/cli_gate_a_recovery_run.py": "98508a433102edd6ac51fc8ad05d77f37462a1b36c910ef7a49c1173e302091f",
     "src/ada/cli_gate_a_review.py": "3f0d1eb0d7d8dff5716294bec90e4a73771aff6ba66c9602c7597195442bd601",
@@ -180,9 +181,9 @@
     "src/ada/state/gate_a_pilot_resume_budget.py": "55f4e6b8bce02d25597b41933339f2adc8c2c629da0c04c5e074a7b4086ee793",
     "src/ada/state/gate_a_recovery_budget.py": "6e2cfedaffb519158d780cc7adace0e39b9876dc4d52e4d338f29fd4906d304b",
     "src/ada/state/mapping_successor_bridge.py": "127082d70b6db08657b432c8910841ac795721d907e826e631f1a8ce389e4e32",
-    "src/ada/state/priority_admission.py": "e981945af6fa32ed09caadfaf186fd7151880dc087e6444c8b01eb9d6b791f8f",
+    "src/ada/state/priority_admission.py": "6fb63517724040e55fdc4fc4eedeb7df4857c933220aabeda1b139f87f454454",
     "src/ada/state/priority_delivery_budget.py": "b7ddec8fa643af6fb9e40c3fae3499a84937055e47fee2c25107115ec175865f",
-    "src/ada/state/priority_delivery_runtime.py": "e5d4d2db2e4162d69cadaf3a2f7f48c6d3417c9086e7967d240652401cf7399d",
+    "src/ada/state/priority_delivery_runtime.py": "dc12e8e4dce550de39a3a436b7e4a9819a7f3fe66d22300773a9b24696e89ee7",
     "src/ada/state/priority_interface_recovery.py": "7f128d80ca5429e59fa46de2660da27764630570b8cddcd67241a6abae25271e",
     "src/ada/state/readiness_recovery.py": "4966b0a72dbcfbd21df47848a25abc6357404d1067eb77a0984eb83d8d3ba150",
     "src/ada/state/readiness_review.py": "af89996d6805b2947c0ccb7d28ffb6e3b0dfb6cf40276c5244e7d91702ace23f",
@@ -204,7 +205,7 @@
     "src/ada/state/selection_successor_bridge.py": "16ff49abc36fb34b74d56c4352bef31382b0d2a95efcdea3fb0e6242df155a76",
     "src/ada/state/selection_successor_budget.py": "02f2dbbb17505d352be804abeb235c2826ec1a558505a371e90099806aaf5f00",
     "src/ada/state/source_edges_successor_bridge.py": "a0988de99ebfee6b76e02278d086f948f965584b6e1b63b40ebe350996d70c71",
-    "src/ada/state/source_edges_successor_budget.py": "e846aeb6bce8cd719b307163e4c0be726967eb2fa572c659a8ac7f804ecfa60a",
+    "src/ada/state/source_edges_successor_budget.py": "e20e21698271ed0aa38853835466a2f2470cc788806e1192909832bed7866f68",
     "src/ada/state/stage.py": "ef9e52f4ceb03e72e87cea7a1dbd292f0737f3fbcaad92d611e8cc228d667745",
     "src/ada/state/staging_successor_bridge.py": "0d2086929d2efd5b6f5d21c0b3cb061355d15936c4c6a0f4f2a9ce18755c37f6",
     "src/ada/state/staging_successor_budget.py": "add0dbbc503b995c628bafda413f98c45b1a856cf16cce526eeb963d91b3460d",
@@ -229,15 +230,15 @@
   },
   "tests": {
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
-    "passed": 213,
+    "passed": 226,
     "failed": 0,
-    "log_sha256": "faeb16f54c5d1d2e80766fdf8c61f65caf6e9ee3a59cb35a45e8469b0631c116"
+    "log_sha256": "cfa75555609999780fc8defeeade7d18745e1248c5d9b90a373d92f694f7650c"
   },
-  "review_status": "REQUIRED_BEFORE_ORIGINAL_APPEND",
+  "review_status": "FIXED_AND_RETESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
-  "host_freeze_bytes": 8125070,
+  "host_freeze_bytes": 8125255,
   "model_capacity_changed": false,
   "retained_development_failures": [
     "copy-01 host freeze read exceeded 4 MiB; fixed host-only cap",
@@ -245,5 +246,48 @@
     "new manifest test missed staging predecessor; corrected fixture",
     "copy-02 source digest changed during run; retained, stable copy-03 passed"
   ],
-  "paid_grants_sha256": "838e5d661d1ebf84fd3cab3433d176dd329f08d6154ec6df0555a4c7c806bcdb"
+  "paid_grants_sha256": "838e5d661d1ebf84fd3cab3433d176dd329f08d6154ec6df0555a4c7c806bcdb",
+  "initial_review": {
+    "reviewed_head": "fdacf4ebff37bec3afc6970242b3d997ec55fd82",
+    "session_id": "01a1dfe6-a39f-7fe2-8850-50e4ccd9ae1e",
+    "rollout_sha256": "cd41e2979ddb6ebfdeb238a6aafbb386352d5c05703c77a14ca21b51515a148c",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T16-49-56-01a1dfe6-a39f-7fe2-8850-50e4ccd9ae1e.jsonl",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P1] Require capacity evidence before authorizing the paid launch",
+          "body": "The source-edges receipt can pass with only the code-review fields; the new test at `tests/unit/test_selection_launch_review.py:237–264` constructs exactly that receipt. The pre-Key checker and the original-ledger amendment both use this verifier, so a passing code review can authorize launch even when the required six-step projection and capacity checks are missing, failed, or were run against a different freeze. Require a passing capacity receipt bound to the exact execution freeze and paid grants before either step, as promised in `docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md:13`. [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 1,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 421,
+              "end": 425
+            }
+          }
+        },
+        {
+          "title": "[P2] Bind qualification reviews to the approved scoring rubric",
+          "body": "The approved proposal requires the execution freeze to bind the fixed host-only rubric (`docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md:14,48`), but the new window records no rubric identity. Qualification admission checks the candidate, review reports, and verdicts, not which rubric the reviewers used (`src/ada/state/priority_admission.py:318–327`). If reviewers use the initial rubric or another copy, their two PASS reports can still unlock the full run. Bind the approved rubric digest to the host-side review records and verify it at admission without exposing rubric contents to ADA or Bailian. [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.92,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 537,
+              "end": 545
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact diff checksum matched, 11 focused tests passed, and read-only preflight reopened the ledger copy. The paid launch and qualification admission still fail to enforce two conditions of the approved window.",
+      "overall_confidence_score": 0.97
+    }
+  },
+  "review_fixes": [
+    "P1 actual capacity report must match execution freeze, source code, required route identities and paid grants before Key/amendment",
+    "P2 approved rubric hash bound in qualification packet and each original/revised semantic report; no rubric content in runtime"
+  ]
 }
