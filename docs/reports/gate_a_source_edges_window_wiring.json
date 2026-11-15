@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "77632bd7f65a50f4e319986332b707984bc452e01ca6d1595843118f75230a9f",
-    "bridge_sha256": "551af06873ef8e80cb375651674a273ee048c006a2466cd007807b2fe596ae5e",
+    "freeze_sha256": "6adb54cfd823863b43f10335582e0c152bcc976679d4f83521b950ec9906b531",
+    "bridge_sha256": "7e9422c0efc2564f63794c51ca3ec870ceb3093828ef41af605996c2bdd656be",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "77632bd7f65a50f4e319986332b707984bc452e01ca6d1595843118f75230a9f",
-    "bridge_sha256": "551af06873ef8e80cb375651674a273ee048c006a2466cd007807b2fe596ae5e"
+    "freeze_sha256": "6adb54cfd823863b43f10335582e0c152bcc976679d4f83521b950ec9906b531",
+    "bridge_sha256": "7e9422c0efc2564f63794c51ca3ec870ceb3093828ef41af605996c2bdd656be"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "10159456e9bf8b534a6d3fb9887374f97ba634eba02096a647f065b77d94d398",
+  "new_plan_sha256": "41c6d35b5de71bd4597a0952df6b60f9b3c4357c83d2ab13022ff786a71220b3",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -181,7 +181,7 @@
     "src/ada/state/gate_a_pilot_resume_budget.py": "55f4e6b8bce02d25597b41933339f2adc8c2c629da0c04c5e074a7b4086ee793",
     "src/ada/state/gate_a_recovery_budget.py": "6e2cfedaffb519158d780cc7adace0e39b9876dc4d52e4d338f29fd4906d304b",
     "src/ada/state/mapping_successor_bridge.py": "127082d70b6db08657b432c8910841ac795721d907e826e631f1a8ce389e4e32",
-    "src/ada/state/priority_admission.py": "0be1018a8b63616cdf41277f6f328bc466388d5ee33065f0e3d8a0915c9356b3",
+    "src/ada/state/priority_admission.py": "6a0faebdbcb81a786648ba11a7764cf2649a4f5e1354bc5292c2873d4b3479ad",
     "src/ada/state/priority_delivery_budget.py": "b7ddec8fa643af6fb9e40c3fae3499a84937055e47fee2c25107115ec175865f",
     "src/ada/state/priority_delivery_runtime.py": "dc12e8e4dce550de39a3a436b7e4a9819a7f3fe66d22300773a9b24696e89ee7",
     "src/ada/state/priority_interface_recovery.py": "7f128d80ca5429e59fa46de2660da27764630570b8cddcd67241a6abae25271e",
@@ -230,16 +230,16 @@
   },
   "tests": {
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py tests/integration/test_gate_a_delivery.py::test_interrupted_execution_without_evidence_rejects_before_new_model_call -q",
-    "passed": 348,
+    "passed": 350,
     "failed": 0,
-    "log_sha256": "8255579090c8b1814141257582759474d3370ec00c72fa243d7bfcdf6411f354",
-    "tested_commit": "e6ce7018674896c29e82ba97cf85ce93171b02eb",
-    "tested_tree": "3bcf6519757f83827dcb49bd5a88b221cab55f8f",
-    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_e6ce701.txt",
+    "log_sha256": "9be94f50596a3a1ad9dbc9f80d260366f10f331a5ed50a97100ee7a0c81ad190",
+    "tested_commit": "dae30dcae3a51f99b9c5366c32eb8664bbe1703f",
+    "tested_tree": "902229ae97dbd0ec8f7a728c2326c5dcd2c6e4b9",
+    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_dae30dc.txt",
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "REVIEW_FAILED_SCOPE_RECONCILIATION_REQUIRED_NO_PAID_START",
+  "review_status": "STORAGE_BOUNDARY_FIX_SELF_TESTED_FINAL_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -338,7 +338,10 @@
     "Fifteenth finding 1 blocking classification withdrawn by same original native review session after code/approval/reproduction review; existing pre-Key checks retained and no full-log replay added; targeted reconsideration is not full launch approval",
     "Sixteenth: fixed host summary projection replaces raw evaluator text and revision prose in new run events; native input receipt binds the summary and original report SHA; historical reports unchanged",
     "Sixteenth: owner-only native sessions and private grading directories set before new qualification; prepare and verify require private native directory; no account settings changed",
-    "Sixteenth: convergence report labels launch-10 facts as fourteenth-review history and links the sole active execution record"
+    "Sixteenth: convergence report labels launch-10 facts as fourteenth-review history and links the sole active execution record",
+    "Seventeenth: fixed macOS native session preparation/verification rejects any ACL entry using system ls; real temporary ACL under 0700 rejected",
+    "Seventeenth: legacy qualification rejects new input_receipt before review-completion append; no legacy format change",
+    "Seventeenth: Sprint points to the single current execution record instead of duplicating launch/test versions"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -444,8 +447,8 @@
       "overall_confidence_score": 0.98
     }
   },
-  "copy_audit_tested_commit": "e6ce7018674896c29e82ba97cf85ce93171b02eb",
-  "copy_audit_receipt_sha256": "1617b136422a942efbfb2f3161ff005869086f6212ff6d196b0d38d55c960404",
+  "copy_audit_tested_commit": "dae30dcae3a51f99b9c5366c32eb8664bbe1703f",
+  "copy_audit_receipt_sha256": "e04f40ce03a15f9bc7de560312413b08b34bd7164f4a55af580267d85712197d",
   "final_paid_grants_capacity": {
     "required_payload_count": 861,
     "status": "GO_OFFLINE_CAPACITY_ONLY",
@@ -609,11 +612,11 @@
       }
     ],
     "model_api_calls": 0,
-    "report_sha256": "db5163481d3f35fd95867c59ad96fe1a1d95bdfc85f904988d85ee856c6e8987",
-    "freeze_sha256": "77632bd7f65a50f4e319986332b707984bc452e01ca6d1595843118f75230a9f",
+    "report_sha256": "7065f7c6dc5a02282e38e34ffdf20e3cd2dd58171025210e6ab612eda96bce50",
+    "freeze_sha256": "6adb54cfd823863b43f10335582e0c152bcc976679d4f83521b950ec9906b531",
     "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements.json",
-    "extract_content_sha256": "3c51aeae94726e42593464b0aac77479fbdd1804ef251b81ccdc5868e84e9395",
-    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v13.json"
+    "extract_content_sha256": "2e4135c55ff17d48ff5497bd59fb6ecb1e80e8357c75be560c67525962c88298",
+    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v14.json"
   },
   "fourth_review": {
     "reviewed_head": "504bbb76ad81cbf0bb3acb5d512e5eea270177d7",
@@ -731,7 +734,7 @@
   "full_pre_key_check": {
     "status": "PASS_ACTUAL_FULL_READONLY_PREFLIGHT_ON_COPY",
     "scenarios": {
-      "unchanged": "77632bd7f65a50f4e319986332b707984bc452e01ca6d1595843118f75230a9f",
+      "unchanged": "6adb54cfd823863b43f10335582e0c152bcc976679d4f83521b950ec9906b531",
       "new_unknown": "priority_new_or_changed_unknown",
       "changed_journal": "reference_successor_historical_records_changed",
       "new_pending": "priority_request_billing_pending",
@@ -749,9 +752,9 @@
     "credentials_loaded": false,
     "ledger_and_journal_mutations_in_memory_only": true,
     "copy_ledger_unchanged": true,
-    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-15 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
+    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-16 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "Host review storage changed in e6ce701; copy-15, launch-13 and v13 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
+  "capacity_and_copy_reused_reason": "Legacy receipt rejection changed runtime in dae30dc; copy-16, launch-14 and v14 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -1028,6 +1031,17 @@
       "tested_commit": "3d58dafa8772af7f8816b5bbf32974efb4261a72",
       "tested_tree": "0d24e877f5b0c65c846b5a307191a7b6f53cff6e",
       "public_log_path": "docs/reports/gate_a_source_edges_window_tests_3d58daf.txt",
+      "python": "3.12",
+      "jsonschema": "4.25.1"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py tests/integration/test_gate_a_delivery.py::test_interrupted_execution_without_evidence_rejects_before_new_model_call -q",
+      "passed": 348,
+      "failed": 0,
+      "log_sha256": "8255579090c8b1814141257582759474d3370ec00c72fa243d7bfcdf6411f354",
+      "tested_commit": "e6ce7018674896c29e82ba97cf85ce93171b02eb",
+      "tested_tree": "3bcf6519757f83827dcb49bd5a88b221cab55f8f",
+      "public_log_path": "docs/reports/gate_a_source_edges_window_tests_e6ce701.txt",
       "python": "3.12",
       "jsonschema": "4.25.1"
     }
@@ -1372,10 +1386,10 @@
     "launch_review_pass": false
   },
   "targeted_pre_review_checks": {
-    "passed": 139,
+    "passed": 141,
     "scope": "source-edges unit and priority admission integration",
     "overlaps_final_tests": true,
-    "log_sha256": "33b050f120cac267f9a693f6745fab28b4d0d2e7750cedfcc2143043a0147de3"
+    "log_sha256": "ae10acc671ef9860bdcc31a11f12337869ee7af9fe741cb8ba44b830a708b699"
   },
   "sixteenth_review": {
     "reviewed_head": "1ac5a632eb0fd0cf37e792101acb11b3b50f0d3f",
