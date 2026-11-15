@@ -357,7 +357,7 @@ def native_review_home(tmp_path,monkeypatch):
     # A local environment view: do not inherit CODEX_HOME or modify real HOME.
     monkeypatch.setattr(handoff,'os',SimpleNamespace(**{**vars(os),'environ':{'HOME':str(tmp_path)}}))
     monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
-    account=tmp_path/'.codex';account.mkdir()
+    account=tmp_path/'.codex';account.mkdir(mode=0o700)
     (account/'AGENTS.md').write_bytes(b'Software account rules')
     monkeypatch.setattr(handoff,'NATIVE_ACCOUNT_FILE_SHA256',hashlib.sha256(b'Software account rules').hexdigest())
     with sqlite3.connect(account/'state_5.sqlite') as db:
@@ -365,6 +365,11 @@ def native_review_home(tmp_path,monkeypatch):
     def register(session_id,path,archived=0):
         with sqlite3.connect(account/'state_5.sqlite') as db:
             db.execute('INSERT OR REPLACE INTO threads VALUES (?,?,?)',(session_id,str(path),archived))
+    actual_output=handoff.subprocess.check_output
+    def output(command,**kwargs):
+        if command==[handoff.NATIVE_CODEX,'--version']:return handoff.NATIVE_CODEX_VERSION+'\n'
+        return actual_output(command,**kwargs)
+    monkeypatch.setattr(handoff.subprocess,'check_output',output)
     return register
 
 
@@ -481,7 +486,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         output=tmp_path/'followup-input.txt';log=tmp_path/'followup.log';calls=[]
         actual_run=handoff.subprocess.run
         def run(command,**kwargs):
-            if command[0]!='codex':return actual_run(command,**kwargs)
+            if command[0]!=handoff.NATIVE_CODEX:return actual_run(command,**kwargs)
             calls.append((command,kwargs['input']))
             assert command[-3:]==['resume','software-native','-']
             assert command[command.index('-m')+1]=='software-model'
@@ -717,7 +722,7 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
     monkeypatch.setattr(handoff,'finish_launch',lambda *args:None)
     calls=[];actual_run=handoff.subprocess.run
     def run(command,**kwargs):
-        if command[0]!='codex':return actual_run(command,**kwargs)
+        if command[0]!=handoff.NATIVE_CODEX:return actual_run(command,**kwargs)
         calls.append(command)
         assert 'resume' not in command and command[-1]=='-'
         assert kwargs['input']==b'verified software input'
@@ -800,7 +805,7 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
         previous_file.write_bytes(previous);basis_file.write_text(json.dumps(basis))
     calls=[];actual_run=handoff.subprocess.run
     def run(command,**kwargs):
-        if command[0]!='codex':return actual_run(command,**kwargs)
+        if command[0]!=handoff.NATIVE_CODEX:return actual_run(command,**kwargs)
         calls.append(command);kwargs['stdout'].write(b'session id: software-original\nsoftware subprocess only')
         if scenario=='native_failure':raise handoff.subprocess.CalledProcessError(1,command)
         rows=[dict(type='turn_context',payload={'model':'software-model'})]+[dict(type='event_msg',payload=dict(type=kind,turn_id=str(number)))
@@ -840,11 +845,15 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     assert database.read_bytes()==before
 
 
-@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','calendar_year','calendar_month','calendar_day'])
+@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day'])
 def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim(tmp_path,native_review_home,monkeypatch,changed):
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     sessions=tmp_path/'.codex/sessions';sessions.mkdir(mode=0o700)
+    if changed=='account_public':(tmp_path/'.codex').chmod(0o755)
+    if changed=='client_changed':
+        actual_output=handoff.subprocess.check_output
+        monkeypatch.setattr(handoff.subprocess,'check_output',lambda command,**kwargs:'codex-cli changed' if command==[handoff.NATIVE_CODEX,'--version'] else actual_output(command,**kwargs))
     if changed=='account_changed':(tmp_path/'.codex/AGENTS.md').write_text('changed rules')
     if changed=='account_missing':(tmp_path/'.codex/AGENTS.md').unlink()
     if changed=='account_override':(tmp_path/'.codex/AGENTS.override.md').write_text('different rules')
@@ -859,12 +868,12 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
     claims=[];monkeypatch.setattr(handoff,'claim_review',lambda *args:claims.append(args))
     calls=[];actual_run=handoff.subprocess.run
     def run(command,**kwargs):
-        if command[0]!='codex':return actual_run(command,**kwargs)
+        if command[0]!=handoff.NATIVE_CODEX:return actual_run(command,**kwargs)
         calls.append(command)
     monkeypatch.setattr(handoff.subprocess,'run',run)
     monkeypatch.setattr(sys,'argv',['handoff','launch','--materials',str(tmp_path),'--packet',str(packet),
         '--task-id','software','--input',str(output),'--log',str(log)])
-    with pytest.raises((ValueError,PermissionError),match='account_rules_changed|native_calendar_link'):
+    with pytest.raises((ValueError,PermissionError),match='account_rules_changed|native_calendar_link|native_client_changed|private_sessions_required'):
         handoff.main()
     assert not claims and not calls and not output.exists() and not log.exists()
 
@@ -880,16 +889,18 @@ def test_host_launch_missing_or_wrong_completion_preserves_claim(tmp_path,log_co
     assert claim.read_bytes()==before and not claim.with_suffix('.completed.json').exists()
 
 
-@pytest.mark.parametrize('changed',[None,'archived','duplicate','missing_index','indexed_elsewhere'])
+@pytest.mark.parametrize('changed',[None,'relocated','archived','duplicate','missing_index','indexed_elsewhere'])
 def test_host_launch_native_index_is_readonly_and_unambiguous(tmp_path,native_review_home,changed):
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     sessions=tmp_path/'.codex/sessions';sessions.mkdir(mode=0o700)
+    if changed=='relocated':
+        sessions.rmdir();target=tmp_path/'relocated';target.mkdir(mode=0o700);sessions.symlink_to(target,target_is_directory=True);sessions=target
     journal=sessions/'rollout-probe-software-session.jsonl';journal.write_text('software native log')
     if changed!='missing_index':
         native_review_home('software-session',journal if changed!='indexed_elsewhere' else sessions/'other.jsonl',int(changed=='archived'))
     if changed=='duplicate':(sessions/'rollout-snapshot-software-session.jsonl').write_bytes(journal.read_bytes())
     database=tmp_path/'.codex/state_5.sqlite';before=database.read_bytes()
-    if changed:
+    if changed not in (None,'relocated'):
         with pytest.raises(ValueError,match='active_journal'):handoff.native_journal('software-session')
     else:assert handoff.native_journal('software-session')==journal
     assert database.read_bytes()==before

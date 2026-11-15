@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "TWENTYSIXTH_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "TWENTYSEVENTH_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -359,7 +359,10 @@
     "Twenty-fifth: no claim, wrong claimed session, substituted input or modified log cannot yield a receipt; failed process or missing/ambiguous/wrong resumed session ID retains claim without a completion",
     "Twenty-fifth: before slot consumption, exact frozen account AGENTS bytes and no override are required; existing native year/month/day ancestors cannot redirect via symlink; actual host check passes, negative CLI tests stop before claim/native invocation",
     "Twenty-sixth: native image/view/goals/sleep and code-mode execution disabled with existing CLI flags; material-free original/resume probe observes image tool absent and exec rejected by native router before script execution; residual tool descriptions are not misreported as empty",
-    "Twenty-sixth: fixed native state_5.sqlite read-only index and unique matching journal bind actual session path; completion binds native byte length/hash and turn, follow-up preverification rejects stale snapshots/additions and final verification requires preserved original prefix"
+    "Twenty-sixth: fixed native state_5.sqlite read-only index and unique matching journal bind actual session path; completion binds native byte length/hash and turn, follow-up preverification rejects stale snapshots/additions and final verification requires preserved original prefix",
+    "Twenty-seventh: launch directly invokes the observed native client absolute path and checks version before consuming a slot; PATH cannot select another executable",
+    "Twenty-seventh: native index remains at the verified account home even if sessions resolves to a relocated private directory; real temporary SQLite/index and symlink combination verified",
+    "Author evidence: native thread index stores first user message; account data root narrowed from 0755 to 0700 with no ACL entries and checked before prepare/verify, covering index plus sessions; no account configuration or stored contents changed, no unauthorized read observed"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -2096,5 +2099,60 @@
     "registry_enumeration_succeeded": false,
     "original_material": "No business case, rubric or candidate",
     "bailian_requests": 0
+  },
+  "twentyseventh_review": {
+    "reviewed_head": "3397f7c02c9cf9ee6f869d69c336da9c8f9b3f34",
+    "review_target": "7158bcc503230b958972b8990e650a05e7443882",
+    "review_session_id": "01a1e155-71c7-7ba2-9953-c59f0a40c0aa",
+    "parent_session_id": "01a1e155-6ff0-71f3-aa78-1e45cd8b972e",
+    "review_rollout_path": "2026/11/15/rollout-2026-11-15T23-30-35-01a1e155-71c7-7ba2-9953-c59f0a40c0aa.jsonl",
+    "review_rollout_sha256": "23f8755845513135a440cdbf74c8f48f167946e22c18bd018ac092d0290b5a93",
+    "review_log_sha256": "e2ada6f259b0a678f566b2e48064404a3674114fb25d4ac9aef5bf9a7a62fd89",
+    "findings": [
+      {
+        "title": "[P2] 提交盲评前锁定实测的 Codex 客户端",
+        "body": "`launch` 先领取不可重用的评审名额，再通过继承的 `PATH` 查找 `codex`。如果操作者同时安装了其他版本，且该版本在 `PATH` 中排得更靠前，进程可能因不支持这些隔离开关而退出，也可能按不同的隔离行为接收评分表和候选；事后核验无法恢复名额或撤回材料。请在领取前核对并直接调用无材料探测所用的客户端及版本，而不是只固定命令行参数。[执行记录第 9–11 行](docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md#L9-L11) · [AGENTS.md 第 72 行](AGENTS.md#L72)",
+        "confidence_score": 0.95,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 396,
+            "end": 396
+          }
+        }
+      },
+      {
+        "title": "[P2] 从 Codex 主目录读取会话索引",
+        "body": "如果 `~/.codex/sessions` 链接到不同父目录下的私有目录，启动前的 `private_sessions()` 会放行，但 `native_journal()` 会在链接目标的父目录寻找 `state_5.sqlite`，而不是客户端使用的 `~/.codex/state_5.sqlite`。首轮评审即使成功也无法生成完成记录，且名额已经用掉。请从已核验的 Codex 主目录定位索引，只对日志路径使用解析后的会话目录，并覆盖这一组合场景。[允许私有目录链接的测试](tests/unit/test_source_edges_window.py#L582-L595) · [AGENTS.md 第 72 行](AGENTS.md#L72)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 292,
+            "end": 294
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "盲评启动未锁定已实测的客户端，而且在允许的会话目录链接配置下会查错索引；两种情况都可能耗掉不可重用的评审名额。指定树差异的 SHA-256 一致，16 项定向测试通过；依赖可写临时目录的检查未重跑，未启动真实盲评或付费运行。",
+    "overall_confidence_score": 0.96
+  },
+  "twentyseventh_current_context": {
+    "native_client_path": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+    "native_client_version": "codex-cli 0.169.0-alpha.11.1",
+    "path_lookup_matches_pinned": true,
+    "native_account_mode": "0o700",
+    "previous_account_mode": "0o755",
+    "native_account_acl_entries": 0,
+    "sessions_mode": "0o700",
+    "native_account_first_message_observed_bytes": 104,
+    "probe_first_message_sha256": "29e3299f7bc3c538456c0b159adf3dc5334e1e5c65f5b6a9b2413fb406c29d43",
+    "candidate_or_rubric_supplied": false,
+    "model_api_calls": 0,
+    "account_configuration_content_changed": false,
+    "actual_unauthorized_read_observed": false
   }
 }

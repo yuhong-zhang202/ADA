@@ -31,6 +31,8 @@ NATIVE_TOOLSET_SHA256='102fcd2ef757efc830c0c448e9ba3374a146427910fb4e40c8520a5e8
 NATIVE_ACCOUNT_FILE_SHA256='e94af2e86c0f1578ef5db0af560f4e758fb55e0cba5bf6efb8bd45848ca71779'
 NATIVE_ACCOUNT_SHA256='131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009'
 REVIEW_CWD='/private/tmp/ada-source-edges-review-20261115'
+NATIVE_CODEX='/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
+NATIVE_CODEX_VERSION='codex-cli 0.169.0-alpha.11.1'
 HOST_REVIEW_DIRECTORY=SELECTION_RUNS_DIRECTORY.parents[2]/'.local/gate-a-source-edges-window-20261115'
 ENVIRONMENT_TEMPLATE='''<environment_context>
   <cwd>'''+REVIEW_CWD+'''</cwd>
@@ -147,6 +149,8 @@ def private_sessions():
     override=os.environ.get('CODEX_HOME')
     if override is not None and Path(override)!=home:
         raise PermissionError('semantic_review_native_home_changed')
+    # The native account index also stores the first user message.
+    private_directory(home)
     sessions=private_directory(home/'sessions')
     # Native journals use year/month/day folders. Reject redirected ancestors
     # before either a fresh session or an original-session continuation writes.
@@ -290,7 +294,8 @@ def claim_review(packet,task_id,previous_report,revision_basis,actual_input):
 def native_journal(session_id):
     """Resolve this fixed client's indexed session; reject ambiguous snapshots."""
     sessions=private_sessions()
-    with closing(sqlite3.connect((sessions.parent/'state_5.sqlite').as_uri()+'?mode=ro',uri=True)) as db:
+    index=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex/state_5.sqlite'
+    with closing(sqlite3.connect(index.as_uri()+'?mode=ro',uri=True)) as db:
         row=db.execute('SELECT rollout_path, archived FROM threads WHERE id=?',(session_id,)).fetchone()
     if row is None or row[1]:
         raise ValueError('semantic_review_active_journal_required')
@@ -380,6 +385,8 @@ def main():
         session_id=None;original_model=None
         if args.mode=='launch':
             require_account_rules()
+            if subprocess.check_output([NATIVE_CODEX,'--version'],text=True).strip()!=NATIVE_CODEX_VERSION:
+                raise ValueError('semantic_review_native_client_changed')
             if previous is not None:
                 if args.session_journal is None:parser.error('follow-up launch requires original --session-journal')
                 original_input=prepare(args.materials,packet,args.task_id)
@@ -393,7 +400,7 @@ def main():
         with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
             stream.write(prepared)
         if args.mode=='launch':
-            command=['codex','--sandbox','read-only','exec','--ignore-user-config',
+            command=[NATIVE_CODEX,'--sandbox','read-only','exec','--ignore-user-config',
                 '--strict-config','--skip-git-repo-check','-c','model_reasoning_effort="high"',
                 '-c','project_doc_max_bytes=0','-c','memories.use_memories=false',
                 '-c','memories.generate_memories=false','-c','features.apps=false',

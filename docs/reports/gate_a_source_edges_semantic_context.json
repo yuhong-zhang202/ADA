@@ -175,5 +175,20 @@
     "registry_enumeration_succeeded": false,
     "original_material": "No business case, rubric or candidate",
     "bailian_requests": 0
+  },
+  "current_native_client_and_account_storage": {
+    "native_client_path": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+    "native_client_version": "codex-cli 0.169.0-alpha.11.1",
+    "path_lookup_matches_pinned": true,
+    "native_account_mode": "0o700",
+    "previous_account_mode": "0o755",
+    "native_account_acl_entries": 0,
+    "sessions_mode": "0o700",
+    "native_account_first_message_observed_bytes": 104,
+    "probe_first_message_sha256": "29e3299f7bc3c538456c0b159adf3dc5334e1e5c65f5b6a9b2413fb406c29d43",
+    "candidate_or_rubric_supplied": false,
+    "model_api_calls": 0,
+    "account_configuration_content_changed": false,
+    "actual_unauthorized_read_observed": false
   }
 }
