@@ -38531,11 +38531,13 @@
     "same_source_versions_and_knowledge_identities_verified": true,
     "same_original_input_bytes_verified": true,
     "full_capacity_rerun_on_relocated_paths": false,
-    "path_note": "Generated freeze paths and their file digests differ by checkout location; underlying source, rule, specification, corpus, grant and knowledge identities match the original run."
+    "path_note": "Generated freeze paths and their file digests differ by checkout location; underlying source, rule, specification, corpus, grant and knowledge identities match the original run.",
+    "required_development_dependency": "jsonschema==4.25.1 from locked dev group"
   },
   "portable_commands": [
-    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python docs/audits/prepare_source_edges_capacity_inputs.py --output /tmp/source-edges-capacity-freeze.json",
-    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python docs/audits/gate_a_representation_capacity.py --representation shared-context-source-edges-v3 --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-capacity.json",
-    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python docs/audits/gate_a_source_role_capacity.py --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-role-capacity.json"
+    "uv sync --locked --group dev",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python docs/audits/prepare_source_edges_capacity_inputs.py --output /tmp/source-edges-capacity-freeze.json",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python docs/audits/gate_a_representation_capacity.py --representation shared-context-source-edges-v3 --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-capacity.json",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python docs/audits/gate_a_source_role_capacity.py --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-role-capacity.json"
   ]
 }

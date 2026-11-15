@@ -1,5 +1,5 @@
 {
-  "status": "TWO_FINDINGS_FIXED_PENDING_REVIEW",
+  "status": "REVIEW_FINDINGS_FIXED_AND_RECHECKED",
   "reviewed_commit": "2e60588",
   "native_review_session": "01a1dfca-3d98-7ed2-964e-c3a90b63158b",
   "session_sha256": "909caf473b11ca6d816182267b23e3db3c3f3c73479341476f604ca6acf5ae06",
@@ -42,5 +42,66 @@
   ],
   "original_ledger_unchanged": true,
   "bailian_api_calls": 0,
-  "paid_authorized": false
+  "paid_authorized": false,
+  "followup_review": {
+    "reviewed_commit": "efeaccbb32619d71514b0ef44acaeb454e5b8b25",
+    "native_review_session": "01a1dfd2-cd0f-7c23-bf46-6e0efdd926d3",
+    "session_sha256": "c664a72425c768c3676a5df365e2c9fca008c243623a0322580b8e012bb8b841",
+    "result": {
+      "findings": [
+        {
+          "title": "[P2] 保留容量审计清单的原始换行",
+          "body": "在启用 `core.autocrlf=true` 的检出中，准备脚本能生成配置，但两个容量命令都会在开始测量前报 `predeclared_capacity_manifest_changed`。新增规则只保护归档目录；我用 Git 的检出过滤器确认，归档外的 `docs/audits/gate_a_reference_capacity_manifest.json` 会被转成 CRLF，而 [`read_manifest()`](docs/audits/gate_a_reference_capacity.py#L40-L44) 校验的是原始字节。请也为这份清单禁用换行转换，并在两种检出设置下验证入口。[AGENTS.md:49](AGENTS.md#L49)",
+          "confidence_score": 0.99,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": ".gitattributes",
+            "line_range": {
+              "start": 3,
+              "end": 3
+            }
+          }
+        },
+        {
+          "title": "[P3] 在复现步骤中明确安装开发依赖",
+          "body": "如果复核者按说明只安装项目运行依赖，就不会装上 [`dev` 组中的 `jsonschema==4.25.1`](pyproject.toml#L15-L19)。审计会把这部分校验记为 [`NOT_RUN_DEPENDENCY_UNAVAILABLE`](docs/audits/gate_a_reference_capacity.py#L122-L127)，却仍可能返回 `GO_OFFLINE_CAPACITY_ONLY`，因此成功退出不代表复现了原报告中的标准 JSON Schema 校验。请在运行命令前明确要求使用锁定的开发环境。[AGENTS.md:49](AGENTS.md#L49)",
+          "confidence_score": 0.98,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_qualification_inputs/README.md",
+            "line_range": {
+              "start": 7,
+              "end": 7
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "已核对两套归档的来源版本和知识库身份，未重跑完整容量矩阵。当前复现入口会在 CRLF 检出中中止，也可能在只安装运行依赖时跳过原报告已执行的校验。",
+      "overall_confidence_score": 0.98
+    },
+    "remaining_fixes": [
+      "Exact -text attribute for the byte-pinned capacity manifest",
+      "Document locked dev installation and .venv Python for jsonschema 4.25.1"
+    ],
+    "author_recheck": {
+      "manifest_checks": [
+        {
+          "core.autocrlf": "true",
+          "manifest_sha256": "63ec96a143a4e2f97f2817dd27a1e4e7f121317ed4300922bd7983228c418dc4",
+          "read_manifest_passed": true
+        },
+        {
+          "core.autocrlf": "false",
+          "manifest_sha256": "63ec96a143a4e2f97f2817dd27a1e4e7f121317ed4300922bd7983228c418dc4",
+          "read_manifest_passed": true
+        }
+      ],
+      "actual_jsonschema": "4.25.1",
+      "complete_matrix_rerun": false,
+      "command": "git -c core.autocrlf=<true|false> cat-file --filters HEAD:docs/audits/gate_a_reference_capacity_manifest.json; read_manifest(path_to_filtered_bytes); importlib.metadata.version(\"jsonschema\")"
+    },
+    "last_attribute_and_dependency_docs_independently_reviewed": false
+  },
+  "review_boundary": "Substantive permission and evidence changes reviewed at efeaccb; last one-line manifest attribute and dependency instructions author-rechecked, not separately reviewed. No production code changed."
 }

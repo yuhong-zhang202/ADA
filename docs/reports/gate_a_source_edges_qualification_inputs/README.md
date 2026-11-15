@@ -4,12 +4,13 @@
 
 `case.json` 是新的两条款资格输入；`environment/` 是完整八条款使用的既定正常环境。两个 `corpus.json` 分别包含冻结通用方法和各自正常规则。`capacity-grants.json` 只供禁网容量脚本读取正常文档；`runtime-denied-grants.json` 是准备阶段的拒绝cloud清单。这些文件没有付费授权效力，也不是允许业务模型读取本目录所有文件的通行证。
 
-在仓库根目录，使用已安装项目依赖的 Python（本次为 Python 3.12），以尚不存在的输出路径运行：
+在仓库根目录，先安装锁定的开发环境（包含 `jsonschema==4.25.1`；仅安装运行依赖不足以复现标准 JSON Schema 检查）。本次测量使用 Python 3.12。以下输出路径必须尚不存在：
 
 ```sh
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python docs/audits/prepare_source_edges_capacity_inputs.py --output /tmp/source-edges-capacity-freeze.json
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python docs/audits/gate_a_representation_capacity.py --representation shared-context-source-edges-v3 --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-capacity.json
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python docs/audits/gate_a_source_role_capacity.py --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-role-capacity.json
+uv sync --locked --group dev
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python docs/audits/prepare_source_edges_capacity_inputs.py --output /tmp/source-edges-capacity-freeze.json
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python docs/audits/gate_a_representation_capacity.py --representation shared-context-source-edges-v3 --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-capacity.json
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. .venv/bin/python docs/audits/gate_a_source_role_capacity.py --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-role-capacity.json
 ```
 
 准备脚本核对全部归档文件摘要及两种来源/知识库身份，仅生成绑定当前检出路径的容量配置，不读取原StageLedger、评分、Key或调用模型。两个容量脚本沿用禁网保护。原861项、48个预期终止和6个语法极端结果保持；角色补测另计72种规划出错位置，重复项不相加。
