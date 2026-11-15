@@ -311,7 +311,10 @@
     "P3 publish actual per-route paid-grants measurements indexed to immutable reference cases, retaining original raw report hash and authorized-host location",
     "P2 reject completed qualification and INCOMPLETE resume checkpoints in paid pre-Key path; key-free inspection remains available",
     "P2 derive actual stage with ADA shared_stage and bind the same --runs path used by ADA",
-    "P3 publish immutable commit-specific test logs for each retained receipt rather than reusing a moving summary path"
+    "P3 publish immutable commit-specific test logs for each retained receipt rather than reusing a moving summary path",
+    "P2 pre-Key rejects done, pending effect and every stop except the existing explicit pause/review states for both units; inspect/report remains key-free",
+    "P2 read-only session receives actual shared_stage and supplied runs, so a symlink alias is not silently canonicalized away",
+    "P2 reviewed host handoff hashes approved rubric bytes while preparing exact saved reviewer stdin; before review-complete/admission verify identical input and report identity and preserve host attestation receipt; host external-task witness remains trusted, no evaluation content enters runtime"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -676,14 +679,15 @@
     "method": "Back up copy-08 SQLite into memory, run actual source_edges_pre_key on unchanged history, change one old UNKNOWN status in memory, require priority_historical_content_changed; only ledger path substituted, no network, no Key, no file write to ledgers"
   },
   "pre_key_followup_tests": {
-    "passed": 86,
+    "passed": 97,
     "failed": 0,
-    "tested_commit": "d4eea1445510c00115282f61c8941da06b387548",
-    "tested_tree": "373c8a51f721b8702a1febdefa863c60e2bbd8eb",
+    "tested_commit": "db902904fafc109df7c6d7ac465bdcf9550cfdac",
+    "tested_tree": "c52177408beae202f58a06729a3fb7685283ab6f",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_d4eea14.txt",
-    "log_sha256": "f2cc596308eb995ecac40746d645793c100957f02669084e1e8ff7aec4a7f9a6",
-    "overlaps_previous_tests_do_not_add": true
+    "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_db90290.txt",
+    "log_sha256": "25a6a0202cfdcaefcc1f3b55ac1c7c50ab0a1fede3f93e1c52bb1d134126b7e1",
+    "overlaps_previous_tests_do_not_add": true,
+    "execution_note": "Tests ran on unchanged code/test working bytes immediately before this commit; evidence files added afterward"
   },
   "sixth_review": {
     "reviewed_head": "19a4dbafd6da19a16cbd466b738cca48b667148d",
@@ -723,7 +727,10 @@
       "nonrepairable_stop": "source_edges_paid_resume_stopped",
       "completed_qualification": "source_edges_paid_resume_stopped",
       "wrong_ledger": "source_edges_launch_ledger_changed",
-      "wrong_runs": "selection_successor_original_runs_required"
+      "wrong_runs": "selection_successor_original_runs_required",
+      "runs_alias": "read_only_existing_run_required",
+      "pending_effect": "source_edges_paid_resume_stopped",
+      "access_blocked": "source_edges_paid_resume_stopped"
     },
     "model_api_calls": 0,
     "credentials_loaded": false,
@@ -817,6 +824,16 @@
       "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_fd94ffa.txt",
       "log_sha256": "3283145e68311d161432bc92b1e79d7a3e0dcd805058bf25c0fd717f86a20bed",
       "overlaps_previous_tests_do_not_add": true
+    },
+    {
+      "passed": 86,
+      "failed": 0,
+      "tested_commit": "d4eea1445510c00115282f61c8941da06b387548",
+      "tested_tree": "373c8a51f721b8702a1febdefa863c60e2bbd8eb",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_d4eea14.txt",
+      "log_sha256": "f2cc596308eb995ecac40746d645793c100957f02669084e1e8ff7aec4a7f9a6",
+      "overlaps_previous_tests_do_not_add": true
     }
   ],
   "ninth_review": {
@@ -868,6 +885,58 @@
       ],
       "overall_correctness": "patch is incorrect",
       "overall_explanation": "The exact tree-diff checksum matched, the recorded capacity report passed verification, and 16 focused tests passed. The launch checker still permits credential loading after a nonrepairable stop or when the launch checkout resolves to a different ledger. No credentials were loaded and no paid calls were made.",
+      "overall_confidence_score": 0.97
+    }
+  },
+  "tenth_review": {
+    "reviewed_head": "5493f904f99125157887f8b6c9f5c70cff04735a",
+    "session_id": "01a1e042-f767-75f2-838c-30f97dce8382",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T18-30-47-01a1e042-f767-75f2-838c-30f97dce8382.jsonl",
+    "rollout_sha256": "9f1815940d51ad49eba333aed9b19b05bc77c9cef93c2cd8903c09c2cdc17b97",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] Reject stopped runs before approving paid resume",
+          "body": "The pre-Key check permits a completed full run and a full run interrupted with `pending_effect=True`, even though `readiness.run()` only returns a local report or records an unknown-effect stop in those states (`src/ada/agent/readiness.py:447–473`). It also permits `ACCESS_BLOCKED` if the process exits after saving the stop but before reporting sets `done` (`:841–862`), allowing a stopped run to reenter the workflow. Use the same stop classification at pre-Key and paid resume, while preserving key-free inspection and reporting. [Approved stop conditions](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L28) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 78,
+              "end": 82
+            }
+          }
+        },
+        {
+          "title": "[P2] Preflight the runs path exactly as ADA receives it",
+          "body": "If `--runs` uses a symlink alias for the approved directory, the resolved-path comparison passes, but the checker opens the configured path instead of the supplied one. I reproduced this on the ledger copy: the checker cleared the launch, while ADA rejected the same argument with `read_only_existing_run_required` because the historical journal reader disallows symlink ancestors (`src/ada/state/readiness_store.py:56–61`). Pass the actual `runs` and `shared_stage(root)` paths to the read-only session after checking their identities, so path errors stop the launcher before it loads the key. [Launch contract](docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md#L13) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 67,
+              "end": 72
+            }
+          }
+        },
+        {
+          "title": "[P2] Verify the rubric actually supplied to each reviewer",
+          "body": "The admission check only compares the report's rubric digest with the expected digest already printed in the packet. If the host hands a reviewer the retained initial rubric by mistake and the reviewer copies the packet metadata into the report, that report still counts toward unlocking the full run. Have the host review handoff compute and record the digest of the rubric actually supplied to each reviewer, and check that record on admission without passing rubric contents into ADA. [Approved rubric boundary](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L48) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.91,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/state/priority_admission.py",
+            "line_range": {
+              "start": 272,
+              "end": 274
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree-diff SHA-256 matched, and 15 focused tests passed. The paid-launch checker can still clear a stopped run or a storage path ADA rejects, and qualification admission does not verify which rubric the reviewers received.",
       "overall_confidence_score": 0.97
     }
   }
