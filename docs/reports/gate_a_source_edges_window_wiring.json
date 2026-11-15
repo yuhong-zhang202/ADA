@@ -719,13 +719,13 @@
   },
   "capacity_and_copy_reused_reason": "Only host pre-Key checker and targeted tests changed after c25db47; actual runtime implementation hashes and launch-06 freeze match exactly. Retain copy-08 and the exact v6 capacity report; no unaffected matrix rerun.",
   "previous_pre_key_followup_tests": {
-    "passed": 79,
+    "passed": 78,
     "failed": 0,
-    "tested_commit": "fd94ffa7efcf9e444fa07b514ea44896ee768267",
-    "tested_tree": "f1eda1f01c500ae80fbe157bb4faecc44936b23f",
+    "tested_commit": "2e4db200dc876ce6ca4dd462088bb7fd97c2051c",
+    "tested_tree": "f0b2abc7d6d58928e5a4e80579f6de641c7f79c4",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
     "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests.txt",
-    "log_sha256": "3283145e68311d161432bc92b1e79d7a3e0dcd805058bf25c0fd717f86a20bed",
+    "log_sha256": "2254e615e13a2451fead94000d7c1235140e3b1d329f2912d0f9c0b0ab2884bc",
     "overlaps_previous_tests_do_not_add": true
   },
   "seventh_review": {
