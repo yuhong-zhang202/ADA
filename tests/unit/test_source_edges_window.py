@@ -197,7 +197,7 @@ def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypat
 @pytest.mark.parametrize('already_started,stop', [
     (False, None), (True, None), (False, 'source_edges_successor_original_ledger_changed'),
     (True, 'priority_historical_content_changed'), (True, 'priority_new_or_changed_unknown'),
-    (True, 'reference_successor_historical_records_changed')])
+    (True, 'reference_successor_historical_records_changed'), (True, 'priority_request_billing_pending')])
 def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, already_started, stop):
     from ada.adapters.catalog import digest
     from docs.audits import gate_a_selection_launch_source as launch
@@ -206,7 +206,10 @@ def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, alr
     def preflight(root, stage, freeze, runs):
         assert (root, stage, runs) == (tmp_path, launch.ORIGINAL_LEDGER.parent, r.SELECTION_RUNS_DIRECTORY)
         calls.append(freeze)
-        if stop: raise ValueError(stop)
+        if stop and stop != 'priority_request_billing_pending': raise ValueError(stop)
+    monkeypatch.setattr(entry, 'ReadOnlyLedger', lambda *a: SimpleNamespace(
+        close=lambda: None, db=SimpleNamespace(execute=lambda *a: SimpleNamespace(
+            fetchone=lambda: (1,) if stop == 'priority_request_billing_pending' else None))))
     monkeypatch.setattr(entry, 'preflight', preflight)
     monkeypatch.setattr(entry, 'load_freeze', lambda root, path: approved if path == 'approved' else dict(approved, version='wrong'))
     monkeypatch.setattr(entry, 'implementation', lambda root: {})

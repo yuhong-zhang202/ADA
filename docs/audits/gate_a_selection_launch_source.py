@@ -58,11 +58,15 @@ def check(root, expected_head, reviewed_commit, *, source_edges=False):
 
 def source_edges_pre_key(root, freeze_path, plan, reviewed_commit):
     """Check the same --freeze later passed to ADA, while credentials are absent."""
+    from contextlib import closing
     from ada.adapters.catalog import digest
-    from ada.cli_gate_a_priority import load_freeze, require_selection_review, implementation, preflight
+    from ada.cli_gate_a_priority import load_freeze, require_selection_review, implementation, preflight, ReadOnlyLedger
     from ada.state.priority_delivery_runtime import SELECTION_RUNS_DIRECTORY
     freeze = load_freeze(root, freeze_path)
     preflight(root, ORIGINAL_LEDGER.parent, freeze_path, SELECTION_RUNS_DIRECTORY)
+    with closing(ReadOnlyLedger(ORIGINAL_LEDGER.parent)) as ledger:
+        if ledger.db.execute("SELECT 1 FROM requests WHERE status='PENDING' LIMIT 1").fetchone():
+            raise ValueError('priority_request_billing_pending')
     if 'source_edges_successor' in plan:
         window = plan['source_edges_successor']
         if (digest(freeze) != window['bridge']['current_workflow_freeze']
