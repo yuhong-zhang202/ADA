@@ -1,0 +1,43 @@
+{
+  "source": "Approved fresh material author and validator before any business candidate; native developer/tool context agrees; two observed vendor base instruction variants; no rubric or candidate text published",
+  "records": [
+    {
+      "native_session_id": "01a1dfc1-4a8c-7701-9bde-c0491b507ddb",
+      "native_journal_sha256": "458d209e46dea55e0a7ce7b2b904724789fee8801dd5aeacf1983e9e421b97f9",
+      "base_sha256": "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+      "base_provenance": {
+        "type": "model",
+        "model": "gpt-6.1-sol"
+      },
+      "developer_text_sha256": [
+        "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+        "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+        "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+        "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b",
+        "7069a9f039694cd8325c7e2e3dc61f6da1eead8f92d0d42b606edda70ad42515",
+        "6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e"
+      ],
+      "toolset_sha256": "e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975",
+      "memory_mode": "disabled"
+    },
+    {
+      "native_session_id": "01a1dfc3-6ece-7f60-a6d9-36afceebe374",
+      "native_journal_sha256": "19730a935bdaa807c4713f7e7910c754bf9be6204f59c39aa299e730e6dbcfea",
+      "base_sha256": "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "base_provenance": {
+        "type": "model",
+        "model": "gpt-6.1-sol"
+      },
+      "developer_text_sha256": [
+        "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+        "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+        "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+        "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b",
+        "7069a9f039694cd8325c7e2e3dc61f6da1eead8f92d0d42b606edda70ad42515",
+        "6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e"
+      ],
+      "toolset_sha256": "e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975",
+      "memory_mode": "disabled"
+    }
+  ]
+}

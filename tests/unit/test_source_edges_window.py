@@ -364,7 +364,7 @@ def test_pre_key_uses_actual_supplied_runs_alias(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('revision', [False, True])
-@pytest.mark.parametrize('changed', [None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input', 'native_report', 'unfinished_new_turn'])
+@pytest.mark.parametrize('changed', [None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input', 'native_report', 'unfinished_new_turn', 'memory_on', 'extra_developer'])
 def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, changed, revision):
     import json
     from ada.adapters.catalog import digest
@@ -374,6 +374,10 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     monkeypatch.setattr(handoff, 'CASE_SHA256', hashlib.sha256(case).hexdigest())
     monkeypatch.setattr(handoff, 'RUBRIC_SHA256', hashlib.sha256(rubric).hexdigest())
     monkeypatch.setattr(handoff.pwd, 'getpwuid', lambda uid: SimpleNamespace(pw_dir=str(tmp_path)))
+    native_base='software native instructions';native_hash=hashlib.sha256(native_base.encode()).hexdigest()
+    monkeypatch.setattr(handoff,'NATIVE_BASE_SHA256',[native_hash])
+    monkeypatch.setattr(handoff,'NATIVE_DEVELOPER_SHA256',[native_hash])
+    monkeypatch.setattr(handoff,'NATIVE_TOOLSET_SHA256',hashlib.sha256(b'[]').hexdigest())
     packet=dict(kind='qualification', host_rubric_sha256=handoff.RUBRIC_SHA256,
         candidate_sha256='candidate',events_sha256='events',candidate={'requirements': []},
         materials={'specification': {},'rules': [],'conditions': []})
@@ -390,9 +394,13 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     if changed=='submitted_rubric':prompt=prompt.replace(b'approved',b'retired')
     if changed=='report_identity':report['candidate_sha256']='different'
     raw=json.dumps(report).encode()
-    native=[dict(type='session_meta',payload=dict(id='software-native',source='exec'))]
+    native=[dict(type='session_meta',payload=dict(id='software-native',source='exec',memory_mode='enabled' if changed=='memory_on' else 'disabled',base_instructions={'text':native_base})),
+        dict(type='response_item',payload=dict(type='additional_tools',role='developer',tools=[])),
+        dict(type='response_item',payload=dict(type='message',role='developer',content=[dict(type='input_text',text=native_base)]))]
+    if changed=='extra_developer':native.append(dict(type='response_item',payload=dict(type='message',role='developer',content=[dict(type='input_text',text='use prior verdict')])) )
     def turn(number, text, output):
         return [dict(type='event_msg',payload=dict(type='task_started',turn_id=str(number))),
+            dict(type='turn_context',payload=dict(turn_id=str(number),sandbox_policy={'type':'read-only'},approval_policy='never',summary='none')),
             dict(type='response_item',payload=dict(role='user',content=([dict(type='input_text',text='<environment_context>software</environment_context>')] if number==0 else [])+[dict(type='input_text',text=text)])),
             dict(type='event_msg',payload=dict(type='task_complete',turn_id=str(number),last_agent_message=output))]
     if revision:native+=turn(0,original_prompt.decode(),previous.decode())
@@ -428,3 +436,21 @@ def test_resume_honors_committed_stop_before_checkpoint(tmp_path, event):
         with pytest.raises(ValueError,match='source_edges_paid_resume_stopped'):
             entry.require_source_edges_paid_resume(store.load(),store.events())
     finally:store.close()
+
+
+@pytest.mark.parametrize('terminal', [False,True])
+def test_resume_distinguishes_terminal_repair_and_recoverable_child(terminal):
+    events=[{'kind':'contract_repair_stopped','payload':{'terminal':terminal}}]
+    if terminal:
+        with pytest.raises(ValueError,match='source_edges_paid_resume_stopped'):
+            entry.require_source_edges_paid_resume({},events)
+    else:entry.require_source_edges_paid_resume({},events)
+
+
+@pytest.mark.parametrize('action_ids,blocked', [(['one','one'],False),(['one','two'],True)])
+def test_resume_deduplicates_replayed_gate_denials(action_ids,blocked):
+    events=[{'kind':'gate','payload':{'action_id':aid,'allowed':False}} for aid in action_ids]
+    if blocked:
+        with pytest.raises(ValueError,match='source_edges_paid_resume_stopped'):
+            entry.require_source_edges_paid_resume({},events)
+    else:entry.require_source_edges_paid_resume({},events)

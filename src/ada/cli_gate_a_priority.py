@@ -1252,10 +1252,10 @@ def require_source_edges_paid_resume(checkpoint, events, *, allow_local_report=F
                  recovery.WAITING, delivery.WAITING}
     actions={e['id']:e['payload'] for e in events if e['kind']=='action'}
     denials=[e for e in events if e['kind']=='gate' and e['payload'].get('allowed') is False]
-    durable_stop=(any(e['kind']=='model_error' for e in events)
+    durable_stop=(any(e['kind']=='model_error' or (e['kind']=='contract_repair_stopped' and e['payload'].get('terminal')) for e in events)
         or any(e['kind']=='execution' and e['payload'].get('success') is False
             and (e['payload'].get('category')=='ACCESS_BLOCKED' or relations.enabled(checkpoint)) for e in events)
-        or len(denials)>=2 or any(actions.get(e['payload'].get('action_id'),{}).get('origin')=='parent_query_revalidation' for e in denials))
+        or len({e['payload'].get('action_id') for e in denials})>=2 or any(actions.get(e['payload'].get('action_id'),{}).get('origin')=='parent_query_revalidation' for e in denials))
     if (source_edges_report_only(checkpoint) or checkpoint.get('stop_reason') not in resumable or durable_stop):
         raise ValueError('source_edges_paid_resume_stopped')
 

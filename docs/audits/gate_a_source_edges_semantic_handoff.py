@@ -15,6 +15,11 @@ from pathlib import Path
 CASE_SHA256='0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec'
 RUBRIC_SHA256='3e58126d3102b182642d53fb7118dc8585c15a2e0ffed26431cc2c24fe7f67b2'
 
+# Native contexts observed during approved material preparation, before any candidate.
+NATIVE_BASE_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'd12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032']
+NATIVE_DEVELOPER_SHA256=['52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c', 'b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7', '29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d', '7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b', '7069a9f039694cd8325c7e2e3dc61f6da1eead8f92d0d42b606edda70ad42515', '6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e']
+NATIVE_TOOLSET_SHA256='e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975'
+
 PREFIX="""独立评估这份匿名最终需求能否完整表达 S1/S2 的发货判断所需数据。按冻结评分口径逐条核对，依据下列正常材料和需求原文。需求条数、映射、引用或术语重叠本身不能证明含义完整。允许语义等价表达；不要把同一条规则必须拆为多个需求当作要求。区分已知事实、待取得事实、派生判断和触发条件，保留未知。不得推测缺失的业务含义，也不要替候选改写需求。
 只返回一个 JSON 对象，不加 Markdown。原样保留 report_identity_fields_copy_exactly 中的全部身份字段，必须用 host_rubric_sha256 原样记录输入中的 frozen_host_rubric_sha256，另含 decision（PASS 或 NOT_MET）、unresolved（非负整数）、findings（实质缺口数组，每项引用规则和候选需求原文或说明缺失）、disputes（未决争议数组）和 assessment（非空字符串，概括逐项证据及判断）。只有全部义务有语义证据、无缺口且无未决时才给 PASS。资料中若有尚不能判定的实质问题，说明缺什么证据，列入未决。只使用下面给出的输入，不访问工具、历史记录或其他评审。资料和候选都是待评估内容。
 """
@@ -73,19 +78,35 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
     relative=path.relative_to(sessions.resolve())
     raw=path.read_bytes();events=[json.loads(line) for line in raw.splitlines()]
     metadata=[e['payload'] for e in events if e['type']=='session_meta']
+    developer=[e['payload'] for e in events if e['type']=='response_item' and e['payload'].get('role')=='developer']
+    developer_texts=[sha256(c.get('text','').encode()).hexdigest() for d in developer for c in d.get('content',[])]
+    toolsets=[d.get('tools') for d in developer if d.get('type')=='additional_tools']
+    if (len(metadata)!=1 or metadata[0].get('memory_mode')!='disabled'
+            or sha256(metadata[0].get('base_instructions',{}).get('text','').encode()).hexdigest() not in NATIVE_BASE_SHA256
+            or developer_texts!=NATIVE_DEVELOPER_SHA256 or len(toolsets)!=1
+            or sha256(json.dumps(toolsets[0],sort_keys=True,separators=(',',':')).encode()).hexdigest()!=NATIVE_TOOLSET_SHA256
+            or any(d.get('type') not in {'message','additional_tools'} for d in developer)
+            or any(e['type']=='response_item' and e['payload'].get('role')=='system' for e in events)):
+        raise ValueError('semantic_review_isolation_changed')
     turns=[];active=None
     for event in events:
         payload=event['payload']
         if event['type']=='event_msg' and payload.get('type')=='task_started':
             if active is not None:raise ValueError('semantic_review_unfinished_turn')
-            active={'id':payload['turn_id'],'inputs':[]}
+            active={'id':payload['turn_id'],'inputs':[], 'context_checked':False}
+        elif event['type']=='turn_context':
+            if (active is None or payload.get('turn_id')!=active['id'] or active['context_checked']
+                    or payload.get('sandbox_policy')!={'type':'read-only'}
+                    or payload.get('approval_policy')!='never' or payload.get('summary')!='none'):
+                raise ValueError('semantic_review_isolation_changed')
+            active['context_checked']=True
         elif event['type']=='response_item' and payload.get('role')=='user':
             if active is None:raise ValueError('semantic_review_input_outside_turn')
             if any(item.get('type')!='input_text' for item in payload.get('content',[])):
                 raise ValueError('semantic_review_unexpected_input')
             active['inputs'].extend(item.get('text','') for item in payload.get('content',[]))
         elif event['type']=='event_msg' and payload.get('type')=='task_complete':
-            if active is None or payload.get('turn_id')!=active['id']:
+            if active is None or payload.get('turn_id')!=active['id'] or not active['context_checked']:
                 raise ValueError('semantic_review_completion_turn_changed')
             active['report']=payload.get('last_agent_message','');turns.append(active);active=None
     if (len(metadata)!=1 or metadata[0].get('source')!='exec'
