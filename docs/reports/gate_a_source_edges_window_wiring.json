@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "HOST_FROZEN_INPUT_AND_SAME_SHELL_DIRECTORY_SELF_TESTED_DEDICATED_REVIEW_PENDING",
+  "review_status": "UNIFIED_HOST_LAUNCH_SELF_TESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -349,7 +349,10 @@
     "Twenty-first: reject inherited HOME different from system account before preparing/reading private material; host unit fixtures use a local environment view and do not inherit or mutate real HOME/CODEX_HOME",
     "Twenty-first: official agents.enabled=false used for original and resumed semantic review; no-material native probe confirms no delegation tools; only observed new developer/tool hashes accepted, old feature flag probe retained as ineffective",
     "Twenty-second: every first/follow-up input checks the actual frozen packet and original journal prefix before preparing the prompt; optional trace reuses that verified prefix; real SQLite missing run, changed candidate/materials/prefix reject read-only",
-    "Twenty-second: initial and resumed native commands require the existing private_sessions check in the actual launch shell with set -e, before handing input to Codex; no HOME reassignment"
+    "Twenty-second: initial and resumed native commands require the existing private_sessions check in the actual launch shell with set -e, before handing input to Codex; no HOME reassignment",
+    "Twenty-third: frozen packet uses canonical JSON digest equality, preserving Boolean/integer distinction; real SQLite type-substitution regression rejects before preparing input",
+    "Twenty-third: host launch reuses original-turn verification before follow-up submission, derives original session/model from verified native record, rejects wrong original session before output or subprocess; native process is a software stub in tests, journal verifier is real",
+    "Twenty-third: one host launch checks actual home and private input/log parents, exclusively creates 0600 artifacts, submits verified in-memory bytes with fixed native options; existing files/symlinks/public log parents reject before native invocation; no new paid calls or reviewer turns"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -762,7 +765,7 @@
     "copy_ledger_unchanged": true,
     "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-16 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "9a26b2c changes only host handoff, tests and docs. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Fifty-three host tests replace overlapping prior host tests, not cumulative.",
+  "capacity_and_copy_reused_reason": "18c3112 changes only host launch, host tests and docs. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Fifty-nine host tests replace overlapping prior host tests, not cumulative.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -1553,13 +1556,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "9a26b2c5cf1c2caef6dbcd01a138b62ccd51d2a4",
-    "tested_tree": "bcaafc56044a1aa706f902f558a6a3d68cd6ca9d",
-    "passed": 53,
+    "tested_commit": "18c311203ec23fb44322d4d5b043d3f3544bd490",
+    "tested_tree": "847042f1a52eaef22e1df7c45faf6d9eb3cfeab2",
+    "passed": 59,
     "deselected": 66,
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace' -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_9a26b2c.txt",
-    "log_sha256": "7d4bf7c703ec73ebb23dabb41bbf0745aa380a970ebf4729ada220d487efe703",
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_18c3112.txt",
+    "log_sha256": "af3b6ab2dc7bc3a305c80eec23e44f3da1c398ebbc8f526523335507e423dff3",
     "overlaps_prior_full_tests": true
   },
   "current_host_permissions_checked": true,
@@ -1628,6 +1631,16 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace' -q",
       "public_log_path": "docs/reports/gate_a_source_edges_host_tests_df60815.txt",
       "log_sha256": "4213b3638519e7c1db66148cee52cbdb1c53e4233b964553c71da9f13a27dd0c",
+      "overlaps_prior_full_tests": true
+    },
+    {
+      "tested_commit": "9a26b2c5cf1c2caef6dbcd01a138b62ccd51d2a4",
+      "tested_tree": "bcaafc56044a1aa706f902f558a6a3d68cd6ca9d",
+      "passed": 53,
+      "deselected": 66,
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace' -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_9a26b2c.txt",
+      "log_sha256": "7d4bf7c703ec73ebb23dabb41bbf0745aa380a970ebf4729ada220d487efe703",
       "overlaps_prior_full_tests": true
     }
   ],
@@ -1806,6 +1819,59 @@
     ],
     "overall_correctness": "patch is incorrect",
     "overall_explanation": "指定树差异的 SHA-256 一致，v14 容量证据和账本副本通过只读核验；但盲评仍可能在核对冻结候选或实际日志目录之前提交材料。46 项定向测试通过，另 1 项因沙盒没有可写临时目录未能运行；未执行付费流程。",
+    "overall_confidence_score": 0.98
+  },
+  "twentythird_review": {
+    "reviewed_head": "815e653394e74af47361409ec2554744b9c0bc2b",
+    "review_target": "63c4e9fba584e04dbefc50193d410ecca17ee203",
+    "review_session_id": "01a1e114-4940-71c3-8622-0fef682fcb45",
+    "parent_session_id": "01a1e114-4723-7092-b55f-2e83a76ecfa2",
+    "review_rollout_path": "2026/11/15/rollout-2026-11-15T22-19-25-01a1e114-4940-71c3-8622-0fef682fcb45.jsonl",
+    "review_rollout_sha256": "f9529693ea4233f17ace9efa965619e4e28a7c3c2382754f1fa4714571b90aac",
+    "review_log_sha256": "b74908243d301433c1e31302db0d8debdf2f15e8cfc9bd969916db7214a4a402",
+    "findings": [
+      {
+        "title": "[P2] 用规范化 JSON 摘要核对冻结候选包",
+        "body": "`frozen_events()` 用 Python 字典相等性比较候选包，无法区分 JSON 中的 `true` 和 `1`。我用本窗口实际来源条件和合成冻结事件验证：把一个条件的布尔值改成整数后，候选包摘要已改变，但检查仍通过，`prepare()` 随后会把修改后的条件交给评审。准入会因摘要不同拒绝报告，但受限评审机会已经用掉。请比较冻结载荷和传入包的规范化 JSON 摘要，并补上类型变化的回归测试。[AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.99,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 50,
+            "end": 53
+          }
+        }
+      },
+      {
+        "title": "[P2] 提交复核材料前核对原评审会话",
+        "body": "如果操作者在 `exec resume` 中误用另一位评审的会话 ID，启动前的 `private_sessions()` 只核验目录，不核验会话与原报告的绑定。另一位评审会先收到不属于自己的原报告和复核理由，并用掉一次复核；`verify()` 事后拒绝回执也无法撤销。请在启动前复用原轮次核验，确认所选会话只完成了与本任务及原报告匹配的首轮，再提交复核输入。[批准方案:25](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.97,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md",
+          "line_range": {
+            "start": 102,
+            "end": 102
+          }
+        }
+      },
+      {
+        "title": "[P2] 独占创建私有的盲评输出日志",
+        "body": "固定命令保护了原生会话目录，却用 `>` 直接打开 `$ada_review_log`。本机无业务材料探测日志证实，Codex 会把收到的提示写到这个输出流。若路径指向目录内一个链接到外部可读文件的旧日志，重定向会跟随链接，而 `umask 077` 不会收紧现有文件的权限，评分和候选就可能落到未核验的位置。请复用实际父目录检查，并以独占、`0600` 的方式创建日志后再启动评审。[AGENTS.md:51](AGENTS.md#L51)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md",
+          "line_range": {
+            "start": 99,
+            "end": 99
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "指定两棵 Git 树的差异 SHA-256 与给定值一致。补丁仍可能把与冻结包不一致的材料送审，且未在提交前核对复核会话和输出日志的实际落点。重跑的 48 项定向测试通过，另有 26 项因沙盒没有可写临时目录而未能执行；未运行付费流程。",
     "overall_confidence_score": 0.98
   }
 }
