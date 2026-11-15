@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "HOST_REAL_PATH_FIX_SELF_TESTED_DEDICATED_REVIEW_PENDING",
+  "review_status": "HOST_INPUT_DIRECTORY_FIX_PENDING_REVIEW_RUNTIME_EVIDENCE_UNCHANGED",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -1555,5 +1555,31 @@
     "log_sha256": "bb5fba9a49f2f1e4c07d8c2f7cf923683d82b2b28915d5086406b2fe09db2997",
     "overlaps_prior_full_tests": true
   },
-  "current_host_permissions_checked": true
+  "current_host_permissions_checked": true,
+  "nineteenth_review": {
+    "reviewed_head": "c81ec091899592d52fe0e0adbbb0538799de44df",
+    "session_id": "01a1e0e2-b1ae-79b1-a0fc-6e41a4b3f83d",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T21-25-15-01a1e0e2-b1ae-79b1-a0fc-6e41a4b3f83d.jsonl",
+    "rollout_sha256": "72520453774d692561a32aadd0bf9f5fae483c0ba83f9b2cfe86114410b9f5d8",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] 写入盲评输入前检查输出文件的 ACL",
+          "body": "在 macOS 上，如果 `--input` 指向其他账号可访问、且配置了可继承读取权限的目录，新文件即使显示为 `0600`，仍可能继承允许其他账号读取的 ACL（macOS `chmod(1)` 的 `file_inherit`）。这里检查的是原生会话目录，不是 `--input` 的实际输出位置，因此完整评分表和候选可能在提交盲评前就被读到。当前记录的私有目录未发现额外 ACL；请将输出限定在经核验的私有目录，或在写入正文前检查新文件的实际 ACL。[AGENTS.md:51](AGENTS.md#L51)",
+          "confidence_score": 0.95,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 200,
+              "end": 203
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "盲评输入的输出路径仍存在有条件的权限缺口。指定树差异的 SHA-256 一致，46 项定向测试、v14 容量证据核验及账本副本只读预检通过；未执行付费流程。",
+      "overall_confidence_score": 0.94
+    }
+  }
 }

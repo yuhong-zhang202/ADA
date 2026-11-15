@@ -77,14 +77,15 @@ def prepare(materials, packet, task_id, *, previous_report=None, revision_basis=
     return (PREFIX+'\n'+json.dumps(review_input,ensure_ascii=False,indent=2)+'\n').encode()
 
 
-def private_sessions():
-    """Require an owner-only native-log directory before handling grading input.
+def private_directory(directory):
+    """Require an owner-only actual directory before handling grading input.
 
     The operator configures directory permissions, not this read-only verifier.
-    Native files may be 0644 inside this inaccessible directory. The actual host
+    Native files may be 0644 inside this inaccessible directory. Input files
+    use exclusive 0600 creation in an equally private directory. The actual host
     ACL is also recorded in the execution receipt; no account settings change.
     """
-    sessions=(Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex/sessions').resolve()
+    sessions=Path(directory).resolve()
     info=sessions.stat()
     if info.st_uid!=os.getuid() or info.st_mode & 0o077:
         raise PermissionError('semantic_review_private_sessions_required')
@@ -95,6 +96,10 @@ def private_sessions():
         if len(listing.splitlines())!=1:
             raise PermissionError('semantic_review_private_sessions_acl_required')
     return sessions.resolve()
+
+
+def private_sessions():
+    return private_directory(Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex/sessions')
 
 
 def verify(materials, packet, input_bytes, report_bytes, session_journal, *, previous_report=None, revision_basis=None):
@@ -198,8 +203,9 @@ def main():
     if args.mode=='prepare':
         if not args.task_id:parser.error('prepare requires --task-id')
         private_sessions()
+        target=private_directory(args.input.parent)/args.input.name
         prepared=prepare(args.materials,packet,args.task_id,previous_report=previous,revision_basis=basis)
-        with os.fdopen(os.open(args.input,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
+        with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
             stream.write(prepared)
     else:
         if args.report is None or args.receipt is None or args.session_journal is None:parser.error('verify requires --report, --receipt and --session-journal')

@@ -514,3 +514,28 @@ def test_native_directory_acl_is_rejected_despite_private_mode(tmp_path,monkeypa
             handoff.private_sessions()
     finally:subprocess.run(['/bin/chmod','-N',str(sessions.resolve())],check=True)
     assert handoff.private_sessions()==sessions.resolve()
+
+
+@pytest.mark.parametrize('unsafe',['public_mode','inherited_acl'])
+def test_review_input_rejects_unsafe_output_before_material_creation(tmp_path,monkeypatch,unsafe):
+    import subprocess
+    import sys
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    if unsafe=='inherited_acl' and sys.platform!='darwin':pytest.skip('macOS ACL inheritance')
+    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
+    (tmp_path/'.codex/sessions').mkdir(parents=True,mode=0o700)
+    destination=tmp_path/'output';destination.mkdir(mode=0o700)
+    if unsafe=='public_mode':destination.chmod(0o755)
+    else:subprocess.run(['/bin/chmod','+a','everyone allow read,file_inherit',str(destination)],check=True)
+    packet=tmp_path/'packet.json';packet.write_text('{}');output=destination/'private-input.txt'
+    monkeypatch.setattr(sys,'argv',['handoff','prepare','--materials',str(tmp_path),'--packet',str(packet),
+        '--input',str(output),'--task-id','software'])
+    calls=[]
+    def prepare(*args,**kwargs):calls.append(True);return b'private scoring fixture'
+    monkeypatch.setattr(handoff,'prepare',prepare)
+    try:
+        with pytest.raises(PermissionError,match='private_sessions'):
+            handoff.main()
+        assert not calls and not output.exists()
+    finally:
+        if unsafe=='inherited_acl':subprocess.run(['/bin/chmod','-N',str(destination)],check=True)
