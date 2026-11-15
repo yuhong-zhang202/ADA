@@ -163,8 +163,16 @@ def test_semantic_report_must_echo_frozen_host_rubric(rubric):
                   task_id='independent', revision=0, started_event_id='start', packet_sha256=digest(packet),
                   authority='host_operator_attested_external_task_completion', report_text=raw,
                   report_sha256=hashlib.sha256(raw.encode()).hexdigest())}]
+    events[-1]['payload']['input_receipt'] = dict(authority='host_operator_verified_native_review_input',
+        task_id='independent',revision=0,packet_sha256=digest(packet),candidate_sha256=packet['candidate_sha256'],
+        events_sha256=packet['events_sha256'],actual_rubric_sha256=packet['host_rubric_sha256'],
+        report_sha256=hashlib.sha256(raw.encode()).hexdigest(),previous_report_sha256=None,revision_basis_sha256=digest(None),
+        actual_input_sha256='a'*64,session_journal_sha256='b'*64,session_id='software-native')
     if rubric == 'approved-rubric':
         assert len(admission._review_records(packet, events)[0]) == 1
+        del events[-1]['payload']['input_receipt']
+        with pytest.raises(ValueError, match='actual_input_receipt_required'):
+            admission._review_records(packet, events)
     else:
         with pytest.raises(ValueError, match='review_rubric_changed'):
             admission._review_records(packet, events)
@@ -355,26 +363,42 @@ def test_pre_key_uses_actual_supplied_runs_alias(tmp_path, monkeypatch):
         launch.source_edges_pre_key(tmp_path, 'unused', {}, 'a'*40, p.QUALIFICATION, runs=alias)
 
 
-@pytest.mark.parametrize('changed', [None, 'rubric_file', 'submitted_rubric', 'report_identity'])
-def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, changed):
+@pytest.mark.parametrize('revision', [False, True])
+@pytest.mark.parametrize('changed', [None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input', 'native_report'])
+def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, changed, revision):
     import json
+    from ada.adapters.catalog import digest
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     case=b'{"software_case": true}';rubric=b'{"software_rubric": "approved"}'
     (tmp_path/'case.json').write_bytes(case);(tmp_path/'host-rubric.json').write_bytes(rubric)
     monkeypatch.setattr(handoff, 'CASE_SHA256', hashlib.sha256(case).hexdigest())
     monkeypatch.setattr(handoff, 'RUBRIC_SHA256', hashlib.sha256(rubric).hexdigest())
+    monkeypatch.setattr(handoff.pwd, 'getpwuid', lambda uid: SimpleNamespace(pw_dir=str(tmp_path)))
     packet=dict(kind='qualification', host_rubric_sha256=handoff.RUBRIC_SHA256,
         candidate_sha256='candidate',events_sha256='events',candidate={'requirements': []},
         materials={'specification': {},'rules': [],'conditions': []})
     prompt=handoff.prepare(tmp_path,packet,'software-task')
+    original=json.loads(prompt.decode()[len(handoff.PREFIX)+1:])['report_identity_fields_copy_exactly']
+    original.update(decision='NOT_MET',findings=['software omission'],disputes=[],unresolved=1,assessment='software only')
+    previous=json.dumps(original).encode() if revision else None
+    basis=[dict(report_sha256=hashlib.sha256(previous).hexdigest(),path='/findings/0',
+        issue_sha256=digest('software omission'),resolution='software reconsideration')] if revision else None
+    if revision:prompt=handoff.prepare(tmp_path,packet,'software-task',previous_report=previous,revision_basis=basis)
     report=json.loads(prompt.decode()[len(handoff.PREFIX)+1:])['report_identity_fields_copy_exactly']
     if changed=='rubric_file':(tmp_path/'host-rubric.json').write_text('{"old_rubric":true}')
     if changed=='submitted_rubric':prompt=prompt.replace(b'approved',b'retired')
     if changed=='report_identity':report['candidate_sha256']='different'
     raw=json.dumps(report).encode()
+    native=[dict(type='session_meta',payload=dict(id='software-native',source='exec'))]
+    if revision:native.append(dict(type='event_msg',payload=dict(type='task_complete',last_agent_message=previous.decode())))
+    native += [dict(type='response_item',payload=dict(role='user',content=[dict(type='input_text',text=prompt.decode().replace('approved','retired') if changed=='native_input' else prompt.decode())])),
+        dict(type='event_msg',payload=dict(type='task_complete',last_agent_message='{}' if changed=='native_report' else raw.decode()))]
+    journal=tmp_path/'.codex/sessions/2026/11/15/rollout-software-native.jsonl';journal.parent.mkdir(parents=True)
+    journal.write_text('\n'.join(json.dumps(v) for v in native))
     if changed:
-        with pytest.raises(ValueError):handoff.verify(tmp_path,packet,prompt,raw)
+        with pytest.raises(ValueError):handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis)
     else:
-        receipt=handoff.verify(tmp_path,packet,prompt,raw)
+        receipt=handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis)
         assert receipt['actual_rubric_sha256']==handoff.RUBRIC_SHA256
         assert receipt['actual_input_sha256']==hashlib.sha256(prompt).hexdigest()
+        assert receipt['session_journal_sha256']==hashlib.sha256(journal.read_bytes()).hexdigest()

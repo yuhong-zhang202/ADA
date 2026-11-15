@@ -60,9 +60,8 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
     """Check the same freeze/unit/resume later passed to ADA, before credentials."""
     from ada.adapters.catalog import digest
     from ada.cli_gate_a import shared_stage
-    from ada.cli_gate_a_priority import session, require_selection_review, implementation
+    from ada.cli_gate_a_priority import session, require_selection_review, implementation, require_source_edges_paid_resume
     from ada.state import priority_delivery_runtime as runtime, priority_delivery_budget as policy
-    from ada.state import readiness_recovery, gate_a_delivery
     if unit not in {policy.QUALIFICATION, policy.FULL}:
         raise ValueError('source_edges_launch_unit_required')
     stage = shared_stage(root)
@@ -79,11 +78,7 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
         policy._prerequisites(unit, runtime._checked(ledger)[2], runtime._admissions(ledger), ledger.plan['priority_policy'])
         if resume:
             checkpoint = contexts[unit]['store'].load() or {}
-            resumable = {None, 'PAUSED_CHECKPOINT', 'WAITING_INDEPENDENT_ACCEPTANCE_REVIEW',
-                         readiness_recovery.WAITING, gate_a_delivery.WAITING}
-            if (checkpoint.get('done') or checkpoint.get('pending_effect')
-                    or checkpoint.get('stop_reason') not in resumable):
-                raise ValueError('source_edges_paid_resume_stopped')
+            require_source_edges_paid_resume(checkpoint)
     if 'source_edges_successor' in plan:
         window = plan['source_edges_successor']
         if (digest(freeze) != window['bridge']['current_workflow_freeze']

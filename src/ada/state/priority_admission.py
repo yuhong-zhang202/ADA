@@ -272,6 +272,27 @@ def _review_records(packet,events):
             if ('host_rubric_sha256' in packet
                     and report.get('host_rubric_sha256') != packet['host_rubric_sha256']):
                 raise ValueError('priority_review_rubric_changed')
+            if 'host_rubric_sha256' in packet:
+                receipt=p.get('input_receipt')
+                expected={'authority':'host_operator_verified_native_review_input',
+                    'task_id':key[0], 'revision':rev, 'packet_sha256':digest(packet),
+                    'candidate_sha256':packet['candidate_sha256'], 'events_sha256':packet['events_sha256'],
+                    'actual_rubric_sha256':packet['host_rubric_sha256'], 'report_sha256':p['report_sha256'],
+                    'previous_report_sha256':start['payload'].get('previous_report_sha256'),
+                    'revision_basis_sha256':digest(start['payload'].get('revision_basis'))}
+                if (not isinstance(receipt,dict) or any(receipt.get(k)!=v for k,v in expected.items())
+                        or not isinstance(receipt.get('session_id'),str) or not receipt['session_id']
+                        or any(not isinstance(receipt.get(k),str) or len(receipt[k])!=64
+                            or any(c not in '0123456789abcdef' for c in receipt[k])
+                            for k in ('actual_input_sha256','session_journal_sha256'))):
+                    raise ValueError('priority_review_actual_input_receipt_required')
+                # The trusted host verifies native input; ADA stores only hashes,
+                # never rubric/session contents. Original reviewers are distinct;
+                # a follow-up belongs to the same original native session.
+                prior=completed.get((key[0],0))
+                if ((rev==1 and receipt['session_id']!=prior['input_receipt']['session_id'])
+                        or (rev==0 and any(receipt['session_id']==v['input_receipt']['session_id'] for v in initial))):
+                    raise ValueError('priority_review_session_changed_or_reused')
             completed[key]=p;reports.append(copy.deepcopy(p));latest[key[0]]=p
             if rev==0:initial.append(p)
     return reports,latest,set(starts)-set(completed)
@@ -298,7 +319,7 @@ def begin_review(ledger,task_id,*,revision=0,previous_report_sha256=None,revisio
     return store.append(Identity(),'priority_review_started',payload)
 
 
-def complete_review(ledger,task_id,report_bytes,*,expected_report_sha256):
+def complete_review(ledger,task_id,report_bytes,*,expected_report_sha256,input_receipt=None):
     packet=qualification_packet(ledger);store=_context(ledger,packet['run_id'])['store']
     if (not isinstance(report_bytes,bytes) or not 1<=len(report_bytes)<=1048576
             or hashlib.sha256(report_bytes).hexdigest()!=expected_report_sha256):
@@ -310,6 +331,7 @@ def complete_review(ledger,task_id,report_bytes,*,expected_report_sha256):
     payload={'task_id':task_id,'revision':revision,'started_event_id':starts[0]['id'],'packet_sha256':digest(packet),
         'report_text':report_bytes.decode(),'report_sha256':expected_report_sha256,
         'authority':'host_operator_attested_external_task_completion'}
+    if input_receipt is not None:payload['input_receipt']=copy.deepcopy(input_receipt)
     old=[e for e in events if e['kind']=='priority_review_completed' and e['payload']['task_id']==task_id
          and e['payload'].get('revision',0)==revision]
     if old:

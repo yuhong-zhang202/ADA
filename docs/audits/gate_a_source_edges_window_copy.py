@@ -286,6 +286,21 @@ def main():
                         'requirements','ada','0'*64,Reservation(**policy.amount(100000))),
                         'selection_successor_software_only')
                 assert ledger.usage() == usage
+        # Exercise the actual paid session, not only the outer shell checker.
+        paid_resume_stops={}
+        for label, fields in [('access_blocked',{'stop_reason':'ACCESS_BLOCKED'}),
+                              ('pending_effect',{'pending_effect':True}), ('done',{'done':True})]:
+            with closing(ReadinessStore(runs,current)) as stopped:
+                stopped.save(dict(manifest=manifest,**fields))
+            try:
+                with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
+                                   run_unit=policy.QUALIFICATION,resume=True):
+                    raise AssertionError('stopped_paid_resume_allowed')
+            except ValueError as exc:
+                assert str(exc)=='source_edges_paid_resume_stopped'
+                paid_resume_stops[label]=str(exc)
+        with closing(ReadinessStore(runs,current)) as stopped:
+            stopped.connection.execute('DELETE FROM checkpoint');stopped.connection.commit()
         # A different normal case cannot reuse the approved freeze, even if its hash is updated.
         tampered=json.loads(freeze.read_bytes())
         tampered['qualification']=tampered['source_edges_successor']['old_freeze']['qualification']
@@ -313,6 +328,7 @@ def main():
             'same_run_settled_slot_reused_without_second_charge':True,'synthetic_settlement_only_on_copy':True,
             'recovery_reuses_ledger_review_attestation':True,
             'recovery_without_api_credential':True,
+            'actual_paid_session_stop_checks':paid_resume_stops,
             'registration_without_credential_rejected_without_writing':no_credential,
             'registration_with_changed_manifest_rejected_without_writing':changed_manifest,
             'amendment_without_independent_review_verification_rejected_without_writing':True,

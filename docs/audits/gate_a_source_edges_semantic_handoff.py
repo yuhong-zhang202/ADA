@@ -7,6 +7,8 @@ admission. The operator remains the trusted external-task witness.
 from hashlib import sha256
 from ada.adapters.catalog import digest
 import argparse
+import os
+import pwd
 import json
 from pathlib import Path
 
@@ -18,7 +20,7 @@ PREFIX="""独立评估这份匿名最终需求能否完整表达 S1/S2 的发货
 """
 
 
-def prepare(materials, packet, task_id):
+def prepare(materials, packet, task_id, *, previous_report=None, revision_basis=None):
     case=(materials/'case.json').read_bytes()
     rubric=(materials/'host-rubric.json').read_bytes()
     if sha256(case).hexdigest()!=CASE_SHA256:
@@ -32,6 +34,17 @@ def prepare(materials, packet, task_id):
     binding = {k: packet[k] for k in ('candidate_sha256', 'events_sha256', 'host_rubric_sha256')}
     binding.update(task_id=task_id, reviewer_kind='independent_semantic_review',
                    packet_sha256=digest(packet), revision=0, previous_report_sha256=None, revision_basis=None)
+    if previous_report is not None:
+        from ada.state.priority_admission import _basis
+        old=json.loads(previous_report)
+        if (old.get('task_id')!=task_id or old.get('revision',0)!=0
+                or any(old.get(k)!=binding[k] for k in ('candidate_sha256','events_sha256','packet_sha256','host_rubric_sha256'))):
+            raise ValueError('semantic_review_previous_report_changed')
+        previous_sha=sha256(previous_report).hexdigest()
+        _basis(revision_basis, {'report_text':previous_report.decode(), 'report_sha256':previous_sha})
+        binding.update(revision=1, previous_report_sha256=previous_sha, revision_basis=revision_basis)
+    elif revision_basis is not None:
+        raise ValueError('semantic_review_previous_report_required')
     review_input={
         'report_identity_fields_copy_exactly': binding,
         'frozen_host_rubric_sha256': sha256(rubric).hexdigest(),
@@ -40,22 +53,45 @@ def prepare(materials, packet, task_id):
         'frozen_host_rubric':json.loads(rubric),
         'anonymous_final_requirements':packet['candidate']['requirements'],
     }
+    if previous_report is not None:
+        review_input['same_reviewers_original_report']=json.loads(previous_report)
+        review_input['requested_targeted_recheck']=revision_basis
     return (PREFIX+'\n'+json.dumps(review_input,ensure_ascii=False,indent=2)+'\n').encode()
 
 
-def verify(materials, packet, input_bytes, report_bytes):
+def verify(materials, packet, input_bytes, report_bytes, session_journal, *, previous_report=None, revision_basis=None):
     report=json.loads(report_bytes)
-    expected=prepare(materials, packet, report['task_id'])
+    expected=prepare(materials, packet, report['task_id'], previous_report=previous_report, revision_basis=revision_basis)
     if input_bytes != expected:
         raise ValueError('semantic_review_actual_input_changed')
     identity=json.loads(expected.decode()[len(PREFIX)+1:])['report_identity_fields_copy_exactly']
     if any(report.get(k) != v for k,v in identity.items()):
         raise ValueError('semantic_review_report_identity_changed')
-    return dict(authority='host_operator_attested_exact_external_review_input',
-        task_id=report['task_id'], packet_sha256=digest(packet),
-        actual_input_sha256=sha256(input_bytes).hexdigest(),
-        actual_rubric_sha256=packet['host_rubric_sha256'],
-        report_sha256=sha256(report_bytes).hexdigest())
+    # Read the native app journal, not an operator-created copy of the prompt.
+    sessions=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex/sessions'
+    path=Path(session_journal).resolve()
+    relative=path.relative_to(sessions.resolve())
+    raw=path.read_bytes();events=[json.loads(line) for line in raw.splitlines()]
+    metadata=[e['payload'] for e in events if e['type']=='session_meta']
+    completed=[e['payload'] for e in events if e['type']=='event_msg' and e['payload'].get('type')=='task_complete']
+    user_texts=[item.get('text','') for e in events if e['type']=='response_item' and e['payload'].get('role')=='user'
+        for item in e['payload'].get('content',[]) if item.get('type')=='input_text']
+    if (len(metadata)!=1 or metadata[0].get('source')!='exec'
+            or not path.name.endswith('-'+metadata[0]['id']+'.jsonl')
+            or len(completed)!=identity['revision']+1 or not user_texts
+            or user_texts[-1].strip()!=expected.decode().strip()
+            or completed[-1].get('last_agent_message','').strip()!=report_bytes.decode().strip()
+            or any(e['type']=='response_item' and e['payload'].get('type') in {'function_call','custom_tool_call','web_search_call'} for e in events)):
+        raise ValueError('semantic_review_native_session_changed')
+    if previous_report is not None and completed[0].get('last_agent_message','').strip()!=previous_report.decode().strip():
+        raise ValueError('semantic_review_original_session_changed')
+    return dict(authority='host_operator_verified_native_review_input',
+        task_id=report['task_id'], revision=identity['revision'], packet_sha256=digest(packet),
+        candidate_sha256=packet['candidate_sha256'], events_sha256=packet['events_sha256'],
+        previous_report_sha256=identity['previous_report_sha256'], revision_basis_sha256=digest(revision_basis),
+        actual_input_sha256=sha256(input_bytes).hexdigest(), actual_rubric_sha256=packet['host_rubric_sha256'],
+        report_sha256=sha256(report_bytes).hexdigest(), session_id=metadata[0]['id'],
+        session_journal_path=str(relative), session_journal_sha256=sha256(raw).hexdigest())
 
 
 if __name__=='__main__':
@@ -67,11 +103,16 @@ if __name__=='__main__':
     parser.add_argument('--task-id')
     parser.add_argument('--report',type=Path)
     parser.add_argument('--receipt',type=Path)
+    parser.add_argument('--session-journal',type=Path)
+    parser.add_argument('--previous-report',type=Path)
+    parser.add_argument('--revision-basis',type=Path)
     args=parser.parse_args();packet=json.loads(args.packet.read_bytes())
+    previous=args.previous_report.read_bytes() if args.previous_report else None
+    basis=json.loads(args.revision_basis.read_bytes()) if args.revision_basis else None
     if args.mode=='prepare':
         if not args.task_id:parser.error('prepare requires --task-id')
-        with args.input.open('xb') as stream:stream.write(prepare(args.materials,packet,args.task_id))
+        with args.input.open('xb') as stream:stream.write(prepare(args.materials,packet,args.task_id,previous_report=previous,revision_basis=basis))
     else:
-        if args.report is None or args.receipt is None:parser.error('verify requires --report and --receipt')
-        receipt=verify(args.materials,packet,args.input.read_bytes(),args.report.read_bytes())
+        if args.report is None or args.receipt is None or args.session_journal is None:parser.error('verify requires --report, --receipt and --session-journal')
+        receipt=verify(args.materials,packet,args.input.read_bytes(),args.report.read_bytes(),args.session_journal,previous_report=previous,revision_basis=basis)
         with args.receipt.open('x') as stream:json.dump(receipt,stream,indent=2)

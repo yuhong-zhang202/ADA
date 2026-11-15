@@ -1232,6 +1232,16 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
         raise
 
 
+
+def require_source_edges_paid_resume(checkpoint):
+    """The fixed window may resume only unfinished work or explicit review pauses."""
+    from ada.state import readiness_recovery as recovery
+    resumable = {None, 'PAUSED_CHECKPOINT', 'WAITING_INDEPENDENT_ACCEPTANCE_REVIEW',
+                 recovery.WAITING, delivery.WAITING}
+    if (checkpoint.get('done') or checkpoint.get('pending_effect')
+            or checkpoint.get('stop_reason') not in resumable):
+        raise ValueError('source_edges_paid_resume_stopped')
+
 @contextmanager
 def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_unit=None, resume=False):
     if mutate:
@@ -1285,6 +1295,8 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
                 if mutate: ledger.amend_plan(proposed, runtime.SOURCE_EDGES_AUTHORIZATION)
             runtime._checked(ledger)
             runtime._admissions(ledger)
+            if mutate and resume and run_unit is not None and run_unit in contexts:
+                require_source_edges_paid_resume(contexts[run_unit]['store'].load() or {})
             yield ledger, freeze, contexts
             return
         if 'selection_successor' in freeze:
@@ -1527,7 +1539,7 @@ def review_context(contexts, kind):
 
 def review(ledger, contexts, kind, operation, *, output=None, task_id=None, report=None,
            report_sha256=None, candidate=None, mappings=None, revision=0,
-           previous_report_sha256=None, revision_basis=None):
+           previous_report_sha256=None, revision_basis=None, review_input_receipt=None):
     from ada.state import readiness_review as acceptance
     from ada.state import readiness_recovery as recovery
     from ada.domain.acceptance_plan import build_acceptance_candidate
@@ -1577,7 +1589,8 @@ def review(ledger, contexts, kind, operation, *, output=None, task_id=None, repo
     elif operation == 'complete':
         raw = read_bytes(report)
         if kind == 'qualification':
-            event = admission.complete_review(ledger, task_id, raw, expected_report_sha256=report_sha256)
+            event = admission.complete_review(ledger, task_id, raw, expected_report_sha256=report_sha256,
+                input_receipt=json.loads(read_bytes(review_input_receipt)) if review_input_receipt else None)
         elif kind == 'requirements':
             event = delivery.complete_review(source, store, task_id, raw, expected_report_sha256=report_sha256, **kwargs)
         elif kind == 'recovery':
@@ -1616,7 +1629,7 @@ def main(argv=None):
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--previous-freeze', type=Path)
     for name in ('environment', 'corpus', 'grants', 'qualification-case', 'qualification-corpus',
-                 'qualification-grants', 'output', 'report', 'candidate', 'mappings', 'revision-basis'):
+                 'qualification-grants', 'output', 'report', 'candidate', 'mappings', 'revision-basis', 'review-input-receipt'):
         parser.add_argument('--' + name, type=Path)
     parser.add_argument('--enterprise')
     parser.add_argument('--kind', choices=['qualification', 'requirements', 'recovery', 'acceptance'])
@@ -1677,7 +1690,8 @@ def main(argv=None):
                 result = review(ledger, contexts, args.kind, args.review_operation, output=args.output,
                     task_id=args.task_id, report=args.report, report_sha256=args.report_sha256,
                     candidate=args.candidate, mappings=args.mappings, revision=args.revision,
-                    previous_report_sha256=args.previous_report_sha256, revision_basis=args.revision_basis)
+                    previous_report_sha256=args.previous_report_sha256, revision_basis=args.revision_basis,
+                    review_input_receipt=args.review_input_receipt)
     print(json.dumps(result, ensure_ascii=False))
     # Console entry points pass this value to sys.exit(). JSON belongs on stdout;
     # successful command execution is separate from the reported admission state.
