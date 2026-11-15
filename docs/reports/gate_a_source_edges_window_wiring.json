@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "THIRTYTHIRD_FINDING_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "THIRTYFOURTH_FINDING_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -373,7 +373,8 @@
     "Thirty-first: launch checks write/search access for the native current UTC journal destination or verified original resumed journal, plus the fixed account index and directory, before claiming; verify remains read-only. Actual temporary read-only day/index/file cases stop without claim or output. No retry or background monitoring added.",
     "Thirty-second: correct the author UTC assumption using the actual pre-existing material-free native journal: 2026-11-15T23:04:25Z wrote under 2026/11/16 on the fixed Berlin host. Compute the destination in Europe/Berlin, independent of inherited TZ overrides; regression distinguishes writable previous UTC day from read-only actual local day.",
     "Thirty-second: require expected destination types before write-access checks: calendar/nearest ancestor must be a directory, an existing index or resumed journal must be a regular file. Writable wrong types reject before claim.",
-    "Thirty-third: one NATIVE_INDEX_SUFFIXES tuple defines the fixed SQLite main/WAL/SHM/journal family for both symlink rejection and launch type/access checks. Existing files must be regular and readable/writable; absent files require the writable/searchable parent. Real temporary companion-directory/read-only/write-only cases stop before claim; normal read-write companions pass. No retry mechanism added."
+    "Thirty-third: one NATIVE_INDEX_SUFFIXES tuple defines the fixed SQLite main/WAL/SHM/journal family for both symlink rejection and launch type/access checks. Existing files must be regular and readable/writable; absent files require the writable/searchable parent. Real temporary companion-directory/read-only/write-only cases stop before claim; normal read-write companions pass. No retry mechanism added.",
+    "Thirty-fourth: the same destination-access check requires readable+writable files and readable+writable+searchable directories, matching both native writing and subsequent glob discovery. Real temporary day directory mode 0300 rejects before claim and output. No additional checking layer or retries."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -1577,13 +1578,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "630c3b3269f5bf91b0b37390ba6069bbd55c56f3",
-    "tested_tree": "60c5b7e2d56a86cfcbef2a35e20f9e5cd5a60d3c",
-    "passed": 124,
+    "tested_commit": "7016b307a0e6a3aeb2986b403fa8d625bac0f1a6",
+    "tested_tree": "dbc3ddc33e2738d718507ac7006269e51ebd0684",
+    "passed": 125,
     "deselected": 66,
     "failed": 0,
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_630c3b3.txt",
-    "log_sha256": "a6dcc6e9e50e329d2af002e9011127db14fb2a917a8184498d89e3a6e32b3809",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_7016b30.txt",
+    "log_sha256": "567ac53c5e47f45f852da87eedee0c76fe8c8a3b24a9d37ee3954f12c2378ebc",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
     "overlaps_previous_tests_do_not_add": true,
     "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
@@ -2278,6 +2279,18 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
       "overlaps_previous_tests_do_not_add": true,
       "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
+    },
+    {
+      "tested_commit": "630c3b3269f5bf91b0b37390ba6069bbd55c56f3",
+      "tested_tree": "60c5b7e2d56a86cfcbef2a35e20f9e5cd5a60d3c",
+      "passed": 124,
+      "deselected": 66,
+      "failed": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_630c3b3.txt",
+      "log_sha256": "a6dcc6e9e50e329d2af002e9011127db14fb2a917a8184498d89e3a6e32b3809",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "overlaps_previous_tests_do_not_add": true,
+      "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
     }
   ],
   "twentyninth_review": {
@@ -2662,6 +2675,40 @@
     "context": "actual approved host permission context; metadata/access checks only",
     "runtime_matches_launch14": true,
     "account_files_modified": false,
+    "bailian_requests": 0
+  },
+  "thirtyfourth_review": {
+    "reviewed_head": "aa35ade4b19b60b0942ae610fd1091b4648364bb",
+    "review_target": "b5a6f2dc710d395888cc179693a48dbae55fc116",
+    "review_session_id": "01a1e19a-d082-7ee3-bf56-c4123d9ce39f",
+    "parent_session_id": "01a1e19a-cee1-77f0-abfe-b6dbe343183e",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T00-46-21-01a1e19a-d082-7ee3-bf56-c4123d9ce39f.jsonl",
+    "review_rollout_sha256": "e1eec094b1369adbc35b0631d99157cd672c90dc5d90b60ae9cdf08db19af445",
+    "review_log_sha256": "4b600bd6d0d42c6ec785013920b67b25fb53dcb9882b5a0c33224e177d2c9cd7",
+    "findings": [
+      {
+        "title": "[P2] 领取盲评名额前确认当天的日志目录可列出",
+        "body": "如果首轮启动时当天的原生日志目录可写、可进入但不可列出（例如权限为 `0300`），前检仍会放行。Codex 即使成功写出日志，`native_journal()` 也无法用 `glob()` 找到它，导致完成记录无法生成，而已领取的名额不能重领。当前宿主目录可列出，未观察到名额损失。请在领取前同时检查当天目录的读取权限，并补一项回归测试。[评审名额约束](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:45](AGENTS.md#L45)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 426,
+            "end": 428
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "盲评前检仍可能放行无法生成核验回执的首轮，并永久耗掉一个必需名额。指定两棵树的差异 SHA-256 一致，v14 容量证据通过只读核验，47 项定向检查通过；另有 13 项因沙盒没有可写临时目录未能运行，未启动付费流程。",
+    "overall_confidence_score": 0.97
+  },
+  "native_day_listing_observation": {
+    "actual_local_day_exists": true,
+    "read_access": true,
+    "actual_directory_iteration_succeeded": true,
+    "runtime_matches_launch14": true,
     "bailian_requests": 0
   }
 }
