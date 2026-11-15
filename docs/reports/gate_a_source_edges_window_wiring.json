@@ -304,7 +304,8 @@
     "P2 bind the exact capacity report SHA256 already in this reviewed wiring receipt, rather than adding a general audit validation system",
     "P2 compare the live original read-only ledger snapshot to the frozen predecessor immediately before Key loading; retain writer transaction check",
     "P2 read capacity digest and reference routes from the reviewed Git tree instead of mutable working files",
-    "P2 run existing verify_history on the original read-only ledger before Key loading on continuation"
+    "P2 run existing verify_history on the original read-only ledger before Key loading on continuation",
+    "P2 replace piecemeal pre-Key ledger checks with the existing complete read-only preflight; validates preserved history, new UNKNOWN and run journals together"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -664,5 +665,56 @@
     "original_ledger_and_copy_files_unmodified": true,
     "software_ledger_path_substitution_only": true,
     "method": "Back up copy-08 SQLite into memory, run actual source_edges_pre_key on unchanged history, change one old UNKNOWN status in memory, require priority_historical_content_changed; only ledger path substituted, no network, no Key, no file write to ledgers"
-  }
+  },
+  "pre_key_followup_tests": {
+    "passed": 78,
+    "failed": 0,
+    "tested_commit": "2e4db200dc876ce6ca4dd462088bb7fd97c2051c",
+    "tested_tree": "f0b2abc7d6d58928e5a4e80579f6de641c7f79c4",
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
+    "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests.txt",
+    "log_sha256": "2254e615e13a2451fead94000d7c1235140e3b1d329f2912d0f9c0b0ab2884bc",
+    "overlaps_previous_tests_do_not_add": true
+  },
+  "sixth_review": {
+    "reviewed_head": "19a4dbafd6da19a16cbd466b738cca48b667148d",
+    "session_id": "01a1e01e-3394-70c3-bc52-e7e9e2b5a1bb",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T17-50-38-01a1e01e-3394-70c3-bc52-e7e9e2b5a1bb.jsonl",
+    "rollout_sha256": "863dc8f3f1a2bad40352629e75d58c8757eff16cdcf625861f644d0501539669",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] Check the live run state before loading the API key",
+          "body": "After the window is appended, the pre-key checker verifies only the preserved ledger rows, not new requests or the separate run journals. On the recorded ledger copy, I reproduced two cases independently: a new `UNKNOWN` charge and a changed retired-run journal. The checker passed in both cases, but ADA's read-only session rejected them. The launch shell would therefore load the key even though the approved window requires stopping. Reuse the existing read-only preflight against the approved runs directory before loading credentials. [Approved proposal:28](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L28) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 66,
+              "end": 70
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree diff matched the supplied SHA-256, and the recorded capacity report passed the verifier against the target tree. The continuation check still permits credential loading after a condition that should stop the run. I reran 45 focused tests successfully; 13 could not start because the sandbox had no writable temporary directory.",
+      "overall_confidence_score": 0.98
+    }
+  },
+  "full_pre_key_check": {
+    "status": "PASS_ACTUAL_FULL_READONLY_PREFLIGHT_ON_COPY",
+    "scenarios": {
+      "unchanged": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
+      "new_unknown": "priority_new_or_changed_unknown",
+      "changed_journal": "reference_successor_historical_records_changed"
+    },
+    "model_api_calls": 0,
+    "credentials_loaded": false,
+    "ledger_and_journal_mutations_in_memory_only": true,
+    "copy_ledger_unchanged": true,
+    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-08 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked",
+    "initial_probe_failure": "First probe expected a window-specific journal error; actual shared verifier correctly returned reference_successor_historical_records_changed. Expected diagnostic corrected; product code unchanged; original failed log retained."
+  },
+  "capacity_and_copy_reused_reason": "Only host pre-Key checker and targeted tests changed after c25db47; actual runtime implementation hashes and launch-06 freeze match exactly. Retain copy-08 and the exact v6 capacity report; no unaffected matrix rerun."
 }
