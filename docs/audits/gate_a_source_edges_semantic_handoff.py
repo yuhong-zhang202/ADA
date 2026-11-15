@@ -423,7 +423,7 @@ def main():
                     while not destination.exists():destination=destination.parent
                     if not destination.is_dir():
                         raise PermissionError('semantic_review_native_storage_type')
-                mode=os.W_OK | (os.X_OK if destination.is_dir() else os.R_OK)
+                mode=os.R_OK | os.W_OK | (os.X_OK if destination.is_dir() else 0)
                 if not os.access(destination,mode):
                     raise PermissionError('semantic_review_native_storage_unwritable')
             log_target=private_directory(args.log.parent)/args.log.name

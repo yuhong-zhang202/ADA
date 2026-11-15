@@ -869,7 +869,7 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     assert database.read_bytes()==before
 
 
-@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal','cwd_missing','cwd_file','cwd_inaccessible','cwd_redirected','native_day_readonly','native_index_readonly','native_midnight_day_readonly','native_calendar_file','native_index_directory'] + [f'companion_{suffix}_{fault}' for suffix in ('wal','shm','journal') for fault in ('directory','readonly','writeonly')])
+@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal','cwd_missing','cwd_file','cwd_inaccessible','cwd_redirected','native_day_readonly','native_index_readonly','native_midnight_day_readonly','native_calendar_file','native_index_directory','native_day_unlistable'] + [f'companion_{suffix}_{fault}' for suffix in ('wal','shm','journal') for fault in ('directory','readonly','writeonly')])
 def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim(tmp_path,native_review_home,monkeypatch,changed):
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
@@ -887,10 +887,10 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
         instant=datetime(2026,11,15,23,4,tzinfo=timezone.utc)
         monkeypatch.setattr(handoff,'datetime',SimpleNamespace(now=lambda tz:instant.astimezone(tz)))
         (sessions/'2026/11/15').mkdir(parents=True,mode=0o700)
-    if changed in {'native_day_readonly','native_midnight_day_readonly','native_calendar_file'}:
+    if changed in {'native_day_readonly','native_midnight_day_readonly','native_calendar_file','native_day_unlistable'}:
         day=sessions/handoff.datetime.now(handoff.ZoneInfo('Europe/Berlin')).strftime('%Y/%m/%d')
         if changed=='native_calendar_file':day.parent.mkdir(parents=True);day.write_text('not a directory')
-        else:day.mkdir(parents=True);day.chmod(0o500)
+        else:day.mkdir(parents=True);day.chmod(0o300 if changed=='native_day_unlistable' else 0o500)
     if changed=='native_index_readonly':(tmp_path/'.codex/state_5.sqlite').chmod(0o400)
     if changed=='native_index_directory':
         index=tmp_path/'.codex/state_5.sqlite';index.unlink();index.mkdir()
