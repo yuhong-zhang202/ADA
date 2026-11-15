@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "4c89b84b72f45a9c4864b4220a618a28c27f7db88b89ca1b1e541265096d0358",
-    "bridge_sha256": "94317435f67af84696854872cbe39ad95ee9c4d378efa3d5264bc80be0faeb25",
+    "freeze_sha256": "998aa9ed5af9f602ad4a1190719b5470f7a3c3cce92d2643637c6677875ba46e",
+    "bridge_sha256": "ec13ca3b0dcc4d00b27da37941b8dbbda6830571d5e9bc4be0e1a9b9f59c9d27",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "4c89b84b72f45a9c4864b4220a618a28c27f7db88b89ca1b1e541265096d0358",
-    "bridge_sha256": "94317435f67af84696854872cbe39ad95ee9c4d378efa3d5264bc80be0faeb25"
+    "freeze_sha256": "998aa9ed5af9f602ad4a1190719b5470f7a3c3cce92d2643637c6677875ba46e",
+    "bridge_sha256": "ec13ca3b0dcc4d00b27da37941b8dbbda6830571d5e9bc4be0e1a9b9f59c9d27"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "4ec5b6afe1f5c50119e1a46371acf40b14971c646aa8bfc66196053e27e9476b",
+  "new_plan_sha256": "0161a5844d5a5f95d6a75dbab6364a9a799e32bc7efe906c6358b7472d48a8f9",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -138,7 +138,7 @@
     "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
     "src/ada/cli.py": "849958541cf3c0b42a62f684e66f6966539f9245590323670a14e984c7aeec9e",
     "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
-    "src/ada/cli_gate_a_priority.py": "85e8c1a8b8fbd8f1e1c7445ba068241754d3d2b1cc7d0a432bab1da300d39c77",
+    "src/ada/cli_gate_a_priority.py": "7c0676d7455db92e204552e14799a37a5d4ad06cae2cca85a6ae4b5484ee6665",
     "src/ada/cli_gate_a_recovery.py": "a6303f7a253ca2652a1a2f288eafde22679c1167d675cb80813dc700f0a8d313",
     "src/ada/cli_gate_a_recovery_run.py": "98508a433102edd6ac51fc8ad05d77f37462a1b36c910ef7a49c1173e302091f",
     "src/ada/cli_gate_a_review.py": "3f0d1eb0d7d8dff5716294bec90e4a73771aff6ba66c9602c7597195442bd601",
@@ -181,7 +181,7 @@
     "src/ada/state/gate_a_pilot_resume_budget.py": "55f4e6b8bce02d25597b41933339f2adc8c2c629da0c04c5e074a7b4086ee793",
     "src/ada/state/gate_a_recovery_budget.py": "6e2cfedaffb519158d780cc7adace0e39b9876dc4d52e4d338f29fd4906d304b",
     "src/ada/state/mapping_successor_bridge.py": "127082d70b6db08657b432c8910841ac795721d907e826e631f1a8ce389e4e32",
-    "src/ada/state/priority_admission.py": "72fb9df5148dec8702fad864ed16b35fc99fa0853179793a6e80ea43aff94b44",
+    "src/ada/state/priority_admission.py": "60bdd2763ccb9413ffae0ea0aacd17ce6dba17b68469164bdb06b7c9a781ca13",
     "src/ada/state/priority_delivery_budget.py": "b7ddec8fa643af6fb9e40c3fae3499a84937055e47fee2c25107115ec175865f",
     "src/ada/state/priority_delivery_runtime.py": "dc12e8e4dce550de39a3a436b7e4a9819a7f3fe66d22300773a9b24696e89ee7",
     "src/ada/state/priority_interface_recovery.py": "7f128d80ca5429e59fa46de2660da27764630570b8cddcd67241a6abae25271e",
@@ -229,17 +229,17 @@
     "scripts/priority_interface_preflight.py": "da0b92044efd6b1931e685ef0cfc39011877f38424ddfdc005bdd2843f7ca6b4"
   },
   "tests": {
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
-    "passed": 289,
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py -q",
+    "passed": 338,
     "failed": 0,
-    "log_sha256": "de26ff77897714ef30db398baccddec0870a48dc6862cc0809613275abb4121c",
-    "tested_commit": "7e771b95b6930788034284bcef154cca5a6f99e2",
-    "tested_tree": "07c45ff829be60549e604cc1248793662a7b690b",
-    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_7e771b9.txt",
+    "log_sha256": "70399230fb1ae869e9ddfa09a7fabc4ab3be5f4b6d2d03509dbb2c6cfe070866",
+    "tested_commit": "f68415f32b42ca1ea6277d4df4c1918e6fe5cf23",
+    "tested_tree": "0948066bcc92b90199b7c99557642e0ffdefe19a",
+    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_f68415f.txt",
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "REVIEW_COMPLETED_FOUR_OPEN_FINDINGS",
+  "review_status": "FIXED_AND_RETESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -253,7 +253,8 @@
     "fourth-fix first targeted test: mocked wrong freeze omitted validated fields; corrected fixture to an otherwise valid freeze, production validator unchanged",
     "twelfth-fix full regression: 2 failures exposed use of checkpoint manifest instead of already validated context manifest in old report path; fixed in fb667ba, final 281 passed",
     "launch-08 preparation encountered existing exclusive journal read lock while copy-10 preparation ran; no freeze produced and original unchanged; final launch-09 prepared sequentially after copy-11",
-    "v8 offline matrix ended NO_GO_IMPLEMENTATION_CHANGED after compatibility correction; retained as stale development evidence, never launch authority; replaced by final v9"
+    "v8 offline matrix ended NO_GO_IMPLEMENTATION_CHANGED after compatibility correction; retained as stale development evidence, never launch authority; replaced by final v9",
+    "v11 first capacity invocation supplied materials.json instead of the execution freeze; KeyError qualification before measurements, no output report or API; original error log retained; corrected invocation uses launch-11/freeze.json without fixture or cap changes"
   ],
   "paid_grants_sha256": "838e5d661d1ebf84fd3cab3433d176dd329f08d6154ec6df0555a4c7c806bcdb",
   "initial_review": {
@@ -326,7 +327,11 @@
     "P2 pre-Key and actual paid session check committed model errors, terminal execution failures and gate stops as well as checkpoint; no lost-stop restart after interrupted checkpoint write",
     "P2 native isolation check requires disabled memory, observed vendor/developer/tool context hashes, and read-only never-approval no-summary turn settings for original and follow-up; actual tools may be advertised but no tool call allowed",
     "P2 paid resume honors terminal contract_repair_stopped records while preserving recoverable settled child replay",
-    "P2 durable gate denial count deduplicates action_id, retaining parent-query immediate stops"
+    "P2 durable gate denial count deduplicates action_id, retaining parent-query immediate stops",
+    "P2 correction claim without child is rejected by reusing existing settled-child ledger check; valid settled child replay remains available",
+    "P2 native account prefix and neutral read-only environment are pinned to observed context, with only valid calendar date variable",
+    "P2 original and follow-up native model IDs must match",
+    "P2 external review receipt accepts only the known digest/identity fields; extra rubric/input body is rejected before journal append"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -432,8 +437,8 @@
       "overall_confidence_score": 0.98
     }
   },
-  "copy_audit_tested_commit": "7e771b95b6930788034284bcef154cca5a6f99e2",
-  "copy_audit_receipt_sha256": "383edc5aad21e7dbe3f175b9f4bb4949364052828fe257f0306a8fed7bb664df",
+  "copy_audit_tested_commit": "f68415f32b42ca1ea6277d4df4c1918e6fe5cf23",
+  "copy_audit_receipt_sha256": "6cd14cab9e28e23f4aa11f4a21e8b19d4b950bde54d671495a7112b6b044862e",
   "final_paid_grants_capacity": {
     "required_payload_count": 861,
     "status": "GO_OFFLINE_CAPACITY_ONLY",
@@ -597,11 +602,11 @@
       }
     ],
     "model_api_calls": 0,
-    "report_sha256": "adbf57676843a6ecb3c7da11f7a48428f792531facc62d26ffe35fb10e69e278",
-    "freeze_sha256": "4c89b84b72f45a9c4864b4220a618a28c27f7db88b89ca1b1e541265096d0358",
+    "report_sha256": "770eddd4e226d9275a1cc9d19b30fae23be706a31359c6dc3e9c179f494b8ac1",
+    "freeze_sha256": "998aa9ed5af9f602ad4a1190719b5470f7a3c3cce92d2643637c6677875ba46e",
     "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements.json",
-    "extract_content_sha256": "aaaf8704e13bcf2ac734cff2450691c12324e2a22865aa376c20d93861cdad4e",
-    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v10.json"
+    "extract_content_sha256": "030d6d8a1a88bf948934091ae86715eeba6b24354dbce38f104ed01fad069e45",
+    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v11.json"
   },
   "fourth_review": {
     "reviewed_head": "504bbb76ad81cbf0bb3acb5d512e5eea270177d7",
@@ -719,7 +724,7 @@
   "full_pre_key_check": {
     "status": "PASS_ACTUAL_FULL_READONLY_PREFLIGHT_ON_COPY",
     "scenarios": {
-      "unchanged": "4c89b84b72f45a9c4864b4220a618a28c27f7db88b89ca1b1e541265096d0358",
+      "unchanged": "998aa9ed5af9f602ad4a1190719b5470f7a3c3cce92d2643637c6677875ba46e",
       "new_unknown": "priority_new_or_changed_unknown",
       "changed_journal": "reference_successor_historical_records_changed",
       "new_pending": "priority_request_billing_pending",
@@ -737,9 +742,9 @@
     "credentials_loaded": false,
     "ledger_and_journal_mutations_in_memory_only": true,
     "copy_ledger_unchanged": true,
-    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-12 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
+    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-13 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "Runtime host admission and paid-resume boundary changed in 7e771b9; new copy-12, launch-10 and v10 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
+  "capacity_and_copy_reused_reason": "Runtime host admission and paid-resume boundary changed in f68415f; new copy-13, launch-11 and v11 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -983,6 +988,17 @@
       "tested_commit": "fb667bad4630b7541751fbe0ada21fdac26a8293",
       "tested_tree": "75a0a3f5cdd10c972a27c470090a38f1e64688b6",
       "public_log_path": "docs/reports/gate_a_source_edges_window_tests_fb667ba.txt",
+      "python": "3.12",
+      "jsonschema": "4.25.1"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
+      "passed": 289,
+      "failed": 0,
+      "log_sha256": "de26ff77897714ef30db398baccddec0870a48dc6862cc0809613275abb4121c",
+      "tested_commit": "7e771b95b6930788034284bcef154cca5a6f99e2",
+      "tested_tree": "07c45ff829be60549e604cc1248793662a7b690b",
+      "public_log_path": "docs/reports/gate_a_source_edges_window_tests_7e771b9.txt",
       "python": "3.12",
       "jsonschema": "4.25.1"
     }
