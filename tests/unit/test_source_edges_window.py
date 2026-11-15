@@ -94,8 +94,11 @@ def capacity_bound(tmp_path, monkeypatch):
     ref.parent.mkdir(parents=True);ref.write_text(json.dumps(reference))
     receipt = {'execution_freeze_path': str(tmp_path/'freeze.json'), 'execution_freeze_sha256': digest(freeze),
                'capacity_report_path': str(report)}
-    def save():
+    def save(*, pin_reviewed=True):
         report.write_text(json.dumps(capacity))
+        if pin_reviewed:
+            (tmp_path/'docs/reports/gate_a_source_edges_window_wiring.json').write_text(json.dumps(
+                {'final_paid_grants_capacity': {'report_sha256': hashlib.sha256(report.read_bytes()).hexdigest()}}))
         receipt['capacity_report_sha256'] = hashlib.sha256(report.read_bytes()).hexdigest()
     save()
     return code, freeze, capacity, receipt, save
@@ -186,12 +189,14 @@ def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypat
         entry.source_edges_qualification(record)
 
 
-@pytest.mark.parametrize('already_started', [False, True])
-def test_pre_key_check_binds_the_actual_execution_freeze(tmp_path, monkeypatch, already_started):
+@pytest.mark.parametrize('already_started,ledger_changed', [(False, False), (True, False), (False, True)])
+def test_pre_key_check_binds_the_actual_execution_freeze(tmp_path, monkeypatch, already_started, ledger_changed):
     from ada.adapters.catalog import digest
     from docs.audits.gate_a_selection_launch_source import source_edges_pre_key
-    approved = {'version': 'approved'}
-    monkeypatch.setattr(entry, 'load_freeze', lambda root, path: approved if path == 'approved' else {'version': 'wrong'})
+    approved = {'version': 'approved', 'source_edges_successor': {'prior_snapshot': {'occupied': 42}}}
+    monkeypatch.setattr(entry, 'ReadOnlyLedger', lambda *a: SimpleNamespace(close=lambda: None))
+    monkeypatch.setattr(r, 'snapshot', lambda ledger: {'occupied': 41 if ledger_changed else 42})
+    monkeypatch.setattr(entry, 'load_freeze', lambda root, path: approved if path == 'approved' else dict(approved, version='wrong'))
     monkeypatch.setattr(entry, 'implementation', lambda root: {})
     def check(root, code, *, source_edges, freeze):
         assert source_edges
@@ -200,6 +205,10 @@ def test_pre_key_check_binds_the_actual_execution_freeze(tmp_path, monkeypatch, 
     monkeypatch.setattr(entry, 'require_selection_review', check)
     plan = {'source_edges_successor': {'bridge': {'current_workflow_freeze': digest(approved)},
                                      'launch_review': {'reviewed_commit': 'a'*40}}} if already_started else {}
+    if ledger_changed:
+        with pytest.raises(ValueError, match='source_edges_successor_original_ledger_changed'):
+            source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40)
+        return
     assert source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40) == digest(approved)
     with pytest.raises((ValueError, PermissionError)):
         source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40)
@@ -230,4 +239,12 @@ def test_capacity_checks_correction_parent_and_terminal_outcome(tmp_path, capaci
         with pytest.raises(PermissionError, match='launch_capacity_required'):
             entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)
     else:
+        entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)
+
+
+def test_capacity_gate_rejects_a_replaced_report_even_if_it_claims_pass(tmp_path, capacity_bound):
+    code, freeze, capacity, receipt, save = capacity_bound
+    capacity['reports'][0]['ordinary'][0].update(wire_bytes=0, conservative_input_tokens=0)
+    save(pin_reviewed=False)
+    with pytest.raises(PermissionError, match='launch_capacity_required'):
         entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)

@@ -423,6 +423,9 @@ def require_source_edges_capacity(root, receipt, code, expected_freeze=None):
         freeze = load_freeze(root, receipt['execution_freeze_path'])
         raw = read_bytes(receipt['capacity_report_path'], 4194304)
         capacity = json.loads(raw)
+        reviewed = json.loads(read_bytes(root / 'docs/reports/gate_a_source_edges_window_wiring.json'))
+        if hashlib.sha256(raw).hexdigest() != reviewed['final_paid_grants_capacity']['report_sha256']:
+            raise ValueError('capacity_report_not_reviewed')
         if (digest(freeze) != receipt['execution_freeze_sha256']
                 or freeze['code'] != code
                 or expected_freeze is not None and digest(freeze) != digest(expected_freeze)
