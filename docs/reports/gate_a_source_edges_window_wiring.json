@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "HOST_NATIVE_HOME_AND_APPROVED_TRACE_SELF_TESTED_DEDICATED_REVIEW_PENDING",
+  "review_status": "HOST_HOME_AND_NO_DELEGATION_SELF_TESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -345,7 +345,9 @@
     "Eighteenth: resolve native sessions path before owner, mode and ACL checks; actual direct and symbolic-link temporary directories with ACL tested; current real directory check passes",
     "Nineteenth: reuse resolved owner-only/no-ACL directory check for actual input parent before preparing material; exclusive 0600 creation uses that canonical path; public/inheritable-ACL parents rejected before material preparation",
     "Twentieth: reject differing or empty CODEX_HOME before preparing private material; fixed native invocation clears CODEX_HOME so the actual native session uses the verified default directory",
-    "Twentieth: optional trace only in original reviewer follow-up; read-only original run journal prefix and frozen packet are hash-checked, only business actions and gate/execution outcomes projected; actual native input receipt binds trace; no runtime event/body or extra review turn"
+    "Twentieth: optional trace only in original reviewer follow-up; read-only original run journal prefix and frozen packet are hash-checked, only business actions and gate/execution outcomes projected; actual native input receipt binds trace; no runtime event/body or extra review turn",
+    "Twenty-first: reject inherited HOME different from system account before preparing/reading private material; host unit fixtures use a local environment view and do not inherit or mutate real HOME/CODEX_HOME",
+    "Twenty-first: official agents.enabled=false used for original and resumed semantic review; no-material native probe confirms no delegation tools; only observed new developer/tool hashes accepted, old feature flag probe retained as ineffective"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -758,7 +760,7 @@
     "copy_ledger_unchanged": true,
     "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-16 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "b44f2ad changes host semantic handoff and tests/docs only. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Forty-six latest host tests replace overlapping prior host tests, not cumulative.",
+  "capacity_and_copy_reused_reason": "df60815 changes only host semantic handoff, host tests and docs. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Fifty host tests replace overlapping prior host tests, not cumulative.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -1549,13 +1551,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "b44f2ad5fe9fe28fec7490be35b218e45e2f2d00",
-    "tested_tree": "09606aaee2fc93bcf8b42cdef79ac146b4aa18d0",
-    "passed": 46,
+    "tested_commit": "df60815e32aeb62d77ac30377db059f75f3b6b23",
+    "tested_tree": "a4aecb5ac64277439fe37bb91465d6e97633077b",
+    "passed": 50,
     "deselected": 66,
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace' -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_b44f2ad.txt",
-    "log_sha256": "9fd42948a02b4288756b9cb6ff745355fc902a2f02cd9a96b0428cfb636aa405",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_df60815.txt",
+    "log_sha256": "4213b3638519e7c1db66148cee52cbdb1c53e4233b964553c71da9f13a27dd0c",
     "overlaps_prior_full_tests": true
   },
   "current_host_permissions_checked": true,
@@ -1604,6 +1606,16 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects' -q",
       "public_log_path": "docs/reports/gate_a_source_edges_host_tests_0e811df.txt",
       "log_sha256": "e94b18feac2b5fd434cf24512eeaae0627fffd723b78f37cdbdf2842262de9f0",
+      "overlaps_prior_full_tests": true
+    },
+    {
+      "tested_commit": "b44f2ad5fe9fe28fec7490be35b218e45e2f2d00",
+      "tested_tree": "09606aaee2fc93bcf8b42cdef79ac146b4aa18d0",
+      "passed": 46,
+      "deselected": 66,
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace' -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_b44f2ad.txt",
+      "log_sha256": "9fd42948a02b4288756b9cb6ff745355fc902a2f02cd9a96b0428cfb636aa405",
       "overlaps_prior_full_tests": true
     }
   ],
@@ -1665,5 +1677,83 @@
     "business_containers_started": 0,
     "bailian_calls": 0,
     "credentials_loaded": false
+  },
+  "twentyfirst_review": {
+    "reviewed_head": "013cc0e224d491a6102cd74d79a6e575caf83e9d",
+    "review_target": "86e665dcee3c467a57c6ca51c4e6debc7e20d6f5",
+    "review_session_id": "01a1e0fd-4669-76f2-95ee-6ddc5f912c27",
+    "parent_session_id": "01a1e0fd-4463-7d30-b610-25b0df4b683e",
+    "review_rollout_path": "2026/11/15/rollout-2026-11-15T21-54-17-01a1e0fd-4669-76f2-95ee-6ddc5f912c27.jsonl",
+    "review_rollout_sha256": "79927df14b40091f4285cd3593dd1ba9cd78ed7f4d3146d91df1b99f28bb4c93",
+    "review_log_sha256": "24377aab707679fc2148628bc8c6c4f5221ad4e19e1a6722fc11f37d6fa57948",
+    "findings": [
+      {
+        "title": "[P2] 核验盲评进程实际继承的 HOME",
+        "body": "`private_sessions()` 按系统账户主目录检查日志权限，但固定启动命令只清除 `CODEX_HOME`，仍会继承 `HOME`。我用本机 Codex CLI 确认，改变 `HOME` 会改变默认 `.codex` 查找位置，而准备检查仍通过原目录。若启动 shell 继承了另一个有效主目录，评分表和候选可能先写入未经核验的会话目录；事后拒绝回执不能撤销写入。请让准备检查和两轮启动使用同一个已核验的 Codex 主目录。[AGENTS.md:51](AGENTS.md#L51)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 137,
+            "end": 142
+          }
+        }
+      },
+      {
+        "title": "[P2] 提交盲评材料前禁用子代理委派",
+        "body": "固定命令关闭了 shell、应用、插件和网页搜索，但没有关闭多代理。我核对了两份与白名单摘要匹配的原生日志，工具列表都含 `collaboration.spawn_agent`。若评审模型调用它，评分或候选可能先被传给额外会话，突破批准的两名评审范围；`verify()` 只能在调用后拒绝回执。请在首轮和复核启动时禁用委派，并用不含评分的会话验证新的工具白名单。[批准方案:25](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.95,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md",
+          "line_range": {
+            "start": 81,
+            "end": 85
+          }
+        }
+      },
+      {
+        "title": "[P3] 隔离宿主盲评测试继承的 CODEX_HOME",
+        "body": "这些测试将系统账户主目录替换为 `tmp_path`，却没有清除继承的 `CODEX_HOME`。开发者即使把它设为自己正常使用的 Codex 目录，原本应通过的测试也会因路径不等于临时目录而报 `semantic_review_native_home_changed`。请在宿主盲评测试的公共 fixture 中清除该变量，仅在专门测试覆盖行为时显式设置。",
+        "confidence_score": 0.99,
+        "priority": 3,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/tests/unit/test_source_edges_window.py",
+          "line_range": {
+            "start": 360,
+            "end": 364
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "指定两棵 Git 树的差异 SHA-256 一致，16 项定向测试、v14 容量核验及账本副本只读预检通过。盲评仍未在提交材料前锁定实际日志目录和评审者范围；未执行付费流程。",
+    "overall_confidence_score": 0.97
+  },
+  "native_delegation_disabled_probe": {
+    "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+    "native_journal_sha256": "ec17b3635967faff3df41efa5c9fc8c76fb33774b7f195e5bb55d49fe62acd3b",
+    "base_sha256": "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+    "developer_text_sha256": [
+      "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+      "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+      "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+      "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+    ],
+    "toolset_sha256": "902844ce872dae3cf2847588dbb1c48f58997e89109347068602248dd53804ce",
+    "memory_mode": "disabled",
+    "cwd": "/private/tmp/ada-source-edges-review-20261115",
+    "tool_names": [
+      "functions.exec",
+      "functions.wait",
+      "functions.request_user_input",
+      "functions.request_user_input_async",
+      "functions.send_message_to_user_async",
+      "clock.sleep"
+    ],
+    "delegation_name_found": false,
+    "tool_calls": [],
+    "configuration_probe_only": true
   }
 }
