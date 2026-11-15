@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "a68df71184289463b75832b92c1681cba01d9fea50eca849fcbb169cf6ae3752",
-    "bridge_sha256": "83891777de09ff081792da6d40ecc1f255f17a066be52e626a24774599d49337",
+    "freeze_sha256": "ff3069bc7a598119cddda3b3df6295e471b9cde92687b35d511a0922e8f3f5c4",
+    "bridge_sha256": "250aa65088d661d4cef60fd4557805398e538535ddc0b193785bba4862576475",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "a68df71184289463b75832b92c1681cba01d9fea50eca849fcbb169cf6ae3752",
-    "bridge_sha256": "83891777de09ff081792da6d40ecc1f255f17a066be52e626a24774599d49337"
+    "freeze_sha256": "ff3069bc7a598119cddda3b3df6295e471b9cde92687b35d511a0922e8f3f5c4",
+    "bridge_sha256": "250aa65088d661d4cef60fd4557805398e538535ddc0b193785bba4862576475"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "76c8e9c7f4707b8f8e1f57e921eac8853e0c98c6caefaf44cb860643e6947a0f",
+  "new_plan_sha256": "8c969a7d14b84d22b8cbf139c85ec32b32866816bc5907c7953d56b262263b59",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -138,7 +138,7 @@
     "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
     "src/ada/cli.py": "849958541cf3c0b42a62f684e66f6966539f9245590323670a14e984c7aeec9e",
     "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
-    "src/ada/cli_gate_a_priority.py": "a675b767d9e2eb4cd5aa5c32f99e829a32fd4913e1022711365abe324bef0079",
+    "src/ada/cli_gate_a_priority.py": "7afcc4eb25b7d8d11a32d1f07667e0cb0c0385968ac83ca12be4570e099da996",
     "src/ada/cli_gate_a_recovery.py": "a6303f7a253ca2652a1a2f288eafde22679c1167d675cb80813dc700f0a8d313",
     "src/ada/cli_gate_a_recovery_run.py": "98508a433102edd6ac51fc8ad05d77f37462a1b36c910ef7a49c1173e302091f",
     "src/ada/cli_gate_a_review.py": "3f0d1eb0d7d8dff5716294bec90e4a73771aff6ba66c9602c7597195442bd601",
@@ -230,9 +230,14 @@
   },
   "tests": {
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
-    "passed": 231,
+    "passed": 241,
     "failed": 0,
-    "log_sha256": "943ec4f8a5f9951956f0b65033c657a1d6bd939687447b757722674df5017b03"
+    "log_sha256": "dd1ab2be9b78b74e77c8a80a1fd02e2fd45470df62327974828374213ceac6bb",
+    "tested_commit": "ca86196db11a3e02a3928291acca5baa5ceab9ac",
+    "tested_tree": "f42ed8c82f199b1cfff50c4475de055a27df52bb",
+    "public_log_path": "docs/reports/gate_a_source_edges_window_tests.txt",
+    "python": "3.12",
+    "jsonschema": "4.25.1"
   },
   "review_status": "FIXED_AND_RETESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
@@ -291,7 +296,10 @@
     "P2 approved rubric hash bound in qualification packet and each original/revised semantic report; no rubric content in runtime",
     "P1 capacity case identity includes invalid reference path and diagnostic codes/paths",
     "P2 pre-Key checker requires the actual --freeze also passed to ADA and checks ledger binding on recovery",
-    "P2 authorized paid grant path and byte hash pinned independently of the supplied freeze"
+    "P2 authorized paid grant path and byte hash pinned independently of the supplied freeze",
+    "P1 compare measured token/wire sizes with approved caps and recompute 10 percent headroom; check correction parent length and expected stop outcomes",
+    "P2 require executed, valid standard wire schema checks for every necessary case",
+    "P3 record actual tested commit/tree and publish the complete non-sensitive pytest summary"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -344,5 +352,225 @@
       "overall_explanation": "The exact tree diff matched the supplied SHA-256, but the paid launch checks can accept substitute capacity evidence and offline-only grants, and the pre-Key check does not verify the freeze that will actually be used. Fourteen focused tests passed; tests requiring writable temporary directories could not be verified in this sandbox.",
       "overall_confidence_score": 0.98
     }
+  },
+  "third_review": {
+    "reviewed_head": "a0b5159d3c300207df523f6542798bbc6bbbd333",
+    "session_id": "01a1dff7-8e17-7003-bbb6-42130a88daa9",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T17-08-25-01a1dff7-8e17-7003-bbb6-42130a88daa9.jsonl",
+    "rollout_sha256": "995cc4d56d41bb1a8cc7a69c0cb6a6e68cc5e6a7ba4b04aeaf9928207c9e38c3",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P1] Check capacity measurements against the approved limits",
+          "body": "The paid-launch gate checks each required row’s identity and `admitted` flag, but not its measured size or the limits used to admit it. In an in-memory check using the actual capacity report, the gate accepted a planning row reporting 20,001 conservative input tokens under a substituted 25,000-token cap. The approved slot is capped at 20,000 tokens with 10% headroom. Match each row to its approved caps and recompute the headroom checks before allowing the Key to load or the ledger to be amended. [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 1,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 448,
+              "end": 451
+            }
+          }
+        },
+        {
+          "title": "[P2] Reject capacity reports that skipped JSON Schema validation",
+          "body": "If the audit runs without the documented `jsonschema` dependency, `schema_result()` records `NOT_RUN_DEPENDENCY_UNAVAILABLE`, but the producer can still mark the required rows `admitted` (`docs/audits/gate_a_reference_capacity.py:122–144,251–255`). I confirmed the launch gate accepts the capacity report with schema validation marked skipped. Require `wire_schema.status == 'RAN'` and `valid is True` for the required rows so a runtime-only environment cannot supply incomplete launch evidence. [AGENTS.md:74](AGENTS.md#L74)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 448,
+              "end": 450
+            }
+          }
+        },
+        {
+          "title": "[P3] Record the exact tree tested by the 231-test run",
+          "body": "The receipt gives a pass count, command, and log digest, but no tested commit or tree ID. The production file hashes do not identify the changed tests or copy-audit script, so a reviewer cannot tell whether the 231 passes cover the submitted versions of those files. Record the actual tested commit or tree and link to a handoff-accessible log or sanitized summary. [AGENTS.md:49–51](AGENTS.md#L49-L51)",
+          "confidence_score": 0.99,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/reports/gate_a_source_edges_window_wiring.json",
+            "line_range": {
+              "start": 231,
+              "end": 235
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree-diff checksum matched, but the paid-launch gate accepts capacity evidence measured against a different cap or missing standard schema validation. Forty-four focused tests passed; checks requiring writable temporary files could not be rerun in the read-only sandbox.",
+      "overall_confidence_score": 0.98
+    }
+  },
+  "copy_audit_tested_commit": "ca86196db11a3e02a3928291acca5baa5ceab9ac",
+  "copy_audit_receipt_sha256": "a98db57adb5cc5b4e770e2df5f57f8b79879651d52ad4c0ff51a17ce95f5c9c4",
+  "final_paid_grants_capacity": {
+    "required_payload_count": 861,
+    "status": "GO_OFFLINE_CAPACITY_ONLY",
+    "expected_terminal_stops": 48,
+    "syntax_extremes": [
+      {
+        "case": "heterogeneous_frozen_domains:relation_critique",
+        "role": "ada",
+        "phase": "relation_critique",
+        "input_cap": 100000,
+        "wire_cap": 262144,
+        "envelope_sha256": "fed391e0f51ff53b8352fef76b917e2c2e0dd1e320eedc556add3d754f4e2e94",
+        "wire_bytes": 2603145,
+        "conservative_input_tokens": 1633958,
+        "payload_sha256": "82471ac54870d9e9e02b9428392c2db672cb0ba7d65bb48aab18fe79c4733b5f",
+        "ten_percent_margin": false,
+        "runtime_error": "input_projection_too_large",
+        "admitted": false,
+        "additional_context_removed": false,
+        "api_calls": 0,
+        "reference_policy": "requirement-anchors-v1",
+        "anchor_profile": "eight_anchors",
+        "wire_schema": {
+          "status": "RAN",
+          "version": "4.25.1",
+          "valid": true,
+          "error_paths": []
+        },
+        "complete_envelope_retained": true,
+        "scenario": "syntax_extreme"
+      },
+      {
+        "case": "maximum_text_frozen_domains:relation_critique",
+        "role": "ada",
+        "phase": "relation_critique",
+        "input_cap": 100000,
+        "wire_cap": 262144,
+        "envelope_sha256": "a59ab3bda5c5363b4d979907a10666f203f53f7a36c65a772d411160499faa97",
+        "wire_bytes": 4180025,
+        "conservative_input_tokens": 2508808,
+        "payload_sha256": "1e9f86a8219b412221197df5edd600200eafea0553aa1b47f49e0fd39db113e3",
+        "ten_percent_margin": false,
+        "runtime_error": "input_projection_too_large",
+        "admitted": false,
+        "additional_context_removed": false,
+        "api_calls": 0,
+        "reference_policy": "requirement-anchors-v1",
+        "anchor_profile": "eight_anchors",
+        "wire_schema": {
+          "status": "RAN",
+          "version": "4.25.1",
+          "valid": true,
+          "error_paths": []
+        },
+        "complete_envelope_retained": true,
+        "scenario": "syntax_extreme"
+      },
+      {
+        "case": "heterogeneous_frozen_domains:relation_repair",
+        "role": "ada",
+        "phase": "relation_repair",
+        "input_cap": 160000,
+        "wire_cap": 262144,
+        "envelope_sha256": "adf6341e63f7003b1585dfcd5903f8383b7ca812c7fc23c65dbf7050b2aaeb47",
+        "wire_bytes": 2488943,
+        "conservative_input_tokens": 1517425,
+        "payload_sha256": "a4a78aba73abec54d6e400ca8815cf24632b36f8ffa5386d50c1aeb18fd07e28",
+        "ten_percent_margin": false,
+        "runtime_error": "input_projection_too_large",
+        "admitted": false,
+        "additional_context_removed": false,
+        "api_calls": 0,
+        "reference_policy": "requirement-anchors-v1",
+        "anchor_profile": "eight_anchors",
+        "wire_schema": {
+          "status": "RAN",
+          "version": "4.25.1",
+          "valid": true,
+          "error_paths": []
+        },
+        "complete_envelope_retained": true,
+        "scenario": "syntax_extreme"
+      },
+      {
+        "case": "heterogeneous_frozen_domains:relation_mapping",
+        "role": "ada",
+        "phase": "relation_mapping",
+        "input_cap": 100000,
+        "wire_cap": 262144,
+        "envelope_sha256": "9afcff42369097128a4a9592bb101cd08b7951fbe6e28aa4306b7e2327676824",
+        "wire_bytes": 2484763,
+        "conservative_input_tokens": 1516023,
+        "payload_sha256": "7d05bd8527707775eb1e986485d118e46c1e8c91753cb104b81e19ab096e1715",
+        "ten_percent_margin": false,
+        "runtime_error": "input_projection_too_large",
+        "admitted": false,
+        "additional_context_removed": false,
+        "api_calls": 0,
+        "reference_policy": "requirement-anchors-v1",
+        "anchor_profile": "eight_anchors",
+        "wire_schema": {
+          "status": "RAN",
+          "version": "4.25.1",
+          "valid": true,
+          "error_paths": []
+        },
+        "complete_envelope_retained": true,
+        "scenario": "syntax_extreme"
+      },
+      {
+        "case": "maximum_text_frozen_domains:relation_repair",
+        "role": "ada",
+        "phase": "relation_repair",
+        "input_cap": 160000,
+        "wire_cap": 262144,
+        "envelope_sha256": "fcc8d1eda199de338b1d356b2e0ea8cf9d7c9d230835f0fe8c4ee82bfe97edb0",
+        "wire_bytes": 4241819,
+        "conservative_input_tokens": 2568271,
+        "payload_sha256": "c95b5c6c84b6aa1b0678f1a94078c0202e37516253a197341549f44a66e2d82c",
+        "ten_percent_margin": false,
+        "runtime_error": "input_projection_too_large",
+        "admitted": false,
+        "additional_context_removed": false,
+        "api_calls": 0,
+        "reference_policy": "requirement-anchors-v1",
+        "anchor_profile": "eight_anchors",
+        "wire_schema": {
+          "status": "RAN",
+          "version": "4.25.1",
+          "valid": true,
+          "error_paths": []
+        },
+        "complete_envelope_retained": true,
+        "scenario": "syntax_extreme"
+      },
+      {
+        "case": "maximum_text_frozen_domains:relation_mapping",
+        "role": "ada",
+        "phase": "relation_mapping",
+        "input_cap": 100000,
+        "wire_cap": 262144,
+        "envelope_sha256": "dedfd5149cf20110dd909068c1b47852dd76e629e42ad75589896681cff61a0e",
+        "wire_bytes": 4202415,
+        "conservative_input_tokens": 2531645,
+        "payload_sha256": "f07068cd9ba1fbf0beedc2e8ec730114897176c5455320af146b6b3705810ed8",
+        "ten_percent_margin": false,
+        "runtime_error": "input_projection_too_large",
+        "admitted": false,
+        "additional_context_removed": false,
+        "api_calls": 0,
+        "reference_policy": "requirement-anchors-v1",
+        "anchor_profile": "eight_anchors",
+        "wire_schema": {
+          "status": "RAN",
+          "version": "4.25.1",
+          "valid": true,
+          "error_paths": []
+        },
+        "complete_envelope_retained": true,
+        "scenario": "syntax_extreme"
+      }
+    ],
+    "model_api_calls": 0,
+    "report_sha256": "8501723ff0a78f385137d2b877bccbc41e25ba3796c9efdad10dc929089ce748",
+    "freeze_sha256": "ff3069bc7a598119cddda3b3df6295e471b9cde92687b35d511a0922e8f3f5c4"
   }
 }
