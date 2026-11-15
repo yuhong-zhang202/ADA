@@ -125,9 +125,24 @@ bcc6706复审进一步要求验证SQLite实际落页/回滚日志权限，并把
 | GA-AC-07 | 未达成：无本次待验收产物，无正式PASS/FIXED及业务负例闭环。 |
 | GA-AC-08 | 未达成：有可复核真实失败轨迹，未完成端到端就绪流程。 |
 | GA-AC-09 | 本窗口限额、结算、旧UNKNOWN及停止条件有真实证据；软件副本覆盖恢复，完整业务恢复未实跑。 |
-| GA-AC-10 | 实现、专门Review、启动与失败证据、审计脚本及逐项矩阵已提交；结果审计定向复核待完成，负责人验收未完成。 |
+| GA-AC-10 | 实现、专门Review、启动与失败证据、审计脚本及逐项矩阵已提交；结果审计功能复核通过、P3复测记录已补齐；负责人验收未完成。 |
 
 整体仍约82%工程估计，不是验收比例。此结果不满足GA-AC-01～10全部真实证据的最终交付条件。
 
 
 36aa86e结果审计独立复核已在普通模式只读重放，确认提交结果与原始记录一致；发现优化模式跳过断言、完整运行探针未限定原因、诊断未绑定父请求ID三项审计缺陷。已在审计入口拒绝优化模式，核对完整运行未登记及三个精确拒绝原因，并核对父请求。修正后结果JSON与原报告完全一致；优化模式在读取输入前拒绝，错误父请求及已存在完整上下文两种软件异常证据被拒绝且不写报告。原实际失败结论未改，生产代码/账本未动，定向复核待完成。
+
+
+### 结果审计复测方法与定向复核
+
+受测版本686eebe（只改审计，不改生产代码）。正常复算命令：
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python docs/audits/gate_a_selection_qualification_result.py --root "$PWD" --stage "$PWD/../ada-development/.local/gate-a-stage-issue30" --runs "$PWD/.local/gate-a-priority-paid-20261025/runs" --freeze "$PWD/.local/gate-a-selection-window-20261108/launch-25/freeze.json" --run-id 66caaffd8e214059b475065535621f66 --output /tmp/ada-selection-audit-new.json
+```
+
+输出路径必须尚不存在；作者实际写入私有launch-25/rechecked-result.json，命令退出0，JSON与已提交报告逐项相同，原账本/日志不变。优化模式使用同环境执行 `python -O docs/audits/gate_a_selection_qualification_result.py --help`，实际非零退出1，错误为audit_requires_assertions_enabled，在参数/文件读取前拒绝。
+
+异常复测使用unittest.mock，不改SQLite：先以entry.session只读打开真实材料，复制返回的contexts字典；将审计入口的session暂时替换为返回相同ledger/freeze及该字典的上下文管理器，write_new替换为报错哨兵以确认没有报告写入。父请求场景深拷贝store.events()，只将contract_diagnostics.payload.parent_request_id改为wrong:ada:1；完整场景只在复制的contexts增加policy.FULL键。两次均触发AssertionError，哨兵未被调用，捕获后探针进程退出0。第一版探针误用原contexts引用导致KeyError，未计为通过；改为独立字典后上述两项通过。
+
+专门复核者另在只读会话复算正常结果，并分别构造父请求不匹配、完整上下文已存在、runtime.register返回不同ValueError原因三种场景；均确认写报告前拒绝。其正常重放/三场景探针退出0，输出分别为结果匹配及full/parent/reason rejected；优化模式被拒绝。[原会话摘要及结论](reports/gate_a_selection_result_review.json)。功能复核未发现阻塞问题，唯一P3要求补充受测版本/构造方法/退出结果，已由本节补齐；这项文档补充未再单独复审，不能称其为再次独立审查通过。
