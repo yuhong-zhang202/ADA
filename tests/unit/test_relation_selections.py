@@ -24,9 +24,9 @@ from ada.state.relation_budget import configuration
 from tests.unit.test_source_obligations import setup, drafted, critique, req, spec
 
 
-def projection(state, action, specification=None):
+def projection(state, action, specification=None, *, version=wire.SELECTION_VERSION):
     specification = specification or spec()
-    state['manifest'][wire.KEY] = wire.SELECTION_VERSION
+    state['manifest'][wire.KEY] = version
     envelope = workflow.context(SimpleNamespace(specification=specification), state)
     model = ReadinessModel(configuration(160000), object())
     model.interface_version = 'thin-contract-v1'; model.bind_reference_policy(ANCHORED)
@@ -45,14 +45,14 @@ def expand(value, envelope, binding):
                          request_id='selection:0', reference_policy=ANCHORED)
 
 
-def admit(state, action):
-    envelope, payload, binding, value = projection(state, action)
-    assert envelope['state'][wire.KEY] == wire.SELECTION_VERSION
+def admit(state, action, version=wire.SELECTION_VERSION):
+    envelope, payload, binding, value = projection(state, action, version=version)
+    assert envelope['state'][wire.KEY] == version
     schema = json.loads(binding.schema_json)
     Draft202012Validator.check_schema(schema)
     assert Draft202012Validator(schema).is_valid(value)
     host = expand(value, envelope, binding)
-    check = diagnose(value, schema, reference_policy=ANCHORED, representation=wire.SELECTION_VERSION,
+    check = diagnose(value, schema, reference_policy=ANCHORED, representation=version,
         host_validate=lambda _: diagnose_references(Action(**host), state, spec()))
     assert not check.errors and not check.skipped_checks
     workflow.apply(state, Action(**host), spec())

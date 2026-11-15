@@ -22,7 +22,7 @@ from tests.unit.test_relation_staging import staged
 
 
 @pytest.fixture(params=[(phase, version) for version in (None, 'shared-context-fields-v1',
-    'shared-context-selections-v2') for phase in ('content', 'mapping')])
+    'shared-context-selections-v2','shared-context-source-edges-v3') for phase in ('content', 'mapping')])
 def staged_run(staged,request,tmp_path,monkeypatch):
     before,content,state,selection,spec=staged
     phase,representation=request.param
@@ -49,7 +49,7 @@ def staged_run(staged,request,tmp_path,monkeypatch):
         def post(self,config,payload):
             self.calls+=1
             child=adapter._thin_request_id.endswith(':contract:1')
-            selections=representation=='shared-context-selections-v2'
+            selections=representation in ('shared-context-selections-v2','shared-context-source-edges-v3')
             action=copy.deepcopy(valid if child or selections else invalid)
             if child and self.alter:action['reason']+=' Unexpected rewrite.'
             bound=json.loads(adapter._thin_bindings[adapter._thin_request_id].fields_json)

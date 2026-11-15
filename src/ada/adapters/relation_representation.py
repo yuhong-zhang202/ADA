@@ -9,7 +9,9 @@ from ada.adapters.catalog import canonical, digest
 KEY = 'relation_representation'
 VERSION = 'shared-context-fields-v1'
 SELECTION_VERSION = 'shared-context-selections-v2'
-VERSIONS = (VERSION, SELECTION_VERSION)
+SOURCE_EDGES_VERSION = 'shared-context-source-edges-v3'
+SELECTION_VERSIONS = (SELECTION_VERSION, SOURCE_EDGES_VERSION)
+VERSIONS = (VERSION, *SELECTION_VERSIONS)
 ALIASES = {
     'trigger_alternatives_unknowns': 'conditions', 'object_unit_scope': 'scope',
     'time_perspective': 'time', 'operation_ids': 'ops', 'source_ids': 'sources',
@@ -23,6 +25,10 @@ ALIASES = {
 REVERSE = {v: k for k, v in ALIASES.items()}
 SELECTION_FIELDS = {'source_ids': 'sources', 'clause_refs': 'clause_refs',
                     'requirement_anchors': 'anchors'}
+SOURCE_EDGE_FIELDS = {
+    'relation_plan': ('plan', 'operations', 'source_obligations', 'operation_ids'),
+    'relation_critique': ('critique', 'findings', 'source_reviews', 'finding_ids'),
+}
 
 
 def enabled(state):
@@ -115,14 +121,46 @@ def selection_schema(schema, envelope):
             raise ValueError('relation_selection_slot_count_changed')
         item = rows['items']; field = ALIASES.get(identity, identity)
         item['properties'].pop(field); item['required'].remove(field)
+    if envelope['state'].get(KEY) == SOURCE_EDGES_VERSION:
+        edge = SOURCE_EDGE_FIELDS.get(envelope['state']['phase'])
+        if edge:
+            container, members, rows, selected = edge
+            member = parameters[container]['properties'][members]['items']
+            for branch in member.get('anyOf', [member]):
+                sources = branch['properties']['basis']['properties']['sources']['properties']
+                for identifier in sources:
+                    sources[identifier] = {'type': 'integer', 'enum': [0, 1]}
+            item = parameters[ALIASES.get(rows, rows)]['items']
+            field = ALIASES.get(selected, selected)
+            item['properties'].pop(field); item['required'].remove(field)
     return result
 
 
 def output_to_wire(value, envelope):
     """Explicit inverse for neutral software transports; never fixes bad output."""
-    if envelope['state'].get(KEY) != SELECTION_VERSION:
+    if envelope['state'].get(KEY) not in SELECTION_VERSIONS:
         return rename_fields(value)
     value = copy.deepcopy(value); domains = selection_domains(envelope)
+    edge = (SOURCE_EDGE_FIELDS.get(envelope['state']['phase'])
+            if envelope['state'].get(KEY) == SOURCE_EDGES_VERSION else None)
+    roles = []
+    if edge:
+        container, members, rows, selected = edge
+        items = value['parameters'][container][members]
+        by_id = {item['id']: item for item in items}
+        if len(by_id) != len(items):
+            raise ValueError('relation_source_edge_duplicate_identity')
+        choices = {identifier: set() for identifier in by_id}
+        for row in value['parameters'][rows]:
+            chosen = row[selected]
+            if len(chosen) != len(set(chosen)) or not set(chosen) <= by_id.keys():
+                raise ValueError('relation_source_edge_selection_invalid')
+            for identifier in chosen:
+                if row['source_id'] not in by_id[identifier]['basis']['source_ids']:
+                    raise ValueError('relation_source_edge_basis_mismatch')
+                choices[identifier].add(row['source_id'])
+        roles = [{sid: int(sid in choices[item['id']]) for sid in item['basis']['source_ids']}
+                 for item in items]
     for key, (identity, slots) in row_slots(envelope).items():
         rows = value['parameters'][key]
         indexed = {row[identity]: row for row in rows}
@@ -149,13 +187,33 @@ def output_to_wire(value, envelope):
         if len(result) != len(node):
             raise ValueError('relation_representation_alias_collision')
         return result
-    return walk(value)
+    result = walk(value)
+    if edge:
+        container, members, rows, selected = edge
+        for item, sources in zip(result['parameters'][container][members], roles):
+            item['basis']['sources'] = sources
+        for row in result['parameters'][ALIASES.get(rows, rows)]:
+            row.pop(ALIASES.get(selected, selected))
+    return result
 
 
 def output_from_wire(value, envelope):
-    if envelope['state'].get(KEY) != SELECTION_VERSION:
+    if envelope['state'].get(KEY) not in SELECTION_VERSIONS:
         return rename_fields(value, REVERSE)
     domains = selection_domains(envelope)
+    edge = (SOURCE_EDGE_FIELDS.get(envelope['state']['phase'])
+            if envelope['state'].get(KEY) == SOURCE_EDGES_VERSION else None)
+    roles = []
+    if edge:
+        value = copy.deepcopy(value)
+        container, members, rows, selected = edge
+        for item in value['parameters'][container][members]:
+            sources = item['basis']['sources']
+            if (not isinstance(sources, dict)
+                    or any(type(v) is not int or v not in (0, 1) for v in sources.values())):
+                raise ValueError('relation_source_edge_role_invalid')
+            roles.append(sources)
+            item['basis']['sources'] = dict.fromkeys(sources, True)
     def walk(node):
         if isinstance(node, list):
             return [walk(child) for child in node]
@@ -181,6 +239,16 @@ def output_from_wire(value, envelope):
             raise ValueError('relation_selection_slot_count_changed')
         for row, identifier in zip(rows, slots):
             row[identity] = identifier
+    if edge:
+        container, members, rows, selected = edge
+        items = result['parameters'][container][members]
+        if len({item['id'] for item in items}) != len(items):
+            raise ValueError('relation_source_edge_duplicate_identity')
+        for row in result['parameters'][rows]:
+            if selected in row:
+                raise ValueError('relation_source_edge_selection_not_model_filled')
+            row[selected] = [item['id'] for item, sources in zip(items, roles)
+                             if sources.get(row['source_id']) == 1]
     return result
 
 
@@ -264,6 +332,19 @@ def metadata(content):
 def project(payload, schema, envelope):
     content = input_content(envelope)
     payload['messages'][1]['content'] = canonical(content).decode()
+    if content['representation'] == SOURCE_EDGES_VERSION:
+        payload['messages'][0]['content'] += (
+            '\nWire ' + SOURCE_EDGES_VERSION + ': plain context is literal; shared context replaces exact repeats '
+            'with {"$shared":index} into this request\'s shared array of literal, nonrecursive values. '
+            'Output aliases (canonical:wire): ' + canonical(ALIASES).decode() +
+            '\nSelect sources/clause_refs/anchors as ID:true objects; omitted keys are unselected, '
+            'decoded in lexical order. Only plan.operations and critique.findings basis.sources instead use '
+            'integer 0=basis only, 1=basis AND selected by that source row. A present 0 remains a basis. '
+            'Omit row ops/finding_ids: the host derives them from role 1 in declaration order. '
+            'obligations/source_reviews rows follow normal_source_ids without source; dispositions follow '
+            'frozen findings without issue_id. Preserve all other lists and complete business content. '
+            'Encoding is not semantic acceptance.')
+        return selection_schema(wire_schema(schema), envelope), metadata(content)
     payload['messages'][0]['content'] += (
         '\nWire representation ' + content['representation'] + ': context_encoding=plain carries the complete context; '
         'context_encoding=shared replaces exact repeated JSON values with {"$shared":index}. '
@@ -307,7 +388,13 @@ def wire_diagnostics(result, receipt, binding, wire_value=None):
     for error in original.errors:
         path = tuple(ALIASES.get(p, p) for p in error.path)
         target = replace(error.target, path=path) if error.target is not None else None
-        if selected_policy['version'] == SELECTION_VERSION:
+        if selected_policy['version'] in SELECTION_VERSIONS:
+            if (selected_policy['version'] == SOURCE_EDGES_VERSION and len(error.path) >= 4
+                    and error.path[0] == 'parameters' and (error.path[1], error.path[3]) in {
+                        ('source_obligations', 'operation_ids'), ('source_reviews', 'finding_ids')}):
+                errors.append(ContractError(path[:3], 'derived_source_link_host_mismatch',
+                    'Source links are derived from roles; no automatic change to a role is authorized.', 'global'))
+                continue
             if (len(error.path) == 4 and error.path[0] == 'parameters'
                     and (error.path[1], error.path[3]) in {
                         ('source_obligations', 'source_id'), ('source_reviews', 'source_id'),

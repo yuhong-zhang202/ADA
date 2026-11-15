@@ -184,7 +184,7 @@ def _unique_branch(value, branches):
     return next(iter(identified)) if len(identified) == 1 else None
 
 
-def _walk(value, schema, path=(), *, repairs=True, reference_fields=_REFERENCES, set_fields=()):
+def _walk(value, schema, path=(), *, repairs=True, reference_fields=_REFERENCES, set_fields=(), source_roles=False):
     if schema is True:
         return []
     if schema is False:
@@ -193,7 +193,7 @@ def _walk(value, schema, path=(), *, repairs=True, reference_fields=_REFERENCES,
     if 'anyOf' in schema:
         branches = schema['anyOf']
         inspected = [_walk(value, branch, path, repairs=repairs, reference_fields=reference_fields,
-                           set_fields=set_fields) for branch in branches]
+                           set_fields=set_fields, source_roles=source_roles) for branch in branches]
         if not any(not result for result in inspected):
             selected = _unique_branch(value, branches)
             if selected is None:
@@ -225,7 +225,12 @@ def _walk(value, schema, path=(), *, repairs=True, reference_fields=_REFERENCES,
         selection = (bool(path) and path[-1] in set_fields and schema.get('type') == 'object'
                      and schema.get('additionalProperties') is False
                      and all(_same(child, {'enum': [True]}) for child in properties.values()))
-        available = tuple(key for key in properties if key not in value) if selection else ()
+        role_selection = (source_roles and len(path) == 6 and path[0] == 'parameters'
+                          and (path[1], path[2]) in {('plan', 'operations'), ('critique', 'findings')}
+                          and type(path[3]) is int and path[4:] == ('basis', 'sources')
+                          and schema.get('type') == 'object' and schema.get('additionalProperties') is False
+                          and all(_same(child, {'type': 'integer', 'enum': [0, 1]}) for child in properties.values()))
+        available = tuple(key for key in properties if key not in value) if selection or role_selection else ()
         unknown_count = len(value.keys() - properties.keys())
         for missing in sorted(set(schema.get('required', [])) - value.keys()):
             errors.append(_error(path + (missing,), 'required_field_missing',
@@ -234,17 +239,22 @@ def _walk(value, schema, path=(), *, repairs=True, reference_fields=_REFERENCES,
         for name in sorted(value):
             if name in properties:
                 errors.extend(_walk(value[name], properties[name], path + (name,), repairs=repairs,
-                                    reference_fields=reference_fields, set_fields=set_fields))
+                                    reference_fields=reference_fields, set_fields=set_fields, source_roles=source_roles))
             elif additional is False:
                 if selection and repairs and value[name] is True and unknown_count <= len(available):
                     errors.append(_error(path + (name,), 'unknown_reference_key',
                         'Replace only this unknown key with an unused ID from the complete frozen domain; retain true and all other content.',
                         'reference', RepairTarget(path + (name,), 'reference_key', available)))
+                elif (role_selection and repairs and type(value[name]) is int and value[name] in (0, 1)
+                      and unknown_count <= len(available)):
+                    errors.append(_error(path + (name,), 'unknown_source_role_key',
+                        'Rename only this unknown source key within the complete unused domain, retaining its integer role and all other content.',
+                        'reference', RepairTarget(path + (name,), 'source_role_key', available)))
                 else:
                     errors.append(_error(path + (name,), 'unexpected_field', 'The public schema does not allow this field.'))
             elif isinstance(additional, dict):
                 errors.extend(_walk(value[name], additional, path + (name,), repairs=repairs,
-                                    reference_fields=reference_fields, set_fields=set_fields))
+                                    reference_fields=reference_fields, set_fields=set_fields, source_roles=source_roles))
         for key, failed in [('minProperties', len(value) < schema.get('minProperties', 0)),
                             ('maxProperties', len(value) > schema.get('maxProperties', math.inf))]:
             if failed:
@@ -258,7 +268,7 @@ def _walk(value, schema, path=(), *, repairs=True, reference_fields=_REFERENCES,
             errors.append(_error(path, 'duplicate_array_item', 'Array items must be unique; do not silently delete original values.'))
         for index, item in enumerate(value):
             errors.extend(_walk(item, schema.get('items', {}), path + (index,), repairs=repairs,
-                                reference_fields=reference_fields, set_fields=set_fields))
+                                reference_fields=reference_fields, set_fields=set_fields, source_roles=source_roles))
     elif isinstance(value, str):
         for key, failed in [('minLength', len(value) < schema.get('minLength', 0)),
                             ('maxLength', len(value) > schema.get('maxLength', math.inf))]:
@@ -293,14 +303,16 @@ def diagnose(wire_value, thin_schema, *, host_validate=None, reference_policy='c
     selected=validate_policy(reference_policy)
     fields=_REFERENCES | {'requirement_anchors'} if selected==ANCHORED else _REFERENCES
     set_fields = ()
+    source_roles = False
     if representation is not None:
-        from ada.adapters.relation_representation import VERSIONS, SELECTION_VERSION, SELECTION_FIELDS, ALIASES
+        from ada.adapters.relation_representation import VERSIONS, SELECTION_VERSIONS, SOURCE_EDGES_VERSION, SELECTION_FIELDS, ALIASES
         if representation not in VERSIONS:
             raise ValueError('relation_representation_policy_invalid')
         fields = {ALIASES.get(name, name) for name in fields}
-        if representation == SELECTION_VERSION:
+        if representation in SELECTION_VERSIONS:
             set_fields = SELECTION_FIELDS.values()
-    errors = _walk(wire_value, thin_schema, reference_fields=fields, set_fields=set_fields)
+        source_roles = representation == SOURCE_EDGES_VERSION
+    errors = _walk(wire_value, thin_schema, reference_fields=fields, set_fields=set_fields, source_roles=source_roles)
     if errors:
         return report_errors(errors, skipped_checks=('complete_host_validation:public_contract_errors',) if host_validate else ())
     if host_validate is None:

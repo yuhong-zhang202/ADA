@@ -20,7 +20,7 @@ from ada.adapters.contract_repair import (
 )
 from ada.state.readiness_store import ReadinessStore
 from ada.state.stage import StageLedger
-from ada.adapters.relation_representation import KEY as REPRESENTATION_KEY, SELECTION_VERSION
+from ada.adapters.relation_representation import KEY as REPRESENTATION_KEY, SELECTION_VERSIONS, SOURCE_EDGES_VERSION
 
 
 VERSION = 'contract-repair-session-v1'
@@ -181,7 +181,8 @@ def repair_once(store, ledger, parent_request_id, envelope, errors, original_pay
     plan = prepare_plan(run_id=store.run_id, parent_request_id=parent_request_id,
                         parent_status=parent['status'], parent_raw=parent['response'],
                         snapshot_sha256=digest(envelope), report=report,
-                        allow_reference_keys=envelope.get('state', {}).get(REPRESENTATION_KEY) == SELECTION_VERSION)
+                        allow_reference_keys=envelope.get('state', {}).get(REPRESENTATION_KEY) in SELECTION_VERSIONS,
+                        allow_source_roles=envelope.get('state', {}).get(REPRESENTATION_KEY) == SOURCE_EDGES_VERSION)
     payload = build_repair_payload(original_payload, plan)
     child_id = parent_request_id + ':contract:1'
     payload_hash = digest(payload)
@@ -310,7 +311,8 @@ def validated_record(store, ledger, child_id, envelope):
     rebuilt=prepare_plan(run_id=store.run_id,parent_request_id=parent['id'],parent_status=parent['status'],
         parent_raw=parent['response'],snapshot_sha256=digest(envelope),
         report=report_errors(errors,skipped_checks=feedback['skipped_checks']),
-        allow_reference_keys=envelope.get('state', {}).get(REPRESENTATION_KEY) == SELECTION_VERSION)
+        allow_reference_keys=envelope.get('state', {}).get(REPRESENTATION_KEY) in SELECTION_VERSIONS,
+                        allow_source_roles=envelope.get('state', {}).get(REPRESENTATION_KEY) == SOURCE_EDGES_VERSION)
     if rebuilt!=plan:
         raise ContractRepairError('repair_historical_plan_changed')
     child=_checked_child(ledger,parent,child_id,session['repair_payload_sha256'])
