@@ -212,17 +212,32 @@ def test_six_steps_keep_receipts_and_all_other_basis_sets_boolean():
     _, value, _ = admit(state, action, VERSION)
     assert all(v is True for r in value['parameters']['plan']['relations'] for v in r['basis']['sources'].values())
     for i, clause in enumerate(('TASK-A', 'TASK-B')):
-        admit(state, Action('draft_related_requirements', {'requirements': [req(i, clause)], 'mappings': []},
-            'Draft neutral facts.', []), VERSION)
-    admit(state, critique(state), VERSION)
+        action = Action('draft_related_requirements', {'requirements': [req(i, clause)], 'mappings': []},
+            'Draft neutral facts.', [])
+        _, payload, _, _ = projected(state, action)
+        assert 'parameters.plan.' not in payload['messages'][0]['content']
+        assert 'parameters.obligations' not in payload['messages'][0]['content']
+        admit(state, action, VERSION)
+    action = critique(state); _, payload, _, _ = projected(state, action)
+    assert 'parameters.source_reviews[*].finding_ids' in payload['messages'][0]['content']
+    assert 'parameters.plan.' not in payload['messages'][0]['content']
+    admit(state, action, VERSION)
     old_receipts = copy.deepcopy({key: state[key] for key in ('source_obligation_plan', 'source_obligation_review')})
     action = Action('revise_relation_content', {'requirements_sha256': digest(state['requirements']),
         'plan_sha256': digest(state['relation_plan']), 'critique_sha256': digest(state['relation_critique']),
         'plan_updates': {'operations': [], 'relations': []}, 'updates': [], 'dispositions': []}, 'Retain facts.', [])
+    _, payload, _, _ = projected(state, action)
+    assert 'parameters.plan_updates.relations[*].ops' in payload['messages'][0]['content']
+    assert 'parameters.plan.' not in payload['messages'][0]['content']
+    assert 'integer 0=basis' not in payload['messages'][0]['content']
     admit(state, action, VERSION)
     assert state['relation_staging']['source_review_receipts'] == old_receipts
-    admit(state, Action('select_relation_targets', {'staged_sha256': state['relation_staging']['sha256'],
+    action = Action('select_relation_targets', {'staged_sha256': state['relation_staging']['sha256'],
         'selections': [[{'requirement_id': 'R0', 'field': 'description', 'index': None}]
-                       for _ in state['relation_staging']['slots']]}, 'Select actual facts.', []), VERSION)
+                       for _ in state['relation_staging']['slots']]}, 'Select actual facts.', [])
+    _, payload, _, _ = projected(state, action)
+    assert 'parameters.dispositions' not in payload['messages'][0]['content']
+    assert 'integer 0=basis' not in payload['messages'][0]['content']
+    admit(state, action, VERSION)
     assert state['model_calls'] == 6 and state['stop_reason'] == 'RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED'
     assert not state.get('acceptance')

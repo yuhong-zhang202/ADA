@@ -337,14 +337,24 @@ def project(payload, schema, envelope):
             '\nWire ' + SOURCE_EDGES_VERSION + ': plain context is literal; shared context replaces exact repeats '
             'with {"$shared":index} into this request\'s shared array of literal, nonrecursive values. '
             'Output aliases (canonical:wire): ' + canonical(ALIASES).decode() +
-            '\nSelect sources/clause_refs/anchors as ID:true objects; omitted keys are unselected, '
-            'decoded in lexical order. Only plan.operations and critique.findings basis.sources instead use '
-            'integer 0=basis only, 1=basis AND selected by that source row. A present 0 remains a basis. '
-            'Omit ONLY parameters.obligations[*].ops and parameters.source_reviews[*].finding_ids; '
-            'the host derives them from role 1 in declaration order. Keep plan.relations[*].ops as required. '
-            'obligations/source_reviews rows follow normal_source_ids without source; dispositions follow '
-            'frozen findings without issue_id. Preserve all other lists and complete business content. '
-            'Encoding is not semantic acceptance.')
+            '\nWhere declared by the schema, sources/clause_refs/anchors select IDs as ID:true objects; '
+            'omitted keys are unselected, decoded in lexical order. Preserve all other lists and complete '
+            'business content. Encoding is not semantic acceptance.')
+        edge = SOURCE_EDGE_FIELDS.get(envelope['state']['phase'])
+        if edge:
+            container, members, rows, selected = edge
+            rows = ALIASES.get(rows, rows); selected = ALIASES.get(selected, selected)
+            payload['messages'][0]['content'] += (
+                f' In parameters.{container}.{members}[*].basis.sources use integer 0=basis only, '
+                '1=basis AND selected by that source row. A present 0 remains a basis. '
+                f'Omit parameters.{rows}[*].{selected}; the host derives these links from role 1 '
+                f'in declaration order. parameters.{rows} rows follow normal_source_ids; omit their source field.')
+            if envelope['state']['phase'] == 'relation_plan':
+                payload['messages'][0]['content'] += ' Keep parameters.plan.relations[*].ops as required.'
+        elif envelope['state']['phase'] == 'relation_repair':
+            payload['messages'][0]['content'] += (
+                ' parameters.dispositions rows follow the frozen findings; omit their issue_id field. '
+                'Keep parameters.plan_updates.relations[*].ops as required.')
         return selection_schema(wire_schema(schema), envelope), metadata(content)
     payload['messages'][0]['content'] += (
         '\nWire representation ' + content['representation'] + ': context_encoding=plain carries the complete context; '
