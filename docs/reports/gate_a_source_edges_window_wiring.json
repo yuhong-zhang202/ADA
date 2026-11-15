@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "FIXED_AND_RETESTED_DEDICATED_REVIEW_PENDING",
+  "review_status": "REVIEW_COMPLETED_FOUR_OPEN_FINDINGS",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -1148,5 +1148,70 @@
       "overall_confidence_score": 0.97
     }
   },
-  "semantic_context_baseline_path": "docs/reports/gate_a_source_edges_semantic_context.json"
+  "semantic_context_baseline_path": "docs/reports/gate_a_source_edges_semantic_context.json",
+  "fourteenth_review": {
+    "reviewed_head": "47b281f2bec319960fb89b4e298b8b6ad6c64ec3",
+    "session_id": "01a1e07f-d2bc-7302-9970-7278020addb5",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T19-37-15-01a1e07f-d2bc-7302-9970-7278020addb5.jsonl",
+    "rollout_sha256": "ccbabd20ddf2b36487befe46efab27526ac1e81030d62c516e0fbdb6d4b1c5e7",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] Block paid resume when a claimed correction has no child",
+          "body": "If ADA is interrupted after committing a correction claim but before reserving the child request, there is no `PENDING` row or terminal event for this guard to find. I reproduced the pre-Key check passing on an in-memory copy of the recorded ledger, even though the correction coordinator cannot resend a claimed correction and rejects the missing child (`src/ada/state/contract_repair_session.py:127–136,205–224`). Check the claimed child's ledger state before clearing paid resume, while still allowing replay of a valid settled child. [Approved stop conditions](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L28) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 1253,
+              "end": 1257
+            }
+          }
+        },
+        {
+          "title": "[P2] Bind the first-turn prefixes to the blind review context",
+          "body": "The verifier compares account instructions against the live `AGENTS.md` and discards an environment message based only on its opening and closing tags. If either prefix includes an earlier verdict or candidate-specific guidance, the exact approved prompt can still earn a receipt. I confirmed that the verifier accepted extra environment text in a fixture based on the recorded native journal. Pin the approved account instructions and validate the environment envelope against the isolated launch context. [Approved independent reviews](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.97,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 123,
+              "end": 133
+            }
+          }
+        },
+        {
+          "title": "[P2] Require the original reviewer model for a follow-up",
+          "body": "Codex can resume an existing session with a different model. The verifier ignores the model recorded in each `turn_context`, and admission checks only the session ID. I confirmed that changing the follow-up model in a journal fixture still produces a receipt, so another model's PASS can replace the original reviewer's NOT_MET. Require the follow-up model to match the model recorded for that reviewer's original turn. [Approved follow-up limit](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.96,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 97,
+              "end": 102
+            }
+          }
+        },
+        {
+          "title": "[P2] Keep host-only material out of stored review receipts",
+          "body": "If the operator supplies a receipt that includes the required hashes plus a copy of the reviewer input or rubric, validation accepts the extra fields. ADA then stores the entire receipt in the run journal and includes it in qualification admission evidence. I confirmed that an extra field survives validation. Require the exact receipt schema or persist only validated fields so the host-only material stays outside ADA. [Approved scoring boundary](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L48) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.97,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/state/priority_admission.py",
+            "line_range": {
+              "start": 283,
+              "end": 287
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree-diff SHA-256 matched, and the recorded paid-grants capacity report passed offline verification. The pre-Key gate still clears an unrecoverable correction, and the review handoff does not fully enforce reviewer independence or the host-only scoring boundary. I reran 56 tests; 233 requiring writable temporary storage were not rerun.",
+      "overall_confidence_score": 0.98
+    }
+  }
 }
