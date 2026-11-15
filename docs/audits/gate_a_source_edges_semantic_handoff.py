@@ -391,6 +391,8 @@ def main():
         prepared=prepare(args.materials,packet,args.task_id,previous_report=previous,revision_basis=basis,include_trace=args.include_trace)
         session_id=None;original_model=None
         if args.mode=='launch':
+            if not Path(REVIEW_CWD).is_dir() or not os.access(REVIEW_CWD,os.X_OK):
+                raise PermissionError('semantic_review_working_directory_unavailable')
             require_account_rules()
             if subprocess.check_output([NATIVE_CODEX,'--version'],text=True).strip()!=NATIVE_CODEX_VERSION:
                 raise ValueError('semantic_review_native_client_changed')

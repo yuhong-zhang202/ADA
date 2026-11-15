@@ -357,6 +357,9 @@ def native_review_home(tmp_path,monkeypatch):
     # A local environment view: do not inherit CODEX_HOME or modify real HOME.
     monkeypatch.setattr(handoff,'os',SimpleNamespace(**{**vars(os),'environ':{'HOME':str(tmp_path)}}))
     monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
+    review_cwd=tmp_path/'neutral-review';review_cwd.mkdir(mode=0o700)
+    monkeypatch.setattr(handoff,'ENVIRONMENT_TEMPLATE',handoff.ENVIRONMENT_TEMPLATE.replace(handoff.REVIEW_CWD,str(review_cwd)))
+    monkeypatch.setattr(handoff,'REVIEW_CWD',str(review_cwd))
     account=tmp_path/'.codex';account.mkdir(mode=0o700)
     (account/'AGENTS.md').write_bytes(b'Software account rules')
     monkeypatch.setattr(handoff,'NATIVE_ACCOUNT_FILE_SHA256',hashlib.sha256(b'Software account rules').hexdigest())
@@ -857,11 +860,17 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     assert database.read_bytes()==before
 
 
-@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal'])
+@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal','cwd_missing','cwd_file','cwd_inaccessible'])
 def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim(tmp_path,native_review_home,monkeypatch,changed):
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     sessions=tmp_path/'.codex/sessions';sessions.mkdir(mode=0o700)
+    if changed.startswith('cwd_'):
+        from pathlib import Path
+        cwd=Path(handoff.REVIEW_CWD)
+        if changed in {'cwd_missing','cwd_file'}:cwd.rmdir()
+        if changed=='cwd_file':cwd.write_text('not a directory')
+        if changed=='cwd_inaccessible':cwd.chmod(0o600)
     if changed.startswith('index_'):
         suffix={'index_database':'','index_wal':'-wal','index_shm':'-shm','index_journal':'-journal'}[changed]
         index=tmp_path/'.codex'/('state_5.sqlite'+suffix);index.unlink(missing_ok=True)
@@ -890,7 +899,7 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
     monkeypatch.setattr(handoff.subprocess,'run',run)
     monkeypatch.setattr(sys,'argv',['handoff','launch','--materials',str(tmp_path),'--packet',str(packet),
         '--task-id','software','--input',str(output),'--log',str(log)])
-    with pytest.raises((ValueError,PermissionError),match='account_rules_changed|native_calendar_link|native_client_changed|private_sessions_required|native_index_link'):
+    with pytest.raises((ValueError,PermissionError),match='account_rules_changed|native_calendar_link|native_client_changed|private_sessions_required|native_index_link|working_directory_unavailable'):
         handoff.main()
     assert not claims and not calls and not output.exists() and not log.exists()
     if changed.startswith('index_'):assert outside_index.read_bytes()==b'unchanged external software index'
