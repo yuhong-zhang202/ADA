@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "STORAGE_BOUNDARY_FIX_SELF_TESTED_FINAL_DEDICATED_REVIEW_PENDING",
+  "review_status": "HOST_PATH_FIX_PENDING_REVIEW_RUNTIME_EVIDENCE_UNCHANGED",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -1515,6 +1515,32 @@
       ],
       "overall_correctness": "patch is incorrect",
       "overall_explanation": "指定两棵 Git 树的差异 SHA-256 一致，实际 v13 容量报告通过离线核验。49 项定向测试通过，另有 38 项因沙盒没有可写临时目录未能运行；盲评日志权限和旧版回执存储仍有缺口，未执行付费流程。",
+      "overall_confidence_score": 0.97
+    }
+  },
+  "eighteenth_review": {
+    "reviewed_head": "c385d3f639de57bc561eedfc43da1dfadd7d5b88",
+    "session_id": "01a1e0db-9794-7261-a356-935c2afd11dc",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T21-17-30-01a1e0db-9794-7261-a356-935c2afd11dc.jsonl",
+    "rollout_sha256": "ac414eba530af54508fe4a6e7ab530c521abdb9a7f6e23ae6bf4f5bc02e0b21d",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] 检查原生会话日志实际目录的 ACL",
+          "body": "如果 macOS 上的 `~/.codex/sessions` 是符号链接，`stat()` 检查目标目录，但 `/bin/ls -lde` 检查的是链接本身。目标即使显示为 `0700`，也可能有允许其他账号穿过目录的 ACL；此时盲评输入准备和日志核验都会放行，而 `0644` 的原生日志可能暴露评分表和候选。当前宿主目录未发现这个问题。请先解析路径，再对同一实际目录检查属主、权限和 ACL，或明确拒绝符号链接，并覆盖该场景。[批准方案第 19 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L19) · [AGENTS.md 第 51 行](AGENTS.md#L51)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 87,
+              "end": 97
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "指定 Git 树的差异 SHA-256 一致，46 项定向测试通过，现有容量报告和账本副本通过只读核验。盲评日志的 ACL 检查仍可能查错目录；未执行付费流程。",
       "overall_confidence_score": 0.97
     }
   }

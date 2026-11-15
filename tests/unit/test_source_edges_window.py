@@ -494,18 +494,23 @@ def test_semantic_handoff_requires_private_native_directory_before_input(tmp_pat
         assert not output.exists() and not calls
 
 
-def test_native_directory_acl_is_rejected_despite_private_mode(tmp_path,monkeypatch):
+@pytest.mark.parametrize('symlink',[False,True])
+def test_native_directory_acl_is_rejected_despite_private_mode(tmp_path,monkeypatch,symlink):
     import subprocess
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     if sys.platform!='darwin':pytest.skip('fixed macOS native review host')
     monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
-    sessions=tmp_path/'.codex/sessions';sessions.mkdir(parents=True,mode=0o700)
+    sessions=tmp_path/'.codex/sessions'
+    if symlink:
+        actual=tmp_path/'actual-native-sessions';actual.mkdir(mode=0o700)
+        sessions.parent.mkdir();sessions.symlink_to(actual,target_is_directory=True)
+    else:sessions.mkdir(parents=True,mode=0o700)
     assert handoff.private_sessions()==sessions.resolve()
-    subprocess.run(['/bin/chmod','+a','everyone allow list,search',str(sessions)],check=True)
+    subprocess.run(['/bin/chmod','+a','everyone allow list,search',str(sessions.resolve())],check=True)
     try:
         assert sessions.stat().st_mode & 0o777==0o700
         with pytest.raises(PermissionError,match='private_sessions_acl_required'):
             handoff.private_sessions()
-    finally:subprocess.run(['/bin/chmod','-N',str(sessions)],check=True)
+    finally:subprocess.run(['/bin/chmod','-N',str(sessions.resolve())],check=True)
     assert handoff.private_sessions()==sessions.resolve()

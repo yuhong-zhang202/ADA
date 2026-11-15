@@ -84,7 +84,7 @@ def private_sessions():
     Native files may be 0644 inside this inaccessible directory. The actual host
     ACL is also recorded in the execution receipt; no account settings change.
     """
-    sessions=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex/sessions'
+    sessions=(Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex/sessions').resolve()
     info=sessions.stat()
     if info.st_uid!=os.getuid() or info.st_mode & 0o077:
         raise PermissionError('semantic_review_private_sessions_required')
