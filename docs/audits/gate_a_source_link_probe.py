@@ -28,6 +28,10 @@ def main():
         assert state['done'] and state['stop_reason']=='INCOMPLETE_MODEL_nonrepairable_contract_error'
         journal=table_hashes(store.connection)
         rid=store.run_id+':ada:0';row=ledger.request(rid)
+        recorded=[e['payload'] for e in store.events() if e['kind']=='contract_diagnostics']
+        assert len(recorded)==1 and recorded[0]['parent_request_id']==rid
+        response_sha256=hashlib.sha256(row['response'].encode()).hexdigest()
+        assert recorded[0]['parent_raw_sha256']==response_sha256
         original=ctx['model'].original_request_reader(rid,context(ctx['source'],state))
         host=json.loads(original['host_interpretation']['raw'])['parameters']
         operations=host['plan']['operations'];rows=host['source_obligations']
@@ -56,7 +60,7 @@ def main():
         ctx['source'].check_unchanged();ctx['knowledge'].check_current()
         assert runtime.snapshot(ledger)==before and table_hashes(store.connection)==journal
         result={'version':'source-link-contract-offline-probe-v1','run_id':store.run_id,
-            'source_response_sha256':hashlib.sha256(row['response'].encode()).hexdigest(),
+            'source_response_sha256':response_sha256,
             'operations':len(operations),'normal_source_rows':len(rows),
             'operation_basis_edges':len(basis),'row_selected_edges':len(declared),
             'intersection':len(basis & declared),'row_edges_absent_from_basis':len(declared-basis),
