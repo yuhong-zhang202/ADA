@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "UNIFIED_HOST_LAUNCH_SELF_TESTED_DEDICATED_REVIEW_PENDING",
+  "review_status": "BLOCKED_REVIEW_SLOT_PRE_SUBMISSION_CLAIM_MISSING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -1873,5 +1873,47 @@
     "overall_correctness": "patch is incorrect",
     "overall_explanation": "指定两棵 Git 树的差异 SHA-256 与给定值一致。补丁仍可能把与冻结包不一致的材料送审，且未在提交前核对复核会话和输出日志的实际落点。重跑的 48 项定向测试通过，另有 26 项因沙盒没有可写临时目录而未能执行；未运行付费流程。",
     "overall_confidence_score": 0.98
+  },
+  "twentyfourth_review": {
+    "reviewed_head": "749a94a5a8363c18b6b100f704315ff14679489d",
+    "review_target": "1ae63e33790e44074ce78cc62f68ccc37eaf08f2",
+    "review_session_id": "01a1e11f-eaca-73f3-9463-d1e94c1cc7d4",
+    "parent_session_id": "01a1e11f-e903-7991-9a41-54f167784663",
+    "review_rollout_path": "2026/11/15/rollout-2026-11-15T22-32-07-01a1e11f-eaca-73f3-9463-d1e94c1cc7d4.jsonl",
+    "review_rollout_sha256": "5756e4a1b8c1c500d5521fd50dab9d2ad0edaf387cd34708b478d5d1d283a49c",
+    "review_log_sha256": "1e107938a3878eada78051001ab2bd1c4d2bbdef6981d2af99b2bbd6e3e42c24",
+    "findings": [
+      {
+        "title": "[P2] 提交前核验并独占领取已登记的评审名额",
+        "body": "`launch` 核对了冻结候选和复核所用的原生会话，却没有核对运行日志中的 `priority_review_started`。我用软件替身确认：即使已登记两个首轮名额，只要换用新的输入和日志文件名，未登记的任务和重复任务仍会启动 Codex。复核也可能在两份原报告尚未登记完成时送出，之后才被准入拒绝。请在提交材料前核对已登记的任务、轮次和复核依据，并按名额而非输出文件名独占领取，避免超出批准的评审次数。[批准方案第 25 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md 第 72 行](AGENTS.md#L72)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 250,
+            "end": 255
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "指定两棵 Git 树的差异 SHA-256 一致，46 项定向测试通过。盲评启动仍可在未取得有效名额时提交材料；该问题以软件替身验证，未发起真实评审或付费请求。",
+    "overall_confidence_score": 0.98
+  },
+  "native_same_session_followup_probe": {
+    "configuration_probe_only": true,
+    "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+    "model": "gpt-6.1-sol",
+    "completed_turns": 2,
+    "original_prefix_preserved": true,
+    "original_prefix_bytes": 104621,
+    "original_prefix_sha256": "ec17b3635967faff3df41efa5c9fc8c76fb33774b7f195e5bb55d49fe62acd3b",
+    "original_snapshot_local_path": ".local/gate-a-source-edges-window-20261115/native-agents-disabled-probe-original.jsonl",
+    "full_native_journal_sha256": "0be8cbb98b77f933e7c212c35a3303fee6112409479ee94c690cd0c8532afb71",
+    "developer_and_tool_context_unchanged": true,
+    "actual_tool_calls": 0,
+    "case_rubric_candidate_included": false,
+    "bailian_calls": 0
   }
 }

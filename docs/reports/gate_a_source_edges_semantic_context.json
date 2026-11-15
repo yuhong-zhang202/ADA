@@ -93,6 +93,21 @@
       "tool_calls": [],
       "configuration_probe_only": true
     },
-    "configuration_source": "https://learn.chatgpt.com/docs/config-file/config-reference"
+    "configuration_source": "https://learn.chatgpt.com/docs/config-file/config-reference",
+    "same_session_followup_probe": {
+      "configuration_probe_only": true,
+      "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+      "model": "gpt-6.1-sol",
+      "completed_turns": 2,
+      "original_prefix_preserved": true,
+      "original_prefix_bytes": 104621,
+      "original_prefix_sha256": "ec17b3635967faff3df41efa5c9fc8c76fb33774b7f195e5bb55d49fe62acd3b",
+      "original_snapshot_local_path": ".local/gate-a-source-edges-window-20261115/native-agents-disabled-probe-original.jsonl",
+      "full_native_journal_sha256": "0be8cbb98b77f933e7c212c35a3303fee6112409479ee94c690cd0c8532afb71",
+      "developer_and_tool_context_unchanged": true,
+      "actual_tool_calls": 0,
+      "case_rubric_candidate_included": false,
+      "bailian_calls": 0
+    }
   }
 }
