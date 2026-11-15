@@ -126,5 +126,61 @@
   "all_actionable_findings_resolved": true,
   "business_acceptance": false,
   "new_bailian_api_calls": 0,
-  "evidence_review": "pending"
+  "evidence_review": {
+    "reviewed_commit": "7462556",
+    "native_review_session": "01a1dfb4-495f-7df3-a844-0c9d5ea6a0a6",
+    "session_sha256": "7b63cd15b8a0237718456b2764e5c105d175390609de773b488902cfa2f58497",
+    "result": {
+      "findings": [
+        {
+          "title": "[P2] 补测规划阶段的来源角色纠错容量",
+          "body": "两套矩阵各 72 条规划纠错都只替换 `clause_refs`，没有覆盖 `plan.operations[*].basis.sources` 中的未知来源键。复核阶段虽然测到了角色纠错，但不能证明规划阶段保留完整父请求、原始响应和角色纠错反馈后仍满足容量门槛；现有小型集成测试只验证了纠错和重放。请保留原 861 项，另测规划角色纠错的压力形态，或将该路径标为容量未验证（[设计要求](../GATE_A_SOURCE_LINK_DECISION.md#L39-L42)，[AGENTS.md:74](../../AGENTS.md#L74)）。",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_capacity.json",
+            "line_range": {
+              "start": 68273,
+              "end": 68273
+            }
+          }
+        },
+        {
+          "title": "[P2] 将正常材料的容量结果绑定到实际输入",
+          "body": "公开收据只记录 `normal` 标签以及报告和测试清单的摘要，没有保留原始报告已有的 `normal_input_overlay`。只有仓库的复核者无法确认 861 项结果使用的是哪一版冻结材料，也无法核对双条款和八条款场景各自的输入。请归档两个场景的冻结材料摘要和输入版本；无需公开原始材料（[输入摘要的生成位置](../../scripts/audit_text_capacity_preflight.py#L210-L229)，[AGENTS.md:49–51](../../AGENTS.md#L49-L51)）。",
+          "confidence_score": 0.96,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_capacity.json",
+            "line_range": {
+              "start": 34070,
+              "end": 34074
+            }
+          }
+        },
+        {
+          "title": "[P3] 提供可访问的 Docker 产物证据",
+          "body": "Docker 收据中的 `view.tsv` 和 `mapping.tsv` 只链接到作者机器上被 Git 忽略的 `.local` 目录。其他复核者能看到 23 项检查的汇总，却无法对这次运行的实际产物重算 `artifact_sha256`；重跑只能验证另一次运行。请为这两份软件测试产物提供可访问的归档链接，或发布可核对的脱敏产物（[AGENTS.md:51](../../AGENTS.md#L51)）。",
+          "confidence_score": 0.94,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_docker.json",
+            "line_range": {
+              "start": 22,
+              "end": 23
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "HEAD 未修改运行时代码，但归档未覆盖规划阶段的新版角色纠错容量，也未保留足够的正常材料输入信息供独立复核。此次核查了差异和执行记录，未重跑测试。",
+      "overall_confidence_score": 0.97
+    },
+    "status": "THREE_FINDINGS_FIXED_AWAITING_FOCUSED_REVIEW",
+    "fixes": [
+      "Retained original 861 and added 72 full-wire planning source-role corrections per matrix; all admitted",
+      "Archived normal-input overlay identities from original reports",
+      "Archived exact synthetic Docker view.tsv and mapping.tsv; hashes verified"
+    ]
+  }
 }

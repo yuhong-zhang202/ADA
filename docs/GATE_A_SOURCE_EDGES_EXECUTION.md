@@ -1,6 +1,6 @@
 # 来源关联一次填写：离线实施记录
 
-2026-11-15，承接 `cbd7aff` 的[方案与设计复审](GATE_A_SOURCE_LINK_DECISION.md)。实现、整体验证及专门代码 Review 已闭合，公开证据待独立复核；没有新增付费窗口。工程估计仍约 82%，Gate A 未验收。
+2026-11-15，承接 `cbd7aff` 的[方案与设计复审](GATE_A_SOURCE_LINK_DECISION.md)。实现、整体验证及专门代码 Review 已闭合，证据初审发现的三项问题已补齐，等待定向复核；没有新增付费窗口。工程估计仍约 82%，Gate A 未验收。
 
 ## 实现和含义边界
 
@@ -25,17 +25,20 @@
 | 修订保守输入 | 130,104 | 129,770 | 144,000 |
 | 纠错保守输入 | 164,767 | 164,433 | 180,000 |
 
+证据初审发现原 72 条规划纠错只测条款引用，未覆盖新版来源角色键。保留原 861 项后另补每套 72 条来源角色纠错，完整父请求、原响应、反馈和既定压力形态均保留，全部通过；最大保守纠错输入为中性 103,619／正常 103,285，父响应均 63,625 字符。额外驱动复用同一矩阵，其余重复结果不新增计数。正常材料收据现保留双条款和八条款的冻结摘要、实际源版本及输入文件摘要。
+
 这些最大值仅统计必经或可达的必要形态。原报告还保留超次数后的额外压力及极端文本，不能把表格说成所有合法文本均能容纳。
 
 [历史与账本副本收据](reports/gate_a_source_edges_history.json)：只读重建 14 个历史上下文、回放 5 个关系流程，旧双 NOT_MET 及本次首规划的 8 个错误关联保留，原投影哈希一致。原账本副本对新版、null、未知版本均以 `priority_selection_manifest_changed` 拒绝；副本及原账本／日志逐表不变。累计仍为 424 请求／62 runs、¥23.296352，包含两笔历史 UNKNOWN 预留。
 
-[Docker 软件链收据](reports/gate_a_source_edges_docker.json)：真实 Docker 零 API 链完成 22 次软件模型请求、1 次软件负责人响应，23 项容器外实际产物检查通过。模型、负责人、语义评审均为明确软件替身，**不是 Gate A 业务 PASS/FIXED**。最初虚拟机停止，启动现有 ADA Colima 后，常规命令沙盒的 socket 权限仍拒绝访问；在获准执行环境完成验证。此前失败目录保留，未变更生产沙盒逻辑。Colima 启动日志记录将已有磁盘容量从 6 GiB 自动扩至 10 GiB，状态清单显示内存配置从 1.5 GiB 变为 2 GiB；未操作其他虚拟机，验证后停止本轮启动的 ADA 实例。
+[Docker 软件链收据](reports/gate_a_source_edges_docker.json)：真实 Docker 零 API 链完成 22 次软件模型请求、1 次软件负责人响应，23 项容器外实际产物检查通过。模型、负责人、语义评审均为明确软件替身，**不是 Gate A 业务 PASS/FIXED**。最初虚拟机停止，启动现有 ADA Colima 后，常规命令沙盒的 socket 权限仍拒绝访问；在获准执行环境完成验证。[本次实际软件产物](reports/gate_a_source_edges_software_artifacts/README.md)已逐字归档，文件摘要与原运行和外部验收相符，可独立重算。此前失败目录保留，未变更生产沙盒逻辑。Colima 启动日志记录将已有磁盘容量从 6 GiB 自动扩至 10 GiB，状态清单显示内存配置从 1.5 GiB 变为 2 GiB；未操作其他虚拟机，验证后停止本轮启动的 ADA 实例。
 
 ## 复现入口和当前未完成
 
 使用现有 Python 3.12：`PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python`。本轮日志和原始报告位于 `.local/gate-a-source-edges-20261115/`，上述公开收据提供逐项结果、复现命令和文件摘要。
 
 - 容量：`docs/audits/gate_a_representation_capacity.py --representation shared-context-source-edges-v3 --output <新JSON>`；正常材料加 `--normal-freeze .local/gate-a-staging-paid-20261028/freeze.json`。
+- 新增规划来源角色纠错：`docs/audits/gate_a_source_role_capacity.py --output <新JSON>`，正常材料加同一 `--normal-freeze`。仅另计 72 条新出错位置；原矩阵其余重跑结果不累加。
 - Docker：`docs/audits/gate_a_source_review_full_route.py --representation-version shared-context-source-edges-v3 --docker --output <新目录>`。
 - 历史／副本：`docs/audits/gate_a_source_edges_history.py --stage ../ada-development/.local/gate-a-stage-issue30 --runs .local/gate-a-priority-paid-20261025/runs --freeze .local/gate-a-selection-window-20261108/launch-25/freeze.json --output <新目录>`。freeze 只作为原实际历史材料，不当作当前代码的运行授权。
 

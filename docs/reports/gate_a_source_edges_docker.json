@@ -873,5 +873,17 @@
       "directory": "docker-verified",
       "result": "passed with authorized Docker socket access"
     }
-  ]
+  ],
+  "public_software_artifact_archive": {
+    "view_path": {
+      "path": "docs/reports/gate_a_source_edges_software_artifacts/view.tsv",
+      "sha256": "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea",
+      "bytes": 14814
+    },
+    "mapping_path": {
+      "path": "docs/reports/gate_a_source_edges_software_artifacts/mapping.tsv",
+      "sha256": "4de5d6356c46e5df8f1031eb4fdf4094daf4c1f9090a703c7925ea1d5a74320f",
+      "bytes": 1788
+    }
+  }
 }
