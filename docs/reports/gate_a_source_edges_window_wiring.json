@@ -1563,13 +1563,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "55a53af2baeb7f95e9472ae4ac2eca2c602016c0",
-    "tested_tree": "00dfec0ef3035fa3e988df0a3468af571c99115b",
-    "passed": 84,
+    "tested_commit": "96e51cbb1b9a5f21626690cf03f44e7475553d3b",
+    "tested_tree": "78502625ac1c55f4b022027babacf959d30a6856",
+    "passed": 97,
     "deselected": 66,
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_55a53af.txt",
-    "log_sha256": "987e12b14b5b4e162249e545758268acf0ac6ca5a062150acbf47f14dfcf688e",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_96e51cb.txt",
+    "log_sha256": "1d1813553a0f0fa5e38b77199e432c17f6104b6059ca986cf176a70a5eb3771b",
     "overlaps_prior_full_tests": true
   },
   "current_host_permissions_checked": true,
@@ -1668,6 +1668,16 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
       "public_log_path": "docs/reports/gate_a_source_edges_host_tests_3a2e299.txt",
       "log_sha256": "b838f4916154e417b616b55b32dfc3467eab6f8c41d4d5826c4598a61d39a9b1",
+      "overlaps_prior_full_tests": true
+    },
+    {
+      "tested_commit": "55a53af2baeb7f95e9472ae4ac2eca2c602016c0",
+      "tested_tree": "00dfec0ef3035fa3e988df0a3468af571c99115b",
+      "passed": 84,
+      "deselected": 66,
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_55a53af.txt",
+      "log_sha256": "987e12b14b5b4e162249e545758268acf0ac6ca5a062150acbf47f14dfcf688e",
       "overlaps_prior_full_tests": true
     }
   ],
