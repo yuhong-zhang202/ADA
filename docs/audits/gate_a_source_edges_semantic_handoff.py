@@ -149,6 +149,9 @@ def private_sessions():
     override=os.environ.get('CODEX_HOME')
     if override is not None and Path(override)!=home:
         raise PermissionError('semantic_review_native_home_changed')
+    sqlite_override=os.environ.get('CODEX_SQLITE_HOME')
+    if sqlite_override is not None and Path(sqlite_override)!=home:
+        raise PermissionError('semantic_review_native_sqlite_home_changed')
     # The native account index also stores the first user message.
     private_directory(home)
     sessions=private_directory(home/'sessions')
@@ -416,7 +419,7 @@ def main():
                 claim=claim_review(packet,args.task_id,previous,basis,prepared)
                 # Submit verified in-memory bytes, not a re-opened editable file.
                 subprocess.run(command,input=prepared,stdout=stream,stderr=subprocess.STDOUT,
-                    cwd=REVIEW_CWD,env={k:v for k,v in os.environ.items() if k!='CODEX_HOME'},check=True)
+                    cwd=REVIEW_CWD,env={k:v for k,v in os.environ.items() if k not in {'CODEX_HOME','CODEX_SQLITE_HOME'}},check=True)
             finish_launch(claim,log_target,session_id)
     else:
         if args.report is None or args.receipt is None or args.session_journal is None:parser.error('verify requires --report, --receipt and --session-journal')

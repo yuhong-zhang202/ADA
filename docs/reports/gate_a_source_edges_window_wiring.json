@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "TWENTYSEVENTH_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "TWENTYEIGHTH_FINDING_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -362,7 +362,8 @@
     "Twenty-sixth: fixed native state_5.sqlite read-only index and unique matching journal bind actual session path; completion binds native byte length/hash and turn, follow-up preverification rejects stale snapshots/additions and final verification requires preserved original prefix",
     "Twenty-seventh: launch directly invokes the observed native client absolute path and checks version before consuming a slot; PATH cannot select another executable",
     "Twenty-seventh: native index remains at the verified account home even if sessions resolves to a relocated private directory; real temporary SQLite/index and symlink combination verified",
-    "Author evidence: native thread index stores first user message; account data root narrowed from 0755 to 0700 with no ACL entries and checked before prepare/verify, covering index plus sessions; no account configuration or stored contents changed, no unauthorized read observed"
+    "Author evidence: native thread index stores first user message; account data root narrowed from 0755 to 0700 with no ACL entries and checked before prepare/verify, covering index plus sessions; no account configuration or stored contents changed, no unauthorized read observed",
+    "Twenty-eighth: same private-directory boundary rejects different/empty CODEX_SQLITE_HOME before prompt preparation or slot claim; native child clears both CODEX_HOME and CODEX_SQLITE_HOME, so actual startup and read-only verification use the same default private index directory; matching overrides tested and removed from child environment"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -2164,5 +2165,37 @@
     "model_api_calls": 0,
     "account_configuration_content_changed": false,
     "actual_unauthorized_read_observed": false
+  },
+  "twentyeighth_review": {
+    "reviewed_head": "f588fa5fcd56e79d7fa857dc06ad2522bba10156",
+    "review_target": "a77fc35a2328c40355f55b7de737f4766892a171",
+    "review_session_id": "01a1e15f-29b2-7523-a577-1f65602ddb93",
+    "parent_session_id": "01a1e15f-2782-7e51-b8fd-559084b516b6",
+    "review_rollout_path": "2026/11/15/rollout-2026-11-15T23-41-12-01a1e15f-29b2-7523-a577-1f65602ddb93.jsonl",
+    "review_rollout_sha256": "c5a85ca331b823aea4e4c464f1da446251cb8dcb7c886dfee7aee289dd28228d",
+    "review_log_sha256": "aec176b28f0bead4a684be38cb0c7b526128137ac592d5da366128a043b1fdb2",
+    "findings": [
+      {
+        "title": "[P2] 在领取盲评名额前锁定实际 SQLite 目录",
+        "body": "固定版本的 Codex 支持用 `CODEX_SQLITE_HOME` 单独指定 SQLite 目录。这里仅从子进程环境移除 `CODEX_HOME`，但完成核验仍固定查找 `~/.codex/state_5.sqlite`（第 294–299 行）。如果启动环境设置了另一个 SQLite 目录，含评分表和候选的首条消息可能先写到未经权限检查的位置，随后核验又因默认索引找不到会话而失败，耗掉不可重领的名额。请在领取前拒绝该覆盖，或让启动和核验共用同一个已核验的私有 SQLite 目录。[AGENTS.md:51](AGENTS.md#L51)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 418,
+            "end": 419
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "已核对指定两棵 Git 树的差异，SHA-256 一致；46 项定向测试通过，v14 容量证据通过只读核验。盲评仍可能把评分和候选写到未经核验的 SQLite 目录；未启动真实盲评或付费流程。",
+    "overall_confidence_score": 0.97
+  },
+  "twentyeighth_current_context": {
+    "sqlite_override_present": false,
+    "model_api_calls": 0,
+    "original_ledger_modified": false
   }
 }

@@ -491,7 +491,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
             assert command[-3:]==['resume','software-native','-']
             assert command[command.index('-m')+1]=='software-model'
             assert 'agents.enabled=false' in command and kwargs['cwd']==handoff.REVIEW_CWD
-            assert 'CODEX_HOME' not in kwargs['env']
+            assert not {'CODEX_HOME','CODEX_SQLITE_HOME'} & kwargs['env'].keys()
             assert os.fstat(kwargs['stdout'].fileno()).st_mode & 0o777==0o600
             kwargs['stdout'].write(b'software native output')
         monkeypatch.setattr(handoff.subprocess,'run',run)
@@ -629,7 +629,7 @@ def test_review_input_rejects_unsafe_output_before_material_creation(tmp_path,na
         if unsafe=='inherited_acl':subprocess.run(['/bin/chmod','-N',str(destination)],check=True)
 
 
-@pytest.mark.parametrize('variable',['HOME','CODEX_HOME'])
+@pytest.mark.parametrize('variable',['HOME','CODEX_HOME','CODEX_SQLITE_HOME'])
 @pytest.mark.parametrize('override',['different',''])
 def test_native_home_override_rejected_before_prepare(tmp_path,native_review_home,monkeypatch,override,variable):
     import sys
@@ -637,11 +637,12 @@ def test_native_home_override_rejected_before_prepare(tmp_path,native_review_hom
     (tmp_path/'.codex/sessions').mkdir(parents=True,mode=0o700)
     monkeypatch.setitem(handoff.os.environ,variable,str(tmp_path/'different-native-home') if override else '')
     packet=tmp_path/'packet.json';packet.write_text('{}');output=tmp_path/'input.txt'
-    monkeypatch.setattr(sys,'argv',['handoff','prepare','--materials',str(tmp_path),'--packet',str(packet),
-        '--input',str(output),'--task-id','software'])
     calls=[]
     monkeypatch.setattr(handoff,'prepare',lambda *args,**kwargs:calls.append(True))
-    with pytest.raises(PermissionError,match='native_home_changed'):handoff.main()
+    for mode in ('prepare','launch'):
+        monkeypatch.setattr(sys,'argv',['handoff',mode,'--materials',str(tmp_path),'--packet',str(packet),
+            '--input',str(output),'--task-id','software','--log',str(tmp_path/'native.log')])
+        with pytest.raises(PermissionError,match='native_(sqlite_)?home_changed'):handoff.main()
     assert not calls and not output.exists()
 
 
@@ -712,6 +713,9 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
     (tmp_path/'.codex/sessions').mkdir(parents=True,mode=0o700)
     packet=tmp_path/'packet.json';packet.write_text('{}')
     output=tmp_path/'input.txt';log=tmp_path/'review.log';external=tmp_path/'old-log.txt'
+    if log_state is None:
+        monkeypatch.setitem(handoff.os.environ,'CODEX_HOME',str(tmp_path/'.codex'))
+        monkeypatch.setitem(handoff.os.environ,'CODEX_SQLITE_HOME',str(tmp_path/'.codex'))
     external.write_bytes(b'keep existing bytes');external.chmod(0o644)
     if log_state=='existing':log.write_bytes(b'keep existing log');log.chmod(0o644)
     if log_state=='symlink':log.symlink_to(external)
@@ -727,6 +731,7 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
         assert 'resume' not in command and command[-1]=='-'
         assert kwargs['input']==b'verified software input'
         assert 'features.image_generation=false' in command and 'features.code_mode_host=false' in command
+        assert not {'CODEX_HOME','CODEX_SQLITE_HOME'} & kwargs['env'].keys()
         assert os.fstat(kwargs['stdout'].fileno()).st_mode & 0o777==0o600
         kwargs['stdout'].write(b'software only')
     monkeypatch.setattr(handoff.subprocess,'run',run)
