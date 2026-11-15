@@ -171,6 +171,16 @@ def main():
                                           'selection_successor_open_run_journal_required')
                 assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
             with closing(ReadinessStore(runs)) as store:
+                store.connection.execute('PRAGMA query_only=ON')
+                query_only_journal = denied(lambda:ledger.register_run(store.run_id,manifest,store=store),
+                                           'selection_successor_writable_run_journal_required')
+                store.connection.close()
+                store.connection = sqlite3.connect((store.directory/'state.sqlite').resolve().as_uri()+'?mode=ro',uri=True)
+                readonly_connection = denied(lambda:ledger.register_run(store.run_id,manifest,store=store),
+                                             'selection_successor_writable_run_journal_required')
+                assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
+                store.connection.close()
+                store.connection = sqlite3.connect(store.directory/'state.sqlite')
                 invalid_id = denied(lambda:ledger.register_run(None,manifest),
                                     'selection_successor_invalid_run_id')
                 store.save({'manifest': 'not_this_run'})
@@ -262,6 +272,8 @@ def main():
             'approved_ledger_and_runs_paths_substituted_only_inside_network_disabled_copy':True,
             'registration_without_open_journal_rejected_without_writing':missing_journal,
             'registration_with_null_id_rejected_without_writing':invalid_id,
+            'registration_with_query_only_connection_rejected':query_only_journal,
+            'registration_with_actual_readonly_connection_rejected':readonly_connection,
             'registration_with_readonly_journal_rejected_without_writing':readonly_journal,
             'registration_with_stale_checkpoint_rejected_without_writing':stale_journal,
             'historical_contexts_readonly':13,'historical_journals_unchanged':True,

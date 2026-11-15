@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SELECTION_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "a6f2f153ea74bc8546b72501097f5ba976e8ce16e0fe2986caa7ea38314fdd1b",
-    "bridge_sha256": "841e224daf7d1d208dda0787ca507254208efdb4887e55260ff02b2c53ae32ca",
+    "freeze_sha256": "78420076e282e13b026f5c6c68896dd5eabd13e2c86846b7789e1672cf47c8a5",
+    "bridge_sha256": "1be83f8ae9a83c229899a49a0f1b02c04c7e70ea46c4e5958cd2b7b25830d15d",
     "historical_interfaces": 7,
     "max_stage_requests": 469,
     "max_stage_runs": 63
@@ -23,8 +23,8 @@
       1288904,
       23238828
     ],
-    "freeze_sha256": "a6f2f153ea74bc8546b72501097f5ba976e8ce16e0fe2986caa7ea38314fdd1b",
-    "bridge_sha256": "841e224daf7d1d208dda0787ca507254208efdb4887e55260ff02b2c53ae32ca"
+    "freeze_sha256": "78420076e282e13b026f5c6c68896dd5eabd13e2c86846b7789e1672cf47c8a5",
+    "bridge_sha256": "1be83f8ae9a83c229899a49a0f1b02c04c7e70ea46c4e5958cd2b7b25830d15d"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "acaa4ad5ef55a202fb665f535512fe4e798992513ce6d7fe95dda8b05bfd9143",
+  "new_plan_sha256": "03a907e2cb98672c57ef5faf8a104e3a5c2a72b04452550cfe54df6121f9d117",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -68,6 +68,8 @@
   "approved_ledger_and_runs_paths_substituted_only_inside_network_disabled_copy": true,
   "registration_without_open_journal_rejected_without_writing": "selection_successor_open_run_journal_required",
   "registration_with_null_id_rejected_without_writing": "selection_successor_invalid_run_id",
+  "registration_with_query_only_connection_rejected": "selection_successor_writable_run_journal_required",
+  "registration_with_actual_readonly_connection_rejected": "selection_successor_writable_run_journal_required",
   "registration_with_readonly_journal_rejected_without_writing": "selection_successor_open_run_journal_required",
   "registration_with_stale_checkpoint_rejected_without_writing": "selection_successor_new_run_journal_not_empty",
   "historical_contexts_readonly": 13,

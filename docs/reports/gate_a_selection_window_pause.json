@@ -18,7 +18,7 @@
     "prior_collection_error": "A newly parametrized test omitted its decision argument; fixed before this passing run.",
     "overlaps_prior_results": true
   },
-  "copy_receipt": "docs/reports/gate_a_selection_window_copy.json",
+  "copy_receipt": "https://github.com/yuhong-zhang202/ADA/blob/b7f47de9deafc6f671cac09dcc4e450312112367/docs/reports/gate_a_selection_window_copy.json",
   "copy_receipt_sha256": "69b3dc266de0bdb23d4fcba2995351010e321d77358268ce0774c1de42ef6157",
   "last_native_review": {
     "label": "fixed-anchor",

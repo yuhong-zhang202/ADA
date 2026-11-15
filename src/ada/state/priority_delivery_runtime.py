@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -1227,6 +1228,16 @@ def register(ledger,manifest,*,run_id=None,store=None):
                 raise ValueError('selection_successor_open_run_journal_required')
             if store.load() is not None or store.events():
                 raise ValueError('selection_successor_new_run_journal_not_empty')
+            # Probe the actual connection without adding journal rows.
+            if store.connection.in_transaction:
+                raise ValueError('selection_successor_open_run_journal_required')
+            try:
+                store.connection.execute('BEGIN IMMEDIATE')
+                store.connection.execute('UPDATE checkpoint SET body=body WHERE 0')
+            except sqlite3.OperationalError:
+                raise ValueError('selection_successor_writable_run_journal_required') from None
+            finally:
+                store.connection.rollback()
 
 
 def preview_pricing(ledger,run_id,manifest,request_id,role,reservation):
