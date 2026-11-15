@@ -61,17 +61,19 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit):
     from ada.adapters.catalog import digest
     from contextlib import closing
     from ada.cli_gate_a_priority import load_freeze, require_selection_review, implementation, ReadOnlyLedger
-    from ada.state.priority_delivery_runtime import snapshot
+    from ada.state.priority_delivery_runtime import snapshot, verify_history
     freeze = load_freeze(root, freeze_path)
+    with closing(ReadOnlyLedger(ORIGINAL_LEDGER.parent)) as ledger:
+        if 'source_edges_successor' in plan:
+            verify_history(ledger)
+        elif snapshot(ledger) != freeze['source_edges_successor']['prior_snapshot']:
+            raise ValueError('source_edges_successor_original_ledger_changed')
     if 'source_edges_successor' in plan:
         window = plan['source_edges_successor']
         if (digest(freeze) != window['bridge']['current_workflow_freeze']
                 or reviewed_commit != window['launch_review']['reviewed_commit']):
             raise ValueError('launch_source_execution_freeze_changed')
     else:
-        with closing(ReadOnlyLedger(ORIGINAL_LEDGER.parent)) as ledger:
-            if snapshot(ledger) != freeze['source_edges_successor']['prior_snapshot']:
-                raise ValueError('source_edges_successor_original_ledger_changed')
         review = require_selection_review(root, implementation(root), source_edges=True, freeze=freeze)
         if review['reviewed_commit'] != reviewed_commit:
             raise ValueError('launch_source_review_anchor_changed')

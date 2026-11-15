@@ -68,7 +68,9 @@ def test_new_run_requires_new_contract_not_old_window(field, value):
 @pytest.fixture
 def capacity_bound(tmp_path, monkeypatch):
     import json
+    import subprocess
     from ada.adapters.catalog import digest
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
     code = {'src/ada/projection.py': 'a'*64}
     knowledge = {'identity': 'k'*64, 'grants_sha256': 'g'*64}
     normal = {'source_version': 's'*64, 'knowledge': knowledge}
@@ -100,6 +102,9 @@ def capacity_bound(tmp_path, monkeypatch):
             (tmp_path/'docs/reports/gate_a_source_edges_window_wiring.json').write_text(json.dumps(
                 {'final_paid_grants_capacity': {'report_sha256': hashlib.sha256(report.read_bytes()).hexdigest()}}))
         receipt['capacity_report_sha256'] = hashlib.sha256(report.read_bytes()).hexdigest()
+        if pin_reviewed:
+            subprocess.run(['git', 'add', 'docs/reports'], cwd=tmp_path, check=True)
+            receipt['reviewed_target_tree'] = subprocess.check_output(['git', 'write-tree'], cwd=tmp_path, text=True).strip()
     save()
     return code, freeze, capacity, receipt, save
 
@@ -189,13 +194,16 @@ def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypat
         entry.source_edges_qualification(record)
 
 
-@pytest.mark.parametrize('already_started,ledger_changed', [(False, False), (True, False), (False, True)])
+@pytest.mark.parametrize('already_started,ledger_changed', [(False, False), (True, False), (False, True), (True, True)])
 def test_pre_key_check_binds_the_actual_execution_freeze(tmp_path, monkeypatch, already_started, ledger_changed):
     from ada.adapters.catalog import digest
     from docs.audits.gate_a_selection_launch_source import source_edges_pre_key
     approved = {'version': 'approved', 'source_edges_successor': {'prior_snapshot': {'occupied': 42}}}
     monkeypatch.setattr(entry, 'ReadOnlyLedger', lambda *a: SimpleNamespace(close=lambda: None))
     monkeypatch.setattr(r, 'snapshot', lambda ledger: {'occupied': 41 if ledger_changed else 42})
+    def history(ledger):
+        if ledger_changed: raise ValueError('priority_historical_content_changed')
+    monkeypatch.setattr(r, 'verify_history', history)
     monkeypatch.setattr(entry, 'load_freeze', lambda root, path: approved if path == 'approved' else dict(approved, version='wrong'))
     monkeypatch.setattr(entry, 'implementation', lambda root: {})
     def check(root, code, *, source_edges, freeze):
@@ -206,7 +214,7 @@ def test_pre_key_check_binds_the_actual_execution_freeze(tmp_path, monkeypatch, 
     plan = {'source_edges_successor': {'bridge': {'current_workflow_freeze': digest(approved)},
                                      'launch_review': {'reviewed_commit': 'a'*40}}} if already_started else {}
     if ledger_changed:
-        with pytest.raises(ValueError, match='source_edges_successor_original_ledger_changed'):
+        with pytest.raises(ValueError, match='priority_historical_content_changed' if already_started else 'source_edges_successor_original_ledger_changed'):
             source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40)
         return
     assert source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40) == digest(approved)
@@ -246,5 +254,18 @@ def test_capacity_gate_rejects_a_replaced_report_even_if_it_claims_pass(tmp_path
     code, freeze, capacity, receipt, save = capacity_bound
     capacity['reports'][0]['ordinary'][0].update(wire_bytes=0, conservative_input_tokens=0)
     save(pin_reviewed=False)
+    with pytest.raises(PermissionError, match='launch_capacity_required'):
+        entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)
+
+
+def test_capacity_uses_reviewed_blobs_even_when_local_evidence_is_changed(tmp_path, capacity_bound):
+    import json
+    code, freeze, capacity, receipt, save = capacity_bound
+    capacity['reports'][0]['ordinary'][0].update(wire_bytes=0, conservative_input_tokens=0)
+    save(pin_reviewed=False)
+    # Local evidence edits do not change the reviewed Git object.
+    (tmp_path/'docs/reports/gate_a_source_edges_window_wiring.json').write_text(json.dumps(
+        {'final_paid_grants_capacity': {'report_sha256': receipt['capacity_report_sha256']}}))
+    (tmp_path/'docs/reports/gate_a_source_edges_qualification_capacity.json').write_text('{}')
     with pytest.raises(PermissionError, match='launch_capacity_required'):
         entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)

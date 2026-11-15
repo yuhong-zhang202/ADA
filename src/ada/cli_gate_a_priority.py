@@ -423,7 +423,9 @@ def require_source_edges_capacity(root, receipt, code, expected_freeze=None):
         freeze = load_freeze(root, receipt['execution_freeze_path'])
         raw = read_bytes(receipt['capacity_report_path'], 4194304)
         capacity = json.loads(raw)
-        reviewed = json.loads(read_bytes(root / 'docs/reports/gate_a_source_edges_window_wiring.json'))
+        reviewed = json.loads(subprocess.check_output(
+            ['git', '--no-replace-objects', 'cat-file', 'blob',
+             receipt['reviewed_target_tree'] + ':docs/reports/gate_a_source_edges_window_wiring.json'], cwd=root))
         if hashlib.sha256(raw).hexdigest() != reviewed['final_paid_grants_capacity']['report_sha256']:
             raise ValueError('capacity_report_not_reviewed')
         if (digest(freeze) != receipt['execution_freeze_sha256']
@@ -438,7 +440,9 @@ def require_source_edges_capacity(root, receipt, code, expected_freeze=None):
                 or {k: v for k, v in capacity['implementation_sha256'].items() if k.startswith('src/')}
                     != {k: v for k, v in code.items() if k.startswith('src/')}):
             raise ValueError('capacity_binding_changed')
-        reference = json.loads(read_bytes(root / 'docs/reports/gate_a_source_edges_qualification_capacity.json', 4194304))
+        reference = json.loads(subprocess.check_output(
+            ['git', '--no-replace-objects', 'cat-file', 'blob',
+             receipt['reviewed_target_tree'] + ':docs/reports/gate_a_source_edges_qualification_capacity.json'], cwd=root))
         rows = [dict(row, plan_family=report['plan_family'], anchor_profile=report['anchor_profile'], measure_kind=kind)
                 for report in capacity['reports'] for kind in ('ordinary', 'corrections') for row in report[kind]]
         rows += [dict(row, measure_kind='ordinary') for row in capacity['additional_ordinary']]
@@ -477,7 +481,7 @@ def require_source_edges_capacity(root, receipt, code, expected_freeze=None):
                         or overlay['normal_input_file_sha256']['knowledge/grants'] != inputs['knowledge']['grants_sha256']
                         or overlay['rubric_or_candidate_loaded'] is not False):
                     raise ValueError('capacity_normal_inputs_changed')
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         raise PermissionError('source_edges_launch_capacity_required') from exc
 
 
