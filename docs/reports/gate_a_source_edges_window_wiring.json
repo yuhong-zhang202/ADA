@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "998aa9ed5af9f602ad4a1190719b5470f7a3c3cce92d2643637c6677875ba46e",
-    "bridge_sha256": "ec13ca3b0dcc4d00b27da37941b8dbbda6830571d5e9bc4be0e1a9b9f59c9d27",
+    "freeze_sha256": "e206394f0674ccc284bc8ca46d026f4e99aecb6c2f76f6c7a3d6fa6e15e1b34f",
+    "bridge_sha256": "4af5035024b013f751827b16893cd44ee097aeda1514d648e1bc6531e7f56d8c",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "998aa9ed5af9f602ad4a1190719b5470f7a3c3cce92d2643637c6677875ba46e",
-    "bridge_sha256": "ec13ca3b0dcc4d00b27da37941b8dbbda6830571d5e9bc4be0e1a9b9f59c9d27"
+    "freeze_sha256": "e206394f0674ccc284bc8ca46d026f4e99aecb6c2f76f6c7a3d6fa6e15e1b34f",
+    "bridge_sha256": "4af5035024b013f751827b16893cd44ee097aeda1514d648e1bc6531e7f56d8c"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "0161a5844d5a5f95d6a75dbab6364a9a799e32bc7efe906c6358b7472d48a8f9",
+  "new_plan_sha256": "0502db218f0f08faefaeb36d0637db639c4f173c25557c776b87594e9dfbe500",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -181,7 +181,7 @@
     "src/ada/state/gate_a_pilot_resume_budget.py": "55f4e6b8bce02d25597b41933339f2adc8c2c629da0c04c5e074a7b4086ee793",
     "src/ada/state/gate_a_recovery_budget.py": "6e2cfedaffb519158d780cc7adace0e39b9876dc4d52e4d338f29fd4906d304b",
     "src/ada/state/mapping_successor_bridge.py": "127082d70b6db08657b432c8910841ac795721d907e826e631f1a8ce389e4e32",
-    "src/ada/state/priority_admission.py": "60bdd2763ccb9413ffae0ea0aacd17ce6dba17b68469164bdb06b7c9a781ca13",
+    "src/ada/state/priority_admission.py": "56ad7b298b290a71dd7cd98556b13607fc03a3ce7f1e163ef9554ba674bfe8a8",
     "src/ada/state/priority_delivery_budget.py": "b7ddec8fa643af6fb9e40c3fae3499a84937055e47fee2c25107115ec175865f",
     "src/ada/state/priority_delivery_runtime.py": "dc12e8e4dce550de39a3a436b7e4a9819a7f3fe66d22300773a9b24696e89ee7",
     "src/ada/state/priority_interface_recovery.py": "7f128d80ca5429e59fa46de2660da27764630570b8cddcd67241a6abae25271e",
@@ -229,17 +229,17 @@
     "scripts/priority_interface_preflight.py": "da0b92044efd6b1931e685ef0cfc39011877f38424ddfdc005bdd2843f7ca6b4"
   },
   "tests": {
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py -q",
-    "passed": 338,
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py tests/integration/test_gate_a_delivery.py::test_interrupted_execution_without_evidence_rejects_before_new_model_call -q",
+    "passed": 340,
     "failed": 0,
-    "log_sha256": "70399230fb1ae869e9ddfa09a7fabc4ab3be5f4b6d2d03509dbb2c6cfe070866",
-    "tested_commit": "f68415f32b42ca1ea6277d4df4c1918e6fe5cf23",
-    "tested_tree": "0948066bcc92b90199b7c99557642e0ffdefe19a",
-    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_f68415f.txt",
+    "log_sha256": "fdf5007eaf5c9a164f3285b7f3b4794c2c2757ed2bcfb533577567e7b5fbcea3",
+    "tested_commit": "3d58dafa8772af7f8816b5bbf32974efb4261a72",
+    "tested_tree": "0d24e877f5b0c65c846b5a307191a7b6f53cff6e",
+    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_3d58daf.txt",
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "REVIEW_COMPLETED_THREE_FIXES_AND_ONE_DISPUTED_PRE_KEY_FINDING",
+  "review_status": "FIXES_SELF_TESTED_TARGETED_DISPUTE_WITHDRAWN_FINAL_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -331,7 +331,11 @@
     "P2 correction claim without child is rejected by reusing existing settled-child ledger check; valid settled child replay remains available",
     "P2 native account prefix and neutral read-only environment are pinned to observed context, with only valid calendar date variable",
     "P2 original and follow-up native model IDs must match",
-    "P2 external review receipt accepts only the known digest/identity fields; extra rubric/input body is rejected before journal append"
+    "P2 external review receipt accepts only the known digest/identity fields; extra rubric/input body is rejected before journal append",
+    "P2 new qualification report rejects extra top-level fields before run-journal append; host reviewer prompt requests rubric identifiers, normal material/candidate citations, no scoring text",
+    "P2 blind review input uses exclusive 0600 file creation, verified under umask 022; existing file not overwritten",
+    "P3 launch-10 clearly marked historical; launch-12 is current for the final runtime",
+    "Fifteenth finding 1 blocking classification withdrawn by same original native review session after code/approval/reproduction review; existing pre-Key checks retained and no full-log replay added; targeted reconsideration is not full launch approval"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -437,8 +441,8 @@
       "overall_confidence_score": 0.98
     }
   },
-  "copy_audit_tested_commit": "f68415f32b42ca1ea6277d4df4c1918e6fe5cf23",
-  "copy_audit_receipt_sha256": "6cd14cab9e28e23f4aa11f4a21e8b19d4b950bde54d671495a7112b6b044862e",
+  "copy_audit_tested_commit": "3d58dafa8772af7f8816b5bbf32974efb4261a72",
+  "copy_audit_receipt_sha256": "ff6c76e30a7eb371374d9908435b7727f12f209ad7a7a9a64084b49467f9f766",
   "final_paid_grants_capacity": {
     "required_payload_count": 861,
     "status": "GO_OFFLINE_CAPACITY_ONLY",
@@ -602,11 +606,11 @@
       }
     ],
     "model_api_calls": 0,
-    "report_sha256": "770eddd4e226d9275a1cc9d19b30fae23be706a31359c6dc3e9c179f494b8ac1",
-    "freeze_sha256": "998aa9ed5af9f602ad4a1190719b5470f7a3c3cce92d2643637c6677875ba46e",
+    "report_sha256": "aa0d1f6e473e96df04b77570fbff5876a0482af02e6ffe85c2fab43cb238ad8d",
+    "freeze_sha256": "e206394f0674ccc284bc8ca46d026f4e99aecb6c2f76f6c7a3d6fa6e15e1b34f",
     "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements.json",
-    "extract_content_sha256": "030d6d8a1a88bf948934091ae86715eeba6b24354dbce38f104ed01fad069e45",
-    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v11.json"
+    "extract_content_sha256": "2a75529545bbe572b18dfe0c40eed57efefbe4652e1f7ba82310db069f7b4be3",
+    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v12.json"
   },
   "fourth_review": {
     "reviewed_head": "504bbb76ad81cbf0bb3acb5d512e5eea270177d7",
@@ -724,7 +728,7 @@
   "full_pre_key_check": {
     "status": "PASS_ACTUAL_FULL_READONLY_PREFLIGHT_ON_COPY",
     "scenarios": {
-      "unchanged": "998aa9ed5af9f602ad4a1190719b5470f7a3c3cce92d2643637c6677875ba46e",
+      "unchanged": "e206394f0674ccc284bc8ca46d026f4e99aecb6c2f76f6c7a3d6fa6e15e1b34f",
       "new_unknown": "priority_new_or_changed_unknown",
       "changed_journal": "reference_successor_historical_records_changed",
       "new_pending": "priority_request_billing_pending",
@@ -742,9 +746,9 @@
     "credentials_loaded": false,
     "ledger_and_journal_mutations_in_memory_only": true,
     "copy_ledger_unchanged": true,
-    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-13 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
+    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-14 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "Runtime host admission and paid-resume boundary changed in f68415f; new copy-13, launch-11 and v11 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
+  "capacity_and_copy_reused_reason": "Host review report boundary changed in c29f2ac; final code tested at 3d58daf, copy-14, launch-12 and v12 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -999,6 +1003,17 @@
       "tested_commit": "7e771b95b6930788034284bcef154cca5a6f99e2",
       "tested_tree": "07c45ff829be60549e604cc1248793662a7b690b",
       "public_log_path": "docs/reports/gate_a_source_edges_window_tests_7e771b9.txt",
+      "python": "3.12",
+      "jsonschema": "4.25.1"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py -q",
+      "passed": 338,
+      "failed": 0,
+      "log_sha256": "70399230fb1ae869e9ddfa09a7fabc4ab3be5f4b6d2d03509dbb2c6cfe070866",
+      "tested_commit": "f68415f32b42ca1ea6277d4df4c1918e6fe5cf23",
+      "tested_tree": "0948066bcc92b90199b7c99557642e0ffdefe19a",
+      "public_log_path": "docs/reports/gate_a_source_edges_window_tests_f68415f.txt",
       "python": "3.12",
       "jsonschema": "4.25.1"
     }
@@ -1295,9 +1310,54 @@
       "overall_confidence_score": 0.98
     },
     "rollout_snapshot_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/fifteenth-original-native-journal.jsonl",
-    "native_journal_resumed_for_targeted_dispute": true
+    "targeted_reconsideration": {
+      "scope": "Same original dedicated native review session; targeted reconsideration of fifteenth finding 1 only, not approval of changed code or launch",
+      "session_id": "01a1e097-4ce3-79d0-8507-c8b210536148",
+      "native_source": {
+        "subagent": "review"
+      },
+      "journal_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T20-02-54-01a1e097-4ce3-79d0-8507-c8b210536148.jsonl",
+      "journal_sha256": "efddf459a009ba9a0b07f0ddd728439117ec51601a2a77488aabde28c5246678",
+      "original_journal_snapshot_sha256": "b50186a62fa9596361a3f0232cd0b735aebbebfb9839cf2da32d58602f7a2931",
+      "original_journal_is_unchanged_prefix": true,
+      "log_sha256": "1920b2a7ebd000c78a61622412b9c8c2c13497bb2f6100ab670b50aba3ddbd94",
+      "assessment": {
+        "decision": "WITHDRAW_BLOCKING",
+        "constraint": [
+          "批准方案要求两份独立语义评审均通过后才启动唯一完整运行；恢复沿用同一 run，不重置次数，命中停止条件即停止受影响路径。[批准方案第 25–28 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25-L28)",
+          "追加原账本前须完成禁网副本验证和专门审查。Key 只在实际启动 ADA 的同一短生命周期 shell 加载，不得打印、留存、外发或用于探测。方案未要求把所有本地恢复校验移到加载 Key 之前。[批准方案第 50–54 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L50-L54)"
+        ],
+        "reason": "原意见指出的时序差确实存在：前检可能放行一条已写入成功 `execution`、但缺少对应 `evidence` 的日志；Key 因此可能在 ADA 本地拒绝前短暂加载。但 `readiness.run()` 在构建和运行工作流之前就调用 `gate_a_delivery.verify()`；日志重放只读核验原请求，发现缺证据即抛出 `delivery_execution_evidence_missing`，不会到达调查、模型请求、账本预留或结算路径，也未发现该分支会外发 Key。[恢复入口](src/ada/agent/readiness.py#L427-L439) · [重放检查](src/ada/state/gate_a_delivery.py#L462-L485) · [请求与计费](src/ada/adapters/readiness_model.py#L887-L899)。我核查了 `c29f2ace` 的回归测试：它用临时 SQLite 提交成功事件后模拟中断，再恢复同一 run，断言报错且软件模型调用和原始请求记录均不增加。作者日志记录 137 项通过；我未重跑，该证据不是付费或业务验证。",
+        "scope": "仅撤回第 1 项的阻断判定。提前拒绝可以避免一次不必要的本地启动和 Key 加载，但不是已批准的新增启动前提；既有前检和运行时停止检查均应保留。未复核其余三项，未读取凭据、调用百炼或修改原账本，也未生成启动 PASS。后续变更及真实启动仍须完整专门复审。"
+      },
+      "formal_acceptance": false,
+      "launch_review_pass": false
+    }
   },
-  "pending_changes": {
+  "fifteenth_targeted_reconsideration": {
+    "scope": "Same original dedicated native review session; targeted reconsideration of fifteenth finding 1 only, not approval of changed code or launch",
+    "session_id": "01a1e097-4ce3-79d0-8507-c8b210536148",
+    "native_source": {
+      "subagent": "review"
+    },
+    "journal_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T20-02-54-01a1e097-4ce3-79d0-8507-c8b210536148.jsonl",
+    "journal_sha256": "efddf459a009ba9a0b07f0ddd728439117ec51601a2a77488aabde28c5246678",
+    "original_journal_snapshot_sha256": "b50186a62fa9596361a3f0232cd0b735aebbebfb9839cf2da32d58602f7a2931",
+    "original_journal_is_unchanged_prefix": true,
+    "log_sha256": "1920b2a7ebd000c78a61622412b9c8c2c13497bb2f6100ab670b50aba3ddbd94",
+    "assessment": {
+      "decision": "WITHDRAW_BLOCKING",
+      "constraint": [
+        "批准方案要求两份独立语义评审均通过后才启动唯一完整运行；恢复沿用同一 run，不重置次数，命中停止条件即停止受影响路径。[批准方案第 25–28 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25-L28)",
+        "追加原账本前须完成禁网副本验证和专门审查。Key 只在实际启动 ADA 的同一短生命周期 shell 加载，不得打印、留存、外发或用于探测。方案未要求把所有本地恢复校验移到加载 Key 之前。[批准方案第 50–54 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L50-L54)"
+      ],
+      "reason": "原意见指出的时序差确实存在：前检可能放行一条已写入成功 `execution`、但缺少对应 `evidence` 的日志；Key 因此可能在 ADA 本地拒绝前短暂加载。但 `readiness.run()` 在构建和运行工作流之前就调用 `gate_a_delivery.verify()`；日志重放只读核验原请求，发现缺证据即抛出 `delivery_execution_evidence_missing`，不会到达调查、模型请求、账本预留或结算路径，也未发现该分支会外发 Key。[恢复入口](src/ada/agent/readiness.py#L427-L439) · [重放检查](src/ada/state/gate_a_delivery.py#L462-L485) · [请求与计费](src/ada/adapters/readiness_model.py#L887-L899)。我核查了 `c29f2ace` 的回归测试：它用临时 SQLite 提交成功事件后模拟中断，再恢复同一 run，断言报错且软件模型调用和原始请求记录均不增加。作者日志记录 137 项通过；我未重跑，该证据不是付费或业务验证。",
+      "scope": "仅撤回第 1 项的阻断判定。提前拒绝可以避免一次不必要的本地启动和 Key 加载，但不是已批准的新增启动前提；既有前检和运行时停止检查均应保留。未复核其余三项，未读取凭据、调用百炼或修改原账本，也未生成启动 PASS。后续变更及真实启动仍须完整专门复审。"
+    },
+    "formal_acceptance": false,
+    "launch_review_pass": false
+  },
+  "targeted_pre_review_checks": {
     "tested_commit": "c29f2ace46ef4d085be98a9622a2aa192c166050",
     "targeted_tests_passed": 137,
     "public_log_path": "docs/reports/gate_a_source_edges_window_tests_c29f2ac_targeted.txt",
@@ -1311,6 +1371,7 @@
     "disputed_finding": "Existing full-run replay rejects incomplete evidence before any new model call; requirement to move this check before Key loading is under original-reviewer reconsideration",
     "final_regression_and_capacity_pending": true,
     "launch_11_applies_to_prior_f68415f_only": true,
-    "model_api_calls": 0
+    "model_api_calls": 0,
+    "historical_snapshot": true
   }
 }
