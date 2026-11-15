@@ -65,12 +65,13 @@ def test_critic_role_zero_retains_basis_without_claiming_a_row_selected_the_find
     assert diagnose_references(Action(**expand(value, envelope, binding)), state, spec()).errors
 
 
-@pytest.mark.parametrize('role', [True, False, 1.0, 0.0, None, '1', 2, -1])
+@pytest.mark.parametrize('role', [True, False, 1.0, 0.0, None, '1', 2, -1, [1], [0]])
 def test_roles_are_strict_integers_at_public_boundary(role):
     state, action = setup(); envelope, _, binding, value = projected(state, action)
     sources = value['parameters']['plan']['operations'][0]['basis']['sources']
     sources[next(iter(sources))] = role
-    assert diagnose(value, json.loads(binding.schema_json), representation=VERSION).errors
+    report = diagnose(value, json.loads(binding.schema_json), representation=VERSION)
+    assert report.errors and all(e.target is None for e in report.errors)
     with pytest.raises(ValueError): expand(value, envelope, binding)
 
 
@@ -161,6 +162,28 @@ def test_source_ids_that_look_like_fields_survive_role_encoding(source_id):
     decoded = expand(value, envelope, binding)
     assert source_id in decoded['parameters']['plan']['operations'][0]['basis']['source_ids']
     assert decoded['parameters']['source_obligations'][-1]['source_id'] == source_id
+    for bad in (True, 9, [1]):
+        changed = copy.deepcopy(value)
+        changed['parameters']['plan']['operations'][0]['basis']['sources'][source_id] = bad
+        report = diagnose(changed, json.loads(binding.schema_json), representation=VERSION)
+        assert report.errors and all(e.target is None for e in report.errors)
+        with pytest.raises(ContractRepairError, match='nonrepairable_contract_error'):
+            prepare_plan(run_id='r', parent_request_id='r:ada:0', parent_status='SETTLED',
+                parent_raw=canonical(changed).decode(), snapshot_sha256='a'*64, report=report,
+                allow_reference_keys=True, allow_source_roles=True)
+
+
+def test_prompt_distinguishes_derived_source_links_from_required_relation_operations():
+    state, action = setup(); _, payload, binding, _ = projected(state, action)
+    prompt = payload['messages'][0]['content']
+    assert '由你选择 operation_ids，必须引用该来源的操作。' not in prompt
+    assert '用操作依据的来源角色1表达逐来源关联选择' in prompt
+    assert 'parameters.obligations[*].ops' in prompt and 'plan.relations[*].ops as required' in prompt
+    parameters = json.loads(binding.schema_json)['properties']['parameters']['properties']
+    assert 'ops' not in parameters['obligations']['items']['properties']
+    assert 'ops' in parameters['plan']['properties']['relations']['items']['required']
+    state, action = setup(); _, old, _, _ = projection(state, action)
+    assert '由你选择 operation_ids，必须引用该来源的操作。' in old['messages'][0]['content']
 
 
 @pytest.mark.parametrize('defect', ['lost_zero', 'lost_one', 'bool', 'float', 'known_role', 'text', 'drop', 'add', 'unknown'])

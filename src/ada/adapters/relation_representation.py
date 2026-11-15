@@ -340,7 +340,8 @@ def project(payload, schema, envelope):
             '\nSelect sources/clause_refs/anchors as ID:true objects; omitted keys are unselected, '
             'decoded in lexical order. Only plan.operations and critique.findings basis.sources instead use '
             'integer 0=basis only, 1=basis AND selected by that source row. A present 0 remains a basis. '
-            'Omit row ops/finding_ids: the host derives them from role 1 in declaration order. '
+            'Omit ONLY parameters.obligations[*].ops and parameters.source_reviews[*].finding_ids; '
+            'the host derives them from role 1 in declaration order. Keep plan.relations[*].ops as required. '
             'obligations/source_reviews rows follow normal_source_ids without source; dispositions follow '
             'frozen findings without issue_id. Preserve all other lists and complete business content. '
             'Encoding is not semantic acceptance.')

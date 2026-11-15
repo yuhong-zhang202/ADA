@@ -238,7 +238,7 @@ def _walk(value, schema, path=(), *, repairs=True, reference_fields=_REFERENCES,
         additional = schema.get('additionalProperties', True)
         for name in sorted(value):
             if name in properties:
-                errors.extend(_walk(value[name], properties[name], path + (name,), repairs=repairs,
+                errors.extend(_walk(value[name], properties[name], path + (name,), repairs=repairs and not role_selection,
                                     reference_fields=reference_fields, set_fields=set_fields, source_roles=source_roles))
             elif additional is False:
                 if selection and repairs and value[name] is True and unknown_count <= len(available):
