@@ -194,32 +194,37 @@ def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypat
         entry.source_edges_qualification(record)
 
 
-@pytest.mark.parametrize('already_started,ledger_changed', [(False, False), (True, False), (False, True), (True, True)])
-def test_pre_key_check_binds_the_actual_execution_freeze(tmp_path, monkeypatch, already_started, ledger_changed):
+@pytest.mark.parametrize('already_started,stop', [
+    (False, None), (True, None), (False, 'source_edges_successor_original_ledger_changed'),
+    (True, 'priority_historical_content_changed'), (True, 'priority_new_or_changed_unknown'),
+    (True, 'reference_successor_historical_records_changed')])
+def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, already_started, stop):
     from ada.adapters.catalog import digest
-    from docs.audits.gate_a_selection_launch_source import source_edges_pre_key
-    approved = {'version': 'approved', 'source_edges_successor': {'prior_snapshot': {'occupied': 42}}}
-    monkeypatch.setattr(entry, 'ReadOnlyLedger', lambda *a: SimpleNamespace(close=lambda: None))
-    monkeypatch.setattr(r, 'snapshot', lambda ledger: {'occupied': 41 if ledger_changed else 42})
-    def history(ledger):
-        if ledger_changed: raise ValueError('priority_historical_content_changed')
-    monkeypatch.setattr(r, 'verify_history', history)
+    from docs.audits import gate_a_selection_launch_source as launch
+    approved = {'version': 'approved'}
+    calls = []
+    def preflight(root, stage, freeze, runs):
+        assert (root, stage, runs) == (tmp_path, launch.ORIGINAL_LEDGER.parent, r.SELECTION_RUNS_DIRECTORY)
+        calls.append(freeze)
+        if stop: raise ValueError(stop)
+    monkeypatch.setattr(entry, 'preflight', preflight)
     monkeypatch.setattr(entry, 'load_freeze', lambda root, path: approved if path == 'approved' else dict(approved, version='wrong'))
     monkeypatch.setattr(entry, 'implementation', lambda root: {})
     def check(root, code, *, source_edges, freeze):
-        assert source_edges
+        assert source_edges and calls
         if freeze != approved: raise PermissionError('source_edges_launch_capacity_required')
         return {'reviewed_commit': 'a'*40}
     monkeypatch.setattr(entry, 'require_selection_review', check)
     plan = {'source_edges_successor': {'bridge': {'current_workflow_freeze': digest(approved)},
                                      'launch_review': {'reviewed_commit': 'a'*40}}} if already_started else {}
-    if ledger_changed:
-        with pytest.raises(ValueError, match='priority_historical_content_changed' if already_started else 'source_edges_successor_original_ledger_changed'):
-            source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40)
-        return
-    assert source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40) == digest(approved)
-    with pytest.raises((ValueError, PermissionError)):
-        source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40)
+    if stop:
+        with pytest.raises(ValueError, match=stop):
+            launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40)
+    else:
+        assert launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40) == digest(approved)
+        with pytest.raises((ValueError, PermissionError)):
+            launch.source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40)
+    assert calls[0] == 'approved'
 
 
 @pytest.mark.parametrize('changed', [None, 'parent_too_long', 'host_invalid', 'stop_outcome_missing'])

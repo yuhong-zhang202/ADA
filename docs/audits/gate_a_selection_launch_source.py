@@ -59,15 +59,10 @@ def check(root, expected_head, reviewed_commit, *, source_edges=False):
 def source_edges_pre_key(root, freeze_path, plan, reviewed_commit):
     """Check the same --freeze later passed to ADA, while credentials are absent."""
     from ada.adapters.catalog import digest
-    from contextlib import closing
-    from ada.cli_gate_a_priority import load_freeze, require_selection_review, implementation, ReadOnlyLedger
-    from ada.state.priority_delivery_runtime import snapshot, verify_history
+    from ada.cli_gate_a_priority import load_freeze, require_selection_review, implementation, preflight
+    from ada.state.priority_delivery_runtime import SELECTION_RUNS_DIRECTORY
     freeze = load_freeze(root, freeze_path)
-    with closing(ReadOnlyLedger(ORIGINAL_LEDGER.parent)) as ledger:
-        if 'source_edges_successor' in plan:
-            verify_history(ledger)
-        elif snapshot(ledger) != freeze['source_edges_successor']['prior_snapshot']:
-            raise ValueError('source_edges_successor_original_ledger_changed')
+    preflight(root, ORIGINAL_LEDGER.parent, freeze_path, SELECTION_RUNS_DIRECTORY)
     if 'source_edges_successor' in plan:
         window = plan['source_edges_successor']
         if (digest(freeze) != window['bridge']['current_workflow_freeze']
