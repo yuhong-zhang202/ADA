@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "BLOCKED_HOST_LAUNCH_RECEIPT_BINDING_AND_PRE_SUBMISSION_CONTEXT_CHECKS",
+  "review_status": "ACTUAL_LAUNCH_RECEIPT_AND_PRE_SUBMISSION_CONTEXT_SELF_TESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -354,7 +354,10 @@
     "Twenty-third: host launch reuses original-turn verification before follow-up submission, derives original session/model from verified native record, rejects wrong original session before output or subprocess; native process is a software stub in tests, journal verifier is real",
     "Twenty-third: one host launch checks actual home and private input/log parents, exclusively creates 0600 artifacts, submits verified in-memory bytes with fixed native options; existing files/symlinks/public log parents reject before native invocation; no new paid calls or reviewer turns",
     "Twenty-fourth: host launch reads actual review events and reuses _review_records before native submission; only registered pending task/revision with matching previous report and basis can proceed",
-    "Twenty-fourth: fixed private host directory holds one exclusive 0600 claim keyed by run/task/revision; changing output paths or a failed native process cannot reopen it; real SQLite CLI tests leave original journal bytes unchanged and reject unknown, duplicate, completed, premature or changed-basis/report slots"
+    "Twenty-fourth: fixed private host directory holds one exclusive 0600 claim keyed by run/task/revision; changing output paths or a failed native process cannot reopen it; real SQLite CLI tests leave original journal bytes unchanged and reject unknown, duplicate, completed, premature or changed-basis/report slots",
+    "Twenty-fifth: successful fixed native invocation records its unique actual CLI session ID and output log hash in an exclusive 0600 completion bound to the consumed claim; verify checks claim/completion/input/log/session for every original/follow-up turn",
+    "Twenty-fifth: no claim, wrong claimed session, substituted input or modified log cannot yield a receipt; failed process or missing/ambiguous/wrong resumed session ID retains claim without a completion",
+    "Twenty-fifth: before slot consumption, exact frozen account AGENTS bytes and no override are required; existing native year/month/day ancestors cannot redirect via symlink; actual host check passes, negative CLI tests stop before claim/native invocation"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -767,7 +770,7 @@
     "copy_ledger_unchanged": true,
     "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-16 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "3a2e299 changes only host launch claims, host tests and docs. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Sixty-seven host tests replace overlapping prior host tests, not cumulative.",
+  "capacity_and_copy_reused_reason": "55a53af changes only host launch/verification, host tests and docs. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Eighty-four host tests replace overlapping prior host tests, not cumulative.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -1558,13 +1561,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "3a2e2993803e3dcd18393cc5a76ef55eaf55d539",
-    "tested_tree": "5f0209c44fcc31794844304768a306f475c354dd",
-    "passed": 67,
+    "tested_commit": "55a53af2baeb7f95e9472ae4ac2eca2c602016c0",
+    "tested_tree": "00dfec0ef3035fa3e988df0a3468af571c99115b",
+    "passed": 84,
     "deselected": 66,
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_3a2e299.txt",
-    "log_sha256": "b838f4916154e417b616b55b32dfc3467eab6f8c41d4d5826c4598a61d39a9b1",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_55a53af.txt",
+    "log_sha256": "987e12b14b5b4e162249e545758268acf0ac6ca5a062150acbf47f14dfcf688e",
     "overlaps_prior_full_tests": true
   },
   "current_host_permissions_checked": true,
@@ -1653,6 +1656,16 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
       "public_log_path": "docs/reports/gate_a_source_edges_host_tests_18c3112.txt",
       "log_sha256": "af3b6ab2dc7bc3a305c80eec23e44f3da1c398ebbc8f526523335507e423dff3",
+      "overlaps_prior_full_tests": true
+    },
+    {
+      "tested_commit": "3a2e2993803e3dcd18393cc5a76ef55eaf55d539",
+      "tested_tree": "5f0209c44fcc31794844304768a306f475c354dd",
+      "passed": 67,
+      "deselected": 66,
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_3a2e299.txt",
+      "log_sha256": "b838f4916154e417b616b55b32dfc3467eab6f8c41d4d5826c4598a61d39a9b1",
       "overlaps_prior_full_tests": true
     }
   ],
@@ -1992,5 +2005,25 @@
     "session_calendar_symlinks": [],
     "current_native_sessions_private": true,
     "paid_calls": 0
+  },
+  "twentyfifth_fix_current_context": {
+    "actual_account_rules_and_native_calendar_check": "PASS",
+    "account_file_sha256": "e94af2e86c0f1578ef5db0af560f4e758fb55e0cba5bf6efb8bd45848ca71779",
+    "native_cli_header_observations": [
+      {
+        "log_path": ".local/gate-a-source-edges-window-20261115/native-agents-disabled-probe.log",
+        "log_sha256": "0963fd8b9d011d2c740e2eeb27ff189a8918fec859d0fb1235fdd6794792d7a9",
+        "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+        "header_count": 1
+      },
+      {
+        "log_path": ".local/gate-a-source-edges-window-20261115/native-agents-disabled-followup.log",
+        "log_sha256": "8c33e565922c981871933e02fc5ed72374f015faff24095cd4abe6b537c37f5b",
+        "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+        "header_count": 1
+      }
+    ],
+    "business_case_rubric_candidate_in_probe": false,
+    "model_api_calls_bailian": 0
   }
 }
