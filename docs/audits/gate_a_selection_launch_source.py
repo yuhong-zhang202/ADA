@@ -56,13 +56,18 @@ def check(root, expected_head, reviewed_commit, *, source_edges=False):
             'unreviewed_import_files': 0, 'model_api_calls': 0}
 
 
-def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, resume=False):
+def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs, resume=False):
     """Check the same freeze/unit/resume later passed to ADA, before credentials."""
     from ada.adapters.catalog import digest
+    from ada.cli_gate_a import shared_stage
     from ada.cli_gate_a_priority import session, require_selection_review, implementation
     from ada.state import priority_delivery_runtime as runtime, priority_delivery_budget as policy
     if unit not in {policy.QUALIFICATION, policy.FULL}:
         raise ValueError('source_edges_launch_unit_required')
+    if (shared_stage(root) / 'gate-a-issue30.sqlite').resolve() != ORIGINAL_LEDGER.resolve():
+        raise ValueError('source_edges_launch_ledger_changed')
+    if Path(runs).resolve() != runtime.SELECTION_RUNS_DIRECTORY.resolve():
+        raise ValueError('selection_successor_original_runs_required')
     # Use the same read-only session as preflight; keep all live checks together.
     with session(root, ORIGINAL_LEDGER.parent, freeze_path, runtime.SELECTION_RUNS_DIRECTORY) as (ledger, freeze, contexts):
         if ledger.db.execute("SELECT 1 FROM requests WHERE status='PENDING' LIMIT 1").fetchone():
@@ -70,6 +75,11 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, resu
         if resume != (unit in contexts):
             raise ValueError('priority_existing_run_requires_resume' if unit in contexts else 'priority_resume_run_missing')
         policy._prerequisites(unit, runtime._checked(ledger)[2], runtime._admissions(ledger), ledger.plan['priority_policy'])
+        if resume:
+            checkpoint = contexts[unit]['store'].load() or {}
+            if ((unit == policy.QUALIFICATION and checkpoint.get('done'))
+                    or (checkpoint.get('stop_reason') or '').startswith('INCOMPLETE_')):
+                raise ValueError('source_edges_paid_resume_stopped')
     if 'source_edges_successor' in plan:
         window = plan['source_edges_successor']
         if (digest(freeze) != window['bridge']['current_workflow_freeze']
@@ -91,9 +101,10 @@ if __name__ == '__main__':
     parser.add_argument('--freeze', type=Path)
     parser.add_argument('--unit', choices=['priority-qualification', 'priority-full-eight'])
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--runs', type=Path)
     args = parser.parse_args()
-    if args.source_edges and (args.freeze is None or args.unit is None):
-        parser.error('--source-edges requires the actual execution --freeze and --unit')
+    if args.source_edges and (args.freeze is None or args.unit is None or args.runs is None):
+        parser.error('--source-edges requires the actual execution --freeze, --unit and --runs')
     window = 'source_edges_successor' if args.source_edges else 'selection_successor'
     with sqlite3.connect(ORIGINAL_LEDGER.as_uri()+'?mode=ro',uri=True) as db:
         plan = json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
@@ -105,7 +116,7 @@ if __name__ == '__main__':
         sys.path.extend([str(args.root / 'src'), str(args.root),
             '/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/lib/python3.12/site-packages'])
     if args.source_edges:
-        result['execution_freeze_sha256'] = source_edges_pre_key(args.root, args.freeze, plan, args.reviewed_commit, args.unit, resume=args.resume)
+        result['execution_freeze_sha256'] = source_edges_pre_key(args.root, args.freeze, plan, args.reviewed_commit, args.unit, runs=args.runs, resume=args.resume)
         result['actual_execution_freeze_verified_before_key'] = True
     elif window not in plan:
         from ada.cli_gate_a_priority import require_selection_review, implementation

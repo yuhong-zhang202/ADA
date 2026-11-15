@@ -203,11 +203,14 @@ def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypat
     (True, 'priority_request_billing_pending', p.QUALIFICATION, True),
     (True, 'priority_qualification_incomplete', p.FULL, False), (True, None, p.FULL, False),
     (True, 'priority_existing_run_requires_resume', p.QUALIFICATION, False),
-    (False, 'priority_resume_run_missing', p.QUALIFICATION, True)])
+    (False, 'priority_resume_run_missing', p.QUALIFICATION, True),
+    (True, 'source_edges_paid_resume_stopped', p.QUALIFICATION, True)])
 def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, already_started, stop, unit, resume):
     from contextlib import contextmanager
     from ada.adapters.catalog import digest
     from docs.audits import gate_a_selection_launch_source as launch
+    from ada import cli_gate_a
+    monkeypatch.setattr(cli_gate_a, 'shared_stage', lambda root: launch.ORIGINAL_LEDGER.parent)
     approved = {'version': 'approved'}
     calls = []
     @contextmanager
@@ -215,10 +218,11 @@ def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, alr
         assert (root, stage, runs) == (tmp_path, launch.ORIGINAL_LEDGER.parent, r.SELECTION_RUNS_DIRECTORY)
         calls.append(freeze)
         if stop not in {None, 'priority_request_billing_pending', 'priority_qualification_incomplete',
-                        'priority_existing_run_requires_resume', 'priority_resume_run_missing'}: raise ValueError(stop)
+                        'priority_existing_run_requires_resume', 'priority_resume_run_missing', 'source_edges_paid_resume_stopped'}: raise ValueError(stop)
         ledger=SimpleNamespace(plan={'priority_policy': {}}, db=SimpleNamespace(execute=lambda *a: SimpleNamespace(
             fetchone=lambda: (1,) if stop == 'priority_request_billing_pending' else None)))
-        yield ledger, approved if freeze == 'approved' else dict(approved, version='wrong'), {p.QUALIFICATION: None} if already_started else {}
+        yield ledger, approved if freeze == 'approved' else dict(approved, version='wrong'), {p.QUALIFICATION: {'store': SimpleNamespace(load=lambda: {'done': stop == 'source_edges_paid_resume_stopped',
+            'stop_reason': 'INCOMPLETE_MODEL_nonrepairable_contract_error' if stop == 'source_edges_paid_resume_stopped' else None})}} if already_started else {}
     monkeypatch.setattr(entry, 'session', session)
     monkeypatch.setattr(entry, 'implementation', lambda root: {})
     monkeypatch.setattr(r, '_checked', lambda ledger: ({}, [], {'checked': True}))
@@ -237,11 +241,11 @@ def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, alr
                                      'launch_review': {'reviewed_commit': 'a'*40}}} if already_started else {}
     if stop:
         with pytest.raises(ValueError, match=stop):
-            launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, resume=resume)
+            launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume)
     else:
-        assert launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, resume=resume) == digest(approved)
+        assert launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume) == digest(approved)
         with pytest.raises((ValueError, PermissionError)):
-            launch.source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40, unit, resume=resume)
+            launch.source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume)
     assert calls[0] == 'approved'
 
 
@@ -292,3 +296,13 @@ def test_capacity_uses_reviewed_blobs_even_when_local_evidence_is_changed(tmp_pa
     (tmp_path/'docs/reports/gate_a_source_edges_qualification_capacity.json').write_text('{}')
     with pytest.raises(PermissionError, match='launch_capacity_required'):
         entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)
+
+
+@pytest.mark.parametrize('changed', ['ledger', 'runs'])
+def test_pre_key_rejects_different_actual_storage_paths(tmp_path, monkeypatch, changed):
+    from ada import cli_gate_a
+    from docs.audits import gate_a_selection_launch_source as launch
+    monkeypatch.setattr(cli_gate_a, 'shared_stage', lambda root: tmp_path if changed == 'ledger' else launch.ORIGINAL_LEDGER.parent)
+    with pytest.raises(ValueError, match='source_edges_launch_ledger_changed' if changed == 'ledger' else 'selection_successor_original_runs_required'):
+        launch.source_edges_pre_key(tmp_path, 'unused', {}, 'a'*40, p.QUALIFICATION,
+                                    runs=tmp_path if changed == 'runs' else r.SELECTION_RUNS_DIRECTORY)
