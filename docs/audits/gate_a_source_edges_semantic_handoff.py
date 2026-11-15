@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 from datetime import date
 import re
+import subprocess
+import sys
 
 CASE_SHA256='0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec'
 RUBRIC_SHA256='3e58126d3102b182642d53fb7118dc8585c15a2e0ffed26431cc2c24fe7f67b2'
@@ -86,6 +88,12 @@ def private_sessions():
     info=sessions.stat()
     if info.st_uid!=os.getuid() or info.st_mode & 0o077:
         raise PermissionError('semantic_review_private_sessions_required')
+    # Fixed macOS host: an ACL can grant access despite 0700. The approved
+    # directory has no ACL; reject any added entry rather than interpret it.
+    if sys.platform=='darwin':
+        listing=subprocess.check_output(['/bin/ls','-lde',str(sessions)],text=True)
+        if len(listing.splitlines())!=1:
+            raise PermissionError('semantic_review_private_sessions_acl_required')
     return sessions.resolve()
 
 

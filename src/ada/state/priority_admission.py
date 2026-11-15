@@ -388,6 +388,8 @@ def begin_review(ledger,task_id,*,revision=0,previous_report_sha256=None,revisio
 
 def complete_review(ledger,task_id,report_bytes,*,expected_report_sha256,input_receipt=None):
     packet=qualification_packet(ledger);store=_context(ledger,packet['run_id'])['store']
+    if input_receipt is not None and 'host_rubric_sha256' not in packet:
+        raise ValueError('priority_review_input_receipt_not_supported')
     if (not isinstance(report_bytes,bytes) or not 1<=len(report_bytes)<=1048576
             or hashlib.sha256(report_bytes).hexdigest()!=expected_report_sha256):
         raise ValueError('priority_review_raw_report_required')

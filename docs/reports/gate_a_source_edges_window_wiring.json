@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "STORAGE_BOUNDARY_FIX_SELF_TESTED_FINAL_DEDICATED_REVIEW_PENDING",
+  "review_status": "REVIEW_FAILED_SCOPE_RECONCILIATION_REQUIRED_NO_PAID_START",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -1451,5 +1451,57 @@
         "acl_allow_entries": []
       }
     ]
+  },
+  "seventeenth_review": {
+    "reviewed_head": "5813101ce933ea38fb8c9ad3561de389e5991926",
+    "session_id": "01a1e0c9-c80b-7162-aac5-848815608fc9",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T20-58-02-01a1e0c9-c80b-7162-aac5-848815608fc9.jsonl",
+    "rollout_sha256": "9da8a4656f91db3470b3b76c86f9f3a426cc3623be870d1e6f746bd931f3f8c6",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] 在提交盲评材料前核验会话目录的 ACL",
+          "body": "`private_sessions()` 只检查属主和 Unix 权限位。在本项目使用的 macOS 上，目录即使显示为 `0700`，额外的 ACL 仍可允许其他账号穿过目录并读取 `0644` 的原生日志；日志含完整评分和候选。当前记录显示宿主没有额外允许项，但 `prepare` 和 `verify` 都无法发现后来加上的 ACL。请在生成盲评输入前及核验实际日志时拒绝允许其他账号访问的 ACL。[批准方案第 19 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L19) · [AGENTS.md 第 51 行](AGENTS.md#L51)",
+          "confidence_score": 0.96,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 85,
+              "end": 89
+            }
+          }
+        },
+        {
+          "title": "[P2] 拒绝为旧版资格评审写入新回执",
+          "body": "对于没有 `host_rubric_sha256` 的旧版资格，`complete_review()` 仍会把新参数 `input_receipt` 原样写入日志，而旧版校验不会检查其内容。我用内存 SQLite 确认，含任意正文的对象既会持久化，也会进入准入证据。当前新窗口不受这个分支影响，但旧版调用误传评分或诊断文件时会改变原有记录格式并留存正文。请仅在新窗口分支接收和保存该参数。[批准方案第 46 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L46) · [AGENTS.md 第 72 行](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/state/priority_admission.py",
+            "line_range": {
+              "start": 411,
+              "end": 413
+            }
+          }
+        },
+        {
+          "title": "[P3] 将 Sprint 首页的 launch-12 标为历史版本",
+          "body": "Sprint 顶部仍把 `launch-12/v12` 和 340 项测试列为当前版本，但链接的[执行记录第 11 行](docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md#L11)已明确指定 `launch-13/v13`，并说明旧冻结不能用于当前代码。按首页准备启动的操作者会选到被版本绑定拒绝的冻结。请更新顶部摘要，或只链接唯一的当前执行记录。[AGENTS.md 第 49 行](AGENTS.md#L49)",
+          "confidence_score": 1.0,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/CURRENT_SPRINT.md",
+            "line_range": {
+              "start": 5,
+              "end": 5
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "指定两棵 Git 树的差异 SHA-256 一致，实际 v13 容量报告通过离线核验。49 项定向测试通过，另有 38 项因沙盒没有可写临时目录未能运行；盲评日志权限和旧版回执存储仍有缺口，未执行付费流程。",
+      "overall_confidence_score": 0.97
+    }
   }
 }

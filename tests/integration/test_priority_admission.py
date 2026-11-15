@@ -349,3 +349,14 @@ def test_host_only_reports_store_hashes_and_preserve_admission(qualified,monkeyp
             if mutation=='receipt':item['input_receipt']['rubric']=private
             with pytest.raises(ValueError,match='actual_input_receipt_required|summary_required'):
                 a._review_records(packet,changed)
+
+
+def test_legacy_review_rejects_new_receipt_without_appending(qualified):
+    ledger,case=qualified
+    # Freeze uses the actual legacy packet; no original report has been written.
+    a.qualification_packet(ledger)
+    before=case.store.events()
+    with pytest.raises(ValueError,match='input_receipt_not_supported'):
+        a.complete_review(ledger,'legacy',b'{}',expected_report_sha256=hashlib.sha256(b'{}').hexdigest(),
+                          input_receipt={'body':'PRIVATE_SCORING_BODY'})
+    assert case.store.events()==before
