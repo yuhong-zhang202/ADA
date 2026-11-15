@@ -349,11 +349,11 @@ def test_pre_key_uses_actual_supplied_runs_alias(tmp_path, monkeypatch):
         launch.source_edges_pre_key(tmp_path, 'unused', {}, 'a'*40, p.QUALIFICATION, runs=alias)
 
 
-@pytest.mark.parametrize('revision,changed', [(revision, changed) for revision in (False,True)
+@pytest.mark.parametrize('revision,changed,include_trace', [(revision, changed, False) for revision in (False,True)
     for changed in (None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input',
         'native_report', 'unfinished_new_turn', 'memory_on', 'extra_developer', 'account_prefix',
-        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model')] + [(True,'followup_model')])
-def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, changed, revision):
+        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True)])
+def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, changed, revision, include_trace):
     import json
     from ada.adapters.catalog import digest
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
@@ -375,6 +375,8 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     packet=dict(kind='qualification', host_rubric_sha256=handoff.RUBRIC_SHA256,
         candidate_sha256='candidate',events_sha256='events',candidate={'requirements': []},
         materials={'specification': {},'rules': [],'conditions': []})
+    if include_trace:
+        monkeypatch.setattr(handoff,'redacted_trace',lambda packet:dict(events_sha256=packet['events_sha256'],events=['software actual stage']))
     prompt=handoff.prepare(tmp_path,packet,'software-task')
     original=json.loads(prompt.decode()[len(handoff.PREFIX)+1:])['report_identity_fields_copy_exactly']
     original.update(decision='NOT_MET',findings=['software omission'],disputes=[],unresolved=1,assessment='software only')
@@ -382,10 +384,11 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     basis=[dict(report_sha256=hashlib.sha256(previous).hexdigest(),path='/findings/0',
         issue_sha256=digest('software omission'),resolution='software reconsideration')] if revision else None
     original_prompt=prompt
-    if revision:prompt=handoff.prepare(tmp_path,packet,'software-task',previous_report=previous,revision_basis=basis)
+    if revision:prompt=handoff.prepare(tmp_path,packet,'software-task',previous_report=previous,revision_basis=basis,include_trace=include_trace)
     report=json.loads(prompt.decode()[len(handoff.PREFIX)+1:])['report_identity_fields_copy_exactly']
     if changed=='rubric_file':(tmp_path/'host-rubric.json').write_text('{"old_rubric":true}')
     if changed=='submitted_rubric':prompt=prompt.replace(b'approved',b'retired')
+    if changed=='trace_substituted':prompt=prompt.replace(b'software actual stage',b'changed stage')
     if changed=='report_identity':report['candidate_sha256']='different'
     report.update(decision='PASS',unresolved=0,findings=[],disputes=[],assessment='software only')
     raw=json.dumps(report).encode()
@@ -410,9 +413,9 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     (tmp_path/'.codex/sessions').chmod(0o700)
     journal.write_text('\n'.join(json.dumps(v) for v in native))
     if changed:
-        with pytest.raises(ValueError):handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis)
+        with pytest.raises(ValueError):handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis,include_trace=include_trace)
     else:
-        receipt=handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis)
+        receipt=handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis,include_trace=include_trace)
         assert receipt['actual_rubric_sha256']==handoff.RUBRIC_SHA256
         assert receipt['actual_input_sha256']==hashlib.sha256(prompt).hexdigest()
         assert receipt['session_journal_sha256']==hashlib.sha256(journal.read_bytes()).hexdigest()
@@ -539,3 +542,63 @@ def test_review_input_rejects_unsafe_output_before_material_creation(tmp_path,mo
         assert not calls and not output.exists()
     finally:
         if unsafe=='inherited_acl':subprocess.run(['/bin/chmod','-N',str(destination)],check=True)
+
+
+@pytest.mark.parametrize('override',['different',''])
+def test_native_home_override_rejected_before_prepare(tmp_path,monkeypatch,override):
+    import sys
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
+    (tmp_path/'.codex/sessions').mkdir(parents=True,mode=0o700)
+    monkeypatch.setenv('CODEX_HOME',str(tmp_path/'different-native-home') if override else '')
+    packet=tmp_path/'packet.json';packet.write_text('{}');output=tmp_path/'input.txt'
+    monkeypatch.setattr(sys,'argv',['handoff','prepare','--materials',str(tmp_path),'--packet',str(packet),
+        '--input',str(output),'--task-id','software'])
+    calls=[]
+    monkeypatch.setattr(handoff,'prepare',lambda *args,**kwargs:calls.append(True))
+    with pytest.raises(PermissionError,match='native_home_changed'):handoff.main()
+    assert not calls and not output.exists()
+
+
+def test_semantic_trace_first_round_is_rejected(tmp_path):
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    with pytest.raises(ValueError,match='trace_followup_only'):
+        handoff.prepare(tmp_path,{},'software',include_trace=True)
+
+
+@pytest.mark.parametrize('corrupt',[None,'packet','journal'])
+def test_redacted_trace_reads_only_actual_frozen_candidate_prefix(tmp_path,monkeypatch,corrupt):
+    import json
+    import sqlite3
+    from ada.adapters.catalog import digest
+    from ada.state.readiness_store import ReadinessStore
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    directory=tmp_path/'runs';store=ReadinessStore(directory)
+    identity=SimpleNamespace(id='software',version='v1')
+    action=store.append(identity,'action',dict(tool='plan_relations',parameters={'normal':'business material'},
+        reason='not included free prose',provider='PRIVATE_PROVIDER_METADATA'))
+    store.append(identity,'model_response',{'body':'PRIVATE_RESPONSE_AND_THINKING'})
+    store.append(identity,'gate',dict(action_id=action,allowed=True,reason='internal path not included'))
+    store.append(identity,'execution',dict(action_id=action,tool='plan_relations',success=True))
+    packet=dict(run_id=store.run_id,kind='qualification',candidate_sha256='c'*64,
+        events_sha256=digest(store.events()),event_count=len(store.events()))
+    store.append(identity,'priority_candidate_frozen',packet)
+    store.append(identity,'priority_review_completed',{'assessment':'PRIVATE_GRADING_BODY'})
+    database=store.directory/'state.sqlite';store.close()
+    monkeypatch.setattr(handoff,'SELECTION_RUNS_DIRECTORY',directory)
+    if corrupt=='packet':packet['candidate_sha256']='d'*64
+    if corrupt=='journal':
+        with sqlite3.connect(database) as db:
+            db.execute('UPDATE events SET payload=? WHERE id=?',(json.dumps({'tool':'other','parameters':{}}),action))
+    before=database.read_bytes()
+    if corrupt:
+        with pytest.raises(ValueError,match='trace_candidate_changed'):handoff.redacted_trace(packet)
+    else:
+        trace=handoff.redacted_trace(packet)
+        assert trace['events']==[
+            dict(event_number=0,kind='action',tool='plan_relations',parameters={'normal':'business material'}),
+            dict(event_number=2,kind='gate',action_number=0,allowed=True),
+            dict(event_number=3,kind='execution',action_number=0,tool='plan_relations',success=True)]
+        assert 'PRIVATE_' not in json.dumps(trace)
+        assert trace['events_sha256']==packet['events_sha256']
+    assert database.read_bytes()==before

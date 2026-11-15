@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "HOST_INPUT_DIRECTORY_FIX_SELF_TESTED_DEDICATED_REVIEW_PENDING",
+  "review_status": "REVIEW_FAILED_NATIVE_HOME_AND_APPROVED_TRACE_PATH_NOT_CLOSED",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -1594,5 +1594,44 @@
       "log_sha256": "bb5fba9a49f2f1e4c07d8c2f7cf923683d82b2b28915d5086406b2fe09db2997",
       "overlaps_prior_full_tests": true
     }
-  ]
+  ],
+  "twentieth_review": {
+    "reviewed_head": "b26602016e29c6bb9d4725102f580518fc6733d9",
+    "session_id": "01a1e0ea-83d5-76e3-b2d0-2381bce936f9",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T21-33-48-01a1e0ea-83d5-76e3-b2d0-2381bce936f9.jsonl",
+    "rollout_sha256": "06e226aaed22256efd516a620456f67749a20d40dcbfca97c11c2c219fcfe964",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] 提交盲评前核验 Codex 实际使用的会话目录",
+          "body": "`private_sessions()` 固定检查账户主目录下的 `~/.codex/sessions`。如果启动 `codex exec` 时设置了其他 `CODEX_HOME`，准备检查仍可通过，但含完整评分表和候选的日志可能写到未核验的目录。事后 `verify()` 拒绝该日志，不能撤销已经发生的写入。请在提交评分前核验评审进程实际使用的目录，或在固定启动命令中明确拒绝其他 `CODEX_HOME`。[AGENTS.md:51](AGENTS.md#L51)",
+          "confidence_score": 0.94,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 101,
+              "end": 102
+            }
+          }
+        },
+        {
+          "title": "[P2] 保留获准的脱敏轨迹核查路径",
+          "body": "[批准方案第 25 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25)允许评审先看匿名候选和正常材料，再按需核查轨迹。但当前输入不接收轨迹，提示只允许使用固定输入，核验也会拒绝额外消息。如果评审需要脱敏轨迹才能解决某项未决，原评审就无法在取得有效回执的同时使用该证据。请在现有评审轮次内支持按需传入并绑定脱敏轨迹，不增加评审次数，也不把轨迹或评分引入业务运行时。[AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.93,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 66,
+              "end": 76
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "指定树差异的 SHA-256 一致，46 项定向测试及账本副本只读预检通过；需要可写临时目录的检查未能重跑，未执行付费流程。盲评仍需核验实际日志落点，并保留批准方案允许的按需轨迹核查。",
+      "overall_confidence_score": 0.94
+    }
+  }
 }
