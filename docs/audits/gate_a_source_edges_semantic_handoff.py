@@ -34,6 +34,7 @@ NATIVE_ACCOUNT_SHA256='131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8
 REVIEW_CWD='/private/tmp/ada-source-edges-review-20261115'
 NATIVE_CODEX='/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
 NATIVE_CODEX_VERSION='codex-cli 0.169.0-alpha.11.1'
+NATIVE_INDEX_SUFFIXES=('','-wal','-shm','-journal')
 NATIVE_ENVIRONMENT={'HOME','PATH','SHELL','USER','LOGNAME','LANG','LC_ALL','LC_CTYPE','TMPDIR'}
 HOST_REVIEW_DIRECTORY=SELECTION_RUNS_DIRECTORY.parents[2]/'.local/gate-a-source-edges-window-20261115'
 ENVIRONMENT_TEMPLATE='''<environment_context>
@@ -156,7 +157,7 @@ def private_sessions():
         raise PermissionError('semantic_review_native_sqlite_home_changed')
     # The native account index also stores the first user message.
     private_directory(home)
-    for suffix in ('','-wal','-shm','-journal'):
+    for suffix in NATIVE_INDEX_SUFFIXES:
         if (home/('state_5.sqlite'+suffix)).is_symlink():
             raise PermissionError('semantic_review_native_index_link')
     sessions=private_directory(home/'sessions')
@@ -412,7 +413,9 @@ def main():
             journal=(args.session_journal.resolve() if previous is not None else
                 sessions/datetime.now(ZoneInfo('Europe/Berlin')).strftime('%Y/%m/%d'))
             home=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex'
-            for destination,is_file in ((home,False),(home/'state_5.sqlite',True),(journal,previous is not None)):
+            destinations=[(home,False),(journal,previous is not None)]
+            destinations.extend((home/('state_5.sqlite'+suffix),True) for suffix in NATIVE_INDEX_SUFFIXES)
+            for destination,is_file in destinations:
                 if destination.exists():
                     if not (destination.is_file() if is_file else destination.is_dir()):
                         raise PermissionError('semantic_review_native_storage_type')
@@ -420,7 +423,7 @@ def main():
                     while not destination.exists():destination=destination.parent
                     if not destination.is_dir():
                         raise PermissionError('semantic_review_native_storage_type')
-                mode=os.W_OK | (os.X_OK if destination.is_dir() else 0)
+                mode=os.W_OK | (os.X_OK if destination.is_dir() else os.R_OK)
                 if not os.access(destination,mode):
                     raise PermissionError('semantic_review_native_storage_unwritable')
             log_target=private_directory(args.log.parent)/args.log.name

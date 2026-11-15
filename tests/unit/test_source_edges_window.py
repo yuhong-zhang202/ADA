@@ -726,6 +726,9 @@ def test_host_launch_exclusively_creates_private_log(tmp_path,native_review_home
     packet=tmp_path/'packet.json';packet.write_text('{}')
     output=tmp_path/'input.txt';log=tmp_path/'review.log';external=tmp_path/'old-log.txt'
     if log_state is None:
+        for suffix in ('-wal','-shm','-journal'):
+            companion=tmp_path/'.codex'/('state_5.sqlite'+suffix)
+            companion.write_bytes(b'software sqlite companion');companion.chmod(0o600)
         monkeypatch.setitem(handoff.os.environ,'CODEX_HOME',str(tmp_path/'.codex'))
         monkeypatch.setitem(handoff.os.environ,'CODEX_SQLITE_HOME',str(tmp_path/'.codex'))
         monkeypatch.setitem(handoff.os.environ,'CODEX_ROLLOUT_TRACE_ROOT',str(tmp_path/'unapproved-trace'))
@@ -866,7 +869,7 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     assert database.read_bytes()==before
 
 
-@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal','cwd_missing','cwd_file','cwd_inaccessible','cwd_redirected','native_day_readonly','native_index_readonly','native_midnight_day_readonly','native_calendar_file','native_index_directory'])
+@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal','cwd_missing','cwd_file','cwd_inaccessible','cwd_redirected','native_day_readonly','native_index_readonly','native_midnight_day_readonly','native_calendar_file','native_index_directory'] + [f'companion_{suffix}_{fault}' for suffix in ('wal','shm','journal') for fault in ('directory','readonly','writeonly')])
 def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim(tmp_path,native_review_home,monkeypatch,changed):
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
@@ -891,6 +894,13 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
     if changed=='native_index_readonly':(tmp_path/'.codex/state_5.sqlite').chmod(0o400)
     if changed=='native_index_directory':
         index=tmp_path/'.codex/state_5.sqlite';index.unlink();index.mkdir()
+    if changed.startswith('companion_'):
+        _,suffix,fault=changed.split('_')
+        companion=tmp_path/'.codex'/('state_5.sqlite-'+suffix)
+        if fault=='directory':companion.mkdir()
+        else:
+            companion.write_bytes(b'software sqlite companion')
+            companion.chmod(0o400 if fault=='readonly' else 0o200)
     if changed.startswith('index_'):
         suffix={'index_database':'','index_wal':'-wal','index_shm':'-shm','index_journal':'-journal'}[changed]
         index=tmp_path/'.codex'/('state_5.sqlite'+suffix);index.unlink(missing_ok=True)
