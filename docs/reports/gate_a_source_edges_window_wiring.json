@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "TWENTYEIGHTH_FINDING_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "TWENTYNINTH_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -363,7 +363,10 @@
     "Twenty-seventh: launch directly invokes the observed native client absolute path and checks version before consuming a slot; PATH cannot select another executable",
     "Twenty-seventh: native index remains at the verified account home even if sessions resolves to a relocated private directory; real temporary SQLite/index and symlink combination verified",
     "Author evidence: native thread index stores first user message; account data root narrowed from 0755 to 0700 with no ACL entries and checked before prepare/verify, covering index plus sessions; no account configuration or stored contents changed, no unauthorized read observed",
-    "Twenty-eighth: same private-directory boundary rejects different/empty CODEX_SQLITE_HOME before prompt preparation or slot claim; native child clears both CODEX_HOME and CODEX_SQLITE_HOME, so actual startup and read-only verification use the same default private index directory; matching overrides tested and removed from child environment"
+    "Twenty-eighth: same private-directory boundary rejects different/empty CODEX_SQLITE_HOME before prompt preparation or slot claim; native child clears both CODEX_HOME and CODEX_SQLITE_HOME, so actual startup and read-only verification use the same default private index directory; matching overrides tested and removed from child environment",
+    "Twenty-ninth: native original and resumed child receive only nine named basic environment variables; trace, routing, provider credentials and unrelated overrides are not inherited. Replaces exclusion-list growth without changing the business method or native model.",
+    "Twenty-ninth: before slot claim, reject symlinks for the fixed native SQLite index and its WAL, SHM and journal companions; real temporary-file negative tests preserve the external target.",
+    "Actual no-business native original/resumed session validates minimal environment, identical original byte prefix, two completed turns with the same model and no tool calls. Known pre-candidate base variant and one removed notification tool require updated observed developer/tool hashes; no rubric or candidate supplied."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -1567,14 +1570,16 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "e9f22cee23c5cc1d357c6b40128c28640f72c36a",
-    "tested_tree": "b6b99226fcc21c30cc448ab4183c45b346083e0f",
-    "passed": 102,
+    "tested_commit": "c6aabb4bba5f2f611c1922233f6868c7fcc9b8d2",
+    "tested_tree": "15a00098d208ae9b785bb6bc1c15d73139bf3047",
+    "passed": 106,
     "deselected": 66,
+    "failed": 0,
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_c6aabb4.txt",
+    "log_sha256": "88ac10ef1746c2bd1436fde93dc07318e2657656f853d9aabcb591040628f8c5",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_e9f22ce.txt",
-    "log_sha256": "acdd67dffb6086d67a12bbeba4f531f1fe9a6e8629a0cd9acaffea8b118f08bd",
-    "overlaps_prior_full_tests": true
+    "overlaps_previous_tests_do_not_add": true,
+    "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
   },
   "current_host_permissions_checked": true,
   "nineteenth_review": {
@@ -2207,5 +2212,187 @@
     "sqlite_override_present": false,
     "model_api_calls": 0,
     "original_ledger_modified": false
+  },
+  "host_test_history": [
+    {
+      "tested_commit": "e9f22cee23c5cc1d357c6b40128c28640f72c36a",
+      "tested_tree": "b6b99226fcc21c30cc448ab4183c45b346083e0f",
+      "passed": 102,
+      "deselected": 66,
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_e9f22ce.txt",
+      "log_sha256": "acdd67dffb6086d67a12bbeba4f531f1fe9a6e8629a0cd9acaffea8b118f08bd",
+      "overlaps_prior_full_tests": true
+    }
+  ],
+  "twentyninth_review": {
+    "reviewed_head": "917b9b5ff886503e4eb22ee97502a757fd126e6e",
+    "review_target": "0375db5af3d0a1d562fe06025f8adcdc5caf73a4",
+    "review_session_id": "01a1e169-802a-7f40-96d3-74b8643b2140",
+    "parent_session_id": "01a1e169-7e48-7fc1-9d9b-c705fce4ead9",
+    "review_rollout_path": "2026/11/15/rollout-2026-11-15T23-52-30-01a1e169-802a-7f40-96d3-74b8643b2140.jsonl",
+    "review_rollout_sha256": "acb27fad6a8513493eab1744dac24eb227eed6895f812dc06ff612bb0ed48597",
+    "review_log_sha256": "bebbf497c39b6e3c0262f814237066b47c21c7f7303ba021c6d2ba4e73424931",
+    "findings": [
+      {
+        "title": "[P2] 禁止盲评进程继承额外的原生轨迹目录",
+        "body": "如果启动环境设有 `CODEX_ROLLOUT_TRACE_ROOT`，这里会将它传给 Codex。我核对了固定客户端：原生轨迹记录器读取该变量，并记录用户输入。因此，即使常规会话目录和 SQLite 都通过检查，完整评分表和候选仍可能被额外写入未经核验的目录，事后验收也不会检查这份副本。请在首轮和复核启动时清除该变量，并测试它不会进入子进程。[批准方案](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L19) · [AGENTS.md:51](AGENTS.md#L51)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 421,
+            "end": 422
+          }
+        }
+      },
+      {
+        "title": "[P2] 送审前检查原生 SQLite 索引的实际落点",
+        "body": "即使清除了 `CODEX_SQLITE_HOME`，如果 `~/.codex/state_5.sqlite` 本身是指向其他目录的符号链接，启动前的检查也只验证 `.codex` 目录，不验证数据库目标。固定客户端会跟随该链接；索引会保存首条用户消息，因此目标对其他账号可读时，评分表和候选可能在回执核验前暴露。当前宿主索引是普通文件；请在领取名额前拒绝索引链接，或验证解析后的实际存储位置确实私有。[索引存储证据](docs/reports/gate_a_source_edges_semantic_context.json#L179-L189) · [AGENTS.md:51](AGENTS.md#L51)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 155,
+            "end": 157
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "盲评仍有两条可能把评分和候选写到未经核验位置的路径。指定树差异的 SHA-256 一致，16 项定向测试通过，v14 容量记录和现有账本副本通过只读核验；未启动真实盲评或付费流程。",
+    "overall_confidence_score": 0.97
+  },
+  "native_minimal_environment_probe": {
+    "native_session_id": "01a1e174-677b-71a1-a15a-26e62b596a6a",
+    "native_journal_sha256": "8abb87d5d20f13e1a2a9cf2f140829a4680322ac4f8e8f9b9ad5704ba0b928ba",
+    "native_log_sha256": "eb171d0a63cf0430bd1e80a801afc48efe52c9254a4cc6ea44b2f464e90d23a2",
+    "toolset_sha256": "c0160120a51f0ed95145a04475dd432df669a7c3a7a10832c02fc99738880cc7",
+    "developer_text_sha256": [
+      "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+      "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+      "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+    ],
+    "base_sha256": "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+    "base_already_in_pre_candidate_allowlist": true,
+    "only_tool_change": "send_message_to_user_async removed; all remaining four definitions identical",
+    "remaining_developer_and_account_context_unchanged": true,
+    "tool_calls": [],
+    "models": [
+      "gpt-6.1-sol"
+    ],
+    "outcome": {
+      "configuration_probe": "minimal_environment_ok"
+    },
+    "command": [
+      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+      "--sandbox",
+      "read-only",
+      "exec",
+      "--ignore-user-config",
+      "--strict-config",
+      "--skip-git-repo-check",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "project_doc_max_bytes=0",
+      "-c",
+      "memories.use_memories=false",
+      "-c",
+      "memories.generate_memories=false",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
+      "-c",
+      "features.shell_tool=false",
+      "-c",
+      "agents.enabled=false",
+      "-c",
+      "web_search=\"disabled\"",
+      "-c",
+      "features.image_generation=false",
+      "-c",
+      "features.view_image=false",
+      "-c",
+      "features.goals=false",
+      "-c",
+      "features.sleep_tool=false",
+      "-c",
+      "features.code_mode_host=false",
+      "-c",
+      "features.code_mode=false",
+      "-c",
+      "features.code_mode_only=false",
+      "-"
+    ],
+    "environment_names": [
+      "HOME",
+      "LANG",
+      "LC_ALL",
+      "LC_CTYPE",
+      "LOGNAME",
+      "PATH",
+      "SHELL",
+      "TMPDIR",
+      "USER"
+    ],
+    "trace_override_not_forwarded": true,
+    "trace_directory_not_created": true,
+    "business_material_supplied": false,
+    "bailian_requests": 0
+  },
+  "native_minimal_environment_followup": {
+    "native_session_id": "01a1e174-677b-71a1-a15a-26e62b596a6a",
+    "original_sha256": "8abb87d5d20f13e1a2a9cf2f140829a4680322ac4f8e8f9b9ad5704ba0b928ba",
+    "original_bytes": 96998,
+    "current_sha256": "baa6b2efcf1dcb1bf532afb2f72456b2c0758ef0c54cf0060a60287361812ed0",
+    "native_log_sha256": "0a8916289986b29ada53f25fc0350ff2bc905ab06dc8f792d2de4cbc5a395096",
+    "same_indexed_path": true,
+    "original_prefix_preserved": true,
+    "completed_turns": 2,
+    "models": [
+      "gpt-6.1-sol",
+      "gpt-6.1-sol"
+    ],
+    "developer_text_sha256": [
+      "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+      "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+      "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+    ],
+    "toolset_sha256": "c0160120a51f0ed95145a04475dd432df669a7c3a7a10832c02fc99738880cc7",
+    "tool_calls": [],
+    "trace_directory_not_created": true,
+    "business_material_supplied": false,
+    "bailian_requests": 0
+  },
+  "latest_readonly_price_budget_check": {
+    "source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "checked_date": "2026-11-16",
+    "region": "Beijing",
+    "model": "qwen3.7-plus-2026-05-26",
+    "input_range": "0<Token<=256K",
+    "input_yuan_per_million": 2,
+    "output_yuan_per_million_including_thinking": 8,
+    "discount_or_free_quota_used": false,
+    "original_usage": [
+      424,
+      2272568,
+      1295399,
+      23296352
+    ],
+    "new_request_max": 46,
+    "new_input_max": 6500000,
+    "new_output_max": 565708,
+    "worst_cumulative_micros": 40822016,
+    "hard_cap_micros": 41000000,
+    "new_model_api_calls": 0,
+    "original_read_only": true,
+    "checked_at": "2026-11-16T00:05:31.555510+01:00",
+    "source_section": "千问Plus / 华北2（北京） / fixed qwen3.7-plus-2026-05-26"
   }
 }
