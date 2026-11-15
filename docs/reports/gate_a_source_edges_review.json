@@ -1,5 +1,5 @@
 {
-  "status": "CODE_REVIEW_CLOSED",
+  "status": "CODE_REVIEW_CLOSED_EVIDENCE_P3_FIXED_AND_RECHECKED",
   "method": "native Codex exec review --commit; initial implementation plus sequential affected-change reviews",
   "reviews": [
     {
@@ -176,11 +176,70 @@
       "overall_explanation": "HEAD 未修改运行时代码，但归档未覆盖规划阶段的新版角色纠错容量，也未保留足够的正常材料输入信息供独立复核。此次核查了差异和执行记录，未重跑测试。",
       "overall_confidence_score": 0.97
     },
-    "status": "THREE_FINDINGS_FIXED_AWAITING_FOCUSED_REVIEW",
+    "status": "THREE_FINDINGS_FIXED_AND_REVIEWED",
     "fixes": [
       "Retained original 861 and added 72 full-wire planning source-role corrections per matrix; all admitted",
       "Archived normal-input overlay identities from original reports",
       "Archived exact synthetic Docker view.tsv and mapping.tsv; hashes verified"
     ]
-  }
+  },
+  "evidence_followup_review": {
+    "reviewed_commit": "4c15096360f62ad67db7f912412bfdb4d2121bb8",
+    "native_review_session": "01a1dfbc-208f-74d2-8c2b-d87b1a381016",
+    "session_sha256": "11554bbff7c26f572e9810238dd203fe3aa578ccda55b68a5d04853427bd795e",
+    "result": {
+      "findings": [
+        {
+          "title": "[P3] 禁止 Git 转换归档 TSV 的换行符",
+          "body": "在启用 `core.autocrlf=true` 的检出中，Git 会把这两个 TSV 的 LF 转成 CRLF，导致按 README 重算的 SHA-256 都与 Docker 收据不符。我用 Git 的检出过滤验证了这一点：`view.tsv` 从 14,814 字节变为 14,856 字节，而提交中的原始字节与 Docker 产物一致。请用 `.gitattributes` 对这两个文件禁用文本转换，确保复核者能直接校验归档（[AGENTS.md:51](../../../AGENTS.md#L51)）。",
+          "confidence_score": 0.99,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_software_artifacts/README.md",
+            "line_range": {
+              "start": 5,
+              "end": 5
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "提交中的归档与原始 Docker 产物逐字一致，但启用 Git 自动换行转换后，文档给出的校验命令会报出不匹配，影响独立复核。35 项相关单元测试通过；未重跑完整容量审计或 Docker 流程。",
+      "overall_confidence_score": 0.97
+    },
+    "remaining_P3_resolution": "Added exact-path -text attributes and verified Git checkout filters with core.autocrlf true and false; no production or artifact bytes changed",
+    "author_recheck": [
+      {
+        "path": "docs/reports/gate_a_source_edges_software_artifacts/view.tsv",
+        "core.autocrlf": "true",
+        "bytes": 14814,
+        "sha256": "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea",
+        "matches_original": true
+      },
+      {
+        "path": "docs/reports/gate_a_source_edges_software_artifacts/view.tsv",
+        "core.autocrlf": "false",
+        "bytes": 14814,
+        "sha256": "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea",
+        "matches_original": true
+      },
+      {
+        "path": "docs/reports/gate_a_source_edges_software_artifacts/mapping.tsv",
+        "core.autocrlf": "true",
+        "bytes": 1788,
+        "sha256": "4de5d6356c46e5df8f1031eb4fdf4094daf4c1f9090a703c7925ea1d5a74320f",
+        "matches_original": true
+      },
+      {
+        "path": "docs/reports/gate_a_source_edges_software_artifacts/mapping.tsv",
+        "core.autocrlf": "false",
+        "bytes": 1788,
+        "sha256": "4de5d6356c46e5df8f1031eb4fdf4094daf4c1f9090a703c7925ea1d5a74320f",
+        "matches_original": true
+      }
+    ],
+    "recheck_command": "git -c core.autocrlf=<true|false> cat-file --filters HEAD:<artifact.path>; SHA-256 compared to original archive receipt",
+    "final_attribute_fix_independently_reviewed": false
+  },
+  "evidence_review_limit": "Final two-line Git attribute fix and status receipt were author-verified, not separately reviewed; substantive evidence fixes reviewed at 4c15096."
 }
