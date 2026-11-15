@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "REGISTERED_REVIEW_SLOT_CLAIM_SELF_TESTED_DEDICATED_REVIEW_PENDING",
+  "review_status": "BLOCKED_HOST_LAUNCH_RECEIPT_BINDING_AND_PRE_SUBMISSION_CONTEXT_CHECKS",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -1927,5 +1927,70 @@
     "actual_tool_calls": 0,
     "case_rubric_candidate_included": false,
     "bailian_calls": 0
+  },
+  "twentyfifth_review": {
+    "reviewed_head": "0c4e87bd121fb039176de5b8399738791db0e8a8",
+    "review_target": "69f3f10c7c85e99b98b65e30c9a559812499781a",
+    "review_session_id": "01a1e12d-d8a6-7350-beba-9da19063f339",
+    "parent_session_id": "01a1e12d-d6dc-77c0-870b-1e899e8b708a",
+    "review_rollout_path": "2026/11/15/rollout-2026-11-15T22-47-20-01a1e12d-d8a6-7350-beba-9da19063f339.jsonl",
+    "review_rollout_sha256": "b9d4dc3ce4d25ed11c9ad91ad534d3eade371b8acda2e98f24b97a669f6319f3",
+    "review_log_sha256": "42141808340dd22d3990e70d633ba027f9508ceae5220d6605318562543c98c7",
+    "findings": [
+      {
+        "title": "[P2] 将盲评回执绑定到实际领取名额的启动",
+        "body": "`launch` 写入独占领取记录，但 `verify` 签发回执时既不读取该记录，也不核对原生会话是否由这次启动产生。我用合成原生日志确认，没有领取记录仍能取得回执。如果操作者误用同一任务在正式入口之外生成的报告，`complete_review()` 仍可登记它，两份这样的 PASS 可放行完整运行。请在宿主侧绑定领取记录和实际启动的原生会话及轮次，只为匹配的报告签发回执。[批准方案第 25 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md 第 72 行](AGENTS.md#L72)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 313,
+            "end": 316
+          }
+        }
+      },
+      {
+        "title": "[P2] 在领取首轮名额前核对账户级指令",
+        "body": "如果候选送审前 `~/.codex/AGENTS.md` 被正常更新或移除，首轮 `launch` 仍会领取名额并提交材料。原生 CLI 即使关闭项目指令也会读取账户级指令，而脚本直到事后 `verify()` 才核对固定摘要。当前文件摘要匹配，但一旦变化，该轮会在收到非批准上下文后被拒绝，且不能重新领取。请在首轮提交前核对账户级指令，同时保留对实际原生日志的事后核验。[AGENTS.md 第 72 行](AGENTS.md#L72)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 279,
+            "end": 284
+          }
+        }
+      },
+      {
+        "title": "[P2] 在送审前确认原生日志不会写出私有目录",
+        "body": "`private_sessions()` 只核对 `sessions` 根目录。如果原生 CLI 写入的日期子目录已通过符号链接指向共享目录，根目录即使是 `0700`，含完整评分表和候选的原生日志仍可能以 `0644` 写到外部。`verify()` 会拒绝这个路径，但发生在写入之后；当前日期路径未发现这种链接。请在启动前确认实际日志路径仍位于已核验的私有目录内，并覆盖日期子目录链接到外部的情况。[批准方案第 19 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L19) · [AGENTS.md 第 51 行](AGENTS.md#L51)",
+        "confidence_score": 0.92,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 140,
+            "end": 148
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "已核对指定两棵 Git 树，差异 SHA-256 一致，46 项定向测试通过。盲评启动和回执之间仍缺少名额绑定，部分隔离检查也发生在提交之后；需要可写临时目录的测试未能重跑，未启动真实盲评或付费运行。",
+    "overall_confidence_score": 0.97
+  },
+  "twentyfifth_current_host_context": {
+    "account_render_matches": [
+      "raw",
+      "rstrip",
+      "strip"
+    ],
+    "account_override_exists": false,
+    "session_calendar_directories_checked": 75,
+    "session_calendar_symlinks": [],
+    "current_native_sessions_private": true,
+    "paid_calls": 0
   }
 }
