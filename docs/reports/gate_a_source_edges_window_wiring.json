@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "TWENTYNINTH_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "THIRTIETH_FINDING_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -366,7 +366,8 @@
     "Twenty-eighth: same private-directory boundary rejects different/empty CODEX_SQLITE_HOME before prompt preparation or slot claim; native child clears both CODEX_HOME and CODEX_SQLITE_HOME, so actual startup and read-only verification use the same default private index directory; matching overrides tested and removed from child environment",
     "Twenty-ninth: native original and resumed child receive only nine named basic environment variables; trace, routing, provider credentials and unrelated overrides are not inherited. Replaces exclusion-list growth without changing the business method or native model.",
     "Twenty-ninth: before slot claim, reject symlinks for the fixed native SQLite index and its WAL, SHM and journal companions; real temporary-file negative tests preserve the external target.",
-    "Actual no-business native original/resumed session validates minimal environment, identical original byte prefix, two completed turns with the same model and no tool calls. Known pre-candidate base variant and one removed notification tool require updated observed developer/tool hashes; no rubric or candidate supplied."
+    "Actual no-business native original/resumed session validates minimal environment, identical original byte prefix, two completed turns with the same model and no tool calls. Known pre-candidate base variant and one removed notification tool require updated observed developer/tool hashes; no rubric or candidate supplied.",
+    "Thirtieth: fixed neutral working directory must exist and permit entry before creating launch inputs/logs or claiming a review slot; actual temporary missing/file/non-searchable directory tests stop before claim/subprocess. Started or ambiguous failed submissions remain non-retryable; no new queue or retry protocol."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -1570,13 +1571,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "c6aabb4bba5f2f611c1922233f6868c7fcc9b8d2",
-    "tested_tree": "15a00098d208ae9b785bb6bc1c15d73139bf3047",
-    "passed": 106,
+    "tested_commit": "14960df2c7877e9261afaf70762e41daf0c59d94",
+    "tested_tree": "7f4209f0edec27d3541d4cbb8c5b0e0435b408b0",
+    "passed": 109,
     "deselected": 66,
     "failed": 0,
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_c6aabb4.txt",
-    "log_sha256": "88ac10ef1746c2bd1436fde93dc07318e2657656f853d9aabcb591040628f8c5",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_14960df.txt",
+    "log_sha256": "bf0df0c34100ac5c9218edcb943841db822820d2757f439fe40ba7149826d245",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
     "overlaps_previous_tests_do_not_add": true,
     "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
@@ -2223,6 +2224,18 @@
       "public_log_path": "docs/reports/gate_a_source_edges_host_tests_e9f22ce.txt",
       "log_sha256": "acdd67dffb6086d67a12bbeba4f531f1fe9a6e8629a0cd9acaffea8b118f08bd",
       "overlaps_prior_full_tests": true
+    },
+    {
+      "tested_commit": "c6aabb4bba5f2f611c1922233f6868c7fcc9b8d2",
+      "tested_tree": "15a00098d208ae9b785bb6bc1c15d73139bf3047",
+      "passed": 106,
+      "deselected": 66,
+      "failed": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_c6aabb4.txt",
+      "log_sha256": "88ac10ef1746c2bd1436fde93dc07318e2657656f853d9aabcb591040628f8c5",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "overlaps_previous_tests_do_not_add": true,
+      "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
     }
   ],
   "twentyninth_review": {
@@ -2394,5 +2407,38 @@
     "original_read_only": true,
     "checked_at": "2026-11-16T00:05:31.555510+01:00",
     "source_section": "千问Plus / 华北2（北京） / fixed qwen3.7-plus-2026-05-26"
+  },
+  "thirtieth_review": {
+    "reviewed_head": "41e1926607ca09d72ee9634bcacd2e93c9f4acd8",
+    "review_target": "36a865b8a53dd1e47aea6b28cb7d311bfcfaead2",
+    "review_session_id": "01a1e17d-9058-7ff2-a493-39c4a41b733d",
+    "parent_session_id": "01a1e17d-8e82-7dc3-b7fb-509ddcf94552",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T00-14-25-01a1e17d-9058-7ff2-a493-39c4a41b733d.jsonl",
+    "review_rollout_sha256": "1e63877b67918c7de9a7cb81b30f7959432f4be15f26ed10704f500478ada0fe",
+    "review_log_sha256": "1b05a4dfc2929741656e88c40c7a2291a9fd540b06f631ddc57740d47405ea6f",
+    "findings": [
+      {
+        "title": "[P2] 领取盲评名额前检查固定工作目录",
+        "body": "如果 `/private/tmp/ada-source-edges-review-20261115` 已被清理，`launch` 仍会先永久领取首轮或复核名额，随后 `subprocess.run()` 因工作目录不存在而失败，Codex 根本没有启动。即使恢复目录，独占领取记录也会阻止重试；若损失的是首轮名额，资格就无法取得两份独立评审。请在 `claim_review()` 之前确认固定工作目录存在且可进入，保留启动后失败或结果不明时不重领的规则。[批准的评审次数](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.98,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 423,
+            "end": 426
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "盲评入口会在固定工作目录缺失时耗掉不可重领的名额，尽管评审进程并未启动。已核对指定树差异的 SHA-256，50 项定向测试通过，v14 容量记录及原账本的只读资格前置检查通过；未启动付费运行。",
+    "overall_confidence_score": 0.97
+  },
+  "thirtieth_current_context": {
+    "fixed_working_directory_exists_and_searchable": true,
+    "runtime_matches_launch14": true,
+    "bailian_requests": 0,
+    "original_ledger_modified": false
   }
 }
