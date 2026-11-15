@@ -229,7 +229,7 @@ def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, alr
                         'priority_existing_run_requires_resume', 'priority_resume_run_missing', 'source_edges_paid_resume_stopped'}: raise ValueError(stop)
         ledger=SimpleNamespace(plan={'priority_policy': {}}, db=SimpleNamespace(execute=lambda *a: SimpleNamespace(
             fetchone=lambda: (1,) if stop == 'priority_request_billing_pending' else None)))
-        yield ledger, approved if freeze == 'approved' else dict(approved, version='wrong'), {p.QUALIFICATION: {'store': SimpleNamespace(load=lambda: {'done': stop == 'source_edges_paid_resume_stopped',
+        yield ledger, approved if freeze == 'approved' else dict(approved, version='wrong'), {p.QUALIFICATION: {'store': SimpleNamespace(events=lambda: [], load=lambda: {'done': stop == 'source_edges_paid_resume_stopped',
             'stop_reason': 'INCOMPLETE_MODEL_nonrepairable_contract_error' if stop == 'source_edges_paid_resume_stopped' else None})}} if already_started else {}
     monkeypatch.setattr(entry, 'session', session)
     monkeypatch.setattr(entry, 'implementation', lambda root: {})
@@ -333,7 +333,7 @@ def test_pre_key_full_resume_stop_classification(tmp_path, monkeypatch, checkpoi
     @contextmanager
     def session(*args):
         yield SimpleNamespace(plan=plan, db=SimpleNamespace(execute=lambda *a: SimpleNamespace(fetchone=lambda: None))), freeze, {
-            p.FULL: {'store': SimpleNamespace(load=lambda: checkpoint)}}
+            p.FULL: {'store': SimpleNamespace(events=lambda: [], load=lambda: checkpoint)}}
     monkeypatch.setattr(cli_gate_a, 'shared_stage', lambda root: launch.ORIGINAL_LEDGER.parent)
     monkeypatch.setattr(entry, 'session', session)
     monkeypatch.setattr(r, '_checked', lambda ledger: (None,None,{}))
@@ -364,7 +364,7 @@ def test_pre_key_uses_actual_supplied_runs_alias(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('revision', [False, True])
-@pytest.mark.parametrize('changed', [None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input', 'native_report'])
+@pytest.mark.parametrize('changed', [None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input', 'native_report', 'unfinished_new_turn'])
 def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, changed, revision):
     import json
     from ada.adapters.catalog import digest
@@ -383,6 +383,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     previous=json.dumps(original).encode() if revision else None
     basis=[dict(report_sha256=hashlib.sha256(previous).hexdigest(),path='/findings/0',
         issue_sha256=digest('software omission'),resolution='software reconsideration')] if revision else None
+    original_prompt=prompt
     if revision:prompt=handoff.prepare(tmp_path,packet,'software-task',previous_report=previous,revision_basis=basis)
     report=json.loads(prompt.decode()[len(handoff.PREFIX)+1:])['report_identity_fields_copy_exactly']
     if changed=='rubric_file':(tmp_path/'host-rubric.json').write_text('{"old_rubric":true}')
@@ -390,9 +391,16 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     if changed=='report_identity':report['candidate_sha256']='different'
     raw=json.dumps(report).encode()
     native=[dict(type='session_meta',payload=dict(id='software-native',source='exec'))]
-    if revision:native.append(dict(type='event_msg',payload=dict(type='task_complete',last_agent_message=previous.decode())))
-    native += [dict(type='response_item',payload=dict(role='user',content=[dict(type='input_text',text=prompt.decode().replace('approved','retired') if changed=='native_input' else prompt.decode())])),
-        dict(type='event_msg',payload=dict(type='task_complete',last_agent_message='{}' if changed=='native_report' else raw.decode()))]
+    def turn(number, text, output):
+        return [dict(type='event_msg',payload=dict(type='task_started',turn_id=str(number))),
+            dict(type='response_item',payload=dict(role='user',content=([dict(type='input_text',text='<environment_context>software</environment_context>')] if number==0 else [])+[dict(type='input_text',text=text)])),
+            dict(type='event_msg',payload=dict(type='task_complete',turn_id=str(number),last_agent_message=output))]
+    if revision:native+=turn(0,original_prompt.decode(),previous.decode())
+    native += turn(int(revision),prompt.decode().replace('approved','retired') if changed=='native_input' else prompt.decode(), '{}' if changed=='native_report' else raw.decode())
+    if changed=='unfinished_new_turn':
+        native[-2]['payload']['content'][-1]['text']=prompt.decode().replace('approved','retired')
+        native += [dict(type='event_msg',payload=dict(type='task_started',turn_id='unfinished')),
+            dict(type='response_item',payload=dict(role='user',content=[dict(type='input_text',text=prompt.decode())]))]
     journal=tmp_path/'.codex/sessions/2026/11/15/rollout-software-native.jsonl';journal.parent.mkdir(parents=True)
     journal.write_text('\n'.join(json.dumps(v) for v in native))
     if changed:
@@ -402,3 +410,21 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
         assert receipt['actual_rubric_sha256']==handoff.RUBRIC_SHA256
         assert receipt['actual_input_sha256']==hashlib.sha256(prompt).hexdigest()
         assert receipt['session_journal_sha256']==hashlib.sha256(journal.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize('event', [
+    {'kind':'model_error','payload':{'category':'INCOMPLETE_MODEL_nonrepairable_contract_error'}},
+    {'kind':'execution','payload':{'success':False,'category':'ACCESS_BLOCKED'}},
+    {'kind':'execution','payload':{'success':False,'category':'TOOL_CONTRACT_OR_SYSTEM'}}])
+def test_resume_honors_committed_stop_before_checkpoint(tmp_path, event):
+    from ada.state.readiness_store import ReadinessStore
+    from ada.agent.readiness import RunIdentity
+    store=ReadinessStore(tmp_path/'runs')
+    try:
+        checkpoint={'manifest':{'relation_reasoning':'relation-reasoning-v3'},'phase':'relation_plan'}
+        store.save(checkpoint)
+        store.append(RunIdentity(),event['kind'],event['payload'])
+        assert store.load()==checkpoint and not checkpoint.get('stop_reason')
+        with pytest.raises(ValueError,match='source_edges_paid_resume_stopped'):
+            entry.require_source_edges_paid_resume(store.load(),store.events())
+    finally:store.close()

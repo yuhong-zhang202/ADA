@@ -73,18 +73,45 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
     relative=path.relative_to(sessions.resolve())
     raw=path.read_bytes();events=[json.loads(line) for line in raw.splitlines()]
     metadata=[e['payload'] for e in events if e['type']=='session_meta']
-    completed=[e['payload'] for e in events if e['type']=='event_msg' and e['payload'].get('type')=='task_complete']
-    user_texts=[item.get('text','') for e in events if e['type']=='response_item' and e['payload'].get('role')=='user'
-        for item in e['payload'].get('content',[]) if item.get('type')=='input_text']
+    turns=[];active=None
+    for event in events:
+        payload=event['payload']
+        if event['type']=='event_msg' and payload.get('type')=='task_started':
+            if active is not None:raise ValueError('semantic_review_unfinished_turn')
+            active={'id':payload['turn_id'],'inputs':[]}
+        elif event['type']=='response_item' and payload.get('role')=='user':
+            if active is None:raise ValueError('semantic_review_input_outside_turn')
+            if any(item.get('type')!='input_text' for item in payload.get('content',[])):
+                raise ValueError('semantic_review_unexpected_input')
+            active['inputs'].extend(item.get('text','') for item in payload.get('content',[]))
+        elif event['type']=='event_msg' and payload.get('type')=='task_complete':
+            if active is None or payload.get('turn_id')!=active['id']:
+                raise ValueError('semantic_review_completion_turn_changed')
+            active['report']=payload.get('last_agent_message','');turns.append(active);active=None
     if (len(metadata)!=1 or metadata[0].get('source')!='exec'
             or not path.name.endswith('-'+metadata[0]['id']+'.jsonl')
-            or len(completed)!=identity['revision']+1 or not user_texts
-            or user_texts[-1].strip()!=expected.decode().strip()
-            or completed[-1].get('last_agent_message','').strip()!=report_bytes.decode().strip()
+            or active is not None or len(turns)!=identity['revision']+1
             or any(e['type']=='response_item' and e['payload'].get('type') in {'function_call','custom_tool_call','web_search_call'} for e in events)):
         raise ValueError('semantic_review_native_session_changed')
-    if previous_report is not None and completed[0].get('last_agent_message','').strip()!=previous_report.decode().strip():
-        raise ValueError('semantic_review_original_session_changed')
+    expected_inputs=[expected.decode()];expected_reports=[report_bytes.decode()]
+    if previous_report is not None:
+        expected_inputs.insert(0,prepare(materials,packet,report['task_id']).decode())
+        expected_reports.insert(0,previous_report.decode())
+    # The native CLI adds only the known account rules and environment envelope
+    # on its first turn, even when project instructions are disabled.
+    rules_path=sessions.parent/'AGENTS.md'
+    account_rules=rules_path.read_text().strip() if rules_path.is_file() else ''
+    for index,(turn,prompt,output) in enumerate(zip(turns,expected_inputs,expected_reports)):
+        inputs=list(turn['inputs'])
+        if index==0:
+            if account_rules:
+                account_input=f'# AGENTS.md instructions\n\n<INSTRUCTIONS>\n{account_rules}\n</INSTRUCTIONS>'
+                if not inputs or inputs.pop(0)!=account_input:raise ValueError('semantic_review_account_rules_changed')
+            if not inputs or not inputs[0].startswith('<environment_context>') or not inputs[0].rstrip().endswith('</environment_context>'):
+                raise ValueError('semantic_review_environment_context_changed')
+            inputs.pop(0)
+        if len(inputs)!=1 or inputs[0].strip()!=prompt.strip() or turn['report'].strip()!=output.strip():
+            raise ValueError('semantic_review_completed_turn_changed')
     return dict(authority='host_operator_verified_native_review_input',
         task_id=report['task_id'], revision=identity['revision'], packet_sha256=digest(packet),
         candidate_sha256=packet['candidate_sha256'], events_sha256=packet['events_sha256'],

@@ -293,7 +293,7 @@ def main():
             with closing(ReadinessStore(runs,current)) as stopped:
                 stopped.save(dict(manifest=manifest,**fields))
             try:
-                with entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
+                with patch.dict(os.environ,{credential_name:'SOFTWARE_COPY_ONLY'}), entry.session(args.root,stage,freeze,runs,execute=True,mutate=True,
                                    run_unit=policy.QUALIFICATION,resume=True):
                     raise AssertionError('stopped_paid_resume_allowed')
             except ValueError as exc:

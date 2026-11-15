@@ -1233,14 +1233,32 @@ def rebind_runs(ledger, freeze, runs, *, transport=None, validate=True, readonly
 
 
 
-def require_source_edges_paid_resume(checkpoint):
-    """The fixed window may resume only unfinished work or explicit review pauses."""
-    from ada.state import readiness_recovery as recovery
+def source_edges_report_only(checkpoint):
+    """Match readiness.run's pre-graph report paths; they cannot call a model."""
+    return bool(checkpoint.get('done') or checkpoint.get('pending_effect') or (
+        checkpoint.get('manifest',{}).get('execute_approved_plan')
+        and checkpoint.get('phase')=='reporting' and checkpoint.get('acceptance')
+        and checkpoint.get('stop_reason') in {'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING',
+            'ACCEPTANCE_NOT_SATISFIED','REQUIREMENT_ACCEPTANCE_COMPLETE',
+            'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED'}))
+
+
+def require_source_edges_paid_resume(checkpoint, events, *, allow_local_report=False):
+    """Check checkpoint and already committed stops before any new request."""
+    from ada.state import readiness_recovery as recovery, relation_reasoning as relations
+    if allow_local_report and source_edges_report_only(checkpoint):
+        return
     resumable = {None, 'PAUSED_CHECKPOINT', 'WAITING_INDEPENDENT_ACCEPTANCE_REVIEW',
                  recovery.WAITING, delivery.WAITING}
-    if (checkpoint.get('done') or checkpoint.get('pending_effect')
-            or checkpoint.get('stop_reason') not in resumable):
+    actions={e['id']:e['payload'] for e in events if e['kind']=='action'}
+    denials=[e for e in events if e['kind']=='gate' and e['payload'].get('allowed') is False]
+    durable_stop=(any(e['kind']=='model_error' for e in events)
+        or any(e['kind']=='execution' and e['payload'].get('success') is False
+            and (e['payload'].get('category')=='ACCESS_BLOCKED' or relations.enabled(checkpoint)) for e in events)
+        or len(denials)>=2 or any(actions.get(e['payload'].get('action_id'),{}).get('origin')=='parent_query_revalidation' for e in denials))
+    if (source_edges_report_only(checkpoint) or checkpoint.get('stop_reason') not in resumable or durable_stop):
         raise ValueError('source_edges_paid_resume_stopped')
+
 
 @contextmanager
 def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_unit=None, resume=False):
@@ -1296,7 +1314,9 @@ def session(root, stage, freeze_path, runs, *, execute=False, mutate=False, run_
             runtime._checked(ledger)
             runtime._admissions(ledger)
             if mutate and resume and run_unit is not None and run_unit in contexts:
-                require_source_edges_paid_resume(contexts[run_unit]['store'].load() or {})
+                require_source_edges_paid_resume(contexts[run_unit]['store'].load() or {},
+                    contexts[run_unit]['store'].events(),
+                    allow_local_report=not os.environ.get(configuration(run_unit).credential_ref[4:]))
             yield ledger, freeze, contexts
             return
         if 'selection_successor' in freeze:
@@ -1453,13 +1473,7 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
         if resume and 'selection_successor' in freeze:
             checkpoint = store.load() or {}
             # Match the frozen readiness.run() paths that return before the graph.
-            pending_report = (
-                ctx['manifest'].get('execute_approved_plan')
-                and checkpoint.get('phase') == 'reporting' and checkpoint.get('acceptance')
-                and checkpoint.get('stop_reason') in {
-                    'DATA_CHECKS_COMPLETE_REQUIREMENT_REVIEW_PENDING', 'ACCEPTANCE_NOT_SATISFIED',
-                    'REQUIREMENT_ACCEPTANCE_COMPLETE', 'PARTIAL_REPAIR_COMPLETE_REQUIREMENTS_UNRESOLVED'}
-            )
+            pending_report = source_edges_report_only(checkpoint)
             pending_validation = bool(checkpoint.get('artifact')) and not checkpoint.get('acceptance')
             pending_preparation = (ctx['manifest'].get('execute_approved_plan') and checkpoint.get('plan')
                 and checkpoint.get('approval')

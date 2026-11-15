@@ -190,3 +190,38 @@ def test_cli_waiting_recovery_review_without_key(waiting, tmp_path, monkeypatch,
     finally:
         reopened.close()
         store.close = lambda: None
+
+
+@pytest.mark.parametrize('changed_artifact', [False, True])
+def test_source_edges_key_free_report_recovery_revalidates_actual_artifact(tmp_path, monkeypatch, changed_artifact):
+    from contextlib import contextmanager
+    from pathlib import Path
+    from ada import cli_gate_a
+    from ada.state import priority_delivery_runtime as runtime
+    from tests.integration.test_gate_a_route import setup
+    from tests.integration.test_independent_review_checkpoint import register_offline_review
+    source,runner,tools,store,model=setup(tmp_path)
+    manifest={'independent_acceptance_required':True,'execute_approved_plan':True}
+    run(source,model,tools,store,manifest,offline_owner=True,acceptance_review=registered_acceptance_review)
+    register_offline_review(source,store,decision='PASS')
+    run(source,model,tools,store,manifest,offline_owner=True,acceptance_review=registered_acceptance_review)
+    checkpoint=store.load();assert checkpoint['acceptance']['formal_outcome']=='PASS'
+    checkpoint.update(done=False,phase='reporting');store.save(checkpoint)
+    if changed_artifact:Path(checkpoint['artifact']['view_path']).write_text('changed software artifact')
+    calls=model.calls;runner_calls=runner.calls
+    with pytest.raises(ValueError,match='source_edges_paid_resume_stopped'):
+        entry.require_source_edges_paid_resume(checkpoint,store.events())
+    monkeypatch.delenv(entry.configuration(policy.FULL).credential_ref[4:],raising=False)
+    context={'store':store,'source':source,'knowledge':None,'model':model,'manifest':manifest,'case':None}
+    @contextmanager
+    def session(*args,**kwargs):
+        entry.require_source_edges_paid_resume(store.load(),store.events(),allow_local_report=True)
+        yield SimpleNamespace(usage=lambda:()),{'selection_successor':{},'source_edges_successor':{}},{policy.FULL:context}
+    monkeypatch.setattr(entry,'session',session);monkeypatch.setattr(runtime,'_authorized',lambda:None)
+    monkeypatch.setattr(cli_gate_a,'git',lambda *args:'');monkeypatch.setattr(cli_gate_a,'runner',lambda directory:runner)
+    monkeypatch.setattr(entry,'ReadinessTools',lambda *args,**kwargs:tools)
+    try:
+        result=entry.execute_unit(tmp_path,tmp_path,tmp_path,store.directory.parent,policy.FULL,execute=True,resume=True)
+        assert (store.directory/'report.json').is_file() and model.calls==calls and runner.calls==runner_calls
+        assert result['stop_reason']==('SYSTEM_BLOCKED_ACCEPTANCE_ARTIFACT_CHANGED' if changed_artifact else 'REQUIREMENT_ACCEPTANCE_COMPLETE')
+    finally:store.close()
