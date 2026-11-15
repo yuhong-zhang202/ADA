@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "THIRTIETH_FINDING_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "THIRTYFIRST_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -367,7 +367,10 @@
     "Twenty-ninth: native original and resumed child receive only nine named basic environment variables; trace, routing, provider credentials and unrelated overrides are not inherited. Replaces exclusion-list growth without changing the business method or native model.",
     "Twenty-ninth: before slot claim, reject symlinks for the fixed native SQLite index and its WAL, SHM and journal companions; real temporary-file negative tests preserve the external target.",
     "Actual no-business native original/resumed session validates minimal environment, identical original byte prefix, two completed turns with the same model and no tool calls. Known pre-candidate base variant and one removed notification tool require updated observed developer/tool hashes; no rubric or candidate supplied.",
-    "Thirtieth: fixed neutral working directory must exist and permit entry before creating launch inputs/logs or claiming a review slot; actual temporary missing/file/non-searchable directory tests stop before claim/subprocess. Started or ambiguous failed submissions remain non-retryable; no new queue or retry protocol."
+    "Thirtieth: fixed neutral working directory must exist and permit entry before creating launch inputs/logs or claiming a review slot; actual temporary missing/file/non-searchable directory tests stop before claim/subprocess. Started or ambiguous failed submissions remain non-retryable; no new queue or retry protocol.",
+    "Thirty-first: documented launch and verify use the isolated paid-worktree after the existing immutable Git checker, Python -I -S -B and a fresh import cache; normal material and host outputs remain at approved absolute locations. No editable development-script imports.",
+    "Thirty-first: neutral working directory must resolve to its fixed canonical path before a slot claim; redirected real temporary-directory test rejects before native startup.",
+    "Thirty-first: launch checks write/search access for the native current UTC journal destination or verified original resumed journal, plus the fixed account index and directory, before claiming; verify remains read-only. Actual temporary read-only day/index/file cases stop without claim or output. No retry or background monitoring added."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -1571,13 +1574,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "14960df2c7877e9261afaf70762e41daf0c59d94",
-    "tested_tree": "7f4209f0edec27d3541d4cbb8c5b0e0435b408b0",
-    "passed": 109,
+    "tested_commit": "74f69bbb124f0a3a163ff90cbd3226f0f440c93e",
+    "tested_tree": "a17a7bd45d1249c3dda40be397c33113547dbe38",
+    "passed": 112,
     "deselected": 66,
     "failed": 0,
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_14960df.txt",
-    "log_sha256": "bf0df0c34100ac5c9218edcb943841db822820d2757f439fe40ba7149826d245",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_74f69bb.txt",
+    "log_sha256": "b954b6f36df8eb7506acbddfbe5aea50c6f610f1b76eba2970d24faada03a734",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
     "overlaps_previous_tests_do_not_add": true,
     "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
@@ -2236,6 +2239,18 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
       "overlaps_previous_tests_do_not_add": true,
       "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
+    },
+    {
+      "tested_commit": "14960df2c7877e9261afaf70762e41daf0c59d94",
+      "tested_tree": "7f4209f0edec27d3541d4cbb8c5b0e0435b408b0",
+      "passed": 109,
+      "deselected": 66,
+      "failed": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_14960df.txt",
+      "log_sha256": "bf0df0c34100ac5c9218edcb943841db822820d2757f439fe40ba7149826d245",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "overlaps_previous_tests_do_not_add": true,
+      "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
     }
   ],
   "twentyninth_review": {
@@ -2440,5 +2455,78 @@
     "runtime_matches_launch14": true,
     "bailian_requests": 0,
     "original_ledger_modified": false
+  },
+  "thirtyfirst_review": {
+    "reviewed_head": "c0d290e72db19ace034e8a849642e8f2f18acb90",
+    "review_target": "6874d2da933600e4d2dadbe1b89ae96758a6c363",
+    "review_session_id": "01a1e183-e7ff-72f3-8188-2fdc28133ead",
+    "parent_session_id": "01a1e183-e654-71a0-9ee4-14f27e1ce467",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T00-21-20-01a1e183-e7ff-72f3-8188-2fdc28133ead.jsonl",
+    "review_rollout_sha256": "1997a3f11f7f4115e30c67e1b9890627e0bf24754a708c72a0909e1b4b978da0",
+    "review_log_sha256": "76ce8eb366c82638d104fb9ded50944739208c91e179129401e8a581db6f1eb8",
+    "findings": [
+      {
+        "title": "[P2] Run the semantic handoff from the reviewed checkout",
+        "body": "The documented command loads the handoff script and its imports from the editable development worktree, not the isolated checkout checked at launch. If the host script changes after review, ADA can still accept its receipt: `implementation()` does not hash this script, and `_review_records()` checks the receipt fields but not which script produced them. Run both `launch` and `verify` from the checked-out reviewed tree, while keeping the approved material and output paths separate. [AGENTS.md:37](AGENTS.md#L37) · [Approved scope:50](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L50)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md",
+          "line_range": {
+            "start": 152,
+            "end": 155
+          }
+        }
+      },
+      {
+        "title": "[P2] Reject a redirected review directory before claiming a slot",
+        "body": "If the fixed temporary directory is replaced by a symlink to another directory, both `is_dir()` and `os.access()` pass. On this macOS host, a child started through a symlink sees the target as its working directory, but `verify()` requires the literal `REVIEW_CWD` in the native journal. A review can therefore run and permanently consume its slot without yielding an admissible report. Reject a working directory that resolves to a different path before claiming the slot. [Approved review limit:25](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 393,
+            "end": 395
+          }
+        }
+      },
+      {
+        "title": "[P2] Check native journal write access before claiming a slot",
+        "body": "A current native day directory with mode `0500` is readable and searchable, so this scan passes, but Codex cannot create a first-round journal there. The launcher still claims the slot, and `finish_launch()` cannot produce a completion without the native journal, even if the client returns a report. Check that the native destination can be written before claiming the slot, while keeping verification read-only. [Approved review limit:25](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:45](AGENTS.md#L45)",
+        "confidence_score": 0.95,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 161,
+            "end": 171
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "The exact tree diff matched the supplied SHA-256. Forty-six focused tests passed, and the v14 capacity evidence and ledger-copy preflight passed read-only verification. The semantic handoff can still run unreviewed code or consume an irreplaceable review slot without producing an admissible report; no paid run was started.",
+    "overall_confidence_score": 0.96
+  },
+  "thirtyfirst_current_context": {
+    "actual_native_day_writable": true,
+    "actual_neutral_cwd_canonical": true,
+    "runtime_matches_launch14": true,
+    "bailian_calls": 0,
+    "check_context": "approved native host permissions; workspace sandbox denies writes outside roots by design",
+    "earlier_workspace_sandbox_access_check": "denied before any invocation"
+  },
+  "isolated_handoff_entry_check": {
+    "status": "ISOLATED_ENTRY_SOFTWARE_CHECK_ONLY",
+    "tested_head": "74f69bbb124f0a3a163ff90cbd3226f0f440c93e",
+    "check_anchor": "same committed tree for offline entry verification, not a completed dedicated review",
+    "documented_shell_and_python_syntax": "PASS",
+    "actual_immutable_git_checker_executed": true,
+    "isolated_entry_help_completed": true,
+    "log_sha256": "f3bba16e49e70a0b81471188fe12daa0cbcbd5c28304369b7ec095697b1d8b2b",
+    "host_material_loaded": false,
+    "native_model_invoked": false,
+    "bailian_requests": 0
   }
 }
