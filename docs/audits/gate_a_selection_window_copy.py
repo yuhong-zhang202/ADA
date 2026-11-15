@@ -163,6 +163,13 @@ def main():
                     assert forbidden.encode() not in body
                 projections.append({'unit':unit,'wire_bytes':wire,'conservative_input_tokens':len(body)+512,
                                     'projection_sha256':digest(payload),'host_history_absent':True})
+            from ada.state.readiness_store import ReadOnlyReadinessStore
+            with closing(ReadinessStore(runs)) as empty:
+                empty_id = empty.run_id
+            with closing(ReadOnlyReadinessStore(runs,empty_id)) as readonly:
+                readonly_journal = denied(lambda:ledger.register_run(empty_id,manifest,store=readonly),
+                                          'selection_successor_open_run_journal_required')
+                assert ledger.db.execute('SELECT count(*) FROM runs').fetchone()[0]==before['runs']
             with closing(ReadinessStore(runs)) as store:
                 invalid_id = denied(lambda:ledger.register_run(None,manifest),
                                     'selection_successor_invalid_run_id')
@@ -255,6 +262,7 @@ def main():
             'approved_ledger_and_runs_paths_substituted_only_inside_network_disabled_copy':True,
             'registration_without_open_journal_rejected_without_writing':missing_journal,
             'registration_with_null_id_rejected_without_writing':invalid_id,
+            'registration_with_readonly_journal_rejected_without_writing':readonly_journal,
             'registration_with_stale_checkpoint_rejected_without_writing':stale_journal,
             'historical_contexts_readonly':13,'historical_journals_unchanged':True,
             'actual_entry_initial_projections':projections,

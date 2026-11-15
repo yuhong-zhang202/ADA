@@ -52,7 +52,7 @@ Python 的 `-B` 只阻止写入缓存，因此正式启动另使用新建空目�
 set +x
 set +v
 umask 077
-unset DASHSCOPE_API_KEY
+unset DASHSCOPE_API_KEY || exit 71
 cd "$ada_paid_tree" || exit 70
 "$ada_python" -I -S -B -c 'import subprocess,sys; anchor=sys.argv.pop(1); raw=subprocess.check_output(["git","--no-replace-objects","cat-file","blob",anchor+":docs/audits/gate_a_selection_launch_source.py"]); exec(compile(raw,"reviewed-launch-checker","exec"))' "$ada_reviewed_commit" --root "$ada_paid_tree" --head "$ada_launch_commit" --reviewed-commit "$ada_reviewed_commit" > "$ada_source_receipt" || exit 72
 set -a
@@ -91,3 +91,6 @@ d45ad9d 专门复审有两项 P1、两项 P2，本次最小任务完成修复与
 负责人明确恢复执行：只闭合固定启动路径的必要复审，随后使用已批准唯一资格，不增加通用防护、模型、容量、次数或预算。工作树b7f47de干净，Issue/PR及原账本重新核对；423请求/61runs、¥23.238648及旧UNKNOWN未变。当前官方北京固定版价格仍为每百万输入¥2、输出¥8，最坏累计¥40.764312。新launch-21只读预检通过，但下面修复后需重新冻结，不能直接启动。
 
 b7f47de专门复审完成，剩两项P2：启动前应清除继承的DASHSCOPE_API_KEY并要求指定文件实际设置变量；等待独立恢复评审的无请求分支应可无Key续跑。现仅修这两处，41项受影响测试通过，包含真实评审登记/重开/CLI在无评审、NOT_MET及ALLOW_LOCAL_REPAIR三种状态下的行为；另两项shell探针使用软件哨兵验证空配置不能复用旧变量、指定配置正常生效。没有读取真实凭据、新增百炼调用或修改原账本；等待本版专门复审。旧暂停记录保留为历史。
+
+
+72220f4复审剩两项P2：旧变量被设为只读时unset失败必须终止；首次登记不得接收ReadOnlyReadinessStore。现分别用现有shell退出条件和存储类型边界拒绝，不新增机制。68项受影响测试通过；原账本副本25实际验证只读日志登记被拒绝且运行数不变，正常追加/重开/已结算复用仍通过，原账本未改。软件哨兵探针确认不可清除的只读旧变量使zsh非零退出（实际1，初始断言71已更正为有依据的非零失败）；未接触真实凭据。等待本版复审。

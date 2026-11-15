@@ -1211,10 +1211,11 @@ def register(ledger,manifest,*,run_id=None,store=None):
             raise ValueError('selection_successor_registration_manifest_changed')
         require_selection_credential(manifest['model_config']['credential_ref'])
         if run_id is not None:
-            from ada.state.readiness_store import ReadinessStore
+            from ada.state.readiness_store import ReadinessStore, ReadOnlyReadinessStore
             roots = {ctx['store'].directory.parent.resolve()
                      for ctx in ledger._selection_successor_contexts.values()}
             if (not isinstance(store,ReadinessStore) or not re.fullmatch('[0-9a-f]{32}',run_id)
+                    or isinstance(store,ReadOnlyReadinessStore)
                     or store.run_id!=run_id
                     or store.directory.parent.resolve() not in roots
                     or store.directory.name!=run_id or store._lock.closed):
