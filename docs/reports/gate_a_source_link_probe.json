@@ -1,0 +1,65 @@
+{
+  "version": "source-link-contract-offline-probe-v1",
+  "run_id": "66caaffd8e214059b475065535621f66",
+  "source_response_sha256": "8d087d5a75d279f478f18762a72c9affda615eb9eca2920fbf1be1c509c7e4ad",
+  "operations": 9,
+  "normal_source_rows": 11,
+  "operation_basis_edges": 11,
+  "row_selected_edges": 17,
+  "intersection": 9,
+  "row_edges_absent_from_basis": 8,
+  "basis_edges_absent_from_rows": 2,
+  "basis_sources": 11,
+  "applicable_sources_without_basis_operation": [],
+  "observed_invalid_candidate_original_preserved": true,
+  "size_only_sketch_not_executed": {
+    "change": "delete only model-filled obligations.ops",
+    "before": {
+      "canonical_utf8_bytes": 13710,
+      "reserialized_ascii_json_bytes": 13710
+    },
+    "after": {
+      "canonical_utf8_bytes": 13253,
+      "reserialized_ascii_json_bytes": 13253
+    },
+    "saved": {
+      "canonical_utf8_bytes": 457,
+      "reserialized_ascii_json_bytes": 457
+    }
+  },
+  "strict_subset_counterexample": {
+    "basis_edges": [
+      [
+        "S1",
+        "op_a"
+      ],
+      [
+        "S1",
+        "op_b"
+      ]
+    ],
+    "selected_edges": [
+      [
+        "S1",
+        "op_a"
+      ]
+    ],
+    "new_inverse_adds_edge": [
+      "S1",
+      "op_b"
+    ],
+    "lossless_reconstruction_of_old_selection": false
+  },
+  "neutral_two_source_two_operation_algebra": {
+    "valid_set_pairs_roundtrip": 81,
+    "inconsistent_pairs_excluded": 175,
+    "empty_graphs_included": true,
+    "not_a_full_contract_or_capacity_test": true
+  },
+  "new_policy_implemented": false,
+  "new_capacity_verified": false,
+  "semantic_pass": false,
+  "ledger_and_journal_unchanged": true,
+  "api_calls": 0,
+  "key_loaded": false
+}
