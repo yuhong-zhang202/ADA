@@ -306,7 +306,9 @@
     "P2 read capacity digest and reference routes from the reviewed Git tree instead of mutable working files",
     "P2 run existing verify_history on the original read-only ledger before Key loading on continuation",
     "P2 replace piecemeal pre-Key ledger checks with the existing complete read-only preflight; validates preserved history, new UNKNOWN and run journals together",
-    "P2 reject unresolved PENDING rows before Key loading in the paid launch checker, leaving the ordinary read-only preflight usable for inspection"
+    "P2 reject unresolved PENDING rows before Key loading in the paid launch checker, leaving the ordinary read-only preflight usable for inspection",
+    "P2 pass the same unit and resume flag to checker and ADA; reuse read-only session, existing prerequisite and existing resume predicate before Key loading",
+    "P3 publish actual per-route paid-grants measurements indexed to immutable reference cases, retaining original raw report hash and authorized-host location"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -578,7 +580,10 @@
     ],
     "model_api_calls": 0,
     "report_sha256": "9c5b1b30df6b13fbec7a710c338b20ce5eb3a21ea4731a2b41b9e0c4eae2a2c6",
-    "freeze_sha256": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3"
+    "freeze_sha256": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
+    "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements.json",
+    "extract_content_sha256": "b8f1d9a5c0fddd71d54b87c8c2aeb7f4463c50616629e3e5dc91916c67603687",
+    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v6.json"
   },
   "fourth_review": {
     "reviewed_head": "504bbb76ad81cbf0bb3acb5d512e5eea270177d7",
@@ -668,13 +673,13 @@
     "method": "Back up copy-08 SQLite into memory, run actual source_edges_pre_key on unchanged history, change one old UNKNOWN status in memory, require priority_historical_content_changed; only ledger path substituted, no network, no Key, no file write to ledgers"
   },
   "pre_key_followup_tests": {
-    "passed": 79,
+    "passed": 83,
     "failed": 0,
-    "tested_commit": "fd94ffa7efcf9e444fa07b514ea44896ee768267",
-    "tested_tree": "f1eda1f01c500ae80fbe157bb4faecc44936b23f",
+    "tested_commit": "fb92a4021538458a4288cfc7090d3d584e34f79b",
+    "tested_tree": "3e9a7cff387328a556a3071746222df7f58bcc1f",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
     "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests.txt",
-    "log_sha256": "3283145e68311d161432bc92b1e79d7a3e0dcd805058bf25c0fd717f86a20bed",
+    "log_sha256": "204cc624cdcdcb9bf112c35e4b331e2ad537567e0a64c2a26dacbaff762480bf",
     "overlaps_previous_tests_do_not_add": true
   },
   "sixth_review": {
@@ -709,7 +714,9 @@
       "unchanged": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
       "new_unknown": "priority_new_or_changed_unknown",
       "changed_journal": "reference_successor_historical_records_changed",
-      "new_pending": "priority_request_billing_pending"
+      "new_pending": "priority_request_billing_pending",
+      "full_before_qualification": "priority_qualification_incomplete",
+      "restart_without_resume": "priority_existing_run_requires_resume"
     },
     "model_api_calls": 0,
     "credentials_loaded": false,
@@ -719,13 +726,13 @@
   },
   "capacity_and_copy_reused_reason": "Only host pre-Key checker and targeted tests changed after c25db47; actual runtime implementation hashes and launch-06 freeze match exactly. Retain copy-08 and the exact v6 capacity report; no unaffected matrix rerun.",
   "previous_pre_key_followup_tests": {
-    "passed": 78,
+    "passed": 79,
     "failed": 0,
-    "tested_commit": "2e4db200dc876ce6ca4dd462088bb7fd97c2051c",
-    "tested_tree": "f0b2abc7d6d58928e5a4e80579f6de641c7f79c4",
+    "tested_commit": "fd94ffa7efcf9e444fa07b514ea44896ee768267",
+    "tested_tree": "f1eda1f01c500ae80fbe157bb4faecc44936b23f",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
     "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests.txt",
-    "log_sha256": "2254e615e13a2451fead94000d7c1235140e3b1d329f2912d0f9c0b0ab2884bc",
+    "log_sha256": "3283145e68311d161432bc92b1e79d7a3e0dcd805058bf25c0fd717f86a20bed",
     "overlaps_previous_tests_do_not_add": true
   },
   "seventh_review": {
@@ -751,6 +758,45 @@
       ],
       "overall_correctness": "patch is incorrect",
       "overall_explanation": "The exact tree-diff checksum matched, and the recorded capacity report passed verification against the target tree. The pre-key check still permits credential loading after an interrupted request leaves billing unresolved. Sixteen focused tests passed; 62 could not run because the sandbox had no writable temporary directory.",
+      "overall_confidence_score": 0.97
+    }
+  },
+  "eighth_review": {
+    "reviewed_head": "354759f14b7b22694ac7303870eca7d1e9248b68",
+    "session_id": "01a1e02b-d5fa-7452-a7c4-e656c3178f4a",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T18-05-31-01a1e02b-d5fa-7452-a7c4-e656c3178f4a.jsonl",
+    "rollout_sha256": "fb0eaa186e64f2bf7b884bfc1d12f94926096f4a58911e629e8f781b390d2474",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] Check full-run eligibility before loading the API key",
+          "body": "After the source-edges window is appended but before qualification is admitted, the pre-key checker succeeds even if the launcher is about to start `priority-full-eight`. I verified on the recorded ledger copy that the checker passed while the full-run prerequisite rejected the same state with `priority_qualification_incomplete`. ADA blocks spending, but only after the shell has loaded the key. Pass the intended unit to the checker and reuse the full-run prerequisite before loading credentials, without restricting ordinary read-only inspection. [Approved proposal:25–26](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25-L26) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 65,
+              "end": 69
+            }
+          }
+        },
+        {
+          "title": "[P3] Link verifiable evidence for the paid-grants capacity run",
+          "body": "The launch gate requires the exact capacity report identified by this digest, but the handoff gives no accessible location for that report and records only aggregate counts and six extreme cases. The archived qualification matrix was generated with software-only grants, so it cannot verify the 861 measurements under the paid grants. Link the exact report in a location accessible to authorized reviewers, or provide a sanitized per-route extract tied to its digest. [AGENTS.md:49–51](AGENTS.md#L49-L51)",
+          "confidence_score": 0.94,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/reports/gate_a_source_edges_window_wiring.json",
+            "line_range": {
+              "start": 579,
+              "end": 581
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree diff matched the supplied SHA-256, and the recorded capacity report passed verification against the target tree. The paid-launch checker still permits key loading before verifying full-run eligibility. I reran 46 tests successfully; 63 others could not run because the sandbox had no writable temporary directory.",
       "overall_confidence_score": 0.97
     }
   }
