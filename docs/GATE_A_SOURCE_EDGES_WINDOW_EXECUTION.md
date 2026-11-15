@@ -148,15 +148,34 @@ CLI review-complete必须提供 `--review-input-receipt`；准入核对packet、
 
 先通过ADA现有review入口（--kind qualification --review-operation begin）登记两个原评审任务；复核须在两份原报告均登记完成后，通过同一入口登记原评审的revision=1及对应依据。实际提交统一使用宿主脚本的launch模式，不再把prepare与手工codex命令拼接。程序先检查本run冻结候选、实际HOME/会话目录和输入/日志父目录，领取前核对固定账户指令文件及无override、日历目录无链接；在私有目录独占创建0600输入及日志。Codex直接接收已验证的内存字节，不重新打开可能被换掉的提示文件；固定只读、无记忆/项目指导/应用/插件/shell/网页/委派配置及中性cwd。prepare只用于离线查看，不能替代launch的提交前检查。
 
+launch与verify都从已经过固定Git对象检查的paid-worktree执行；材料、packet和输出仍使用原授权绝对路径。不得从开发工作树直接导入宿主脚本。操作者从实际专门Review及最终提交取得下列两个锚点，不从可修改工作文件猜测；每次宿主入口先复用既有check核对所有检出字节及允许差异。代码检出、解释器和账户是既定可信边界，不增加并发篡改监控。
+
 ```sh
-ada_review_root=/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled
-PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$ada_review_root/src:$ada_review_root" \
-  "$ada_review_root/../ada-development/.venv/bin/python" \
-  "$ada_review_root/docs/audits/gate_a_source_edges_semantic_handoff.py" launch \
-  --materials "$ada_review_root/.local/gate-a-source-edges-qualification-20261115" \
+ada_material_root=/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled
+ada_review_root="$ada_material_root/.local/gate-a-source-edges-window-20261115/paid-worktree"
+ada_review_python=/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python
+: "${ada_review_head:?填入已核实的最终检出提交}" "${ada_review_commit:?填入实际专门Review的受审提交}"
+ada_review_cache="$(mktemp -d /private/tmp/ada-review-import.XXXXXX)"
+"$ada_review_python" -I -S -B -X "pycache_prefix=$ada_review_cache" - \
+  "$ada_review_root" "$ada_review_head" "$ada_review_commit" launch \
+  --materials "$ada_material_root/.local/gate-a-source-edges-qualification-20261115" \
   --packet "$ada_review_packet" --task-id "$ada_review_task" \
-  --input "$ada_review_input" --log "$ada_review_log"
+  --input "$ada_review_input" --log "$ada_review_log" <<'PY'
+import pathlib, runpy, subprocess, sys
+root=pathlib.Path(sys.argv[1]);head,reviewed=sys.argv[2:4]
+raw=subprocess.check_output(['git','--no-replace-objects','show',
+    reviewed+':docs/audits/gate_a_selection_launch_source.py'],cwd=root)
+checked={'__name__':'reviewed_source_checker'}
+exec(compile(raw,'reviewed_source_checker','exec'),checked)
+checked['check'](root,head,reviewed,source_edges=True)
+sys.path.extend([str(root/'src'),str(root),
+    '/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/lib/python3.12/site-packages'])
+sys.argv=['semantic_handoff',*sys.argv[4:]]
+runpy.run_module('docs.audits.gate_a_source_edges_semantic_handoff',run_name='__main__')
+PY
 ```
+
+verify使用同一检查/隔离导入命令，将launch改为verify，并按实际产物传--input、--report、--receipt、--session-journal及对应的原报告/复核依据参数。中性cwd必须是其固定规范路径且可进入；领取前检查本次原生日志实际目标（首轮UTC日期目录的最近存在祖先，复核原文件）、账户索引和其父目录可写。verify只读，不因历史日志只读而拒绝合法核验。
 
 两份原始JSON报告完成后，原评审至多一次同候选复核仍使用launch，增加--previous-report、--revision-basis和原轮--session-journal。程序复用verify核验所选原生会话只完成匹配本候选、本任务及原报告的首轮，然后从已验证日志取得原会话ID和模型，执行固定resume；操作者不另填session id，不使用--last或fork。错误会话在提交前停止。首次launch禁止传入session-journal，避免误恢复旧会话。
 

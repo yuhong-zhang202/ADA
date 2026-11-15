@@ -11,7 +11,7 @@ import os
 import pwd
 import json
 from pathlib import Path
-from datetime import date
+from datetime import date, datetime, timezone
 import re
 import subprocess
 import sys
@@ -386,12 +386,13 @@ def main():
     if args.mode in {'prepare','launch'}:
         if not args.task_id:parser.error('prepare/launch requires --task-id')
         if args.mode=='launch' and args.log is None:parser.error('launch requires --log')
-        private_sessions()
+        sessions=private_sessions()
         target=private_directory(args.input.parent)/args.input.name
         prepared=prepare(args.materials,packet,args.task_id,previous_report=previous,revision_basis=basis,include_trace=args.include_trace)
         session_id=None;original_model=None
         if args.mode=='launch':
-            if not Path(REVIEW_CWD).is_dir() or not os.access(REVIEW_CWD,os.X_OK):
+            if (Path(REVIEW_CWD).resolve()!=Path(REVIEW_CWD)
+                    or not Path(REVIEW_CWD).is_dir() or not os.access(REVIEW_CWD,os.X_OK)):
                 raise PermissionError('semantic_review_working_directory_unavailable')
             require_account_rules()
             if subprocess.check_output([NATIVE_CODEX,'--version'],text=True).strip()!=NATIVE_CODEX_VERSION:
@@ -405,6 +406,16 @@ def main():
                 original_model=next(e['payload']['model'] for e in native_rows if e['type']=='turn_context')
             elif args.session_journal is not None:
                 parser.error('initial launch cannot resume a session')
+            # Native journals use UTC date folders; a resumed turn appends to
+            # the already verified original journal. Check only launch writers.
+            journal=(args.session_journal.resolve() if previous is not None else
+                sessions/datetime.now(timezone.utc).strftime('%Y/%m/%d'))
+            home=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex'
+            for destination in (home,home/'state_5.sqlite',journal):
+                while not destination.exists():destination=destination.parent
+                mode=os.W_OK | (os.X_OK if destination.is_dir() else 0)
+                if not os.access(destination,mode):
+                    raise PermissionError('semantic_review_native_storage_unwritable')
             log_target=private_directory(args.log.parent)/args.log.name
         with os.fdopen(os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
             stream.write(prepared)
