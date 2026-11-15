@@ -67,4 +67,4 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python \
   --output /tmp/ada-source-link-probe-new.json
 ```
 
-本离线设计与探针的专门 Review 尚待执行；此前实际运行结果的 Review 不替代本次审查。
+`49bc715` 专门 Review 发现原响应绑定、角色纠错掩码及复核版本三项问题，均由 `68153de` 修正。定向专门 Review 重跑测量与归档 JSON 一致，父请求 ID／原响应哈希不符均在报告写出前拒绝，无剩余可操作发现。作者另在内存删除一条原响应关联验证同样拒绝。仅审查离线设计与证据，不证明新合同已实现或语义通过。[审查收据及复测方法](reports/gate_a_source_link_review.json)
