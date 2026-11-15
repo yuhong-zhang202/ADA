@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "THIRTYSECOND_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "THIRTYTHIRD_FINDING_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -372,7 +372,8 @@
     "Thirty-first: neutral working directory must resolve to its fixed canonical path before a slot claim; redirected real temporary-directory test rejects before native startup.",
     "Thirty-first: launch checks write/search access for the native current UTC journal destination or verified original resumed journal, plus the fixed account index and directory, before claiming; verify remains read-only. Actual temporary read-only day/index/file cases stop without claim or output. No retry or background monitoring added.",
     "Thirty-second: correct the author UTC assumption using the actual pre-existing material-free native journal: 2026-11-15T23:04:25Z wrote under 2026/11/16 on the fixed Berlin host. Compute the destination in Europe/Berlin, independent of inherited TZ overrides; regression distinguishes writable previous UTC day from read-only actual local day.",
-    "Thirty-second: require expected destination types before write-access checks: calendar/nearest ancestor must be a directory, an existing index or resumed journal must be a regular file. Writable wrong types reject before claim."
+    "Thirty-second: require expected destination types before write-access checks: calendar/nearest ancestor must be a directory, an existing index or resumed journal must be a regular file. Writable wrong types reject before claim.",
+    "Thirty-third: one NATIVE_INDEX_SUFFIXES tuple defines the fixed SQLite main/WAL/SHM/journal family for both symlink rejection and launch type/access checks. Existing files must be regular and readable/writable; absent files require the writable/searchable parent. Real temporary companion-directory/read-only/write-only cases stop before claim; normal read-write companions pass. No retry mechanism added."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -1576,13 +1577,13 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "63ebea361203a64aad78e6e32de9889964c07dc5",
-    "tested_tree": "7feedac61cbaa4135e35da25eb7001be609c0566",
-    "passed": 115,
+    "tested_commit": "630c3b3269f5bf91b0b37390ba6069bbd55c56f3",
+    "tested_tree": "60c5b7e2d56a86cfcbef2a35e20f9e5cd5a60d3c",
+    "passed": 124,
     "deselected": 66,
     "failed": 0,
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_63ebea3.txt",
-    "log_sha256": "00ac1d86825449f96961cb73216b5afc3e2b83238e303e1580b4b7f75ad81980",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_630c3b3.txt",
+    "log_sha256": "a6dcc6e9e50e329d2af002e9011127db14fb2a917a8184498d89e3a6e32b3809",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
     "overlaps_previous_tests_do_not_add": true,
     "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
@@ -2265,6 +2266,18 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
       "overlaps_previous_tests_do_not_add": true,
       "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
+    },
+    {
+      "tested_commit": "63ebea361203a64aad78e6e32de9889964c07dc5",
+      "tested_tree": "7feedac61cbaa4135e35da25eb7001be609c0566",
+      "passed": 115,
+      "deselected": 66,
+      "failed": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_63ebea3.txt",
+      "log_sha256": "00ac1d86825449f96961cb73216b5afc3e2b83238e303e1580b4b7f75ad81980",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "overlaps_previous_tests_do_not_add": true,
+      "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
     }
   ],
   "twentyninth_review": {
@@ -2592,6 +2605,63 @@
     "actual_calendar_matches_host_not_utc": true,
     "new_probe_invoked": false,
     "runtime_matches_launch14": true,
+    "bailian_requests": 0
+  },
+  "thirtythird_review": {
+    "reviewed_head": "ca07c82d954a43f6c892df01d3e4d2424fe7e19f",
+    "review_target": "4d6a83019ea5f0fd98c29f0d85231e99bf083a39",
+    "review_session_id": "01a1e193-1432-7993-93b5-60a591142755",
+    "parent_session_id": "01a1e193-1259-7950-ac0e-bbd4ab9b0687",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T00-37-55-01a1e193-1432-7993-93b5-60a591142755.jsonl",
+    "review_rollout_sha256": "024f867d70648d28383ea1578ca9c8677ca163a64e7dab8ef2bbd39154602f32",
+    "review_log_sha256": "26f35782b046740b8679697b4df2a38bf9a17ebe67e7918d846878d485f278cf",
+    "findings": [
+      {
+        "title": "[P2] 领取盲评名额前检查 SQLite 的 WAL 和共享内存文件",
+        "body": "固定宿主的原生索引实际使用 WAL 模式，但领取前只检查 `state_5.sqlite` 主文件；`-wal` 和 `-shm` 只检查是否为符号链接。如果 `-wal` 被同名目录占用，主文件仍能通过前检，但原生客户端无法写入会话索引，`finish_launch()` 无法完成绑定，且已领取的名额不能重领。我用替身确认前检未检查 WAL 就进入了领取和启动路径；当前宿主未发现这种损坏。请在领取前检查已经存在的 WAL 和共享内存文件是否为可读写的普通文件，并补充异常回归。[AGENTS.md:45](AGENTS.md#L45)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 414,
+            "end": 424
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "指定两棵 Git 树的差异 SHA-256 一致，但盲评前检仍可能在原生索引无法写入时耗掉不可重领的名额。50 项定向测试通过，另有 18 项因只读沙盒没有可写临时目录而未能运行；v14 容量证据和账本副本通过只读核验，未启动真实盲评或付费流程。",
+    "overall_confidence_score": 0.95
+  },
+  "native_index_family_context": {
+    "native_index_files": [
+      {
+        "name": "state_5.sqlite",
+        "exists": true,
+        "regular_file": true,
+        "read_write_access": true
+      },
+      {
+        "name": "state_5.sqlite-wal",
+        "exists": true,
+        "regular_file": true,
+        "read_write_access": true
+      },
+      {
+        "name": "state_5.sqlite-shm",
+        "exists": true,
+        "regular_file": true,
+        "read_write_access": true
+      },
+      {
+        "name": "state_5.sqlite-journal",
+        "exists": false
+      }
+    ],
+    "context": "actual approved host permission context; metadata/access checks only",
+    "runtime_matches_launch14": true,
+    "account_files_modified": false,
     "bailian_requests": 0
   }
 }
