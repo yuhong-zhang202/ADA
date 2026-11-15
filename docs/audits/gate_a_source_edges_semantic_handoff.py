@@ -75,6 +75,20 @@ def prepare(materials, packet, task_id, *, previous_report=None, revision_basis=
     return (PREFIX+'\n'+json.dumps(review_input,ensure_ascii=False,indent=2)+'\n').encode()
 
 
+def private_sessions():
+    """Require an owner-only native-log directory before handling grading input.
+
+    The operator configures directory permissions, not this read-only verifier.
+    Native files may be 0644 inside this inaccessible directory. The actual host
+    ACL is also recorded in the execution receipt; no account settings change.
+    """
+    sessions=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex/sessions'
+    info=sessions.stat()
+    if info.st_uid!=os.getuid() or info.st_mode & 0o077:
+        raise PermissionError('semantic_review_private_sessions_required')
+    return sessions.resolve()
+
+
 def verify(materials, packet, input_bytes, report_bytes, session_journal, *, previous_report=None, revision_basis=None):
     report=json.loads(report_bytes)
     expected=prepare(materials, packet, report['task_id'], previous_report=previous_report, revision_basis=revision_basis)
@@ -84,7 +98,7 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
     if any(report.get(k) != v for k,v in identity.items()):
         raise ValueError('semantic_review_report_identity_changed')
     # Read the native app journal, not an operator-created copy of the prompt.
-    sessions=Path(pwd.getpwuid(os.getuid()).pw_dir)/'.codex/sessions'
+    sessions=private_sessions()
     path=Path(session_journal).resolve()
     path.relative_to(sessions.resolve())
     raw=path.read_bytes();events=[json.loads(line) for line in raw.splitlines()]
@@ -147,7 +161,9 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
             date.fromisoformat(envelope[1])
         if len(inputs)!=1 or inputs[0].strip()!=prompt.strip() or turn['report'].strip()!=output.strip():
             raise ValueError('semantic_review_completed_turn_changed')
+    from ada.state.priority_admission import review_projection
     return dict(authority='host_operator_verified_native_review_input',
+        report_summary_sha256=digest(review_projection(report)),
         task_id=report['task_id'], revision=identity['revision'], packet_sha256=digest(packet),
         candidate_sha256=packet['candidate_sha256'], events_sha256=packet['events_sha256'],
         previous_report_sha256=identity['previous_report_sha256'], revision_basis_sha256=digest(revision_basis),
@@ -173,6 +189,7 @@ def main():
     basis=json.loads(args.revision_basis.read_bytes()) if args.revision_basis else None
     if args.mode=='prepare':
         if not args.task_id:parser.error('prepare requires --task-id')
+        private_sessions()
         prepared=prepare(args.materials,packet,args.task_id,previous_report=previous,revision_basis=basis)
         with os.fdopen(os.open(args.input,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
             stream.write(prepared)

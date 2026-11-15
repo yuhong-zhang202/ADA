@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "FIXES_SELF_TESTED_TARGETED_DISPUTE_WITHDRAWN_FINAL_DEDICATED_REVIEW_PENDING",
+  "review_status": "SIXTEENTH_REVIEW_FAILED_STORAGE_BOUNDARY_FIX_IN_PROGRESS",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -1373,5 +1373,75 @@
     "launch_11_applies_to_prior_f68415f_only": true,
     "model_api_calls": 0,
     "historical_snapshot": true
+  },
+  "sixteenth_review": {
+    "reviewed_head": "1ac5a632eb0fd0cf37e792101acb11b3b50f0d3f",
+    "session_id": "01a1e0b0-d3dd-78b0-a065-aa1a9ddc58f0",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T20-30-47-01a1e0b0-d3dd-78b0-a065-aa1a9ddc58f0.jsonl",
+    "rollout_sha256": "2799f56c477cd89209f06bc6919b9f0038e3f6c2e928695bb1443ee2af430220",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] 拒绝嵌在评审发现里的评分正文",
+          "body": "`_review_records()` 只限制报告的顶层字段，不校验 `findings` 和 `disputes` 的条目。我用合成评分内容确认：一份其他字段和收据均有效的 `NOT_MET` 报告，即使在 `findings` 条目里附上完整评分对象，`complete_review()` 仍会把原始 JSON 写进运行日志。这不是百炼外发，但违反了评分仅留在宿主验收侧的约束。请在写入前校验嵌套条目的字段和类型，并保留拒绝此类报告的回归检查。[AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/state/priority_admission.py",
+            "line_range": {
+              "start": 275,
+              "end": 279
+            }
+          }
+        },
+        {
+          "title": "[P2] 在提交盲评前保护原生会话日志",
+          "body": "`prepare` 将输入文件设为 `0600`，但 Codex 原生会话日志还会保存同一份含评分和候选的完整提示，`verify()` 对日志只检查位置，不检查访问权限。我核对了作为隔离基线的两份原生日志，均为 `0644`；能穿过宿主目录访问该路径的其他本地账号仍可读取。请在启动评审前要求私有日志目录或限制新日志的默认权限，并核验实际日志权限，不要等提交评分后才补救。[批准方案:19](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L19) · [AGENTS.md:51](AGENTS.md#L51)",
+          "confidence_score": 0.97,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 86,
+              "end": 90
+            }
+          }
+        },
+        {
+          "title": "[P3] 将复盘中的 launch-10 标为历史证据",
+          "body": "复盘在“当前事实”下仍称 `launch-10/v10` 为最新版本，但执行记录第 9 行明确指定当前冻结为 `launch-12/v12`。从复盘选取启动材料的操作者会选到已失效的冻结，随后被启动门拒绝。请将该段标为第十四轮历史快照，并链接唯一的当前执行记录。[AGENTS.md:49](AGENTS.md#L49)",
+          "confidence_score": 0.98,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/GATE_A_CONVERGENCE_REVIEW.md",
+            "line_range": {
+              "start": 11,
+              "end": 11
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "指定两棵 Git 树的差异 SHA-256 与给定值一致，53 项定向测试通过；依赖可写临时目录的测试未重跑，未执行付费流程。补丁仍未完整隔离宿主评分：结构化评分正文可进入运行日志，原生盲评日志也未强制限制读取权限。",
+      "overall_confidence_score": 0.98
+    }
+  },
+  "native_session_directory_privacy": {
+    "path": "~/.codex/sessions",
+    "mode_before": "0755",
+    "mode_after": "0o700",
+    "owner_uid": 501,
+    "acl_allow_entries": [],
+    "observed_with": "ls -lde",
+    "applied_before_new_qualification_review": true,
+    "account_or_model_settings_changed": false,
+    "prior_log_privacy_not_retroactively_claimed": true
+  },
+  "pending_changes": {
+    "scope": "source-edges host review storage only; legacy reports unchanged",
+    "business_contract_changed": false,
+    "original_report_retained_host_only": true,
+    "runtime_summary_bound_to_native_input_receipt": true,
+    "review_status": "NOT_YET_REVIEWED"
   }
 }

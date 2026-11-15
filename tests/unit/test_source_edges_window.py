@@ -147,48 +147,21 @@ def test_capacity_mismatch_stops_before_paid_launch(tmp_path, capacity_bound, ch
         entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)
 
 
-@pytest.mark.parametrize('rubric', [None, 'initial-rubric', 'approved-rubric'])
-def test_semantic_report_must_echo_frozen_host_rubric(rubric):
-    import json
+def test_review_projection_removes_nested_scoring_text():
+    from ada.state.priority_admission import review_projection
     from ada.adapters.catalog import digest
-    from ada.state import priority_admission as admission
-    packet = dict(candidate_sha256='c'*64, events_sha256='e'*64, host_rubric_sha256='approved-rubric')
-    start = dict(task_id='independent', revision=0, packet_sha256=digest(packet),
-                 candidate_sha256=packet['candidate_sha256'], events_sha256=packet['events_sha256'])
-    report = dict(start, reviewer_kind='independent_semantic_review', decision='PASS', unresolved=0,
-                  findings=[], disputes=[], assessment='software fixture', host_rubric_sha256=rubric)
-    raw = json.dumps(report)
-    events = [{'id':'start', 'kind':'priority_review_started', 'payload':start},
-              {'id':'complete', 'kind':'priority_review_completed', 'payload':dict(
-                  task_id='independent', revision=0, started_event_id='start', packet_sha256=digest(packet),
-                  authority='host_operator_attested_external_task_completion', report_text=raw,
-                  report_sha256=hashlib.sha256(raw.encode()).hexdigest())}]
-    events[-1]['payload']['input_receipt'] = dict(authority='host_operator_verified_native_review_input',
-        task_id='independent',revision=0,packet_sha256=digest(packet),candidate_sha256=packet['candidate_sha256'],
-        events_sha256=packet['events_sha256'],actual_rubric_sha256=packet['host_rubric_sha256'],
-        report_sha256=hashlib.sha256(raw.encode()).hexdigest(),previous_report_sha256=None,revision_basis_sha256=digest(None),
-        actual_input_sha256='a'*64,session_journal_sha256='b'*64,session_id='software-native')
-    if rubric == 'approved-rubric':
-        assert len(admission._review_records(packet, events)[0]) == 1
-        events[-1]['payload']['input_receipt']['review_input']='host-only rubric must not be stored'
-        with pytest.raises(ValueError, match='actual_input_receipt_required'):
-            admission._review_records(packet, events)
-        del events[-1]['payload']['input_receipt']['review_input']
-        completed=events[-1]['payload']
-        extra=json.dumps(dict(report,frozen_host_rubric={'software_scoring_body':'must remain host-only'}))
-        completed['report_text']=extra
-        completed['report_sha256']=hashlib.sha256(extra.encode()).hexdigest()
-        completed['input_receipt']['report_sha256']=completed['report_sha256']
-        with pytest.raises(ValueError,match='priority_review_report_fields_changed'):
-            admission._review_records(packet,events)
-        completed['report_text']=raw
-        completed['report_sha256']=hashlib.sha256(raw.encode()).hexdigest()
-        del events[-1]['payload']['input_receipt']
-        with pytest.raises(ValueError, match='actual_input_receipt_required'):
-            admission._review_records(packet, events)
-    else:
-        with pytest.raises(ValueError, match='review_rubric_changed'):
-            admission._review_records(packet, events)
+    report=dict(task_id='software',candidate_sha256='c'*64,events_sha256='e'*64,
+        reviewer_kind='independent_semantic_review',decision='NOT_MET',unresolved=1,
+        findings=[{'nested':{'rubric':'PRIVATE_SCORING_BODY'}}],
+        disputes=['PRIVATE_SCORING_BODY'],assessment='PRIVATE_SCORING_BODY')
+    projected=review_projection(report)
+    assert projected==dict(decision='NOT_MET',unresolved=1,
+        findings_sha256=[digest(report['findings'][0])],disputes_sha256=[digest('PRIVATE_SCORING_BODY')],
+        assessment_sha256=digest('PRIVATE_SCORING_BODY'))
+    import json
+    assert 'PRIVATE_SCORING_BODY' not in json.dumps(projected)
+    with pytest.raises(ValueError,match='report_fields_changed'):
+        review_projection(dict(report,unexpected='PRIVATE_SCORING_BODY'))
 
 
 def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypatch):
@@ -414,6 +387,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
     if changed=='rubric_file':(tmp_path/'host-rubric.json').write_text('{"old_rubric":true}')
     if changed=='submitted_rubric':prompt=prompt.replace(b'approved',b'retired')
     if changed=='report_identity':report['candidate_sha256']='different'
+    report.update(decision='PASS',unresolved=0,findings=[],disputes=[],assessment='software only')
     raw=json.dumps(report).encode()
     native=[dict(type='session_meta',payload=dict(id='software-native',source='exec',cwd=handoff.REVIEW_CWD,memory_mode='enabled' if changed=='memory_on' else 'disabled',base_instructions={'text':native_base})),
         dict(type='response_item',payload=dict(type='additional_tools',role='developer',tools=[])),
@@ -433,6 +407,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, change
         native += [dict(type='event_msg',payload=dict(type='task_started',turn_id='unfinished')),
             dict(type='response_item',payload=dict(role='user',content=[dict(type='input_text',text=prompt.decode())]))]
     journal=tmp_path/'.codex/sessions/2026/11/15/rollout-software-native.jsonl';journal.parent.mkdir(parents=True)
+    (tmp_path/'.codex/sessions').chmod(0o700)
     journal.write_text('\n'.join(json.dumps(v) for v in native))
     if changed:
         with pytest.raises(ValueError):handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis)
@@ -485,6 +460,8 @@ def test_host_review_cli_creates_private_input_exclusively(tmp_path,monkeypatch)
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
     packet=tmp_path/'packet.json';packet.write_text('{}')
     target=tmp_path/'review-input.txt'
+    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
+    sessions=tmp_path/'.codex/sessions';sessions.mkdir(parents=True,mode=0o700)
     monkeypatch.setattr(handoff,'prepare',lambda *args,**kwargs:b'private software review material')
     monkeypatch.setattr(sys,'argv',['handoff','prepare','--materials',str(tmp_path),'--packet',str(packet),
                                   '--input',str(target),'--task-id','software-review'])
@@ -495,3 +472,23 @@ def test_host_review_cli_creates_private_input_exclusively(tmp_path,monkeypatch)
         with pytest.raises(FileExistsError):handoff.main()
         assert target.read_bytes()==b'private software review material'
     finally:os.umask(previous)
+
+
+@pytest.mark.parametrize('mode',[0o700,0o750,0o755])
+def test_semantic_handoff_requires_private_native_directory_before_input(tmp_path,monkeypatch,mode):
+    import sys
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    monkeypatch.setattr(handoff.pwd,'getpwuid',lambda uid:SimpleNamespace(pw_dir=str(tmp_path)))
+    sessions=tmp_path/'.codex/sessions';sessions.mkdir(parents=True);sessions.chmod(mode)
+    packet=tmp_path/'packet.json';packet.write_text('{}')
+    output=tmp_path/'input.txt'
+    monkeypatch.setattr(sys,'argv',['handoff','prepare','--materials',str(tmp_path),'--packet',str(packet),
+        '--input',str(output),'--task-id','software'])
+    calls=[]
+    def prepare(*args,**kwargs):calls.append(True);return b'private software fixture'
+    monkeypatch.setattr(handoff,'prepare',prepare)
+    if mode==0o700:
+        handoff.main();assert output.read_bytes()==b'private software fixture'
+    else:
+        with pytest.raises(PermissionError,match='private_sessions_required'):handoff.main()
+        assert not output.exists() and not calls

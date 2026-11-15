@@ -1,7 +1,8 @@
 """Host-only evidence behind priority admission; never model input or paid authority.
 
 The operator attests external reviewer identity/completion. Code verifies original
-requests, candidate/material bindings, stored raw reports and unresolved findings;
+requests, candidate/material bindings and unresolved findings. Legacy raw reports
+remain readable; source-edges stores host-verified summaries and original hashes;
 it cannot prove reviewer independence or semantic truth from two agreeing texts.
 """
 import copy
@@ -206,31 +207,74 @@ def _revision(value):
     return value
 
 
-def _basis(value,previous):
-    """Every issue in this reviewer's original report needs its own disposition.
-
-    Paths and content hashes establish complete traceability, not the semantic
-    correctness of a resolution. That remains the independent reviewer's duty.
-    A bare unresolved count cannot be silently interpreted as resolved issues.
-    """
+def _basis_projection(value):
+    """Keep dispositions traceable without persisting evaluator prose."""
+    if value is None:return None
     if not isinstance(value,list) or not value:raise ValueError('priority_review_revision_basis_required')
-    report=json.loads(previous['report_text'])
-    issues={f'/{field}/{i}':item for field in ('findings','disputes')
-            for i,item in enumerate(report[field])}
-    if report['unresolved']>len(issues):
-        raise ValueError('priority_review_unlocated_unresolved')
-    if not issues:issues={'/assessment':report['assessment']}
+    result=[]
+    for item in value:
+        if (not isinstance(item,dict) or set(item)!={'report_sha256','path','issue_sha256','resolution'}
+                or not isinstance(item['resolution'],str) or not item['resolution'].strip()):
+            raise ValueError('priority_review_revision_basis_required')
+        result.append({k:item[k] for k in ('report_sha256','path','issue_sha256')} |
+                      {'resolution_sha256':digest(item['resolution'])})
+    return result
+
+
+def review_projection(report):
+    """Deterministic host receipt: no findings, assessment or disposition text.
+
+    The original report remains a separate host artifact identified by its raw
+    SHA256. This projection is not a replacement original or a semantic grader.
+    """
+    delivery._report(report,report)
+    if (not isinstance(report.get('assessment'),str) or not report['assessment'].strip()
+            or not isinstance(report.get('disputes'),list)):
+        raise ValueError('priority_review_materials_or_assessment_required')
+    if set(report)-{'task_id','reviewer_kind','candidate_sha256','events_sha256',
+            'packet_sha256','host_rubric_sha256','revision','previous_report_sha256',
+            'revision_basis','decision','unresolved','findings','disputes','assessment'}:
+        raise ValueError('priority_review_report_fields_changed')
+    return {'decision':report['decision'],'unresolved':report['unresolved'],
+        'findings_sha256':[digest(x) for x in report['findings']],
+        'disputes_sha256':[digest(x) for x in report['disputes']],
+        'assessment_sha256':digest(report['assessment'])}
+
+
+def _basis(value,previous):
+    """Every original issue needs a disposition; hashes do not prove its truth."""
+    projected='report_summary' in previous
+    if projected:
+        report=previous['report_summary']
+        issues={f'/{field}/{i}':item for field in ('findings','disputes')
+                for i,item in enumerate(report[field+'_sha256'])}
+        if not issues:issues={'/assessment':report['assessment_sha256']}
+    else:
+        report=json.loads(previous['report_text'])
+        issues={f'/{field}/{i}':digest(item) for field in ('findings','disputes')
+                for i,item in enumerate(report[field])}
+        if not issues:issues={'/assessment':digest(report['assessment'])}
+    issue_count=(len(report['findings_sha256'])+len(report['disputes_sha256']) if projected
+                 else len(report['findings'])+len(report['disputes']))
+    if report['unresolved']>issue_count:raise ValueError('priority_review_unlocated_unresolved')
+    if not isinstance(value,list) or not value:raise ValueError('priority_review_revision_basis_required')
     seen=set()
     for item in value:
+        resolution_key='resolution_sha256' if projected else 'resolution'
         if (not isinstance(item,dict)
-                or set(item)!={'report_sha256','path','issue_sha256','resolution'}
+                or set(item)!={'report_sha256','path','issue_sha256',resolution_key}
                 or item['report_sha256']!=previous['report_sha256']
                 or not isinstance(item['path'],str) or item['path'] not in issues or item['path'] in seen
-                or item['issue_sha256']!=digest(issues[item['path']])
-                or not isinstance(item['resolution'],str) or not item['resolution'].strip()):
+                or item['issue_sha256']!=issues[item['path']]
+                or (not _sha256(item[resolution_key]) if projected else
+                    not isinstance(item[resolution_key],str) or not item[resolution_key].strip())):
             raise ValueError('priority_review_revision_basis_required')
         seen.add(item['path'])
     if seen!=set(issues):raise ValueError('priority_review_revision_basis_required')
+
+
+def _sha256(value):
+    return isinstance(value,str) and len(value)==64 and all(c in '0123456789abcdef' for c in value)
 
 
 def _review_records(packet,events):
@@ -244,6 +288,12 @@ def _review_records(packet,events):
                     or p.get('packet_sha256')!=digest(packet)
                     or any(p.get(k)!=packet[k] for k in ('candidate_sha256','events_sha256'))):
                 raise ValueError('priority_review_registration_corrupt')
+            if 'host_rubric_sha256' in packet:
+                if (set(p)!={'task_id','revision','candidate_sha256','events_sha256','packet_sha256',
+                        'previous_report_sha256','revision_basis','revision_basis_sha256'}
+                        or not _sha256(p['revision_basis_sha256'])
+                        or (rev==0 and p['revision_basis_sha256']!=digest(None))):
+                    raise ValueError('priority_review_registration_corrupt')
             if rev==0:
                 if len(tasks)>=2 or p.get('previous_report_sha256') is not None or p.get('revision_basis') is not None:
                     raise ValueError('priority_two_original_reviewers_only')
@@ -259,31 +309,39 @@ def _review_records(packet,events):
             rev=_revision(p.get('revision',0));key=(p.get('task_id'),rev);start=starts.get(key)
             if (not start or key in completed or p.get('started_event_id')!=start['id']
                     or p.get('authority')!='host_operator_attested_external_task_completion'
-                    or p.get('packet_sha256')!=digest(packet)
-                    or hashlib.sha256(p.get('report_text','').encode()).hexdigest()!=p.get('report_sha256')):
+                    or p.get('packet_sha256')!=digest(packet)):
                 raise ValueError('priority_review_registration_corrupt')
-            report=json.loads(p['report_text']);delivery._report(report,start['payload'])
-            if (report.get('packet_sha256')!=digest(packet) or _revision(report.get('revision',0))!=rev
-                    or not isinstance(report.get('assessment'),str) or not report['assessment'].strip()
-                    or not isinstance(report.get('disputes'),list)
-                    or report.get('previous_report_sha256')!=start['payload'].get('previous_report_sha256')
-                    or report.get('revision_basis')!=start['payload'].get('revision_basis')):
-                raise ValueError('priority_review_materials_or_assessment_required')
-            if ('host_rubric_sha256' in packet
-                    and report.get('host_rubric_sha256') != packet['host_rubric_sha256']):
-                raise ValueError('priority_review_rubric_changed')
-            if 'host_rubric_sha256' in packet:
-                if set(report) - {'task_id','reviewer_kind','candidate_sha256','events_sha256',
-                        'packet_sha256','host_rubric_sha256','revision','previous_report_sha256',
-                        'revision_basis','decision','unresolved','findings','disputes','assessment'}:
-                    raise ValueError('priority_review_report_fields_changed')
+            if 'host_rubric_sha256' not in packet:
+                if hashlib.sha256(p.get('report_text','').encode()).hexdigest()!=p.get('report_sha256'):
+                    raise ValueError('priority_review_registration_corrupt')
+                report=json.loads(p['report_text']);delivery._report(report,start['payload'])
+                if (report.get('packet_sha256')!=digest(packet) or _revision(report.get('revision',0))!=rev
+                        or not isinstance(report.get('assessment'),str) or not report['assessment'].strip()
+                        or not isinstance(report.get('disputes'),list)
+                        or report.get('previous_report_sha256')!=start['payload'].get('previous_report_sha256')
+                        or report.get('revision_basis')!=start['payload'].get('revision_basis')):
+                    raise ValueError('priority_review_materials_or_assessment_required')
+            else:
+                report=p.get('report_summary')
+                if (set(p)!={'task_id','revision','started_event_id','packet_sha256',
+                        'report_summary','report_sha256','authority','input_receipt'}
+                        or not _sha256(p['report_sha256']) or not isinstance(report,dict)
+                        or set(report)!={'decision','unresolved','findings_sha256','disputes_sha256','assessment_sha256'}
+                        or report['decision'] not in ('PASS','NOT_MET')
+                        or type(report['unresolved']) is not int or report['unresolved']<0
+                        or not _sha256(report['assessment_sha256'])
+                        or any(not isinstance(report[k],list) or any(not _sha256(x) for x in report[k])
+                            for k in ('findings_sha256','disputes_sha256'))
+                        or (report['decision']=='PASS' and (report['unresolved'] or report['findings_sha256']))):
+                    raise ValueError('priority_review_summary_required')
                 receipt=p.get('input_receipt')
                 expected={'authority':'host_operator_verified_native_review_input',
                     'task_id':key[0], 'revision':rev, 'packet_sha256':digest(packet),
                     'candidate_sha256':packet['candidate_sha256'], 'events_sha256':packet['events_sha256'],
                     'actual_rubric_sha256':packet['host_rubric_sha256'], 'report_sha256':p['report_sha256'],
                     'previous_report_sha256':start['payload'].get('previous_report_sha256'),
-                    'revision_basis_sha256':digest(start['payload'].get('revision_basis'))}
+                    'revision_basis_sha256':start['payload']['revision_basis_sha256'],
+                    'report_summary_sha256':digest(report)}
                 if (not isinstance(receipt,dict)
                         or set(receipt) != set(expected) | {'session_id','actual_input_sha256','session_journal_sha256'}
                         or any(receipt.get(k)!=v for k,v in expected.items())
@@ -312,6 +370,9 @@ def begin_review(ledger,task_id,*,revision=0,previous_report_sha256=None,revisio
     payload={'task_id':task_id,'revision':revision,'candidate_sha256':packet['candidate_sha256'],
              'events_sha256':packet['events_sha256'],'packet_sha256':digest(packet),
              'previous_report_sha256':previous_report_sha256,'revision_basis':copy.deepcopy(revision_basis)}
+    if 'host_rubric_sha256' in packet:
+        payload['revision_basis_sha256']=digest(revision_basis)
+        payload['revision_basis']=_basis_projection(revision_basis)
     old=[e for e in events if e['kind']=='priority_review_started'
          and e['payload']['task_id']==task_id and e['payload'].get('revision',0)==revision]
     if old:
@@ -337,6 +398,18 @@ def complete_review(ledger,task_id,report_bytes,*,expected_report_sha256,input_r
     payload={'task_id':task_id,'revision':revision,'started_event_id':starts[0]['id'],'packet_sha256':digest(packet),
         'report_text':report_bytes.decode(),'report_sha256':expected_report_sha256,
         'authority':'host_operator_attested_external_task_completion'}
+    if 'host_rubric_sha256' in packet:
+        registered=starts[0]['payload']
+        delivery._report(report,registered)
+        if (report.get('packet_sha256')!=digest(packet)
+                or report.get('previous_report_sha256')!=registered.get('previous_report_sha256')
+                or digest(report.get('revision_basis'))!=registered['revision_basis_sha256']
+                or _basis_projection(report.get('revision_basis'))!=registered['revision_basis']):
+            raise ValueError('priority_review_materials_or_assessment_required')
+        if report.get('host_rubric_sha256')!=packet['host_rubric_sha256']:
+            raise ValueError('priority_review_rubric_changed')
+        payload.pop('report_text')
+        payload['report_summary']=review_projection(report)
     if input_receipt is not None:payload['input_receipt']=copy.deepcopy(input_receipt)
     old=[e for e in events if e['kind']=='priority_review_completed' and e['payload']['task_id']==task_id
          and e['payload'].get('revision',0)==revision]
@@ -353,8 +426,10 @@ def qualification_evidence(ledger):
     reports,latest,pending=_review_records(packet,events)
     if len(latest)!=2 or pending:raise ValueError('priority_two_independent_reviews_required')
     for item in latest.values():
-        report=json.loads(item['report_text'])
-        if (report['decision']!='PASS' or report['findings'] or report['unresolved']!=0 or report['disputes']):
+        report=item.get('report_summary') or json.loads(item['report_text'])
+        findings=report['findings_sha256'] if 'report_summary' in item else report['findings']
+        disputes=report['disputes_sha256'] if 'report_summary' in item else report['disputes']
+        if (report['decision']!='PASS' or findings or report['unresolved']!=0 or disputes):
             raise ValueError('priority_review_not_met_or_disputed')
     return {'version':VERSION,'kind':'qualification','packet':packet,'reviews':reports,
             'selected_review_sha256':[item['report_sha256'] for item in latest.values()]}

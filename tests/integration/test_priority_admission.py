@@ -285,3 +285,67 @@ def test_overall_judgment_without_issue_lists_requires_assessment_disposition(qu
         basis=json.loads(item['report_text'])['revision_basis']
         assert [v['path'] for v in basis]==['/assessment']
     r.record_admission(ledger,'qualification')
+
+
+@pytest.mark.parametrize('variant',['pass','not_met','disputed','missing_receipt','changed_summary','wrong_rubric','recheck'])
+def test_host_only_reports_store_hashes_and_preserve_admission(qualified,monkeypatch,variant):
+    """Real SQLite events, synthetic host reviews; no semantic/business claim."""
+    ledger,case=qualified
+    packet=a.qualification_packet(ledger)
+    packet['host_rubric_sha256']='f'*64
+    monkeypatch.setattr(a,'qualification_packet',lambda *args,**kwargs:copy.deepcopy(packet))
+    private='PRIVATE_RUBRIC_OR_DIAGNOSTIC_BODY'
+    originals={}
+    def complete(task,decision,revision=0,basis=None,previous=None):
+        a.begin_review(ledger,task,revision=revision,previous_report_sha256=previous,revision_basis=basis)
+        report=dict(task_id=task,revision=revision,previous_report_sha256=previous,revision_basis=basis,
+            packet_sha256=digest(packet),candidate_sha256=packet['candidate_sha256'],events_sha256=packet['events_sha256'],
+            host_rubric_sha256='wrong' if variant=='wrong_rubric' else packet['host_rubric_sha256'],
+            reviewer_kind='independent_semantic_review',decision=decision,unresolved=int(decision=='NOT_MET'),
+            findings=[{'nested':{'rubric':private}}] if decision=='NOT_MET' else [],
+            disputes=[private] if variant=='disputed' else [],assessment=private)
+        raw=json.dumps(report).encode();checksum=hashlib.sha256(raw).hexdigest()
+        receipt=dict(authority='host_operator_verified_native_review_input',task_id=task,revision=revision,
+            packet_sha256=digest(packet),candidate_sha256=packet['candidate_sha256'],events_sha256=packet['events_sha256'],
+            actual_rubric_sha256=packet['host_rubric_sha256'],report_sha256=checksum,
+            previous_report_sha256=previous,revision_basis_sha256=digest(basis),
+            report_summary_sha256=digest(a.review_projection(report)),
+            session_id=task,actual_input_sha256='a'*64,session_journal_sha256='b'*64)
+        event=a.complete_review(ledger,task,raw,expected_report_sha256=checksum,
+            input_receipt=None if variant=='missing_receipt' else receipt)
+        assert a.complete_review(ledger,task,raw,expected_report_sha256=checksum,input_receipt=receipt)==event
+        return raw,checksum
+    if variant in {'wrong_rubric','missing_receipt'}:
+        with pytest.raises(ValueError,match='review_rubric_changed|actual_input_receipt_required|summary_required'):
+            complete('software-one','PASS')
+        assert not any(e['kind']=='priority_review_completed' for e in case.store.events())
+        return
+    for task in ('software-one','software-two'):
+        originals[task]=complete(task,'NOT_MET' if variant in {'not_met','recheck'} else 'PASS')
+    if variant=='recheck':
+        with pytest.raises(ValueError,match='not_met_or_disputed'):a.qualification_evidence(ledger)
+        for task,(raw,checksum) in originals.items():
+            basis=[dict(report_sha256=checksum,path='/findings/0',
+                issue_sha256=digest(json.loads(raw)['findings'][0]),resolution=private)]
+            complete(task,'PASS',revision=1,basis=basis,previous=checksum)
+        assert len(a.qualification_evidence(ledger)['reviews'])==4
+        with pytest.raises(ValueError,match='revision_limit'):
+            a.begin_review(ledger,'software-one',revision=2)
+    elif variant in {'not_met','disputed'}:
+        with pytest.raises(ValueError,match='not_met_or_disputed'):a.qualification_evidence(ledger)
+    else:assert len(a.qualification_evidence(ledger)['reviews'])==2
+    events=case.store.events()
+    assert private not in json.dumps(events)
+    completed=[e for e in events if e['kind']=='priority_review_completed']
+    assert all('report_text' not in e['payload'] for e in completed)
+    assert completed[0]['payload']['report_sha256']==originals['software-one'][1]
+    if variant=='changed_summary':
+        for mutation in ('hash','extra','body','receipt'):
+            changed=copy.deepcopy(events)
+            item=next(e['payload'] for e in changed if e['kind']=='priority_review_completed')
+            if mutation=='hash':item['report_summary']['assessment_sha256']='0'*64
+            if mutation=='extra':item['report_summary']['rubric']=private
+            if mutation=='body':item['report_text']=private
+            if mutation=='receipt':item['input_receipt']['rubric']=private
+            with pytest.raises(ValueError,match='actual_input_receipt_required|summary_required'):
+                a._review_records(packet,changed)
