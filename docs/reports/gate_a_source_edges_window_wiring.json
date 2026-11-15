@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "37793b2eb477bfb4cfc0e0dd8dacb705667b91678acd923673f33d0f20ed0c70",
-    "bridge_sha256": "72d477fb5b7689b5325facc0465c49ceb57243878a7513312b4dba1957bdca93",
+    "freeze_sha256": "9c42c4a814e7a2904a934ff3a746e9a958431ce1644a52c7808fb09da44c38bb",
+    "bridge_sha256": "d7bac05d108255ffad8444573d3f7d01a753f42baa9ca1d8eab53c89705b0681",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "37793b2eb477bfb4cfc0e0dd8dacb705667b91678acd923673f33d0f20ed0c70",
-    "bridge_sha256": "72d477fb5b7689b5325facc0465c49ceb57243878a7513312b4dba1957bdca93"
+    "freeze_sha256": "9c42c4a814e7a2904a934ff3a746e9a958431ce1644a52c7808fb09da44c38bb",
+    "bridge_sha256": "d7bac05d108255ffad8444573d3f7d01a753f42baa9ca1d8eab53c89705b0681"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "aac128e5db445b63f7d5e80e11c4593e2143b70b6394d168befa0f1c46b87130",
+  "new_plan_sha256": "8a163779275433b08ec80eb9aecdd239be69ec0a46311ee5cd75d823984d042a",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -138,7 +138,7 @@
     "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
     "src/ada/cli.py": "849958541cf3c0b42a62f684e66f6966539f9245590323670a14e984c7aeec9e",
     "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
-    "src/ada/cli_gate_a_priority.py": "ffad8b8a49e5b99812e6cd18c1ff9bd089316bb43ca616934de2ada70720b07c",
+    "src/ada/cli_gate_a_priority.py": "bbbe96ea26851b9c509667e98f2c148f84f0c797e4e7ecc449d3b062e30e9b01",
     "src/ada/cli_gate_a_recovery.py": "a6303f7a253ca2652a1a2f288eafde22679c1167d675cb80813dc700f0a8d313",
     "src/ada/cli_gate_a_recovery_run.py": "98508a433102edd6ac51fc8ad05d77f37462a1b36c910ef7a49c1173e302091f",
     "src/ada/cli_gate_a_review.py": "3f0d1eb0d7d8dff5716294bec90e4a73771aff6ba66c9602c7597195442bd601",
@@ -230,12 +230,12 @@
   },
   "tests": {
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
-    "passed": 274,
+    "passed": 281,
     "failed": 0,
-    "log_sha256": "4561b7088eb1958d9ab031f2cadfa7ae62bb32f211d789e4c6a4c0b04bdacab9",
-    "tested_commit": "53e183317236890afd2c6679e7d29a59bb9f4b3b",
-    "tested_tree": "61a41ac4c4696499275f994f81b56532865c267d",
-    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_53e1833.txt",
+    "log_sha256": "2760a02509017935e8ad29e0f76c64af2486f24208d6de58bc59c0a8d3b812c9",
+    "tested_commit": "fb667bad4630b7541751fbe0ada21fdac26a8293",
+    "tested_tree": "75a0a3f5cdd10c972a27c470090a38f1e64688b6",
+    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_fb667ba.txt",
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
@@ -250,7 +250,10 @@
     "first regression: test ledger without plan raised AttributeError; fixed compatibility",
     "new manifest test missed staging predecessor; corrected fixture",
     "copy-02 source digest changed during run; retained, stable copy-03 passed",
-    "fourth-fix first targeted test: mocked wrong freeze omitted validated fields; corrected fixture to an otherwise valid freeze, production validator unchanged"
+    "fourth-fix first targeted test: mocked wrong freeze omitted validated fields; corrected fixture to an otherwise valid freeze, production validator unchanged",
+    "twelfth-fix full regression: 2 failures exposed use of checkpoint manifest instead of already validated context manifest in old report path; fixed in fb667ba, final 281 passed",
+    "launch-08 preparation encountered existing exclusive journal read lock while copy-10 preparation ran; no freeze produced and original unchanged; final launch-09 prepared sequentially after copy-11",
+    "v8 offline matrix ended NO_GO_IMPLEMENTATION_CHANGED after compatibility correction; retained as stale development evidence, never launch authority; replaced by final v9"
   ],
   "paid_grants_sha256": "838e5d661d1ebf84fd3cab3433d176dd329f08d6154ec6df0555a4c7c806bcdb",
   "initial_review": {
@@ -317,7 +320,10 @@
     "P2 reviewed host handoff hashes approved rubric bytes while preparing exact saved reviewer stdin; before review-complete/admission verify identical input and report identity and preserve host attestation receipt; host external-task witness remains trusted, no evaluation content enters runtime",
     "P2 host handoff verifies actual native app session user input and final report, no tools; qualification admission stores and checks input receipt with exact packet/report/rubric and distinct original sessions",
     "P2 original and one same-reviewer follow-up both checked; original report hash, revision basis, unchanged candidate and same native session bound",
-    "P2 same paid-resume stop check reused by host checker and actual paid session before workflow execution; actual copy proves access-blocked/pending-effect/done rejection"
+    "P2 same paid-resume stop check reused by host checker and actual paid session before workflow execution; actual copy proves access-blocked/pending-effect/done rejection",
+    "P2 host verifies each exact input/output within the same completed native turn, allows only known account/environment prefix, rejects unfinished or extra input turns; original and same-session follow-up covered",
+    "P2 paid resume rejects stops, but no-Key report-only recovery retains existing graph path and revalidates actual artifact before publishing; real graph tests cover unchanged and altered artifact",
+    "P2 pre-Key and actual paid session check committed model errors, terminal execution failures and gate stops as well as checkpoint; no lost-stop restart after interrupted checkpoint write"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -423,8 +429,8 @@
       "overall_confidence_score": 0.98
     }
   },
-  "copy_audit_tested_commit": "53e183317236890afd2c6679e7d29a59bb9f4b3b",
-  "copy_audit_receipt_sha256": "fb2e9cc24f137bf96dfe22699cf2b204c3ba612f015b8a1165d3de67a070651f",
+  "copy_audit_tested_commit": "fb667bad4630b7541751fbe0ada21fdac26a8293",
+  "copy_audit_receipt_sha256": "8d77623f16e459648302e76fd5d883fb599ef7d92be481a73981caacab37b990",
   "final_paid_grants_capacity": {
     "required_payload_count": 861,
     "status": "GO_OFFLINE_CAPACITY_ONLY",
@@ -588,11 +594,11 @@
       }
     ],
     "model_api_calls": 0,
-    "report_sha256": "f395c9927276bc66e12d50b1691cb08ad43bc8412fc3e9e201a7b90cb07590f4",
-    "freeze_sha256": "37793b2eb477bfb4cfc0e0dd8dacb705667b91678acd923673f33d0f20ed0c70",
+    "report_sha256": "0cb2045d82adb91913fc9f3dcc87701e98e2365af72c67cd73b8a01bbe6fdaf5",
+    "freeze_sha256": "9c42c4a814e7a2904a934ff3a746e9a958431ce1644a52c7808fb09da44c38bb",
     "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements.json",
-    "extract_content_sha256": "4694ca3c90ca09dc57ffbd3b73a2dec6229f7efb35df71a0890ad9c6dfc45e11",
-    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v7.json"
+    "extract_content_sha256": "9bf5aac605d909b7ec2563e5ddb939660f69dd7c19da0188cc0b4b4a548c4385",
+    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v9.json"
   },
   "fourth_review": {
     "reviewed_head": "504bbb76ad81cbf0bb3acb5d512e5eea270177d7",
@@ -710,7 +716,7 @@
   "full_pre_key_check": {
     "status": "PASS_ACTUAL_FULL_READONLY_PREFLIGHT_ON_COPY",
     "scenarios": {
-      "unchanged": "37793b2eb477bfb4cfc0e0dd8dacb705667b91678acd923673f33d0f20ed0c70",
+      "unchanged": "9c42c4a814e7a2904a934ff3a746e9a958431ce1644a52c7808fb09da44c38bb",
       "new_unknown": "priority_new_or_changed_unknown",
       "changed_journal": "reference_successor_historical_records_changed",
       "new_pending": "priority_request_billing_pending",
@@ -728,9 +734,9 @@
     "credentials_loaded": false,
     "ledger_and_journal_mutations_in_memory_only": true,
     "copy_ledger_unchanged": true,
-    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-09 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
+    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-11 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "Runtime host admission and paid-resume boundary changed in 53e1833; new copy-09, launch-07 and v7 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
+  "capacity_and_copy_reused_reason": "Runtime host admission and paid-resume boundary changed in fb667ba; new copy-11, launch-09 and v9 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -954,6 +960,17 @@
       "public_log_path": "docs/reports/gate_a_source_edges_window_tests.txt",
       "python": "3.12",
       "jsonschema": "4.25.1"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
+      "passed": 274,
+      "failed": 0,
+      "log_sha256": "4561b7088eb1958d9ab031f2cadfa7ae62bb32f211d789e4c6a4c0b04bdacab9",
+      "tested_commit": "53e183317236890afd2c6679e7d29a59bb9f4b3b",
+      "tested_tree": "61a41ac4c4696499275f994f81b56532865c267d",
+      "public_log_path": "docs/reports/gate_a_source_edges_window_tests_53e1833.txt",
+      "python": "3.12",
+      "jsonschema": "4.25.1"
     }
   ],
   "actual_paid_session_stop_checks": {
@@ -1011,6 +1028,58 @@
       "overall_correctness": "patch is incorrect",
       "overall_explanation": "The exact tree diff matched the supplied SHA-256, and 15 focused tests passed. Qualification admission still lacks a binding to the actual reviewer input, including on follow-up, and the paid CLI does not enforce the host checker's stop states.",
       "overall_confidence_score": 0.97
+    }
+  },
+  "twelfth_review": {
+    "reviewed_head": "d1b38e6bf6fd8a45c834bf4f2c76a29845610bfc",
+    "session_id": "01a1e05a-8b33-78a1-bd88-51b0acd41aa0",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T18-56-32-01a1e05a-8b33-78a1-bd88-51b0acd41aa0.jsonl",
+    "rollout_sha256": "d0b9130398f34c86b3634c1f1f5e27c1d996f247f91afa80ffa2e320cb502976",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] Bind the verified prompt to the turn that produced the report",
+          "body": "`verify()` takes the last user input and the last completed report independently. I reproduced this with a software journal: the first turn completed using the wrong rubric body, then a second turn received the approved prompt but never completed. The verifier still issued a receipt for the first report because its identity fields matched. Qualification admission trusts that receipt, so match each report to the input in its own completed turn and reject unexpected inputs. This applies to both the original review and its follow-up. [Approved review sequence](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 76,
+              "end": 84
+            }
+          }
+        },
+        {
+          "title": "[P2] Preserve key-free recovery of the final readiness report",
+          "body": "If the full run is interrupted after saving the external acceptance result but before publishing `report.json`, the new resume guard rejects it before `readiness.run()` can take its existing report-only path (`src/ada/agent/readiness.py:450–473`). `export-stages` omits the acceptance result, so it is not a substitute. Keep the paid stop in place, but preserve a key-free way to revalidate the artifact and publish the final report for the same run. [Existing recovery contract](docs/GATE_A_SELECTION_WINDOW_EXECUTION.md#L31-L35) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 1241,
+              "end": 1243
+            }
+          }
+        },
+        {
+          "title": "[P2] Honor recorded stops when the checkpoint write was interrupted",
+          "body": "A nonrepairable contract failure is committed as a `model_error` event before the reporting node saves the stop reason to the checkpoint (`src/ada/agent/readiness.py:576–582,859–863`). If the process exits between those writes, the request can already be settled and the checkpoint still looks resumable. Both the pre-key checker and the paid session can then clear a run that has a recorded terminal failure. Check durable stop evidence alongside the checkpoint, or persist the stop and checkpoint atomically. [Approved stop conditions](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L28) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.96,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 1298,
+              "end": 1299
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree-diff SHA-256 matched, 45 focused tests passed, and the recorded capacity report and read-only ledger copy passed verification. The patch still lets qualification evidence pair a prompt with the wrong report, and interrupted runs can either clear a recorded stop or lose the supported path to publish their final report.",
+      "overall_confidence_score": 0.98
     }
   }
 }
