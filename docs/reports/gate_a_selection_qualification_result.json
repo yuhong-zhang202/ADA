@@ -1,0 +1,137 @@
+{
+  "version": "selection-qualification-actual-result-v1",
+  "status": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+  "run_id": "66caaffd8e214059b475065535621f66",
+  "implementation_commit": "2dfd0bf6db5ea679778489e3ed014605a23399ca",
+  "launch_commit": "36541b3bc9d6725ecc5010bf221b011a0f13a415",
+  "freeze_sha256": "1664b4078150d8a793714cb82c65977da0a614b5767e8e440a2946f4e6e44527",
+  "source_version": "ebd8d9d2eebdc283335ee575e0e33eea800c97dd77f206b993263a27d1a1cc5a",
+  "request_id": "66caaffd8e214059b475065535621f66:ada:0",
+  "requests": 1,
+  "corrections": 0,
+  "accepted_model_actions": 0,
+  "final_candidate_exists": false,
+  "independent_semantic_reviews": 0,
+  "full_run_started": false,
+  "gate_a_pass": false,
+  "new_api_cost_micros": 57704,
+  "actual_input_tokens": 2792,
+  "actual_output_tokens": 6515,
+  "read_limit_characters": 65536,
+  "response_characters": 20092,
+  "input_cap": 20000,
+  "output_cap": 12288,
+  "wire_bytes": 23455,
+  "conservative_input_tokens": 17559,
+  "projection_sha256": "81c3748a283323db31442d90390625ee1729c2488950737f43124836a0247a07",
+  "raw_response_sha256": "8d087d5a75d279f478f18762a72c9affda615eb9eca2920fbf1be1c509c7e4ad",
+  "diagnostics_recomputed_exactly": {
+    "errors": [
+      {
+        "category": "global",
+        "code": "normal_source_review_invalid",
+        "dependent_checks_skipped": false,
+        "path": [
+          "parameters",
+          "obligations"
+        ],
+        "pointer": "/parameters/obligations",
+        "repair": null,
+        "rule": "normal_source_operation_basis"
+      }
+    ],
+    "skipped_checks": [],
+    "total_errors": 1,
+    "truncated": false,
+    "version": "contract-repair-v1"
+  },
+  "source_operation_basis_mismatches": [
+    {
+      "source_id": "S2",
+      "operation_id": "op_order_validity",
+      "operation_basis_source_ids": [
+        "R1",
+        "R2"
+      ]
+    },
+    {
+      "source_id": "S2",
+      "operation_id": "op_time_window_eval",
+      "operation_basis_source_ids": [
+        "R3"
+      ]
+    },
+    {
+      "source_id": "S2",
+      "operation_id": "op_production_status",
+      "operation_basis_source_ids": [
+        "R4"
+      ]
+    },
+    {
+      "source_id": "S2",
+      "operation_id": "op_inventory_quality",
+      "operation_basis_source_ids": [
+        "R5"
+      ]
+    },
+    {
+      "source_id": "S2",
+      "operation_id": "op_partial_shipment",
+      "operation_basis_source_ids": [
+        "R6"
+      ]
+    },
+    {
+      "source_id": "S2",
+      "operation_id": "op_credit_release",
+      "operation_basis_source_ids": [
+        "R7"
+      ]
+    },
+    {
+      "source_id": "S2",
+      "operation_id": "op_transport_execution",
+      "operation_basis_source_ids": [
+        "R8"
+      ]
+    },
+    {
+      "source_id": "R1",
+      "operation_id": "op_scope_and_role",
+      "operation_basis_source_ids": [
+        "S1",
+        "S2"
+      ]
+    }
+  ],
+  "limits_exceeded": false,
+  "stops_rechecked": {
+    "resume_request": "priority_audit_successor_terminal_run_sealed",
+    "new_qualification": "priority_run_restart_forbidden",
+    "full_run": "priority_qualification_incomplete"
+  },
+  "source_unchanged": true,
+  "ledger_and_journal_unchanged_by_audit": true,
+  "audit_api_calls": 0,
+  "stage": {
+    "requests": 424,
+    "runs": 62,
+    "occupied_micros": 23296352,
+    "input_tokens": 2272568,
+    "output_tokens": 1295399,
+    "ledger_fingerprint": "02292e9690090bf35cc41a6e580302a02f8bd2a2d425cbb9c93e4700bf42bae4",
+    "plan_sha256": "79cb1617d9a93a0914375930806f035847a149ceb7b155e8515f22ad11143028"
+  },
+  "statuses": {
+    "SETTLED": 422,
+    "UNKNOWN": 2
+  },
+  "unknown_reserved_micros": 303264,
+  "case_use": "Now development evidence; not an independent case for a changed future interface.",
+  "local_originals": {
+    "run": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-priority-paid-20261025/runs/66caaffd8e214059b475065535621f66",
+    "freeze": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-selection-window-20261108/launch-25/freeze.json",
+    "log": ".local/gate-a-selection-window-20261108/launch-25/qualification.json"
+  }
+}

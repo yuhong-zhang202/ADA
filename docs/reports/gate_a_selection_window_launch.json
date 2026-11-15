@@ -1,0 +1,49 @@
+{
+  "version": "selection-window-launch-evidence-v1",
+  "implementation_commit": "2dfd0bf6db5ea679778489e3ed014605a23399ca",
+  "launch_commit": "36541b3bc9d6725ecc5010bf221b011a0f13a415",
+  "review": "docs/reports/gate_a_selection_window_review.json",
+  "real_review_gate_copy": {
+    "status": "REAL_REVIEW_GATE_ACCEPTED_ON_COPY",
+    "model_api_calls": 0,
+    "original_ledger_and_runs_paths_substituted_only_inside_network_disabled_copy_process": true,
+    "freeze_sha256": "1664b4078150d8a793714cb82c65977da0a614b5767e8e440a2946f4e6e44527",
+    "plan_sha256": "b530f4d3a7c6fcf1d996f91e66a8fe6f64fce4231fafff4a8b3ca57db05df3f1",
+    "original_stage_usage": [
+      423,
+      2269776,
+      1288884,
+      23238648
+    ],
+    "historical_contexts": 13,
+    "original_unchanged": true
+  },
+  "pre_key_source_check": {
+    "head": "36541b3bc9d6725ecc5010bf221b011a0f13a415",
+    "reviewed_commit": "63822bb9799b75da0cac264b0e1166a2c2ca0ffe",
+    "tracked_files_verified": 869,
+    "unreviewed_import_files": 0,
+    "model_api_calls": 0,
+    "original_review_verified_before_key": true
+  },
+  "pricing": {
+    "verified_date": "2026-11-15",
+    "source": "https://help.aliyun.com/zh/model-studio/model-pricing",
+    "region": "北京",
+    "model": "qwen3.7-plus-2026-05-26",
+    "input_range": "0<Token<=256K",
+    "input_yuan_per_million": 2,
+    "output_yuan_per_million": 8,
+    "current_occupied_micros": 23238648,
+    "future_max_input": 6500000,
+    "future_max_output": 565708,
+    "worst_total_micros": 40764312,
+    "cap_micros": 41000000,
+    "discount_assumed": false
+  },
+  "qualification_result": "docs/reports/gate_a_selection_qualification_result.json",
+  "new_requests": 1,
+  "new_cost_micros": 57704,
+  "full_run_started": false,
+  "window_terminated": true
+}
