@@ -308,7 +308,10 @@
     "P2 replace piecemeal pre-Key ledger checks with the existing complete read-only preflight; validates preserved history, new UNKNOWN and run journals together",
     "P2 reject unresolved PENDING rows before Key loading in the paid launch checker, leaving the ordinary read-only preflight usable for inspection",
     "P2 pass the same unit and resume flag to checker and ADA; reuse read-only session, existing prerequisite and existing resume predicate before Key loading",
-    "P3 publish actual per-route paid-grants measurements indexed to immutable reference cases, retaining original raw report hash and authorized-host location"
+    "P3 publish actual per-route paid-grants measurements indexed to immutable reference cases, retaining original raw report hash and authorized-host location",
+    "P2 reject completed qualification and INCOMPLETE resume checkpoints in paid pre-Key path; key-free inspection remains available",
+    "P2 derive actual stage with ADA shared_stage and bind the same --runs path used by ADA",
+    "P3 publish immutable commit-specific test logs for each retained receipt rather than reusing a moving summary path"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -673,13 +676,13 @@
     "method": "Back up copy-08 SQLite into memory, run actual source_edges_pre_key on unchanged history, change one old UNKNOWN status in memory, require priority_historical_content_changed; only ledger path substituted, no network, no Key, no file write to ledgers"
   },
   "pre_key_followup_tests": {
-    "passed": 83,
+    "passed": 86,
     "failed": 0,
-    "tested_commit": "fb92a4021538458a4288cfc7090d3d584e34f79b",
-    "tested_tree": "3e9a7cff387328a556a3071746222df7f58bcc1f",
+    "tested_commit": "d4eea1445510c00115282f61c8941da06b387548",
+    "tested_tree": "373c8a51f721b8702a1febdefa863c60e2bbd8eb",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests.txt",
-    "log_sha256": "204cc624cdcdcb9bf112c35e4b331e2ad537567e0a64c2a26dacbaff762480bf",
+    "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_d4eea14.txt",
+    "log_sha256": "f2cc596308eb995ecac40746d645793c100957f02669084e1e8ff7aec4a7f9a6",
     "overlaps_previous_tests_do_not_add": true
   },
   "sixth_review": {
@@ -716,7 +719,11 @@
       "changed_journal": "reference_successor_historical_records_changed",
       "new_pending": "priority_request_billing_pending",
       "full_before_qualification": "priority_qualification_incomplete",
-      "restart_without_resume": "priority_existing_run_requires_resume"
+      "restart_without_resume": "priority_existing_run_requires_resume",
+      "nonrepairable_stop": "source_edges_paid_resume_stopped",
+      "completed_qualification": "source_edges_paid_resume_stopped",
+      "wrong_ledger": "source_edges_launch_ledger_changed",
+      "wrong_runs": "selection_successor_original_runs_required"
     },
     "model_api_calls": 0,
     "credentials_loaded": false,
@@ -726,13 +733,13 @@
   },
   "capacity_and_copy_reused_reason": "Only host pre-Key checker and targeted tests changed after c25db47; actual runtime implementation hashes and launch-06 freeze match exactly. Retain copy-08 and the exact v6 capacity report; no unaffected matrix rerun.",
   "previous_pre_key_followup_tests": {
-    "passed": 79,
+    "passed": 83,
     "failed": 0,
-    "tested_commit": "fd94ffa7efcf9e444fa07b514ea44896ee768267",
-    "tested_tree": "f1eda1f01c500ae80fbe157bb4faecc44936b23f",
+    "tested_commit": "fb92a4021538458a4288cfc7090d3d584e34f79b",
+    "tested_tree": "3e9a7cff387328a556a3071746222df7f58bcc1f",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests.txt",
-    "log_sha256": "3283145e68311d161432bc92b1e79d7a3e0dcd805058bf25c0fd717f86a20bed",
+    "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_fb92a40.txt",
+    "log_sha256": "204cc624cdcdcb9bf112c35e4b331e2ad537567e0a64c2a26dacbaff762480bf",
     "overlaps_previous_tests_do_not_add": true
   },
   "seventh_review": {
@@ -797,6 +804,70 @@
       ],
       "overall_correctness": "patch is incorrect",
       "overall_explanation": "The exact tree diff matched the supplied SHA-256, and the recorded capacity report passed verification against the target tree. The paid-launch checker still permits key loading before verifying full-run eligibility. I reran 46 tests successfully; 63 others could not run because the sandbox had no writable temporary directory.",
+      "overall_confidence_score": 0.97
+    }
+  },
+  "pre_key_test_history": [
+    {
+      "passed": 79,
+      "failed": 0,
+      "tested_commit": "fd94ffa7efcf9e444fa07b514ea44896ee768267",
+      "tested_tree": "f1eda1f01c500ae80fbe157bb4faecc44936b23f",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_fd94ffa.txt",
+      "log_sha256": "3283145e68311d161432bc92b1e79d7a3e0dcd805058bf25c0fd717f86a20bed",
+      "overlaps_previous_tests_do_not_add": true
+    }
+  ],
+  "ninth_review": {
+    "reviewed_head": "220df6b3da5ceb9a604126a6b82a19f1fbd06a00",
+    "session_id": "01a1e036-a968-7a52-8894-7f4a3805a45e",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T18-17-21-01a1e036-a968-7a52-8894-7f4a3805a45e.jsonl",
+    "rollout_sha256": "c79f121e64c0c4923f916f76f59d25cb3f419df805cb569161027902b72bb543",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] Stop nonrepairable resumes before loading the API key",
+          "body": "After a qualification request settles but its response fails a nonrepairable contract check, `--resume` still passes the pre-Key gate. I reproduced this with the recorded ledger copy and an in-memory checkpoint: the run exists, no request is `PENDING`, and `_prerequisites()` does not check the run’s own stop reason. The shell would load the key even though the approved window requires stopping this path. Check the resume checkpoint before permitting credential loading and keep key-free inspection available. [Approved proposal:28](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L28) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 68,
+              "end": 72
+            }
+          }
+        },
+        {
+          "title": "[P2] Verify the ledger the launch checkout will actually use",
+          "body": "A clean checkout of the reviewed tree can be a standalone clone or a worktree attached to a different repository. The checker always opens `ORIGINAL_LEDGER`, but ADA derives its ledger from that checkout’s Git common directory (`src/ada/cli_gate_a.py:229–232`) and rejects a different path only after the shell loads the key (`src/ada/cli_gate_a_priority.py:1247–1250`). Resolve the stage through the same helper as ADA and reject mismatches before permitting credential loading. [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.96,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 66,
+              "end": 67
+            }
+          }
+        },
+        {
+          "title": "[P3] Link the 79-test receipt to its matching log",
+          "body": "The historical 79-test receipt links to the current 83-test summary, whose SHA-256 does not match the recorded digest. The original 79-test log matches the digest, so the run is not in doubt, but a reviewer following the public link cannot verify it. Publish the matching summary at a distinct path and point this receipt there. [AGENTS.md:49–51](AGENTS.md#L49-L51)",
+          "confidence_score": 1.0,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/reports/gate_a_source_edges_window_wiring.json",
+            "line_range": {
+              "start": 734,
+              "end": 735
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree-diff checksum matched, the recorded capacity report passed verification, and 16 focused tests passed. The launch checker still permits credential loading after a nonrepairable stop or when the launch checkout resolves to a different ledger. No credentials were loaded and no paid calls were made.",
       "overall_confidence_score": 0.97
     }
   }
