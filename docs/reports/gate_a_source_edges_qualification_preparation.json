@@ -1,0 +1,93 @@
+{
+  "status": "READY_MATERIALS_ONLY_NOT_MODEL_QUALIFIED",
+  "case_id": "source-edges-independent-20261115",
+  "case_sha256": "0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec",
+  "rubric_sha256": "3e58126d3102b182642d53fb7118dc8585c15a2e0ffed26431cc2c24fe7f67b2",
+  "initial_rubric_sha256": "dfbeb02dddf9895667bdef5df8805fe5105b169a36ec4fa80892dfa013831e3c",
+  "semantic_freeze_sha256": "cf3fcda955486a8d1980959db19202f0b143118df99eb148816cf1d9f202b9a4",
+  "interface_freeze_sha256": "c8ddbcddeacece1c65daa6d8fa73816d0acdf9a2e58abf5117be99e90c2b16f2",
+  "normal_case_bytes": 3879,
+  "implementation_commit": "ab7ae060c03c702a06def2aa8f7368305b099468",
+  "evidence_commit": "a0b7687bd9b75f4595c20cdd08bc96e3bbdcf9a9",
+  "case_unchanged_since_authoring": true,
+  "rubric_revised_before_any_candidate": true,
+  "interface_and_method_unchanged_since_preparation": true,
+  "independent_preparation": [
+    {
+      "purpose": "author",
+      "thread_ids": [
+        "01a1dfc1-4a8c-7701-9bde-c0491b507ddb"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "events_sha256": "4fb0cc82df0927ffde0e8445b508322f358e95b23d02b278d501fe3d0692f669",
+      "prompt_sha256": "2c6c5d9b358583bc37ad783f9adb2bba41af3e8a37664c4478f155fa57bde3c5",
+      "output_sha256": "da1d624ed3edcbc7332df6c5dc24ca12c82cb55d74f56dbead590eed15f3a29d"
+    },
+    {
+      "purpose": "validator",
+      "thread_ids": [
+        "01a1dfc3-6ece-7f60-a6d9-36afceebe374"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "events_sha256": "88871cd2306c52fd2d6e40058c29c87e95b8f2ab324a64803fa2c577746476fd",
+      "prompt_sha256": "308db60dbbcabdca53107e8597820269962e5be5ff07b6385d3b13c45fb85b70",
+      "output_sha256": "c1ff2fe01cda5789db89682518d8f802c088761ec9b97ad88c5945fe917ad516"
+    },
+    {
+      "purpose": "author_revision",
+      "thread_ids": [
+        "01a1dfc1-4a8c-7701-9bde-c0491b507ddb"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "events_sha256": "80e96498a0e31d9a67af14c8e469f062e7c61bdfb9373e2a0461e4c2f32e952f",
+      "prompt_sha256": "3d22dd91953c7d4decd0955e1e38c3701ab9b89d5e01c62b2cb6c82d486ad377",
+      "output_sha256": "18389cc543ffe28dbc80fd51a1a0d638420419a665cdb16639048e0230fc2121"
+    },
+    {
+      "purpose": "validator_recheck",
+      "thread_ids": [
+        "01a1dfc3-6ece-7f60-a6d9-36afceebe374"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "events_sha256": "8b816523851536a467cae39d9fecd717f01a0bbd04933140ef35aad1b8b82c51",
+      "prompt_sha256": "29bc53ce6f4d3c8b86b82360aa491ebdd9d9c15f59d0f789d27e52837747ba1c",
+      "output_sha256": "1d09e47e8c8bed12758a050c6bc0c69ed3eb1534995bd31ead6bb891371c3975"
+    }
+  ],
+  "configuration": {
+    "ignore_user_config": true,
+    "strict_config": true,
+    "memories.use_memories": false,
+    "memories.generate_memories": false,
+    "project_doc_max_bytes": 0,
+    "features.apps": false,
+    "features.plugins": false,
+    "features.shell_tool": false,
+    "web_search": "disabled"
+  },
+  "first_validation_status": "NOT_READY",
+  "initial_material_issues": {
+    "major": 2,
+    "minor": 1
+  },
+  "final_validation_status": "READY",
+  "remaining_material_issues": 0,
+  "revision_scope": "host rubric only; ambiguous unknown-date wording, responsibility/time scope and supporting source references; same author and validator; no candidate exists",
+  "business_as_of": "2026-10-20T08:00:00Z",
+  "source_version": "6705b2494003f4f1b14d7ca02bc1d99073090392e0275f237a7b47c576ca0365",
+  "normal_corpus_sha256": "14ec8acbc85c8444ae08cc7dff78ad69ee84d22233aa6d976d5162dd336c816a",
+  "runtime_grants_sha256": "e710fdd9c011e92ca6898cd0a72cb3405de99b02b233227be4f4654f5ab8f5fb",
+  "method_sha256": "1603bdff38f2a94f127b3fd8fc93f8027b30e4fff82f9e430538eb9b43376e25",
+  "normal_corpus": "Frozen generic method plus literal normal case rules and context; excludes host rubric, previous case, candidate and diagnosis",
+  "runtime_cloud_grants": 0,
+  "capacity_grants": "Separate SOFTWARE_ONLY copy; sockets and transport disabled",
+  "candidate_exists": false,
+  "paid_bailian_calls": 0,
+  "credentials_loaded": false,
+  "original_ledger_unchanged": true,
+  "limitations": "Isolated memory-disabled author and validator; no observed tool items. Does not prove absence of unknown provider context or semantic mistakes. READY concerns material quality only."
+}
