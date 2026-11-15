@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "31ac3aafcca96038df487f9b65ac4ea3c544cd038ffd4e8ee5607dfed33fde75",
-    "bridge_sha256": "9b983fa120cc23497e12580ea382c1f98991df34d616eca70259b07540c5feb2",
+    "freeze_sha256": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
+    "bridge_sha256": "fc83afee9b6e043d2c7b21b9d67165631a3b8495e0a0d6d1d680a4982eb2d788",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "31ac3aafcca96038df487f9b65ac4ea3c544cd038ffd4e8ee5607dfed33fde75",
-    "bridge_sha256": "9b983fa120cc23497e12580ea382c1f98991df34d616eca70259b07540c5feb2"
+    "freeze_sha256": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
+    "bridge_sha256": "fc83afee9b6e043d2c7b21b9d67165631a3b8495e0a0d6d1d680a4982eb2d788"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "f4b3c6aa7c10dce5bd60f7fc8f5fe7b1f7a05fb73dbc80e2d3a541e385111940",
+  "new_plan_sha256": "392544fda2658416dbca1223e0ee6187ed7dbdae5f6022bfdf1a4415053b90c0",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -138,7 +138,7 @@
     "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
     "src/ada/cli.py": "849958541cf3c0b42a62f684e66f6966539f9245590323670a14e984c7aeec9e",
     "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
-    "src/ada/cli_gate_a_priority.py": "dc1cfc2629f0cb30596de370848310b3455e4a0550a1f1662551bce878d9cd17",
+    "src/ada/cli_gate_a_priority.py": "69aa0007c4cbb4d3cdce510434b154131a32e8bafa0dfbd92133e724e683d636",
     "src/ada/cli_gate_a_recovery.py": "a6303f7a253ca2652a1a2f288eafde22679c1167d675cb80813dc700f0a8d313",
     "src/ada/cli_gate_a_recovery_run.py": "98508a433102edd6ac51fc8ad05d77f37462a1b36c910ef7a49c1173e302091f",
     "src/ada/cli_gate_a_review.py": "3f0d1eb0d7d8dff5716294bec90e4a73771aff6ba66c9602c7597195442bd601",
@@ -230,11 +230,11 @@
   },
   "tests": {
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
-    "passed": 243,
+    "passed": 245,
     "failed": 0,
-    "log_sha256": "70aeeca42453b9bacf951b20305d4321ec8423b931ab8326081e6145fedf1ddd",
-    "tested_commit": "8025c2a50fdbf39c4aabd0408e098ed9f6612582",
-    "tested_tree": "ce22e857a9354f303608f53a096f6066cfa3d935",
+    "log_sha256": "eafe887170b2748e74fdfd87946f96e2cc556312aa97d1e878dea6ce73a25d52",
+    "tested_commit": "c25db47ec4b99312ff913e51ee9cac7a24b96c60",
+    "tested_tree": "102e855aded2858fcfb4862b8a412ba2debde1cc",
     "public_log_path": "docs/reports/gate_a_source_edges_window_tests.txt",
     "python": "3.12",
     "jsonschema": "4.25.1"
@@ -302,7 +302,9 @@
     "P2 require executed, valid standard wire schema checks for every necessary case",
     "P3 record actual tested commit/tree and publish the complete non-sensitive pytest summary",
     "P2 bind the exact capacity report SHA256 already in this reviewed wiring receipt, rather than adding a general audit validation system",
-    "P2 compare the live original read-only ledger snapshot to the frozen predecessor immediately before Key loading; retain writer transaction check"
+    "P2 compare the live original read-only ledger snapshot to the frozen predecessor immediately before Key loading; retain writer transaction check",
+    "P2 read capacity digest and reference routes from the reviewed Git tree instead of mutable working files",
+    "P2 run existing verify_history on the original read-only ledger before Key loading on continuation"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -408,8 +410,8 @@
       "overall_confidence_score": 0.98
     }
   },
-  "copy_audit_tested_commit": "8025c2a50fdbf39c4aabd0408e098ed9f6612582",
-  "copy_audit_receipt_sha256": "d6830d277dc52e43c82b230b26637ecd89a4e4ab6aa26beb55720d9de8842097",
+  "copy_audit_tested_commit": "c25db47ec4b99312ff913e51ee9cac7a24b96c60",
+  "copy_audit_receipt_sha256": "d3c26f13acf3c9f677f2f520561207457fe43f401db3a98de3982e93344fc7b9",
   "final_paid_grants_capacity": {
     "required_payload_count": 861,
     "status": "GO_OFFLINE_CAPACITY_ONLY",
@@ -573,8 +575,8 @@
       }
     ],
     "model_api_calls": 0,
-    "report_sha256": "6c1055e4c5066e7b16d318cf495c3329d950bc1f0c93d357d5a76fbbb1f62882",
-    "freeze_sha256": "31ac3aafcca96038df487f9b65ac4ea3c544cd038ffd4e8ee5607dfed33fde75"
+    "report_sha256": "9c5b1b30df6b13fbec7a710c338b20ce5eb3a21ea4731a2b41b9e0c4eae2a2c6",
+    "freeze_sha256": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3"
   },
   "fourth_review": {
     "reviewed_head": "504bbb76ad81cbf0bb3acb5d512e5eea270177d7",
@@ -614,5 +616,53 @@
       "overall_explanation": "The exact tree-diff checksum matched, but the launch checks can accept incomplete capacity evidence and do not recheck the live ledger before loading the Key. I reran 45 tests successfully; 13 others could not start because the sandbox had no writable temporary directory. No paid calls were made.",
       "overall_confidence_score": 0.96
     }
+  },
+  "fifth_review": {
+    "reviewed_head": "44b8468500feffcb6e4d111661b81377d5c582da",
+    "session_id": "01a1e011-37fe-79a0-ac36-2b27b963ef22",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T17-36-27-01a1e011-37fe-79a0-ac36-2b27b963ef22.jsonl",
+    "rollout_sha256": "b4e9edb6048abf47a204861910fd9cdeb49ba4b1a7f53749683e04034acf83c9",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] Read the capacity digest from the reviewed Git tree",
+          "body": "`require_source_edges_capacity()` reads the expected report digest and route matrix from the launch working tree. The amendment transaction calls this verifier independently, but its later review checks verify the separate review checkout and the launch commit—not the bytes of these two working-tree files. If a local edit is not reported by Git status and the amendment runs without the separate checkout checker, a replacement report can be checked against local evidence rather than reviewed evidence. Read both files from the verified target tree before authorizing the append. [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.94,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 426,
+              "end": 428
+            }
+          }
+        },
+        {
+          "title": "[P2] Recheck preserved ledger rows before loading the Key",
+          "body": "Once the window has been appended, `source_edges_pre_key()` checks only the freeze digest and reviewed commit. If a retained `UNKNOWN` charge is reconciled before a later launch, neither value changes, so the checker succeeds and the shell loads the Key before ADA rejects the changed history. I confirmed the mismatch on an in-memory ledger copy. Run the existing `verify_history()` against the original read-only ledger in this branch so the launch stops before loading credentials. [Approved proposal:42](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L42) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 66,
+              "end": 70
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree-diff checksum matched, and the recorded capacity report and read-only ledger-copy preflight passed. The amendment verifier does not independently anchor capacity evidence to the reviewed tree, and the continuation checker can pass before a changed ledger is rejected. I reran 45 focused tests successfully; 13 could not start because the sandbox had no writable temporary directory.",
+      "overall_confidence_score": 0.96
+    }
+  },
+  "resume_history_check": {
+    "status": "PASS_REAL_HISTORY_CHECK_ON_MEMORY_COPY",
+    "original_freeze_sha256": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
+    "changed_history_rejected_before_key": "priority_historical_content_changed",
+    "model_api_calls": 0,
+    "original_ledger_and_copy_files_unmodified": true,
+    "software_ledger_path_substitution_only": true,
+    "method": "Back up copy-08 SQLite into memory, run actual source_edges_pre_key on unchanged history, change one old UNKNOWN status in memory, require priority_historical_content_changed; only ledger path substituted, no network, no Key, no file write to ledgers"
   }
 }
