@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
-    "bridge_sha256": "fc83afee9b6e043d2c7b21b9d67165631a3b8495e0a0d6d1d680a4982eb2d788",
+    "freeze_sha256": "37793b2eb477bfb4cfc0e0dd8dacb705667b91678acd923673f33d0f20ed0c70",
+    "bridge_sha256": "72d477fb5b7689b5325facc0465c49ceb57243878a7513312b4dba1957bdca93",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
-    "bridge_sha256": "fc83afee9b6e043d2c7b21b9d67165631a3b8495e0a0d6d1d680a4982eb2d788"
+    "freeze_sha256": "37793b2eb477bfb4cfc0e0dd8dacb705667b91678acd923673f33d0f20ed0c70",
+    "bridge_sha256": "72d477fb5b7689b5325facc0465c49ceb57243878a7513312b4dba1957bdca93"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "392544fda2658416dbca1223e0ee6187ed7dbdae5f6022bfdf1a4415053b90c0",
+  "new_plan_sha256": "aac128e5db445b63f7d5e80e11c4593e2143b70b6394d168befa0f1c46b87130",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -138,7 +138,7 @@
     "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
     "src/ada/cli.py": "849958541cf3c0b42a62f684e66f6966539f9245590323670a14e984c7aeec9e",
     "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
-    "src/ada/cli_gate_a_priority.py": "69aa0007c4cbb4d3cdce510434b154131a32e8bafa0dfbd92133e724e683d636",
+    "src/ada/cli_gate_a_priority.py": "ffad8b8a49e5b99812e6cd18c1ff9bd089316bb43ca616934de2ada70720b07c",
     "src/ada/cli_gate_a_recovery.py": "a6303f7a253ca2652a1a2f288eafde22679c1167d675cb80813dc700f0a8d313",
     "src/ada/cli_gate_a_recovery_run.py": "98508a433102edd6ac51fc8ad05d77f37462a1b36c910ef7a49c1173e302091f",
     "src/ada/cli_gate_a_review.py": "3f0d1eb0d7d8dff5716294bec90e4a73771aff6ba66c9602c7597195442bd601",
@@ -181,7 +181,7 @@
     "src/ada/state/gate_a_pilot_resume_budget.py": "55f4e6b8bce02d25597b41933339f2adc8c2c629da0c04c5e074a7b4086ee793",
     "src/ada/state/gate_a_recovery_budget.py": "6e2cfedaffb519158d780cc7adace0e39b9876dc4d52e4d338f29fd4906d304b",
     "src/ada/state/mapping_successor_bridge.py": "127082d70b6db08657b432c8910841ac795721d907e826e631f1a8ce389e4e32",
-    "src/ada/state/priority_admission.py": "6fb63517724040e55fdc4fc4eedeb7df4857c933220aabeda1b139f87f454454",
+    "src/ada/state/priority_admission.py": "72fb9df5148dec8702fad864ed16b35fc99fa0853179793a6e80ea43aff94b44",
     "src/ada/state/priority_delivery_budget.py": "b7ddec8fa643af6fb9e40c3fae3499a84937055e47fee2c25107115ec175865f",
     "src/ada/state/priority_delivery_runtime.py": "dc12e8e4dce550de39a3a436b7e4a9819a7f3fe66d22300773a9b24696e89ee7",
     "src/ada/state/priority_interface_recovery.py": "7f128d80ca5429e59fa46de2660da27764630570b8cddcd67241a6abae25271e",
@@ -230,12 +230,12 @@
   },
   "tests": {
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
-    "passed": 245,
+    "passed": 274,
     "failed": 0,
-    "log_sha256": "eafe887170b2748e74fdfd87946f96e2cc556312aa97d1e878dea6ce73a25d52",
-    "tested_commit": "c25db47ec4b99312ff913e51ee9cac7a24b96c60",
-    "tested_tree": "102e855aded2858fcfb4862b8a412ba2debde1cc",
-    "public_log_path": "docs/reports/gate_a_source_edges_window_tests.txt",
+    "log_sha256": "4561b7088eb1958d9ab031f2cadfa7ae62bb32f211d789e4c6a4c0b04bdacab9",
+    "tested_commit": "53e183317236890afd2c6679e7d29a59bb9f4b3b",
+    "tested_tree": "61a41ac4c4696499275f994f81b56532865c267d",
+    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_53e1833.txt",
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
@@ -314,7 +314,10 @@
     "P3 publish immutable commit-specific test logs for each retained receipt rather than reusing a moving summary path",
     "P2 pre-Key rejects done, pending effect and every stop except the existing explicit pause/review states for both units; inspect/report remains key-free",
     "P2 read-only session receives actual shared_stage and supplied runs, so a symlink alias is not silently canonicalized away",
-    "P2 reviewed host handoff hashes approved rubric bytes while preparing exact saved reviewer stdin; before review-complete/admission verify identical input and report identity and preserve host attestation receipt; host external-task witness remains trusted, no evaluation content enters runtime"
+    "P2 reviewed host handoff hashes approved rubric bytes while preparing exact saved reviewer stdin; before review-complete/admission verify identical input and report identity and preserve host attestation receipt; host external-task witness remains trusted, no evaluation content enters runtime",
+    "P2 host handoff verifies actual native app session user input and final report, no tools; qualification admission stores and checks input receipt with exact packet/report/rubric and distinct original sessions",
+    "P2 original and one same-reviewer follow-up both checked; original report hash, revision basis, unchanged candidate and same native session bound",
+    "P2 same paid-resume stop check reused by host checker and actual paid session before workflow execution; actual copy proves access-blocked/pending-effect/done rejection"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -420,8 +423,8 @@
       "overall_confidence_score": 0.98
     }
   },
-  "copy_audit_tested_commit": "c25db47ec4b99312ff913e51ee9cac7a24b96c60",
-  "copy_audit_receipt_sha256": "d3c26f13acf3c9f677f2f520561207457fe43f401db3a98de3982e93344fc7b9",
+  "copy_audit_tested_commit": "53e183317236890afd2c6679e7d29a59bb9f4b3b",
+  "copy_audit_receipt_sha256": "fb2e9cc24f137bf96dfe22699cf2b204c3ba612f015b8a1165d3de67a070651f",
   "final_paid_grants_capacity": {
     "required_payload_count": 861,
     "status": "GO_OFFLINE_CAPACITY_ONLY",
@@ -585,11 +588,11 @@
       }
     ],
     "model_api_calls": 0,
-    "report_sha256": "9c5b1b30df6b13fbec7a710c338b20ce5eb3a21ea4731a2b41b9e0c4eae2a2c6",
-    "freeze_sha256": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
+    "report_sha256": "f395c9927276bc66e12d50b1691cb08ad43bc8412fc3e9e201a7b90cb07590f4",
+    "freeze_sha256": "37793b2eb477bfb4cfc0e0dd8dacb705667b91678acd923673f33d0f20ed0c70",
     "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements.json",
-    "extract_content_sha256": "b8f1d9a5c0fddd71d54b87c8c2aeb7f4463c50616629e3e5dc91916c67603687",
-    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v6.json"
+    "extract_content_sha256": "4694ca3c90ca09dc57ffbd3b73a2dec6229f7efb35df71a0890ad9c6dfc45e11",
+    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v7.json"
   },
   "fourth_review": {
     "reviewed_head": "504bbb76ad81cbf0bb3acb5d512e5eea270177d7",
@@ -678,17 +681,6 @@
     "software_ledger_path_substitution_only": true,
     "method": "Back up copy-08 SQLite into memory, run actual source_edges_pre_key on unchanged history, change one old UNKNOWN status in memory, require priority_historical_content_changed; only ledger path substituted, no network, no Key, no file write to ledgers"
   },
-  "pre_key_followup_tests": {
-    "passed": 97,
-    "failed": 0,
-    "tested_commit": "db902904fafc109df7c6d7ac465bdcf9550cfdac",
-    "tested_tree": "c52177408beae202f58a06729a3fb7685283ab6f",
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
-    "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_db90290.txt",
-    "log_sha256": "25a6a0202cfdcaefcc1f3b55ac1c7c50ab0a1fede3f93e1c52bb1d134126b7e1",
-    "overlaps_previous_tests_do_not_add": true,
-    "execution_note": "Tests ran on unchanged code/test working bytes immediately before this commit; evidence files added afterward"
-  },
   "sixth_review": {
     "reviewed_head": "19a4dbafd6da19a16cbd466b738cca48b667148d",
     "session_id": "01a1e01e-3394-70c3-bc52-e7e9e2b5a1bb",
@@ -718,7 +710,7 @@
   "full_pre_key_check": {
     "status": "PASS_ACTUAL_FULL_READONLY_PREFLIGHT_ON_COPY",
     "scenarios": {
-      "unchanged": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
+      "unchanged": "37793b2eb477bfb4cfc0e0dd8dacb705667b91678acd923673f33d0f20ed0c70",
       "new_unknown": "priority_new_or_changed_unknown",
       "changed_journal": "reference_successor_historical_records_changed",
       "new_pending": "priority_request_billing_pending",
@@ -736,9 +728,9 @@
     "credentials_loaded": false,
     "ledger_and_journal_mutations_in_memory_only": true,
     "copy_ledger_unchanged": true,
-    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-08 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
+    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-09 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "Only host pre-Key checker and targeted tests changed after c25db47; actual runtime implementation hashes and launch-06 freeze match exactly. Retain copy-08 and the exact v6 capacity report; no unaffected matrix rerun.",
+  "capacity_and_copy_reused_reason": "Runtime host admission and paid-resume boundary changed in 53e1833; new copy-09, launch-07 and v7 matrix replace earlier active launch evidence. Earlier artifacts retained as history, not added to counts.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -834,6 +826,17 @@
       "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_d4eea14.txt",
       "log_sha256": "f2cc596308eb995ecac40746d645793c100957f02669084e1e8ff7aec4a7f9a6",
       "overlaps_previous_tests_do_not_add": true
+    },
+    {
+      "passed": 97,
+      "failed": 0,
+      "tested_commit": "db902904fafc109df7c6d7ac465bdcf9550cfdac",
+      "tested_tree": "c52177408beae202f58a06729a3fb7685283ab6f",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
+      "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests_db90290.txt",
+      "log_sha256": "25a6a0202cfdcaefcc1f3b55ac1c7c50ab0a1fede3f93e1c52bb1d134126b7e1",
+      "overlaps_previous_tests_do_not_add": true,
+      "execution_note": "Tests ran on unchanged code/test working bytes immediately before this commit; evidence files added afterward"
     }
   ],
   "ninth_review": {
@@ -937,6 +940,76 @@
       ],
       "overall_correctness": "patch is incorrect",
       "overall_explanation": "The exact tree-diff SHA-256 matched, and 15 focused tests passed. The paid-launch checker can still clear a stopped run or a storage path ADA rejects, and qualification admission does not verify which rubric the reviewers received.",
+      "overall_confidence_score": 0.97
+    }
+  },
+  "historical_runtime_tests": [
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
+      "passed": 245,
+      "failed": 0,
+      "log_sha256": "eafe887170b2748e74fdfd87946f96e2cc556312aa97d1e878dea6ce73a25d52",
+      "tested_commit": "c25db47ec4b99312ff913e51ee9cac7a24b96c60",
+      "tested_tree": "102e855aded2858fcfb4862b8a412ba2debde1cc",
+      "public_log_path": "docs/reports/gate_a_source_edges_window_tests.txt",
+      "python": "3.12",
+      "jsonschema": "4.25.1"
+    }
+  ],
+  "actual_paid_session_stop_checks": {
+    "access_blocked": "source_edges_paid_resume_stopped",
+    "pending_effect": "source_edges_paid_resume_stopped",
+    "done": "source_edges_paid_resume_stopped"
+  },
+  "eleventh_review": {
+    "reviewed_head": "a76ab966d3ba5b32d82540d6aa2435e717bc9b4a",
+    "session_id": "01a1e04d-77d1-7403-81de-a3f3378f2e2a",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T18-42-15-01a1e04d-77d1-7403-81de-a3f3378f2e2a.jsonl",
+    "rollout_sha256": "465b4e88a6b48b825a3e47c65177d4cfdbe27a2c1076e0f2c6751297a2c15e2a",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] Verify the reviewer session input before admitting qualification",
+          "body": "`verify()` compares the supplied local file with a regenerated prompt, but never checks what the reviewer session actually received. If the operator submits a prompt with the wrong rubric but intact identity fields, then verifies the untouched prepared file against that report, verification still passes. `review complete` and `review admit` also do not consume the receipt (`src/ada/cli_gate_a_priority.py:1561–1563,1577–1580`), so two such reports can unlock the paid full run. Verify the input captured by each reviewer session and require a receipt bound to that session, packet, and exact report at admission, without importing rubric text into ADA. [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 46,
+              "end": 52
+            }
+          }
+        },
+        {
+          "title": "[P2] Enforce the approved stop states in ADA's paid resume path",
+          "body": "The host checker rejects `ACCESS_BLOCKED`, but the new paid session still allows a direct `run --resume --execute` to reach the workflow from that checkpoint. If a tool saves `ACCESS_BLOCKED` and the process exits before reporting sets `done`, the workflow resumes from the saved phase and can request another model call (`src/ada/agent/readiness.py:447–473,666–668,841–862`). Share the stop check with the paid CLI path while preserving key-free inspection and reporting. [Approved stop conditions](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L28) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.95,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 1285,
+              "end": 1288
+            }
+          }
+        },
+        {
+          "title": "[P2] Verify the approved same-reviewer follow-up",
+          "body": "If an original reviewer needs the one permitted follow-up, `prepare()` always emits `revision=0` with no previous report or revision basis, and `verify()` therefore rejects a valid `revision=1` report. Admission can nevertheless select a revised report instead of the original (`src/ada/state/priority_admission.py:251–256,323–332`), leaving that approved path without equivalent input verification. Bind follow-up input and verification to the original reviewer, original report digest, registered revision basis, unchanged candidate, and frozen rubric. [Approved review sequence](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L25) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+            "line_range": {
+              "start": 32,
+              "end": 34
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree diff matched the supplied SHA-256, and 15 focused tests passed. Qualification admission still lacks a binding to the actual reviewer input, including on follow-up, and the paid CLI does not enforce the host checker's stop states.",
       "overall_confidence_score": 0.97
     }
   }
