@@ -75,7 +75,9 @@ def capacity_bound(tmp_path, monkeypatch):
     freeze = dict(normal, code=code, qualification=normal)
     monkeypatch.setattr(entry, 'load_freeze', lambda *args: freeze)
     rows = [dict(case='two_clauses_40', phase='relation_plan', variant=str(i), scenario='reachable',
-                 admitted=True) for i in range(861)]
+                 admitted=True, input_cap=20000, wire_cap=262144, wire_bytes=20000,
+                 conservative_input_tokens=17000, ten_percent_margin=True, runtime_error=None,
+                 wire_schema={'status': 'RAN', 'valid': True}) for i in range(861)]
     overlay = {'freeze_sha256': digest(freeze), 'source_version': normal['source_version'],
                'knowledge_identity': knowledge['identity'], 'rubric_or_candidate_loaded': False,
                'normal_input_file_sha256': {'knowledge/grants': knowledge['grants_sha256']}}
@@ -110,7 +112,8 @@ def test_passing_capacity_bound_to_exact_freeze_and_grants(tmp_path, capacity_bo
 
 @pytest.mark.parametrize('changed', ['failed', 'missing_route', 'duplicate_route', 'wrong_freeze',
                                     'wrong_grants', 'old_source_code', 'no_normal_cases', 'raw_report', 'relabel_failure',
-                                    'different_fault_path', 'different_fault_code'])
+                                    'different_fault_path', 'different_fault_code', 'substituted_cap', 'excess_tokens',
+                                    'excess_bytes', 'schema_skipped', 'schema_invalid', 'invalid_measurement'])
 def test_capacity_mismatch_stops_before_paid_launch(tmp_path, capacity_bound, changed):
     code, freeze, capacity, receipt, save = capacity_bound
     report = capacity['reports'][0]
@@ -124,6 +127,12 @@ def test_capacity_mismatch_stops_before_paid_launch(tmp_path, capacity_bound, ch
     elif changed == 'relabel_failure': report['ordinary'][0].update(admitted=False, expected_contract_stop=True)
     elif changed == 'different_fault_path': report['ordinary'][0]['invalid_reference_path'] = ['basis', 'sources']
     elif changed == 'different_fault_code': report['ordinary'][0]['diagnostic_error_codes'] = ['source_role_key']
+    elif changed == 'substituted_cap': report['ordinary'][0].update(input_cap=25000, conservative_input_tokens=20001)
+    elif changed == 'excess_tokens': report['ordinary'][0]['conservative_input_tokens'] = 18001
+    elif changed == 'excess_bytes': report['ordinary'][0]['wire_bytes'] = 235930
+    elif changed == 'schema_skipped': report['ordinary'][0]['wire_schema'] = {'status': 'NOT_RUN_DEPENDENCY_UNAVAILABLE', 'valid': None}
+    elif changed == 'schema_invalid': report['ordinary'][0]['wire_schema']['valid'] = False
+    elif changed == 'invalid_measurement': report['ordinary'][0]['wire_bytes'] = -1
     save()
     if changed == 'raw_report': receipt['capacity_report_sha256'] = 'wrong'
     with pytest.raises(PermissionError, match='launch_capacity_required'):
@@ -194,3 +203,31 @@ def test_pre_key_check_binds_the_actual_execution_freeze(tmp_path, monkeypatch, 
     assert source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40) == digest(approved)
     with pytest.raises((ValueError, PermissionError)):
         source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40)
+
+
+@pytest.mark.parametrize('changed', [None, 'parent_too_long', 'host_invalid', 'stop_outcome_missing'])
+def test_capacity_checks_correction_parent_and_terminal_outcome(tmp_path, capacity_bound, changed):
+    import json
+    code, freeze, capacity, receipt, save = capacity_bound
+    report = capacity['reports'][0]
+    correction = report['ordinary'].pop()
+    correction.update(status='COMPLETE_ORIGINAL_WIRE_CORRECTION_MEASURED', raw_characters=65536,
+                      corrected_full_host_valid=True, response_character_limit_passed=True)
+    stop = dict(case='two_clauses_40', phase='relation_critic', scenario='reachable',
+                admitted=False, expected_contract_stop=True, status='REPAIR_NOT_ELIGIBLE',
+                error='nonrepairable_contract_error')
+    report['corrections'] = [correction, stop]
+    ref = tmp_path/'docs/reports/gate_a_source_edges_qualification_capacity.json'
+    reference = json.loads(ref.read_bytes())
+    reference['required_results'][-1] = dict(correction, plan_family='software', anchor_profile='software', measure_kind='corrections')
+    reference['expected_stop_results'] = [dict(stop, plan_family='software', anchor_profile='software', measure_kind='corrections')]
+    ref.write_text(json.dumps(reference))
+    if changed == 'parent_too_long': correction['raw_characters'] = 65537
+    elif changed == 'host_invalid': correction['corrected_full_host_valid'] = False
+    elif changed == 'stop_outcome_missing': stop.pop('status'); stop.pop('error')
+    save()
+    if changed:
+        with pytest.raises(PermissionError, match='launch_capacity_required'):
+            entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)
+    else:
+        entry.require_source_edges_capacity(tmp_path, receipt, code, freeze)

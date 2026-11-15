@@ -441,7 +441,10 @@ def require_source_edges_capacity(root, receipt, code, expected_freeze=None):
         rows += [dict(row, measure_kind='ordinary') for row in capacity['additional_ordinary']]
         rows = [row for row in rows if row['scenario'].startswith('reachable')]
         fields = ('case', 'phase', 'variant', 'scenario', 'anchor_profile', 'plan_family', 'measure_kind',
-                  'invalid_reference_path', 'diagnostic_paths', 'diagnostic_error_codes')
+                  'invalid_reference_path', 'diagnostic_paths', 'diagnostic_error_codes',
+                  'input_cap', 'wire_cap', 'status', 'error', 'runtime_error', 'ten_percent_margin',
+                  'corrected_full_host_valid', 'response_character_limit_passed',
+                  'whole_candidate_retained', 'whole_parent_payload_retained', 'admitted')
         ids = lambda values: Counter(digest({k: row.get(k) for k in fields}) for row in values)
         required = [row for row in rows if not row.get('expected_contract_stop')]
         stops = [row for row in rows if row.get('expected_contract_stop')]
@@ -449,6 +452,16 @@ def require_source_edges_capacity(root, receipt, code, expected_freeze=None):
                 or ids(stops) != ids(reference['expected_stop_results'])
                 or any(row['admitted'] is not True for row in required)):
             raise ValueError('capacity_routes_incomplete')
+        for row in required:
+            if (any(type(row[k]) is not int or row[k] < 0 for k in
+                    ('wire_bytes', 'wire_cap', 'conservative_input_tokens', 'input_cap'))
+                    or row['wire_bytes'] * 10 > row['wire_cap'] * 9
+                    or row['conservative_input_tokens'] * 10 > row['input_cap'] * 9
+                    or row['wire_schema']['status'] != 'RAN'
+                    or row['wire_schema']['valid'] is not True
+                    or row['measure_kind'] == 'corrections' and
+                       (type(row['raw_characters']) is not int or not 0 <= row['raw_characters'] <= 65536)):
+                raise ValueError('capacity_measurement_incomplete')
         for report in capacity['reports']:
             if {case['case'] for case in report['cases']} != {'two_clauses_40', 'eight_clauses_40'}:
                 raise ValueError('capacity_normal_inputs_missing')
