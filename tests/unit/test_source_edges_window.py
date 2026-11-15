@@ -306,3 +306,75 @@ def test_pre_key_rejects_different_actual_storage_paths(tmp_path, monkeypatch, c
     with pytest.raises(ValueError, match='source_edges_launch_ledger_changed' if changed == 'ledger' else 'selection_successor_original_runs_required'):
         launch.source_edges_pre_key(tmp_path, 'unused', {}, 'a'*40, p.QUALIFICATION,
                                     runs=tmp_path if changed == 'runs' else r.SELECTION_RUNS_DIRECTORY)
+
+
+@pytest.mark.parametrize('checkpoint,blocked', [
+    ({'done': True, 'stop_reason': 'REQUIREMENT_ACCEPTANCE_COMPLETE'}, True),
+    ({'pending_effect': True}, True), ({'stop_reason': 'ACCESS_BLOCKED'}, True),
+    ({'stop_reason': 'TOOL_CONTRACT_OR_SYSTEM'}, True),
+    ({'stop_reason': 'PAUSED_CHECKPOINT'}, False),
+    ({'stop_reason': 'WAITING_INDEPENDENT_REQUIREMENT_REVIEW'}, False)])
+def test_pre_key_full_resume_stop_classification(tmp_path, monkeypatch, checkpoint, blocked):
+    from contextlib import contextmanager
+    from ada import cli_gate_a
+    from ada.adapters.catalog import digest
+    from docs.audits import gate_a_selection_launch_source as launch
+    freeze={'code': {}}
+    plan={'priority_policy': {}, 'source_edges_successor': {
+        'bridge': {'current_workflow_freeze': digest(freeze)}, 'launch_review': {'reviewed_commit': 'a'*40}}}
+    @contextmanager
+    def session(*args):
+        yield SimpleNamespace(plan=plan, db=SimpleNamespace(execute=lambda *a: SimpleNamespace(fetchone=lambda: None))), freeze, {
+            p.FULL: {'store': SimpleNamespace(load=lambda: checkpoint)}}
+    monkeypatch.setattr(cli_gate_a, 'shared_stage', lambda root: launch.ORIGINAL_LEDGER.parent)
+    monkeypatch.setattr(entry, 'session', session)
+    monkeypatch.setattr(r, '_checked', lambda ledger: (None,None,{}))
+    monkeypatch.setattr(r, '_admissions', lambda ledger: {})
+    monkeypatch.setattr(p, '_prerequisites', lambda *args: None)
+    if blocked:
+        with pytest.raises(ValueError, match='source_edges_paid_resume_stopped'):
+            launch.source_edges_pre_key(tmp_path, 'unused', plan, 'a'*40, p.FULL, runs=r.SELECTION_RUNS_DIRECTORY, resume=True)
+    else:
+        assert launch.source_edges_pre_key(tmp_path, 'unused', plan, 'a'*40, p.FULL, runs=r.SELECTION_RUNS_DIRECTORY, resume=True)==digest(freeze)
+
+
+def test_pre_key_uses_actual_supplied_runs_alias(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+    from ada import cli_gate_a
+    from docs.audits import gate_a_selection_launch_source as launch
+    runs=tmp_path/'runs';runs.mkdir();alias=tmp_path/'alias';alias.symlink_to(runs, target_is_directory=True)
+    monkeypatch.setattr(r, 'SELECTION_RUNS_DIRECTORY', runs)
+    monkeypatch.setattr(cli_gate_a, 'shared_stage', lambda root: launch.ORIGINAL_LEDGER.parent)
+    @contextmanager
+    def session(root, stage, freeze, supplied):
+        assert supplied==alias
+        raise ValueError('read_only_existing_run_required')
+        yield
+    monkeypatch.setattr(entry, 'session', session)
+    with pytest.raises(ValueError, match='read_only_existing_run_required'):
+        launch.source_edges_pre_key(tmp_path, 'unused', {}, 'a'*40, p.QUALIFICATION, runs=alias)
+
+
+@pytest.mark.parametrize('changed', [None, 'rubric_file', 'submitted_rubric', 'report_identity'])
+def test_host_semantic_handoff_checks_actual_input(tmp_path, monkeypatch, changed):
+    import json
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    case=b'{"software_case": true}';rubric=b'{"software_rubric": "approved"}'
+    (tmp_path/'case.json').write_bytes(case);(tmp_path/'host-rubric.json').write_bytes(rubric)
+    monkeypatch.setattr(handoff, 'CASE_SHA256', hashlib.sha256(case).hexdigest())
+    monkeypatch.setattr(handoff, 'RUBRIC_SHA256', hashlib.sha256(rubric).hexdigest())
+    packet=dict(kind='qualification', host_rubric_sha256=handoff.RUBRIC_SHA256,
+        candidate_sha256='candidate',events_sha256='events',candidate={'requirements': []},
+        materials={'specification': {},'rules': [],'conditions': []})
+    prompt=handoff.prepare(tmp_path,packet,'software-task')
+    report=json.loads(prompt.decode()[len(handoff.PREFIX)+1:])['report_identity_fields_copy_exactly']
+    if changed=='rubric_file':(tmp_path/'host-rubric.json').write_text('{"old_rubric":true}')
+    if changed=='submitted_rubric':prompt=prompt.replace(b'approved',b'retired')
+    if changed=='report_identity':report['candidate_sha256']='different'
+    raw=json.dumps(report).encode()
+    if changed:
+        with pytest.raises(ValueError):handoff.verify(tmp_path,packet,prompt,raw)
+    else:
+        receipt=handoff.verify(tmp_path,packet,prompt,raw)
+        assert receipt['actual_rubric_sha256']==handoff.RUBRIC_SHA256
+        assert receipt['actual_input_sha256']==hashlib.sha256(prompt).hexdigest()

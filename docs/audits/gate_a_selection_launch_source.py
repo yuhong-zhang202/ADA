@@ -62,14 +62,16 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
     from ada.cli_gate_a import shared_stage
     from ada.cli_gate_a_priority import session, require_selection_review, implementation
     from ada.state import priority_delivery_runtime as runtime, priority_delivery_budget as policy
+    from ada.state import readiness_recovery, gate_a_delivery
     if unit not in {policy.QUALIFICATION, policy.FULL}:
         raise ValueError('source_edges_launch_unit_required')
-    if (shared_stage(root) / 'gate-a-issue30.sqlite').resolve() != ORIGINAL_LEDGER.resolve():
+    stage = shared_stage(root)
+    if (stage / 'gate-a-issue30.sqlite').resolve() != ORIGINAL_LEDGER.resolve():
         raise ValueError('source_edges_launch_ledger_changed')
     if Path(runs).resolve() != runtime.SELECTION_RUNS_DIRECTORY.resolve():
         raise ValueError('selection_successor_original_runs_required')
     # Use the same read-only session as preflight; keep all live checks together.
-    with session(root, ORIGINAL_LEDGER.parent, freeze_path, runtime.SELECTION_RUNS_DIRECTORY) as (ledger, freeze, contexts):
+    with session(root, stage, freeze_path, Path(runs)) as (ledger, freeze, contexts):
         if ledger.db.execute("SELECT 1 FROM requests WHERE status='PENDING' LIMIT 1").fetchone():
             raise ValueError('priority_request_billing_pending')
         if resume != (unit in contexts):
@@ -77,8 +79,10 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
         policy._prerequisites(unit, runtime._checked(ledger)[2], runtime._admissions(ledger), ledger.plan['priority_policy'])
         if resume:
             checkpoint = contexts[unit]['store'].load() or {}
-            if ((unit == policy.QUALIFICATION and checkpoint.get('done'))
-                    or (checkpoint.get('stop_reason') or '').startswith('INCOMPLETE_')):
+            resumable = {None, 'PAUSED_CHECKPOINT', 'WAITING_INDEPENDENT_ACCEPTANCE_REVIEW',
+                         readiness_recovery.WAITING, gate_a_delivery.WAITING}
+            if (checkpoint.get('done') or checkpoint.get('pending_effect')
+                    or checkpoint.get('stop_reason') not in resumable):
                 raise ValueError('source_edges_paid_resume_stopped')
     if 'source_edges_successor' in plan:
         window = plan['source_edges_successor']
