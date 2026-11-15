@@ -151,3 +151,42 @@ def test_cli_requirement_review_resume_only_requires_key_after_pass(case, monkey
         assert case.store.load()['delivery_snapshot']
         delivery.review_packet(case.source,case.store,case.knowledge,case.model.original_request_reader)
     assert len(case.model.calls) == calls
+
+
+@pytest.mark.parametrize('decision', [None, 'NOT_MET', 'ALLOW_LOCAL_REPAIR'])
+def test_cli_waiting_recovery_review_without_key(waiting, tmp_path, monkeypatch, decision):
+    from contextlib import contextmanager
+    from ada import cli_gate_a
+    from ada.state import priority_delivery_runtime as runtime
+    from tests.integration.test_gate_a_recovery import review_record, register as register_recovery
+    source, runner, tools, store, model, manifest = waiting
+    if decision:
+        record = review_record(source,store)
+        record['decision'] = decision
+        register_recovery(source,store,record)
+    calls = model.calls
+    run_id = store.run_id; runs = store.directory.parent
+    store.close(); reopened = ReadinessStore(runs,run_id)
+    before = reopened.load(); events = reopened.events()
+    ctx = {'store':reopened,'source':source,'knowledge':None,'model':model,'manifest':manifest,'case':None}
+    @contextmanager
+    def session(*args, **kwargs):
+        yield SimpleNamespace(usage=lambda: ()), {'selection_successor': {}}, {policy.FULL:ctx}
+    monkeypatch.setattr(entry,'session',session)
+    monkeypatch.setattr(runtime,'_authorized',lambda: None)
+    monkeypatch.delenv(entry.configuration(policy.FULL).credential_ref[4:],raising=False)
+    monkeypatch.setattr(cli_gate_a,'git',lambda *args: '')
+    monkeypatch.setattr(cli_gate_a,'runner',lambda directory: runner)
+    monkeypatch.setattr(entry,'ReadinessTools',lambda *args,**kwargs: tools)
+    try:
+        if decision == 'ALLOW_LOCAL_REPAIR':
+            with pytest.raises(PermissionError,match='credential_unavailable'):
+                entry.execute_unit(tmp_path,tmp_path,tmp_path,runs,policy.FULL,execute=True,resume=True)
+            assert reopened.load() == before and reopened.events() == events
+        else:
+            result = entry.execute_unit(tmp_path,tmp_path,tmp_path,runs,policy.FULL,execute=True,resume=True)
+            assert result['stop_reason'] == recovery.WAITING
+        assert model.calls == calls and runner.calls == 0
+    finally:
+        reopened.close()
+        store.close = lambda: None

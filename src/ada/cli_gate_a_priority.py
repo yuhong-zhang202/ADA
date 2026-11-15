@@ -1279,8 +1279,13 @@ def execute_unit(root, stage, freeze_path, runs, unit, *, execute=False, resume=
             pending_requirement_review = (checkpoint.get('phase') == delivery.PHASE
                 and (not checkpoint.get('delivery_snapshot')
                      or delivery._registered(checkpoint, store.events()) is None))
+            from ada.state import readiness_recovery as recovery
+            pending_recovery_review = (recovery.enabled(checkpoint)
+                and checkpoint.get('recovery_request') and not checkpoint.get('plan')
+                and recovery.registered(ctx['source'], checkpoint, store) is None)
             if not (checkpoint.get('done') or checkpoint.get('pending_effect') or pending_report
-                    or pending_validation or pending_preparation or pending_requirement_review):
+                    or pending_validation or pending_preparation or pending_requirement_review
+                    or pending_recovery_review):
                 # An active resume can advance from local replay to a new request.
                 runtime.require_selection_credential(configuration(unit).credential_ref)
                 runtime.require_selection_execution(ledger)

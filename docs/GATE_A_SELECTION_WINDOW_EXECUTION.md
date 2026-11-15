@@ -52,11 +52,13 @@ Python 的 `-B` 只阻止写入缓存，因此正式启动另使用新建空目�
 set +x
 set +v
 umask 077
+unset DASHSCOPE_API_KEY
 cd "$ada_paid_tree" || exit 70
 "$ada_python" -I -S -B -c 'import subprocess,sys; anchor=sys.argv.pop(1); raw=subprocess.check_output(["git","--no-replace-objects","cat-file","blob",anchor+":docs/audits/gate_a_selection_launch_source.py"]); exec(compile(raw,"reviewed-launch-checker","exec"))' "$ada_reviewed_commit" --root "$ada_paid_tree" --head "$ada_launch_commit" --reviewed-commit "$ada_reviewed_commit" > "$ada_source_receipt" || exit 72
 set -a
 . "$HOME/.config/ada/dashscope.env" >/dev/null 2>&1 || exit 71
 set +a
+test -n "${DASHSCOPE_API_KEY:-}" || exit 71
 "$ada_python" -I -S -B -X "pycache_prefix=$ada_import_cache" -c 'import sys,runpy; sys.path.extend(sys.argv[1:4]); sys.argv=["ada",*sys.argv[4:]]; runpy.run_module("ada.cli",run_name="__main__")' "$ada_paid_tree/src" "$ada_paid_tree" "$ada_sitepackages" gate-a priority run --freeze "$ada_approved_freeze" --runs "$ada_original_runs" --unit priority-qualification --execute
 ```
 
@@ -82,3 +84,10 @@ d45ad9d 专门复审有两项 P1、两项 P2，本次最小任务完成修复与
 全局判断：此前接口容量阻断已通过新版完整离线矩阵解决，正常规则逐项核对也已实现；但旧真实语义双 NOT_MET 的缺口尚无新候选证明已经解决，自主调查、可信关联修复和正式容器外验收仍缺当前版本实证。近期入口加固反复引入待修问题，工程复杂度正在挤占业务验证，这是推进方式的问题，不能据此断言千问能力不足。建议保留必要安全/预算/恢复边界，停止扩展通用防篡改机制，下一轮只围绕获批固定启动路径闭合实质问题，然后用唯一资格获取业务证据。若语义失败，再根据具体遗漏改需求分析方法；不盲目换模型或扩大窗口。
 
 此建议依据项目原文资料：Anthropic《Building effective agents》PDF第2–3、10页主张先用最简单可行结构，只在效果需要时增加复杂度；Google《Agent Quality》PDF第18–19页主张先判断是否实现用户目标，再沿轨迹定位失败。这些支持取舍方法，不证明 ADA 一定能通过。工程估计仍约82%，不是验收比例；GA-AC-01～10尚未全部完成。PR保持Draft、Issue开放，Gate B/C未启动。
+
+
+## 2026-11-15：恢复既定路线
+
+负责人明确恢复执行：只闭合固定启动路径的必要复审，随后使用已批准唯一资格，不增加通用防护、模型、容量、次数或预算。工作树b7f47de干净，Issue/PR及原账本重新核对；423请求/61runs、¥23.238648及旧UNKNOWN未变。当前官方北京固定版价格仍为每百万输入¥2、输出¥8，最坏累计¥40.764312。新launch-21只读预检通过，但下面修复后需重新冻结，不能直接启动。
+
+b7f47de专门复审完成，剩两项P2：启动前应清除继承的DASHSCOPE_API_KEY并要求指定文件实际设置变量；等待独立恢复评审的无请求分支应可无Key续跑。现仅修这两处，41项受影响测试通过，包含真实评审登记/重开/CLI在无评审、NOT_MET及ALLOW_LOCAL_REPAIR三种状态下的行为；另两项shell探针使用软件哨兵验证空配置不能复用旧变量、指定配置正常生效。没有读取真实凭据、新增百炼调用或修改原账本；等待本版专门复审。旧暂停记录保留为历史。
