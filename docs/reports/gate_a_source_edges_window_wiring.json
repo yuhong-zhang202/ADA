@@ -305,7 +305,8 @@
     "P2 compare the live original read-only ledger snapshot to the frozen predecessor immediately before Key loading; retain writer transaction check",
     "P2 read capacity digest and reference routes from the reviewed Git tree instead of mutable working files",
     "P2 run existing verify_history on the original read-only ledger before Key loading on continuation",
-    "P2 replace piecemeal pre-Key ledger checks with the existing complete read-only preflight; validates preserved history, new UNKNOWN and run journals together"
+    "P2 replace piecemeal pre-Key ledger checks with the existing complete read-only preflight; validates preserved history, new UNKNOWN and run journals together",
+    "P2 reject unresolved PENDING rows before Key loading in the paid launch checker, leaving the ordinary read-only preflight usable for inspection"
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -667,13 +668,13 @@
     "method": "Back up copy-08 SQLite into memory, run actual source_edges_pre_key on unchanged history, change one old UNKNOWN status in memory, require priority_historical_content_changed; only ledger path substituted, no network, no Key, no file write to ledgers"
   },
   "pre_key_followup_tests": {
-    "passed": 78,
+    "passed": 79,
     "failed": 0,
-    "tested_commit": "2e4db200dc876ce6ca4dd462088bb7fd97c2051c",
-    "tested_tree": "f0b2abc7d6d58928e5a4e80579f6de641c7f79c4",
+    "tested_commit": "fd94ffa7efcf9e444fa07b514ea44896ee768267",
+    "tested_tree": "f1eda1f01c500ae80fbe157bb4faecc44936b23f",
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
     "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests.txt",
-    "log_sha256": "2254e615e13a2451fead94000d7c1235140e3b1d329f2912d0f9c0b0ab2884bc",
+    "log_sha256": "3283145e68311d161432bc92b1e79d7a3e0dcd805058bf25c0fd717f86a20bed",
     "overlaps_previous_tests_do_not_add": true
   },
   "sixth_review": {
@@ -707,14 +708,50 @@
     "scenarios": {
       "unchanged": "c8702a9f0c3e97956195ac811216c013466815100c920882ce8436aff93c42b3",
       "new_unknown": "priority_new_or_changed_unknown",
-      "changed_journal": "reference_successor_historical_records_changed"
+      "changed_journal": "reference_successor_historical_records_changed",
+      "new_pending": "priority_request_billing_pending"
     },
     "model_api_calls": 0,
     "credentials_loaded": false,
     "ledger_and_journal_mutations_in_memory_only": true,
     "copy_ledger_unchanged": true,
-    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-08 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked",
-    "initial_probe_failure": "First probe expected a window-specific journal error; actual shared verifier correctly returned reference_successor_historical_records_changed. Expected diagnostic corrected; product code unchanged; original failed log retained."
+    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-08 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "Only host pre-Key checker and targeted tests changed after c25db47; actual runtime implementation hashes and launch-06 freeze match exactly. Retain copy-08 and the exact v6 capacity report; no unaffected matrix rerun."
+  "capacity_and_copy_reused_reason": "Only host pre-Key checker and targeted tests changed after c25db47; actual runtime implementation hashes and launch-06 freeze match exactly. Retain copy-08 and the exact v6 capacity report; no unaffected matrix rerun.",
+  "previous_pre_key_followup_tests": {
+    "passed": 79,
+    "failed": 0,
+    "tested_commit": "fd94ffa7efcf9e444fa07b514ea44896ee768267",
+    "tested_tree": "f1eda1f01c500ae80fbe157bb4faecc44936b23f",
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -q",
+    "public_log_path": "docs/reports/gate_a_source_edges_pre_key_tests.txt",
+    "log_sha256": "3283145e68311d161432bc92b1e79d7a3e0dcd805058bf25c0fd717f86a20bed",
+    "overlaps_previous_tests_do_not_add": true
+  },
+  "seventh_review": {
+    "reviewed_head": "36ad02c88d941ccf60c6a488e626271d4d90313e",
+    "session_id": "01a1e025-e607-7432-8e7f-1bbf20a29767",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T17-59-02-01a1e025-e607-7432-8e7f-1bbf20a29767.jsonl",
+    "rollout_sha256": "b204912e35cdbec19a77bdaf76af43bf3c2ac06d00284350db98268a4f2c08bf",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P2] Block paid resume before loading the key if billing is pending",
+          "body": "If ADA is interrupted after reserving a request but before settling it, the new pre-key check passes even though the run cannot safely send or replay that request. I reproduced this on an in-memory copy of the recorded ledger: `source_edges_pre_key()` succeeded with a `PENDING` request, while `StageLedger.reserve()` rejected that same request as `request_billing_unknown` (`src/ada/state/stage.py:379–392`). The launch shell would load the key before hitting that stop. Reject unresolved `PENDING` requests in the paid pre-key check while keeping ordinary read-only inspection available. [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 64,
+              "end": 65
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree-diff checksum matched, and the recorded capacity report passed verification against the target tree. The pre-key check still permits credential loading after an interrupted request leaves billing unresolved. Sixteen focused tests passed; 62 could not run because the sandbox had no writable temporary directory.",
+      "overall_confidence_score": 0.97
+    }
+  }
 }
