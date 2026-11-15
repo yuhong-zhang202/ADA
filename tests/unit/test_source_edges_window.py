@@ -383,8 +383,9 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
     packet=dict(kind='qualification', host_rubric_sha256=handoff.RUBRIC_SHA256,
         candidate_sha256='candidate',events_sha256='events',candidate={'requirements': []},
         materials={'specification': {},'rules': [],'conditions': []})
+    monkeypatch.setattr(handoff,'frozen_events',lambda packet:[])
     if include_trace:
-        monkeypatch.setattr(handoff,'redacted_trace',lambda packet:dict(events_sha256=packet['events_sha256'],events=['software actual stage']))
+        monkeypatch.setattr(handoff,'redacted_trace',lambda packet,events:dict(events_sha256=packet['events_sha256'],events=['software actual stage']))
     prompt=handoff.prepare(tmp_path,packet,'software-task')
     original=json.loads(prompt.decode()[len(handoff.PREFIX)+1:])['report_identity_fields_copy_exactly']
     original.update(decision='NOT_MET',findings=['software omission'],disputes=[],unresolved=1,assessment='software only')
@@ -572,7 +573,7 @@ def test_semantic_trace_first_round_is_rejected(tmp_path):
         handoff.prepare(tmp_path,{},'software',include_trace=True)
 
 
-@pytest.mark.parametrize('corrupt',[None,'packet','journal'])
+@pytest.mark.parametrize('corrupt',[None,'packet','journal','missing_run','candidate','materials'])
 def test_redacted_trace_reads_only_actual_frozen_candidate_prefix(tmp_path,monkeypatch,corrupt):
     import json
     import sqlite3
@@ -586,21 +587,35 @@ def test_redacted_trace_reads_only_actual_frozen_candidate_prefix(tmp_path,monke
     store.append(identity,'model_response',{'body':'PRIVATE_RESPONSE_AND_THINKING'})
     store.append(identity,'gate',dict(action_id=action,allowed=True,reason='internal path not included'))
     store.append(identity,'execution',dict(action_id=action,tool='plan_relations',success=True))
-    packet=dict(run_id=store.run_id,kind='qualification',candidate_sha256='c'*64,
+    case=b'{}';rubric=b'{}'
+    (tmp_path/'case.json').write_bytes(case);(tmp_path/'host-rubric.json').write_bytes(rubric)
+    monkeypatch.setattr(handoff,'CASE_SHA256',hashlib.sha256(case).hexdigest())
+    monkeypatch.setattr(handoff,'RUBRIC_SHA256',hashlib.sha256(rubric).hexdigest())
+    candidate={'requirements':['software final requirement']}
+    packet=dict(run_id=store.run_id,kind='qualification',candidate_sha256=digest(candidate),
+        candidate=candidate,materials={'specification':{},'rules':[],'conditions':[]},
+        host_rubric_sha256=handoff.RUBRIC_SHA256,
         events_sha256=digest(store.events()),event_count=len(store.events()))
     store.append(identity,'priority_candidate_frozen',packet)
     store.append(identity,'priority_review_completed',{'assessment':'PRIVATE_GRADING_BODY'})
     database=store.directory/'state.sqlite';store.close()
     monkeypatch.setattr(handoff,'SELECTION_RUNS_DIRECTORY',directory)
     if corrupt=='packet':packet['candidate_sha256']='d'*64
+    if corrupt=='missing_run':packet['run_id']='0'*32
+    if corrupt=='candidate':packet['candidate']['requirements']=['different candidate']
+    if corrupt=='materials':packet['materials']['rules']=['unapproved source']
     if corrupt=='journal':
         with sqlite3.connect(database) as db:
             db.execute('UPDATE events SET payload=? WHERE id=?',(json.dumps({'tool':'other','parameters':{}}),action))
     before=database.read_bytes()
     if corrupt:
-        with pytest.raises(ValueError,match='trace_candidate_changed'):handoff.redacted_trace(packet)
+        with pytest.raises(ValueError,match='frozen_candidate_changed|read_only_existing_run_required'):
+            handoff.prepare(tmp_path,packet,'software')
     else:
-        trace=handoff.redacted_trace(packet)
+        prepared=handoff.prepare(tmp_path,packet,'software')
+        assert b'software final requirement' in prepared
+        assert b'same_candidate_redacted_trace' not in prepared
+        trace=handoff.redacted_trace(packet,handoff.frozen_events(packet))
         assert trace['events']==[
             dict(event_number=0,kind='action',tool='plan_relations',parameters={'normal':'business material'}),
             dict(event_number=2,kind='gate',action_number=0,allowed=True),
