@@ -19,6 +19,8 @@ from scripts.mapping_history_compatibility import table_hashes
 
 
 def main():
+    if not __debug__:
+        raise RuntimeError('audit_requires_assertions_enabled')
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('root','stage','runs','freeze','output'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--run-id',required=True);a=p.parse_args()
@@ -53,6 +55,7 @@ def main():
         report=json.loads(diagnostic.feedback_json)
         recorded=[e['payload'] for e in events if e['kind']=='contract_diagnostics']
         assert len(recorded)==1 and recorded[0]['report']==report
+        assert recorded[0]['parent_request_id']==rid
         assert recorded[0]['parent_raw_sha256']==hashlib.sha256(row['response'].encode()).hexdigest()
         try:
             prepare_plan(run_id=a.run_id,parent_request_id=rid,parent_status='SETTLED',
@@ -72,10 +75,14 @@ def main():
             except ValueError as exc:rejected[label]=str(exc)
             else:raise AssertionError('unexpected_window_reentry')
         src,kn,_=entry.materials(freeze,policy.FULL)
+        assert policy.FULL not in contexts
         full=entry.manifest_for(ledger,freeze,policy.FULL,src,kn)
         try:runtime.register(ledger,full)
         except ValueError as exc:rejected['full_run']=str(exc)
         else:raise AssertionError('unexpected_full_admission')
+        assert rejected == {'resume_request':'priority_audit_successor_terminal_run_sealed',
+                            'new_qualification':'priority_run_restart_forbidden',
+                            'full_run':'priority_qualification_incomplete'}
         ctx['source'].check_unchanged();ctx['knowledge'].check_current()
         assert runtime.snapshot(ledger)==before and table_hashes(store.connection)==journal
         host=json.loads(original['host_interpretation']['raw'])['parameters']
