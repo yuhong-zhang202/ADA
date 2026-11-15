@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "ae6629a5789e8d0c8f184d81c736ebfc8dcf74a911affe8440f395c951664145",
-    "bridge_sha256": "77019b59fc774d72e97a0d1901df34410b9a1c4f13ef52910bffe762b661b9b6",
+    "freeze_sha256": "a68df71184289463b75832b92c1681cba01d9fea50eca849fcbb169cf6ae3752",
+    "bridge_sha256": "83891777de09ff081792da6d40ecc1f255f17a066be52e626a24774599d49337",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "ae6629a5789e8d0c8f184d81c736ebfc8dcf74a911affe8440f395c951664145",
-    "bridge_sha256": "77019b59fc774d72e97a0d1901df34410b9a1c4f13ef52910bffe762b661b9b6"
+    "freeze_sha256": "a68df71184289463b75832b92c1681cba01d9fea50eca849fcbb169cf6ae3752",
+    "bridge_sha256": "83891777de09ff081792da6d40ecc1f255f17a066be52e626a24774599d49337"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "eb283415911a2c91401f07561993bb089303f9bf2381689c3d71e6dd963977e5",
+  "new_plan_sha256": "76c8e9c7f4707b8f8e1f57e921eac8853e0c98c6caefaf44cb860643e6947a0f",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -138,7 +138,7 @@
     "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
     "src/ada/cli.py": "849958541cf3c0b42a62f684e66f6966539f9245590323670a14e984c7aeec9e",
     "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
-    "src/ada/cli_gate_a_priority.py": "133cf78e6bca33b1e00ec02c8ef735fa79be7a83cafdb0b8ebd08de08870b018",
+    "src/ada/cli_gate_a_priority.py": "a675b767d9e2eb4cd5aa5c32f99e829a32fd4913e1022711365abe324bef0079",
     "src/ada/cli_gate_a_recovery.py": "a6303f7a253ca2652a1a2f288eafde22679c1167d675cb80813dc700f0a8d313",
     "src/ada/cli_gate_a_recovery_run.py": "98508a433102edd6ac51fc8ad05d77f37462a1b36c910ef7a49c1173e302091f",
     "src/ada/cli_gate_a_review.py": "3f0d1eb0d7d8dff5716294bec90e4a73771aff6ba66c9602c7597195442bd601",
@@ -205,7 +205,7 @@
     "src/ada/state/selection_successor_bridge.py": "16ff49abc36fb34b74d56c4352bef31382b0d2a95efcdea3fb0e6242df155a76",
     "src/ada/state/selection_successor_budget.py": "02f2dbbb17505d352be804abeb235c2826ec1a558505a371e90099806aaf5f00",
     "src/ada/state/source_edges_successor_bridge.py": "a0988de99ebfee6b76e02278d086f948f965584b6e1b63b40ebe350996d70c71",
-    "src/ada/state/source_edges_successor_budget.py": "e20e21698271ed0aa38853835466a2f2470cc788806e1192909832bed7866f68",
+    "src/ada/state/source_edges_successor_budget.py": "d41d60cd8250846e6aa09321b1fb22cc39455a19bad466e8a1cb22c583912749",
     "src/ada/state/stage.py": "ef9e52f4ceb03e72e87cea7a1dbd292f0737f3fbcaad92d611e8cc228d667745",
     "src/ada/state/staging_successor_bridge.py": "0d2086929d2efd5b6f5d21c0b3cb061355d15936c4c6a0f4f2a9ce18755c37f6",
     "src/ada/state/staging_successor_budget.py": "add0dbbc503b995c628bafda413f98c45b1a856cf16cce526eeb963d91b3460d",
@@ -230,9 +230,9 @@
   },
   "tests": {
     "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py -q",
-    "passed": 226,
+    "passed": 231,
     "failed": 0,
-    "log_sha256": "cfa75555609999780fc8defeeade7d18745e1248c5d9b90a373d92f694f7650c"
+    "log_sha256": "943ec4f8a5f9951956f0b65033c657a1d6bd939687447b757722674df5017b03"
   },
   "review_status": "FIXED_AND_RETESTED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
@@ -288,6 +288,61 @@
   },
   "review_fixes": [
     "P1 actual capacity report must match execution freeze, source code, required route identities and paid grants before Key/amendment",
-    "P2 approved rubric hash bound in qualification packet and each original/revised semantic report; no rubric content in runtime"
-  ]
+    "P2 approved rubric hash bound in qualification packet and each original/revised semantic report; no rubric content in runtime",
+    "P1 capacity case identity includes invalid reference path and diagnostic codes/paths",
+    "P2 pre-Key checker requires the actual --freeze also passed to ADA and checks ledger binding on recovery",
+    "P2 authorized paid grant path and byte hash pinned independently of the supplied freeze"
+  ],
+  "second_review": {
+    "reviewed_head": "0e17f6f",
+    "session_id": "01a1dfef-819f-71a0-be6c-22b367f55a64",
+    "rollout_sha256": "5a572b36eea2fdab3291399b0c8988662a4f4881090b7b70f7687f0f22d11f59",
+    "rollout_path": "/Users/yuhongzhang/.codex/sessions/2026/11/15/rollout-2026-11-15T16-59-37-01a1dfef-819f-71a0-be6c-22b367f55a64.jsonl",
+    "verdict": {
+      "findings": [
+        {
+          "title": "[P1] Distinguish capacity cases by the fault they exercise",
+          "body": "The launch gate treats all 72 supplemental source-role correction cases as interchangeable with 72 required clause-reference cases: their identity tuples match because `invalid_reference_path` and `diagnostic_error_codes` are omitted. The supported source-role audit can therefore satisfy the gate without measuring those required clause-reference corrections against the paid freeze. Include the fault path and diagnostic in the comparison against the approved matrix. [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 1,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 441,
+              "end": 447
+            }
+          }
+        },
+        {
+          "title": "[P2] Verify the actual execution freeze before loading the Key",
+          "body": "The pre-Key checker verifies the freeze named in the receipt, but the launch command takes its `--freeze` separately. If those paths point to different freezes, the checker can succeed and the shell can load the Key before the runtime rejects the mismatch. Pass the same freeze to both commands and compare it with the verified receipt on first launch or the ledger-bound freeze on later launches. [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+            "line_range": {
+              "start": 72,
+              "end": 79
+            }
+          }
+        },
+        {
+          "title": "[P2] Reject offline-only grants in the paid qualification",
+          "body": "The validator accepts grants based on their parsed JSON, so it also accepts the repository's archived `qualification/capacity-grants.json`; I confirmed this with the approved corpus. The later capacity check compares against the grant digest already in the freeze, so it does not catch that substitution. The approved proposal explicitly keeps the software grants offline-only and requires a separate `paid-knowledge-grants.json`; pin the authorized grant artifact independently of the freeze. [Proposal:48](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L48) · [AGENTS.md:72](AGENTS.md#L72)",
+          "confidence_score": 0.99,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/cli_gate_a_priority.py",
+            "line_range": {
+              "start": 373,
+              "end": 378
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "The exact tree diff matched the supplied SHA-256, but the paid launch checks can accept substitute capacity evidence and offline-only grants, and the pre-Key check does not verify the freeze that will actually be used. Fourteen focused tests passed; tests requiring writable temporary directories could not be verified in this sandbox.",
+      "overall_confidence_score": 0.98
+    }
+  }
 }

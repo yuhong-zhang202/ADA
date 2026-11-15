@@ -109,7 +109,8 @@ def test_passing_capacity_bound_to_exact_freeze_and_grants(tmp_path, capacity_bo
 
 
 @pytest.mark.parametrize('changed', ['failed', 'missing_route', 'duplicate_route', 'wrong_freeze',
-                                    'wrong_grants', 'old_source_code', 'no_normal_cases', 'raw_report', 'relabel_failure'])
+                                    'wrong_grants', 'old_source_code', 'no_normal_cases', 'raw_report', 'relabel_failure',
+                                    'different_fault_path', 'different_fault_code'])
 def test_capacity_mismatch_stops_before_paid_launch(tmp_path, capacity_bound, changed):
     code, freeze, capacity, receipt, save = capacity_bound
     report = capacity['reports'][0]
@@ -121,6 +122,8 @@ def test_capacity_mismatch_stops_before_paid_launch(tmp_path, capacity_bound, ch
     elif changed == 'old_source_code': capacity['implementation_sha256'] = {'src/ada/projection.py': 'old'}
     elif changed == 'no_normal_cases': report['cases'] = []
     elif changed == 'relabel_failure': report['ordinary'][0].update(admitted=False, expected_contract_stop=True)
+    elif changed == 'different_fault_path': report['ordinary'][0]['invalid_reference_path'] = ['basis', 'sources']
+    elif changed == 'different_fault_code': report['ordinary'][0]['diagnostic_error_codes'] = ['source_role_key']
     save()
     if changed == 'raw_report': receipt['capacity_report_sha256'] = 'wrong'
     with pytest.raises(PermissionError, match='launch_capacity_required'):
@@ -148,3 +151,46 @@ def test_semantic_report_must_echo_frozen_host_rubric(rubric):
     else:
         with pytest.raises(ValueError, match='review_rubric_changed'):
             admission._review_records(packet, events)
+
+
+def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypatch):
+    import json
+    case = Path(__file__).resolve().parents[2] / 'docs/reports/gate_a_source_edges_qualification_inputs/case.json'
+    paid = tmp_path/'paid-knowledge-grants.json'
+    paid.write_text(json.dumps({'version': 'knowledge-grants-v1', 'documents': {
+        name: {'local_roles': ['ada'], 'cloud_roles': ['ada']} for name in ('analysis-method', 'enterprise-rules')}}))
+    checksum = hashlib.sha256(paid.read_bytes()).hexdigest()
+    monkeypatch.setitem(r.SOURCE_EDGES_AUTHORIZATION, 'qualification_grants_path', str(paid))
+    monkeypatch.setitem(r.SOURCE_EDGES_AUTHORIZATION, 'qualification_grants_sha256', checksum)
+    monkeypatch.setattr(entry, 'load_knowledge', lambda record: None)
+    record = {'case_path': str(case), 'source_version': '6705b2494003f4f1b14d7ca02bc1d99073090392e0275f237a7b47c576ca0365',
+              'knowledge': {'corpus_sha256': '14ec8acbc85c8444ae08cc7dff78ad69ee84d22233aa6d976d5162dd336c816a',
+                            'grants': str(paid), 'grants_sha256': checksum, 'enterprise': 'gate-a-synthetic',
+                            'as_of': '2026-10-20', 'identity': 'software'}}
+    entry.source_edges_qualification(record)
+    offline = tmp_path/'capacity-only-grants.json'; offline.write_bytes(paid.read_bytes())
+    record['knowledge']['grants'] = str(offline)
+    with pytest.raises(ValueError, match='qualification_materials_changed'):
+        entry.source_edges_qualification(record)
+    record['knowledge']['grants'] = str(paid);record['knowledge']['grants_sha256'] = 'wrong'
+    with pytest.raises(ValueError, match='qualification_materials_changed'):
+        entry.source_edges_qualification(record)
+
+
+@pytest.mark.parametrize('already_started', [False, True])
+def test_pre_key_check_binds_the_actual_execution_freeze(tmp_path, monkeypatch, already_started):
+    from ada.adapters.catalog import digest
+    from docs.audits.gate_a_selection_launch_source import source_edges_pre_key
+    approved = {'version': 'approved'}
+    monkeypatch.setattr(entry, 'load_freeze', lambda root, path: approved if path == 'approved' else {'version': 'wrong'})
+    monkeypatch.setattr(entry, 'implementation', lambda root: {})
+    def check(root, code, *, source_edges, freeze):
+        assert source_edges
+        if freeze != approved: raise PermissionError('source_edges_launch_capacity_required')
+        return {'reviewed_commit': 'a'*40}
+    monkeypatch.setattr(entry, 'require_selection_review', check)
+    plan = {'source_edges_successor': {'bridge': {'current_workflow_freeze': digest(approved)},
+                                     'launch_review': {'reviewed_commit': 'a'*40}}} if already_started else {}
+    assert source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40) == digest(approved)
+    with pytest.raises((ValueError, PermissionError)):
+        source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40)

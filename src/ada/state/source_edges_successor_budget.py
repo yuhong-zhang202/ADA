@@ -28,6 +28,8 @@ SOURCE_EDGES_AUTHORIZATION = {
     'proposal_commit': '7df685076cd4b82707fa3dfe1d017e08aebb1968',
     'proposal_path': 'docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md',
     'proposal_sha256': '79a4dbbc532c9b6ddd371f65f5a3eb3231002142a22267e6e853a2bbb5ff8715',
+    'qualification_grants_path': '/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-qualification-20261115/paid-knowledge-grants.json',
+    'qualification_grants_sha256': '838e5d661d1ebf84fd3cab3433d176dd329f08d6154ec6df0555a4c7c806bcdb',
     'policy_version': 'gate-a-stage-plan-v30-priority-delivery',
     'extra_restarts': 0, 'transport_retries': 0,
     'data_scope': 'approved synthetic materials to Bailian Beijing; bounded candidates, '

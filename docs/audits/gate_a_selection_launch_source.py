@@ -56,13 +56,33 @@ def check(root, expected_head, reviewed_commit, *, source_edges=False):
             'unreviewed_import_files': 0, 'model_api_calls': 0}
 
 
+def source_edges_pre_key(root, freeze_path, plan, reviewed_commit):
+    """Check the same --freeze later passed to ADA, while credentials are absent."""
+    from ada.adapters.catalog import digest
+    from ada.cli_gate_a_priority import load_freeze, require_selection_review, implementation
+    freeze = load_freeze(root, freeze_path)
+    if 'source_edges_successor' in plan:
+        window = plan['source_edges_successor']
+        if (digest(freeze) != window['bridge']['current_workflow_freeze']
+                or reviewed_commit != window['launch_review']['reviewed_commit']):
+            raise ValueError('launch_source_execution_freeze_changed')
+    else:
+        review = require_selection_review(root, implementation(root), source_edges=True, freeze=freeze)
+        if review['reviewed_commit'] != reviewed_commit:
+            raise ValueError('launch_source_review_anchor_changed')
+    return digest(freeze)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--head', required=True)
     parser.add_argument('--reviewed-commit', required=True)
     parser.add_argument('--source-edges', action='store_true')
+    parser.add_argument('--freeze', type=Path)
     args = parser.parse_args()
+    if args.source_edges and args.freeze is None:
+        parser.error('--source-edges requires the actual execution --freeze')
     window = 'source_edges_successor' if args.source_edges else 'selection_successor'
     with sqlite3.connect(ORIGINAL_LEDGER.as_uri()+'?mode=ro',uri=True) as db:
         plan = json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
@@ -70,9 +90,13 @@ if __name__ == '__main__':
             and args.reviewed_commit != plan[window]['launch_review']['reviewed_commit']):
         raise ValueError('launch_source_review_anchor_changed')
     result = check(args.root, args.head, args.reviewed_commit, source_edges=args.source_edges)
-    if window not in plan:
+    if args.source_edges or window not in plan:
         sys.path.extend([str(args.root / 'src'), str(args.root),
             '/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/lib/python3.12/site-packages'])
+    if args.source_edges:
+        result['execution_freeze_sha256'] = source_edges_pre_key(args.root, args.freeze, plan, args.reviewed_commit)
+        result['actual_execution_freeze_verified_before_key'] = True
+    elif window not in plan:
         from ada.cli_gate_a_priority import require_selection_review, implementation
         review = require_selection_review(args.root, implementation(args.root), source_edges=args.source_edges)
         if review['reviewed_commit'] != args.reviewed_commit:

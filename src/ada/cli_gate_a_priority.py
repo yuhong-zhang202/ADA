@@ -367,6 +367,8 @@ def source_edges_qualification(record):
                != '0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec'
             or record['source_version'] != '6705b2494003f4f1b14d7ca02bc1d99073090392e0275f237a7b47c576ca0365'
             or record['knowledge']['corpus_sha256'] != '14ec8acbc85c8444ae08cc7dff78ad69ee84d22233aa6d976d5162dd336c816a'
+            or Path(record['knowledge']['grants']).resolve() != Path(runtime.SOURCE_EDGES_AUTHORIZATION['qualification_grants_path'])
+            or record['knowledge']['grants_sha256'] != runtime.SOURCE_EDGES_AUTHORIZATION['qualification_grants_sha256']
             or record['knowledge']['enterprise'] != 'gate-a-synthetic'
             or record['knowledge'].get('as_of') != '2026-10-20'
             or 'identity' not in record['knowledge']
@@ -438,8 +440,9 @@ def require_source_edges_capacity(root, receipt, code, expected_freeze=None):
                 for report in capacity['reports'] for kind in ('ordinary', 'corrections') for row in report[kind]]
         rows += [dict(row, measure_kind='ordinary') for row in capacity['additional_ordinary']]
         rows = [row for row in rows if row['scenario'].startswith('reachable')]
-        fields = ('case', 'phase', 'variant', 'scenario', 'anchor_profile', 'plan_family', 'measure_kind')
-        ids = lambda values: Counter(tuple(row.get(k) for k in fields) for row in values)
+        fields = ('case', 'phase', 'variant', 'scenario', 'anchor_profile', 'plan_family', 'measure_kind',
+                  'invalid_reference_path', 'diagnostic_paths', 'diagnostic_error_codes')
+        ids = lambda values: Counter(digest({k: row.get(k) for k in fields}) for row in values)
         required = [row for row in rows if not row.get('expected_contract_stop')]
         stops = [row for row in rows if row.get('expected_contract_stop')]
         if (ids(required) != ids(reference['required_results'])
