@@ -38522,5 +38522,20 @@
   "credentials_loaded": false,
   "original_ledger_accessed": false,
   "paid_authorized": false,
-  "semantic_acceptance": false
+  "semantic_acceptance": false,
+  "portable_normal_inputs": {
+    "archive": "docs/reports/gate_a_source_edges_qualification_inputs",
+    "archive_manifest_sha256": "369086910d4f41683b2f19b6efd28d304e306b3d8a5bb022810fec2b8f8dbf30",
+    "preparer": "docs/audits/prepare_source_edges_capacity_inputs.py",
+    "preparer_sha256": "dcc160b9aca5e86b4f14dd9b3cec764b7d2f979263a8f9b2227b52649be830a3",
+    "same_source_versions_and_knowledge_identities_verified": true,
+    "same_original_input_bytes_verified": true,
+    "full_capacity_rerun_on_relocated_paths": false,
+    "path_note": "Generated freeze paths and their file digests differ by checkout location; underlying source, rule, specification, corpus, grant and knowledge identities match the original run."
+  },
+  "portable_commands": [
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python docs/audits/prepare_source_edges_capacity_inputs.py --output /tmp/source-edges-capacity-freeze.json",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python docs/audits/gate_a_representation_capacity.py --representation shared-context-source-edges-v3 --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-capacity.json",
+    "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python docs/audits/gate_a_source_role_capacity.py --normal-freeze /tmp/source-edges-capacity-freeze.json --output /tmp/source-edges-role-capacity.json"
+  ]
 }

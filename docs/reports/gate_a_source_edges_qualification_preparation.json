@@ -89,5 +89,75 @@
   "paid_bailian_calls": 0,
   "credentials_loaded": false,
   "original_ledger_unchanged": true,
-  "limitations": "Isolated memory-disabled author and validator; no observed tool items. Does not prove absence of unknown provider context or semantic mistakes. READY concerns material quality only."
+  "limitations": "Isolated memory-disabled author and validator; no observed tool items. Does not prove absence of unknown provider context or semantic mistakes. READY concerns material quality only.",
+  "public_normal_input_archive": "docs/reports/gate_a_source_edges_qualification_inputs/README.md",
+  "sanitized_material_review": {
+    "initial_status": "NOT_READY",
+    "final_status": "READY",
+    "same_author_and_validator": true,
+    "case_unchanged": true,
+    "only_changed_items": [
+      "Q1",
+      "Q3",
+      "Q8"
+    ],
+    "all_other_items_unchanged": true,
+    "issue_closure": [
+      {
+        "item_id": "Q1",
+        "issue_category": "scope wording and supporting references",
+        "normal_source_refs": [
+          "R1",
+          "R6"
+        ],
+        "changed_fields": [
+          "material_failure_examples",
+          "normal_source_refs",
+          "required_meaning"
+        ],
+        "initial_item_sha256": "4a491c23bd15346987f411c276e1ae5632b6b6d5d96a3bd702578757172be4c2",
+        "revised_item_sha256": "e171b762f991764b92bbf295a2b8a9c84f2273ec8d5068a6bf90690ea296fc21",
+        "original_validator_recheck": "closed; no remaining material issues"
+      },
+      {
+        "item_id": "Q3",
+        "issue_category": "ambiguous wording about an unknown date",
+        "normal_source_refs": [
+          "R3"
+        ],
+        "changed_fields": [
+          "acceptable_equivalents",
+          "material_failure_examples",
+          "normal_source_refs",
+          "required_meaning"
+        ],
+        "initial_item_sha256": "cc2e0e14bd6907d384511626d16185445ac6f2ed0d99fcd99e57f1eb2907acc5",
+        "revised_item_sha256": "18957d3fb492d2506aab6bc2d51b3ed29c5710d67369fbb8e807a061d2e77ca1",
+        "original_validator_recheck": "closed; no remaining material issues"
+      },
+      {
+        "item_id": "Q8",
+        "issue_category": "responsibility, time and authorization coverage",
+        "normal_source_refs": [
+          "R7",
+          "R8"
+        ],
+        "changed_fields": [
+          "acceptable_equivalents",
+          "material_failure_examples",
+          "required_meaning"
+        ],
+        "initial_item_sha256": "89ea997fa7ef5d7e6d502c70cad6dbbd50b9bd33a3ebe39d2c10ad125810b667",
+        "revised_item_sha256": "b57ca0717c273db19a11be9c85d9880c290ae0b5f1448b7ce8f145227d828cca",
+        "original_validator_recheck": "closed; no remaining material issues"
+      }
+    ],
+    "host_only_records": [
+      ".local/gate-a-source-edges-qualification-20261115/validator-output.json",
+      ".local/gate-a-source-edges-qualification-20261115/validator-recheck-output.json",
+      ".local/gate-a-source-edges-qualification-20261115/host-rubric-initial.json",
+      ".local/gate-a-source-edges-qualification-20261115/host-rubric.json"
+    ],
+    "public_limit": "Scoring wording and raw evaluator messages remain host-only; this is a redacted closure record, not the full scoring rubric."
+  }
 }

@@ -1,0 +1,32 @@
+{
+  "classification": "NORMAL_INPUTS_FOR_OFFLINE_CAPACITY_ONLY",
+  "original_case_sha256": "0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec",
+  "files": {
+    "environment/catalog.json": "2d9fef4833e9ce62fc0ab2373eb63ec08c30c5c6290c8a860fdff3be7a1cd5e4",
+    "environment/conditions.json": "46ba51a1d8b1302fe5ab261eaf509ced167f0c65f5a2122f31dd7ccce3963986",
+    "environment/rules.json": "fb230c017e1ea9c8ba24cb8073f29c29b8fc094e9e136de0028644713d5bda00",
+    "environment/sources/dispatch.json": "24fa54143580b23a0a75a6b5c54dc21a0c992428520118cd0cf7779dd82b7f03",
+    "environment/sources/identities.json": "f5a3dfcf2237263c3d444c15ff92f7506e24e7cb37247621e30a10efa6d18028",
+    "environment/sources/inventory.json": "9b15dad0aea05eabea8a222c3704db4acb96db16de5dab3851e570fdaabc3529",
+    "environment/sources/orders.json": "5255ecb867a48e1e0439973e7e6f3c2fa17c50e9ec585d0fa712fe9662970a2a",
+    "environment/sources/production.json": "eba174ddd6ffd3ae56caba5a6c3f5000647acd50bfc7ddbc355bbf1e11c06aff",
+    "environment/sources/quality.json": "a3fe9398fd67c0e078f8fa9b52522a986aa3e0821a1cd611a89ddcd34cf54ab4",
+    "environment/specification.json": "0e9baddb29bd5e1a5e4d0edc06f1b5d76df237b43f29f222ffd3655f77da9c38",
+    "environment/manifest.json": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+    "case.json": "0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec",
+    "full/corpus.json": "9479f36a347bbfd57d2ea7b6672ab9eb9adbdc143845bcf2aa39a8eb1d6928cd",
+    "full/capacity-grants.json": "8c6dc168c109a0785edee5be7210407ce522cbd6d26d1659bb256a9b415a4722",
+    "qualification/corpus.json": "14ec8acbc85c8444ae08cc7dff78ad69ee84d22233aa6d976d5162dd336c816a",
+    "qualification/capacity-grants.json": "e7c2b4387ab500e28b057cbcecf3071908d38b5d5e2ffe1ee3bb98eaa77e94a5",
+    "qualification/runtime-denied-grants.json": "e710fdd9c011e92ca6898cd0a72cb3405de99b02b233227be4f4654f5ab8f5fb"
+  },
+  "full_source_version": "4597dddffd31cc9707469eed5357b0ab818121807999f87143ac92dc25c63de7",
+  "qualification_source_version": "6705b2494003f4f1b14d7ca02bc1d99073090392e0275f237a7b47c576ca0365",
+  "knowledge_identities": {
+    "full": "19ab208b94bdf2edbd84d6571cb1833fa67b62287a8f3e471931dc4f0c538f82",
+    "qualification": "7ef0211f466737781edfedd61e06a8d522ecc55897b6f9c8ce226142a996298c"
+  },
+  "no_rubric_no_gt_no_old_candidate_no_credentials": true,
+  "business_facts": "synthetic; public-source-derived alias identities/specifications retain original classification; no raw CSV or lineage files",
+  "paid_authorized": false
+}

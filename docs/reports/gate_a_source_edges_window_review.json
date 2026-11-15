@@ -1,0 +1,46 @@
+{
+  "status": "TWO_FINDINGS_FIXED_PENDING_REVIEW",
+  "reviewed_commit": "2e60588",
+  "native_review_session": "01a1dfca-3d98-7ed2-964e-c3a90b63158b",
+  "session_sha256": "909caf473b11ca6d816182267b23e3db3c3f3c73479341476f604ca6acf5ae06",
+  "result": {
+    "findings": [
+      {
+        "title": "[P2] 明确付费资格使用的知识库授权",
+        "body": "如果接线沿用准备收据锁定的 `grants.json`，资格会在首个请求前失败：`cloud_roles` 为空，而 [`load_knowledge()`](src/ada/cli_gate_a_priority.py#L188-L197) 会先按云端权限读取 `analysis-method`。本地只读检查确认，容量权限副本能通过，正式准备文件返回 `knowledge_not_available`。请在申请中明确获批后为哪些文档生成单独的付费权限清单，并要求在追加原账本前用该清单完成禁网预检；不要把容量副本当成付费授权。[AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md",
+          "line_range": {
+            "start": 46,
+            "end": 48
+          }
+        }
+      },
+      {
+        "title": "[P2] 给审批方提供可核验的资格准备证据",
+        "body": "没有作者工作区的复核者只能看到 `READY`、问题计数和文件摘要，无法核对初审问题如何闭合，也无法用报告里的命令复跑新案例容量检查：命令依赖未随提交提供的 `.local/.../capacity-freeze.json`。请提供获准复核者可访问的受控证据入口，或补充可核查的脱敏复核记录和可取得的容量输入；评分表仍应留在验收侧。[AGENTS.md:49–51](AGENTS.md#L49-L51)",
+        "confidence_score": 0.97,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md",
+          "line_range": {
+            "start": 17,
+            "end": 19
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "本提交不改运行代码，预算算术与现有请求调度一致。但作为付费审批材料，方案没有明确能通过启动预检的权限清单，也没有给仅能访问提交的复核者提供核验关键资格证据的途径。",
+    "overall_confidence_score": 0.95
+  },
+  "fixes": [
+    "Specify separate post-approval paid grant for only analysis-method and enterprise-rules; denied preparation grants unchanged; offline preflight before original ledger append",
+    "Publish exact normal capacity inputs, portable path rebinding script and redacted material-review closure; keep scoring text host-only"
+  ],
+  "original_ledger_unchanged": true,
+  "bailian_api_calls": 0,
+  "paid_authorized": false
+}
