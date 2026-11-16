@@ -1,0 +1,72 @@
+{
+  "status": "ORIGINAL_REVIEWER_CONFIRMED_NONBLOCKING_FOR_FIXED_HOST",
+  "formal_launch_pass": false,
+  "original_review": {
+    "reviewed_head": "c8eb503653127db94a575069b35c6f3f34d017f1",
+    "review_target": "d00df9febeb76dea155d2f6550ab17207f85844b",
+    "review_session_id": "01a1e1de-5d91-7a30-b244-c750bb266003",
+    "parent_session_id": "01a1e1de-59d5-7282-9425-788b7e67f235",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T02-00-09-01a1e1de-5d91-7a30-b244-c750bb266003.jsonl",
+    "review_rollout_sha256": "6b40ffa1460636daac64bab9272febf6d898f99e45cee1e99024b0f27bbb28d3",
+    "review_log_sha256": "594bc0ce9116be190b65bbded91a565b44595c27076991780d227b3af08ac636",
+    "findings": [
+      {
+        "title": "[P3] 校验账本副本的只读权限反例是否生效",
+        "body": "以能绕过 Unix 权限位的身份运行副本审计时（例如具备 `CAP_DAC_OVERRIDE` 的 Linux root），把日志目录设为 `0500` 不会阻止 SQLite 创建事务日志。此处仍要求登记必须失败，导致副本审计以 `expected_rejection_missing` 中止，无法生成收据。请先确认权限拒绝确实生效；否则明确将该反例标为未验证，而不是判定产品检查失败。[AGENTS.md:49–50](AGENTS.md#L49-L50)",
+        "confidence_score": 0.97,
+        "priority": 3,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_window_copy.py",
+          "line_range": {
+            "start": 225,
+            "end": 230
+          }
+        }
+      },
+      {
+        "title": "[P3] 将第八轮容量记录链接到对应版本的证据",
+        "body": "这段历史记录把逐项测量链接放在 `fb92a40` 的验证结果中，但该提交记录的原始报告 SHA-256 为 `9c5b1b30…`，链接文件第 3 行却是 v15 的 `3a2fe81c…`。当前 v15 启动校验不受影响，但接手者无法通过此链接复核第八轮测量。请链接对应版本的固定证据，或明确标注该链接只用于当前 v15。[AGENTS.md:49–51](AGENTS.md#L49-L51)",
+        "confidence_score": 0.99,
+        "priority": 3,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md",
+          "line_range": {
+            "start": 195,
+            "end": 195
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "副本审计会在权限位拒绝不生效的环境中误判，且一处历史容量链接仍指向不同版本。指定两棵树的差异 SHA-256 已核对一致，16 项定向测试通过；未执行真实启动门副本或付费流程。",
+    "overall_confidence_score": 0.96
+  },
+  "same_original_session": true,
+  "original_native_prefix_preserved": true,
+  "original_native_prefix_sha256": "6b40ffa1460636daac64bab9272febf6d898f99e45cee1e99024b0f27bbb28d3",
+  "followup_native_journal_sha256": "602d8e14f59dc0e2fb7f4fae14e42bcbb8b70db63a2f6a741bcaf6ac266b2841",
+  "followup_prompt_sha256": "595a1c595227b01329351f04e9a17b5ae3b32600a31c6a45b0184b89a50c361e",
+  "followup_log_sha256": "687fb0b5dcb6fb146eb45ffc267ec4b042a91cf32b55d96e52bf63cc28b1704e",
+  "original_reviewer_clarification": "**结论：两项均保留 P3，均不构成当前获批条件下的启动阻断。** 已只读确认 `c8eb503653127db94a575069b35c6f3f34d017f1` 对应原审查目标树。以下仅澄清原意见的适用范围，不改写原审查记录。\n\n1. **副本审计的权限反例：跨环境适用性限制。** 原问题在运行身份能绕过 `0500` 权限位时成立：SQLite 写入可能成功，审计脚本却预期它被拒绝，因而中止并不生成收据。当前获批环境是 macOS 普通用户（有效 UID 501），记录显示 `0500` 写入确实被拒绝；副本 17 的只读目录、连接和日志反例均得到预期拒绝，收据摘要与接线记录一致，原账本未变。因此，这项问题不削弱现有副本 17 证据，也不阻断固定宿主上的启动。**最小处置：**注明该反例要求运行身份不能绕过权限位；若以后在特权环境复跑，先确认拒绝生效，否则将该反例标为未验证。[宿主记录](../fortieth-fixed-host-context.json) · [副本 17 收据](../copy-17/receipt.json) · [审计脚本](docs/audits/gate_a_source_edges_window_copy.py#L220-L233)\n\n2. **第八轮容量链接：历史证据展示问题。** 旧记录的原始报告摘要是 `9c5b1b30…`，链接却打开 v15 摘要 `3a2fe81c…`，因此不能用它复核第八轮测量。当前启动门不读取这条历史链接，而是核对受审 Git 树里固定的 v15 原始报告摘要和实际执行冻结；我只读核对的 v15 文件摘要与记录一致。**最小处置：**把历史链接换成对应版本的固定证据，或明确标注现有链接仅用于当前 v15。不因这项文字问题重跑容量矩阵或改变授权绑定。[历史段落](docs/GATE_A_SOURCE_EDGES_WINDOW_EXECUTION.md#L195) · [v15 绑定记录](docs/reports/gate_a_source_edges_window_wiring.json#L657-L662) · [启动校验](src/ada/cli_gate_a_priority.py#L419-L445)\n\n本次只读取了相关代码和现有记录，未修改文件、未重跑副本、未启动真实或付费流程。这不是改后复审通过、真实启动门通过、语义资格 PASS 或付费授权。",
+  "fixed_host_evidence": {
+    "platform": "darwin",
+    "effective_uid": 501,
+    "actual_0500_write_denial": true,
+    "copy17_mode_cases": {
+      "registration_with_readonly_directory_rejected": "selection_successor_writable_run_journal_required",
+      "registration_with_actual_readonly_connection_rejected": "selection_successor_writable_run_journal_required",
+      "registration_with_readonly_journal_rejected_without_writing": "selection_successor_open_run_journal_required",
+      "historical_contexts_readonly": 14
+    },
+    "original_unchanged": true,
+    "model_api_calls": 0
+  },
+  "current_original_usage": [
+    424,
+    2272568,
+    1295399,
+    23296352
+  ],
+  "current_gate_incompatible": "Current verifier requires exactly one completed native turn, overall patch correct and empty findings. This genuine two-turn record is not eligible; no receipt fabricated.",
+  "new_bailian_requests": 0
+}

@@ -1,4 +1,9 @@
-"""Validate the actual approved transition on a fresh copy; no provider or Key."""
+"""Validate the actual approved transition on a fresh copy; no provider or Key.
+
+Permission-denial negatives assume the approved ordinary macOS user. They are
+not validated for identities that bypass mode bits; such environments need an
+effective-denial check before interpreting the negative as a product result.
+"""
 from pathlib import Path
 from contextlib import closing
 import argparse
