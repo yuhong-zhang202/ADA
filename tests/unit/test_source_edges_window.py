@@ -398,7 +398,7 @@ def native_review_home(tmp_path,monkeypatch):
 
 
 @pytest.mark.parametrize('revision,changed,include_trace,check_write_denial', [(revision, changed, False, False) for revision in (False,True)
-    for changed in (None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input',
+    for changed in (None, 'rubric_file', 'submitted_rubric', 'report_identity', 'revision_boolean', 'revision_float', 'native_input',
         'native_report', 'unfinished_new_turn', 'memory_on', 'extra_developer', 'account_prefix',
         'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed', 'unclaimed_session', 'other_claimed_session', 'launch_input_replaced', 'finished_log_changed', 'native_snapshot', 'journal_after_completion', 'completed_turn_changed', 'native_index_changed', 'native_journal_hardlink')] + [(True,'followup_model',False,False),(True,None,True,False),(True,'native_input',True,False),(True,'trace_substituted',True,False),(True,'wrong_original_session',False,False),(True,None,False,True)])
 def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, monkeypatch, changed, revision, include_trace, check_write_denial):
@@ -438,6 +438,8 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
     if changed=='submitted_rubric':prompt=prompt.replace(b'approved',b'retired')
     if changed=='trace_substituted':prompt=prompt.replace(b'software actual stage',b'changed stage')
     if changed=='report_identity':report['candidate_sha256']='different'
+    if changed=='revision_boolean':report['revision']=bool(report['revision'])
+    if changed=='revision_float':report['revision']=float(report['revision'])
     report.update(decision='PASS',unresolved=0,findings=[],disputes=[],assessment='software only')
     raw=json.dumps(report).encode()
     native=[dict(type='session_meta',payload=dict(id='software-native',source='exec',cwd=handoff.REVIEW_CWD,memory_mode='enabled' if changed=='memory_on' else 'disabled',base_instructions={'text':native_base})),

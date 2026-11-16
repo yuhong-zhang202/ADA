@@ -191,7 +191,7 @@ def verify(materials, packet, input_bytes, report_bytes, session_journal, *, pre
     if input_bytes != expected:
         raise ValueError('semantic_review_actual_input_changed')
     identity=json.loads(expected.decode()[len(PREFIX)+1:])['report_identity_fields_copy_exactly']
-    if any(report.get(k) != v for k,v in identity.items()):
+    if type(report.get('revision')) is not int or any(report.get(k) != v for k,v in identity.items()):
         raise ValueError('semantic_review_report_identity_changed')
     # Read the native app journal, not an operator-created copy of the prompt.
     sessions=private_sessions()
