@@ -229,17 +229,18 @@
     "scripts/priority_interface_preflight.py": "da0b92044efd6b1931e685ef0cfc39011877f38424ddfdc005bdd2843f7ca6b4"
   },
   "tests": {
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py tests/integration/test_gate_a_delivery.py::test_interrupted_execution_without_evidence_rejects_before_new_model_call -q",
-    "passed": 350,
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py tests/integration/test_gate_a_delivery.py::test_interrupted_execution_without_evidence_rejects_before_new_model_call --basetemp .local/gate-a-source-edges-window-20261115/uuid-freeze-regression-temp -q",
+    "passed": 460,
     "failed": 0,
-    "log_sha256": "9be94f50596a3a1ad9dbc9f80d260366f10f331a5ed50a97100ee7a0c81ad190",
-    "tested_commit": "dae30dcae3a51f99b9c5366c32eb8664bbe1703f",
-    "tested_tree": "902229ae97dbd0ec8f7a728c2326c5dcd2c6e4b9",
-    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_dae30dc.txt",
+    "log_sha256": "12c9e3f032b6c8509b13537bd6a8184880bab2677a59215f401ff6d53e3e2d32",
+    "tested_commit": "d0b8d3eb4e704f6c7dbc9a8690c25cd03417d2f4",
+    "tested_tree": "8e518b49f3ab5979d5510712590146ff54620e1d",
+    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_d0b8d3e.txt",
     "python": "3.12",
-    "jsonschema": "4.25.1"
+    "jsonschema": "4.25.1",
+    "skipped": 0
   },
-  "review_status": "THIRTYFIFTH_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "UUID_AND_FREEZE_PATH_FIX_TESTED_CAPACITY_COPY_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -379,7 +380,9 @@
     "Thirty-fifth: existing SQLite file-family boundary rejects any regular file with more than one hard link; actual temporary hard links to main/WAL/SHM/journal reject before input creation, claim or native invocation, preserving outside bytes.",
     "Thirty-sixth: native_journal rejects extra hard links before accepting a report or resuming a session. Actual temporary hard links reject before claim, native invocation and input/log creation; outside bytes remain unchanged.",
     "Thirty-sixth: isolate permission-denial test cases and skip only when actual os.access shows the test user bypasses requested mode bits. Normal launch coverage remains separate. On this ordinary macOS user all 136 affected checks passed with zero skips; Linux root execution was not performed.",
-    "Thirty-seventh: immutable host source_edges_pre_key reads only the fixed approved host-rubric file and compares its SHA-256 to the already pinned policy hash before returning permission to load Key. Missing/unreadable/changed files stop. Scoring bytes are neither returned nor added to ADA context; legacy entry unchanged. Actual file was read-only verified without printing its text; no model invocation."
+    "Thirty-seventh: immutable host source_edges_pre_key reads only the fixed approved host-rubric file and compares its SHA-256 to the already pinned policy hash before returning permission to load Key. Missing/unreadable/changed files stop. Scoring bytes are neither returned nor added to ADA context; legacy entry unchanged. Actual file was read-only verified without printing its text; no model invocation.",
+    "Thirty-eighth: _review_records requires canonical lowercase UUID syntax for host-only native session IDs before saving completion. Body/whitespace/uppercase reject; repeated canonical original session rejects; legacy reports unchanged.",
+    "Thirty-eighth: paid pre-key and host claim use one fixed SOURCE_EDGES_EXECUTION_FREEZE (launch-15); pre-key rejects another resolved path even with identical content. No new argument, workflow, retry or monitoring."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -792,7 +795,7 @@
     "copy_ledger_unchanged": true,
     "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-16 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "55a53af changes only host launch/verification, host tests and docs. Runtime exactly matches launch-14; reuse dae30dc, copy-16, pre-key v12 and capacity v14. Eighty-four host tests replace overlapping prior host tests, not cumulative.",
+  "capacity_and_copy_reused_reason": "Runtime receipt validation changed in d0b8d3e. Old v14/copy-16 retained as history; v15/copy-17 must complete before launch. No acceptance claim from unchanged business method.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -1080,6 +1083,17 @@
       "tested_commit": "e6ce7018674896c29e82ba97cf85ce93171b02eb",
       "tested_tree": "3bcf6519757f83827dcb49bd5a88b221cab55f8f",
       "public_log_path": "docs/reports/gate_a_source_edges_window_tests_e6ce701.txt",
+      "python": "3.12",
+      "jsonschema": "4.25.1"
+    },
+    {
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py tests/integration/test_gate_a_delivery.py::test_interrupted_execution_without_evidence_rejects_before_new_model_call -q",
+      "passed": 350,
+      "failed": 0,
+      "log_sha256": "9be94f50596a3a1ad9dbc9f80d260366f10f331a5ed50a97100ee7a0c81ad190",
+      "tested_commit": "dae30dcae3a51f99b9c5366c32eb8664bbe1703f",
+      "tested_tree": "902229ae97dbd0ec8f7a728c2326c5dcd2c6e4b9",
+      "public_log_path": "docs/reports/gate_a_source_edges_window_tests_dae30dc.txt",
       "python": "3.12",
       "jsonschema": "4.25.1"
     }
@@ -2908,5 +2922,53 @@
       "log_sha256": "2b620f2f6b5b2b4a3242b28220849e227983c5a380cc976d6d4188a9eaba1be2",
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_selection_launch_review.py --basetemp .local/gate-a-source-edges-window-20261115/host-rubric-launch-test-temp -q"
     }
-  ]
+  ],
+  "thirtyeighth_review": {
+    "reviewed_head": "10f44a5ba73cfde2c2a6d1f462515a0384aef140",
+    "review_target": "26286e1e8bc70fe6c9f039bd0598f18512a71d9b",
+    "review_session_id": "01a1e1c5-d0b9-78a3-adb8-5f437715d866",
+    "parent_session_id": "01a1e1c5-ce41-7592-a09b-198dfb39fb7f",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T01-33-20-01a1e1c5-d0b9-78a3-adb8-5f437715d866.jsonl",
+    "review_rollout_sha256": "36b12bc26e940a58068ae813bacd360883409d8fff0e35c66a9128b68a28b920",
+    "review_log_sha256": "aea133cb1f31af18716b0a40f1f5660c0946bfcd2d83d60776dcdd7993105698",
+    "findings": [
+      {
+        "title": "[P2] 校验原生会话 ID 后再保存盲评回执",
+        "body": "`_review_records()` 只要求 `session_id` 是非空字符串，却把它原样写入资格运行日志，并用它判断两份报告是否来自不同会话。我用合成回执确认，带换行的评分正文也能通过这项检查；给同一个会话 ID 误加尾部空格，也会被当成不同会话。请在写日志前要求原生客户端实际使用的规范 UUID，拒绝任意正文和非规范变体。[AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.99,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/src/ada/state/priority_admission.py",
+          "line_range": {
+            "start": 345,
+            "end": 351
+          }
+        }
+      },
+      {
+        "title": "[P2] 让付费资格和盲评交接使用同一执行冻结文件",
+        "body": "付费前检验证传入的 `--freeze`，但送审时 `claim_review()` 固定重开 `launch-14/freeze.json`。如果操作者用内容完全相同的另一份冻结文件通过前检，而固定路径上的文件已被移动或替换，唯一资格仍可能完成付费请求，却在送审前被拒绝，直至恢复该副本。请让盲评入口使用付费资格实际采用的冻结文件并复用账本摘要核验；如果路径本身必须固定，就在付费前检拒绝其他路径。[AGENTS.md:45](AGENTS.md#L45)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 287,
+            "end": 289
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "指定两棵 Git 树的差异 SHA-256 一致；17 项定向测试通过，v14 容量记录及原账本和副本的只读预检通过。盲评回执仍可保存非会话正文，且送审会另开一份付费前检未必核验过的冻结文件；未启动付费或真实盲评。",
+    "overall_confidence_score": 0.97
+  },
+  "pending_execution_evidence": {
+    "implementation_commit": "d0b8d3eb4e704f6c7dbc9a8690c25cd03417d2f4",
+    "freeze_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/launch-15/freeze.json",
+    "capacity": "v15 running; prior v14 is historical for this runtime change",
+    "copy": "copy-17 running; prior copy-16 is historical for this runtime change",
+    "paid_launch_allowed": false
+  },
+  "thirtyeighth_initial_test_note": "Targeted run: 47 passed, 1 failed because fixture expected approved instead of intentionally supplied approved-copy after the correct path rejection. Corrected test expectation; full 460-pass run follows. Initial log retained."
 }
