@@ -188,7 +188,16 @@ def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypat
         entry.source_edges_qualification(record)
 
 
-@pytest.mark.parametrize('already_started,stop,unit,resume', [
+@pytest.fixture
+def pre_key_rubric(tmp_path, monkeypatch):
+    from docs.audits import gate_a_selection_launch_source as launch
+    rubric=tmp_path/'host-rubric.json';rubric.write_bytes(b'SOFTWARE_PRIVATE_SCORING')
+    monkeypatch.setattr(launch,'SOURCE_EDGES_HOST_RUBRIC',rubric)
+    monkeypatch.setitem(p.SOURCE_EDGES_SUCCESSOR,'qualification_rubric_sha256',hashlib.sha256(rubric.read_bytes()).hexdigest())
+    return rubric
+
+
+@pytest.mark.parametrize('already_started,stop,unit,resume,rubric_state', [(*row,None) for row in [
     (False, None, p.QUALIFICATION, False), (True, None, p.QUALIFICATION, True),
     (False, 'source_edges_successor_original_ledger_changed', p.QUALIFICATION, False),
     (True, 'priority_historical_content_changed', p.QUALIFICATION, True),
@@ -198,8 +207,8 @@ def test_offline_grants_cannot_replace_the_new_paid_artifact(tmp_path, monkeypat
     (True, 'priority_qualification_incomplete', p.FULL, False), (True, None, p.FULL, False),
     (True, 'priority_existing_run_requires_resume', p.QUALIFICATION, False),
     (False, 'priority_resume_run_missing', p.QUALIFICATION, True),
-    (True, 'source_edges_paid_resume_stopped', p.QUALIFICATION, True)])
-def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, already_started, stop, unit, resume):
+    (True, 'source_edges_paid_resume_stopped', p.QUALIFICATION, True)]] + [(False,None,p.QUALIFICATION,False,state) for state in ('missing','changed','unreadable')])
+def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, pre_key_rubric, already_started, stop, unit, resume, rubric_state):
     from contextlib import contextmanager
     from ada.adapters.catalog import digest
     from docs.audits import gate_a_selection_launch_source as launch
@@ -233,7 +242,17 @@ def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, alr
     monkeypatch.setattr(entry, 'require_selection_review', check)
     plan = {'source_edges_successor': {'bridge': {'current_workflow_freeze': digest(approved)},
                                      'launch_review': {'reviewed_commit': 'a'*40}}} if already_started else {}
-    if stop:
+    if rubric_state:
+        import os
+        if rubric_state=='missing':pre_key_rubric.unlink()
+        elif rubric_state=='changed':pre_key_rubric.write_bytes(b'CHANGED_SCORING')
+        else:
+            pre_key_rubric.chmod(0)
+            if os.access(pre_key_rubric,os.R_OK):pytest.skip('test user bypasses rubric read denial')
+        expected={'missing':FileNotFoundError,'changed':ValueError,'unreadable':PermissionError}[rubric_state]
+        with pytest.raises(expected):
+            launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume)
+    elif stop:
         with pytest.raises(ValueError, match=stop):
             launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume)
     else:
@@ -308,7 +327,7 @@ def test_pre_key_rejects_different_actual_storage_paths(tmp_path, monkeypatch, c
     ({'stop_reason': 'TOOL_CONTRACT_OR_SYSTEM'}, True),
     ({'stop_reason': 'PAUSED_CHECKPOINT'}, False),
     ({'stop_reason': 'WAITING_INDEPENDENT_REQUIREMENT_REVIEW'}, False)])
-def test_pre_key_full_resume_stop_classification(tmp_path, monkeypatch, checkpoint, blocked):
+def test_pre_key_full_resume_stop_classification(tmp_path, monkeypatch, pre_key_rubric, checkpoint, blocked):
     from contextlib import contextmanager
     from ada import cli_gate_a
     from ada.adapters.catalog import digest

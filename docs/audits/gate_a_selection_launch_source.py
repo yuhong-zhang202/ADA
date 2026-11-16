@@ -9,7 +9,7 @@ Git and installed dependencies are trusted; concurrent host tampering is outside
 this task's boundary.
 """
 import argparse
-from hashlib import sha1
+from hashlib import sha1, sha256
 import json
 from pathlib import Path
 import subprocess
@@ -17,6 +17,7 @@ import sqlite3
 import sys
 
 ORIGINAL_LEDGER = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.local/gate-a-stage-issue30/gate-a-issue30.sqlite')
+SOURCE_EDGES_HOST_RUBRIC = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-qualification-20261115/host-rubric.json')
 
 
 def check(root, expected_head, reviewed_commit, *, source_edges=False):
@@ -88,6 +89,9 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
         review = require_selection_review(root, implementation(root), source_edges=True, freeze=freeze)
         if review['reviewed_commit'] != reviewed_commit:
             raise ValueError('launch_source_review_anchor_changed')
+    # Host-only prerequisite: compare bytes, never add scoring text to ADA context.
+    if sha256(SOURCE_EDGES_HOST_RUBRIC.read_bytes()).hexdigest() != policy.SOURCE_EDGES_SUCCESSOR['qualification_rubric_sha256']:
+        raise ValueError('source_edges_host_rubric_changed')
     return digest(freeze)
 
 
