@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "THIRTYFOURTH_FINDING_FIXED_AWAITING_DEDICATED_REVIEW",
+  "review_status": "THIRTYFIFTH_FINDINGS_OPEN",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -2710,5 +2710,45 @@
     "actual_directory_iteration_succeeded": true,
     "runtime_matches_launch14": true,
     "bailian_requests": 0
+  },
+  "thirtyfifth_review": {
+    "reviewed_head": "c7e7a5ac88f94c2e31e89880680b657c43dac34f",
+    "review_target": "5746a0d62335e2a43331d5209777c5c1d9f8a65f",
+    "review_session_id": "01a1e1a0-fa74-7431-8fca-cc6d5fcc9d5f",
+    "parent_session_id": "01a1e1a0-f900-7361-b52d-66eb7978127a",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T00-53-05-01a1e1a0-fa74-7431-8fca-cc6d5fcc9d5f.jsonl",
+    "review_rollout_sha256": "32003f410d8b84cddb67d3370beebfa7d16c2e9d88ee60cf0021a10e75c1eef5",
+    "review_log_sha256": "29e35ec51b3fa18bdbd37524450075d5ec6009063b522f0aab5640cfbe987593",
+    "findings": [
+      {
+        "title": "[P2] 领取盲评名额前重新核验来源和权限",
+        "body": "如果登记评审后、实际送审前，基础来源发生变更或知识读取权限被撤回，而 `case.json`、评分表和冻结日志未变，`claim_review()` 仍会放行。脚本会把冻结候选和材料提交给 Codex，并消耗不可重领的名额；ADA 随后登记报告时才会因来源或权限不符拒绝。请在领取前复用 ADA 的只读来源和权限核验，并覆盖登记后变更的场景。[批准方案第 28 行](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L28) · [AGENTS.md 第 72 行](AGENTS.md#L72)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 280,
+            "end": 286
+          }
+        }
+      },
+      {
+        "title": "[P2] 拒绝盲评 SQLite 文件的硬链接",
+        "body": "如果 `state_5.sqlite` 或其 WAL 在私有目录外还有可访问的硬链接，当前符号链接检查会放行，`.codex` 的 `0700` 也无法保护外部路径。原生索引已确认会保存首条用户消息，而本机索引及 WAL 的权限为 `0644`，因此这种配置可能暴露完整评分表和候选。我核对时这些文件均只有一个链接，未发现实际外泄。请在提交前对同一组 SQLite 文件拒绝多重硬链接，或验证文件本身仅属主可读。[索引存储证据](docs/reports/gate_a_source_edges_semantic_context.json#L134-L147) · [AGENTS.md 第 51 行](AGENTS.md#L51)",
+        "confidence_score": 0.93,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 158,
+            "end": 162
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "盲评入口仍可能在来源或权限变化后提交材料，也未覆盖 SQLite 硬链接带来的存储边界缺口。指定树差异的 SHA-256 一致，47 项定向测试通过，v14 容量证据和原账本的只读资格前置检查通过；未启动真实盲评或付费流程。",
+    "overall_confidence_score": 0.95
   }
 }
