@@ -321,6 +321,8 @@ def native_journal(session_id):
     matches=list(sessions.glob('**/rollout-*-'+session_id+'.jsonl'))
     if len(matches)!=1 or matches[0].resolve()!=path:
         raise ValueError('semantic_review_active_journal_ambiguous')
+    if path.stat().st_nlink!=1:
+        raise ValueError('semantic_review_native_journal_link')
     return path
 
 

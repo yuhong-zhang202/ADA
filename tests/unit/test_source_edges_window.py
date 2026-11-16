@@ -376,11 +376,11 @@ def native_review_home(tmp_path,monkeypatch):
     return register
 
 
-@pytest.mark.parametrize('revision,changed,include_trace', [(revision, changed, False) for revision in (False,True)
+@pytest.mark.parametrize('revision,changed,include_trace,check_write_denial', [(revision, changed, False, False) for revision in (False,True)
     for changed in (None, 'rubric_file', 'submitted_rubric', 'report_identity', 'native_input',
         'native_report', 'unfinished_new_turn', 'memory_on', 'extra_developer', 'account_prefix',
-        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed', 'unclaimed_session', 'other_claimed_session', 'launch_input_replaced', 'finished_log_changed', 'native_snapshot', 'journal_after_completion', 'completed_turn_changed', 'native_index_changed')] + [(True,'followup_model',False),(True,None,True),(True,'native_input',True),(True,'trace_substituted',True),(True,'wrong_original_session',False)])
-def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, monkeypatch, changed, revision, include_trace):
+        'environment_prefix', 'environment_cwd', 'context_cwd', 'missing_model', 'toolset_changed', 'unclaimed_session', 'other_claimed_session', 'launch_input_replaced', 'finished_log_changed', 'native_snapshot', 'journal_after_completion', 'completed_turn_changed', 'native_index_changed', 'native_journal_hardlink')] + [(True,'followup_model',False,False),(True,None,True,False),(True,'native_input',True,False),(True,'trace_substituted',True,False),(True,'wrong_original_session',False,False),(True,None,False,True)])
+def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, monkeypatch, changed, revision, include_trace, check_write_denial):
     import json
     from ada.adapters.catalog import digest
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
@@ -468,6 +468,9 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         completed=claim.with_suffix('.completed.json');value=json.loads(completed.read_text())
         value['turn_id']='another-turn';completed.write_text(json.dumps(value))
     if changed=='native_index_changed':native_review_home('software-native',journal.with_name('other.jsonl'))
+    if changed=='native_journal_hardlink':
+        external_journal=tmp_path/'outside-native-journal';handoff.os.link(journal,external_journal)
+        assert journal.stat().st_nlink==2
     if changed:
         with pytest.raises(ValueError):handoff.verify(tmp_path,packet,prompt,raw,journal,previous_report=previous,revision_basis=basis,include_trace=include_trace)
     else:
@@ -476,7 +479,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         assert receipt['actual_input_sha256']==hashlib.sha256(prompt).hexdigest()
         assert receipt['session_journal_sha256']==hashlib.sha256(journal.read_bytes()).hexdigest()
 
-    if revision and changed in (None,'wrong_original_session'):
+    if revision and changed in (None,'wrong_original_session','native_journal_hardlink'):
         import sys
         import os
         # Native first-turn verification is real; outgoing CLI/slot are isolated here.
@@ -484,6 +487,7 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         monkeypatch.setattr(handoff,'claim_review',lambda *args:submitted.append(args))
         monkeypatch.setattr(handoff,'finish_launch',lambda *args:None)
         journal.write_text('\n'.join(json.dumps(v) for v in native[:-4])+'\n')
+        if changed=='native_journal_hardlink':external_before=external_journal.read_bytes()
         (tmp_path/'packet.json').write_text(json.dumps(packet))
         (tmp_path/'previous.json').write_bytes(previous)
         (tmp_path/'basis.json').write_text(json.dumps(basis))
@@ -510,12 +514,14 @@ def test_host_semantic_handoff_checks_actual_input(tmp_path,native_review_home, 
         monkeypatch.setattr(sys,'argv',argv)
         if changed:
             with pytest.raises(ValueError):handoff.main()
-            assert not calls and not output.exists() and not log.exists()
-        else:
+            assert not submitted and not calls and not output.exists() and not log.exists()
+            if changed=='native_journal_hardlink':assert external_journal.read_bytes()==external_before
+        elif check_write_denial:
             journal.chmod(0o400)
+            if os.access(journal,os.W_OK):pytest.skip('test user bypasses write-denial mode bits')
             with pytest.raises(PermissionError,match='native_storage_unwritable'):handoff.main()
             assert not submitted and not calls and not output.exists() and not log.exists()
-            journal.chmod(0o600)
+        else:
             handoff.main()
             assert len(submitted)==1
             assert len(calls)==1 and calls[0][1]==output.read_bytes()
@@ -889,7 +895,9 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
         cwd=Path(handoff.REVIEW_CWD)
         if changed in {'cwd_missing','cwd_file','cwd_redirected'}:cwd.rmdir()
         if changed=='cwd_file':cwd.write_text('not a directory')
-        if changed=='cwd_inaccessible':cwd.chmod(0o600)
+        if changed=='cwd_inaccessible':
+            cwd.chmod(0o600)
+            if handoff.os.access(cwd,handoff.os.X_OK):pytest.skip('test user bypasses directory search denial')
         if changed=='cwd_redirected':
             outside=tmp_path/'other-cwd';outside.mkdir();cwd.symlink_to(outside,target_is_directory=True)
     if changed=='native_midnight_day_readonly':
@@ -900,8 +908,15 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
     if changed in {'native_day_readonly','native_midnight_day_readonly','native_calendar_file','native_day_unlistable'}:
         day=sessions/handoff.datetime.now(handoff.ZoneInfo('Europe/Berlin')).strftime('%Y/%m/%d')
         if changed=='native_calendar_file':day.parent.mkdir(parents=True);day.write_text('not a directory')
-        else:day.mkdir(parents=True);day.chmod(0o300 if changed=='native_day_unlistable' else 0o500)
-    if changed=='native_index_readonly':(tmp_path/'.codex/state_5.sqlite').chmod(0o400)
+        else:
+            day.mkdir(parents=True);day.chmod(0o300 if changed=='native_day_unlistable' else 0o500)
+            denied_mode=handoff.os.R_OK if changed=='native_day_unlistable' else handoff.os.W_OK
+            if handoff.os.access(day,denied_mode):
+                day.chmod(0o700)
+                pytest.skip('test user bypasses directory mode denial')
+    if changed=='native_index_readonly':
+        index=tmp_path/'.codex/state_5.sqlite';index.chmod(0o400)
+        if handoff.os.access(index,handoff.os.W_OK):pytest.skip('test user bypasses index write denial')
     if changed=='native_index_directory':
         index=tmp_path/'.codex/state_5.sqlite';index.unlink();index.mkdir()
     if changed.startswith('companion_'):
@@ -911,6 +926,8 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
         else:
             companion.write_bytes(b'software sqlite companion')
             companion.chmod(0o400 if fault=='readonly' else 0o200)
+            denied_mode=handoff.os.W_OK if fault=='readonly' else handoff.os.R_OK
+            if handoff.os.access(companion,denied_mode):pytest.skip('test user bypasses companion mode denial')
     if changed.startswith('hardlink_'):
         suffix={'hardlink_database':'','hardlink_wal':'-wal','hardlink_shm':'-shm','hardlink_journal':'-journal'}[changed]
         index=tmp_path/'.codex'/('state_5.sqlite'+suffix);index.unlink(missing_ok=True)
