@@ -18,6 +18,7 @@ import sys
 
 ORIGINAL_LEDGER = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.local/gate-a-stage-issue30/gate-a-issue30.sqlite')
 SOURCE_EDGES_HOST_RUBRIC = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-qualification-20261115/host-rubric.json')
+SOURCE_EDGES_EXECUTION_FREEZE = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/launch-15/freeze.json')
 
 
 def check(root, expected_head, reviewed_commit, *, source_edges=False):
@@ -80,6 +81,8 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
         if resume:
             checkpoint = contexts[unit]['store'].load() or {}
             require_source_edges_paid_resume(checkpoint, contexts[unit]['store'].events(), ledger=ledger)
+    if Path(freeze_path).resolve() != SOURCE_EDGES_EXECUTION_FREEZE.resolve():
+        raise ValueError('source_edges_launch_freeze_path_changed')
     if 'source_edges_successor' in plan:
         window = plan['source_edges_successor']
         if (digest(freeze) != window['bridge']['current_workflow_freeze']

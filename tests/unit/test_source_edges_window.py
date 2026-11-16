@@ -193,11 +193,12 @@ def pre_key_rubric(tmp_path, monkeypatch):
     from docs.audits import gate_a_selection_launch_source as launch
     rubric=tmp_path/'host-rubric.json';rubric.write_bytes(b'SOFTWARE_PRIVATE_SCORING')
     monkeypatch.setattr(launch,'SOURCE_EDGES_HOST_RUBRIC',rubric)
+    monkeypatch.setattr(launch,'SOURCE_EDGES_EXECUTION_FREEZE',Path('approved'))
     monkeypatch.setitem(p.SOURCE_EDGES_SUCCESSOR,'qualification_rubric_sha256',hashlib.sha256(rubric.read_bytes()).hexdigest())
     return rubric
 
 
-@pytest.mark.parametrize('already_started,stop,unit,resume,rubric_state', [(*row,None) for row in [
+@pytest.mark.parametrize('already_started,stop,unit,resume,host_change', [(*row,None) for row in [
     (False, None, p.QUALIFICATION, False), (True, None, p.QUALIFICATION, True),
     (False, 'source_edges_successor_original_ledger_changed', p.QUALIFICATION, False),
     (True, 'priority_historical_content_changed', p.QUALIFICATION, True),
@@ -207,8 +208,8 @@ def pre_key_rubric(tmp_path, monkeypatch):
     (True, 'priority_qualification_incomplete', p.FULL, False), (True, None, p.FULL, False),
     (True, 'priority_existing_run_requires_resume', p.QUALIFICATION, False),
     (False, 'priority_resume_run_missing', p.QUALIFICATION, True),
-    (True, 'source_edges_paid_resume_stopped', p.QUALIFICATION, True)]] + [(False,None,p.QUALIFICATION,False,state) for state in ('missing','changed','unreadable')])
-def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, pre_key_rubric, already_started, stop, unit, resume, rubric_state):
+    (True, 'source_edges_paid_resume_stopped', p.QUALIFICATION, True)]] + [(False,None,p.QUALIFICATION,False,state) for state in ('missing','changed','unreadable','freeze_path')])
+def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, pre_key_rubric, already_started, stop, unit, resume, host_change):
     from contextlib import contextmanager
     from ada.adapters.catalog import digest
     from docs.audits import gate_a_selection_launch_source as launch
@@ -224,7 +225,7 @@ def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, pre
                         'priority_existing_run_requires_resume', 'priority_resume_run_missing', 'source_edges_paid_resume_stopped'}: raise ValueError(stop)
         ledger=SimpleNamespace(plan={'priority_policy': {}}, db=SimpleNamespace(execute=lambda *a: SimpleNamespace(
             fetchone=lambda: (1,) if stop == 'priority_request_billing_pending' else None)))
-        yield ledger, approved if freeze == 'approved' else dict(approved, version='wrong'), {p.QUALIFICATION: {'store': SimpleNamespace(events=lambda: [], load=lambda: {'done': stop == 'source_edges_paid_resume_stopped',
+        yield ledger, approved if freeze in ('approved','approved-copy') else dict(approved, version='wrong'), {p.QUALIFICATION: {'store': SimpleNamespace(events=lambda: [], load=lambda: {'done': stop == 'source_edges_paid_resume_stopped',
             'stop_reason': 'INCOMPLETE_MODEL_nonrepairable_contract_error' if stop == 'source_edges_paid_resume_stopped' else None})}} if already_started else {}
     monkeypatch.setattr(entry, 'session', session)
     monkeypatch.setattr(entry, 'implementation', lambda root: {})
@@ -242,16 +243,16 @@ def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, pre
     monkeypatch.setattr(entry, 'require_selection_review', check)
     plan = {'source_edges_successor': {'bridge': {'current_workflow_freeze': digest(approved)},
                                      'launch_review': {'reviewed_commit': 'a'*40}}} if already_started else {}
-    if rubric_state:
+    if host_change:
         import os
-        if rubric_state=='missing':pre_key_rubric.unlink()
-        elif rubric_state=='changed':pre_key_rubric.write_bytes(b'CHANGED_SCORING')
-        else:
+        if host_change=='missing':pre_key_rubric.unlink()
+        elif host_change=='changed':pre_key_rubric.write_bytes(b'CHANGED_SCORING')
+        elif host_change=='unreadable':
             pre_key_rubric.chmod(0)
             if os.access(pre_key_rubric,os.R_OK):pytest.skip('test user bypasses rubric read denial')
-        expected={'missing':FileNotFoundError,'changed':ValueError,'unreadable':PermissionError}[rubric_state]
-        with pytest.raises(expected):
-            launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume)
+        expected={'missing':FileNotFoundError,'changed':ValueError,'unreadable':PermissionError,'freeze_path':ValueError}[host_change]
+        with pytest.raises(expected,match='source_edges_launch_freeze_path_changed' if host_change=='freeze_path' else None):
+            launch.source_edges_pre_key(tmp_path, 'approved-copy' if host_change=='freeze_path' else 'approved', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume)
     elif stop:
         with pytest.raises(ValueError, match=stop):
             launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume)
@@ -259,7 +260,7 @@ def test_pre_key_check_reuses_full_readonly_preflight(tmp_path, monkeypatch, pre
         assert launch.source_edges_pre_key(tmp_path, 'approved', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume) == digest(approved)
         with pytest.raises((ValueError, PermissionError)):
             launch.source_edges_pre_key(tmp_path, 'another-freeze', plan, 'a'*40, unit, runs=r.SELECTION_RUNS_DIRECTORY, resume=resume)
-    assert calls[0] == 'approved'
+    assert calls[0] == ('approved-copy' if host_change=='freeze_path' else 'approved')
 
 
 @pytest.mark.parametrize('changed', [None, 'parent_too_long', 'host_invalid', 'stop_outcome_missing'])
@@ -332,6 +333,7 @@ def test_pre_key_full_resume_stop_classification(tmp_path, monkeypatch, pre_key_
     from ada import cli_gate_a
     from ada.adapters.catalog import digest
     from docs.audits import gate_a_selection_launch_source as launch
+    monkeypatch.setattr(launch,'SOURCE_EDGES_EXECUTION_FREEZE',Path('unused'))
     freeze={'code': {}}
     plan={'priority_policy': {}, 'source_edges_successor': {
         'bridge': {'current_workflow_freeze': digest(freeze)}, 'launch_review': {'reviewed_commit': 'a'*40}}}
@@ -818,7 +820,7 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
         receipt=dict(authority='host_operator_verified_native_review_input',task_id=task,revision=0,
             packet_sha256=digest(packet),candidate_sha256=packet['candidate_sha256'],events_sha256=packet['events_sha256'],
             actual_rubric_sha256=packet['host_rubric_sha256'],report_sha256=report_sha,previous_report_sha256=None,
-            revision_basis_sha256=digest(None),report_summary_sha256=digest(summary),session_id='software-'+task,
+            revision_basis_sha256=digest(None),report_summary_sha256=digest(summary),session_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa'+('1' if task=='one' else '2'),
             actual_input_sha256='a'*64,session_journal_sha256='b'*64)
         store.append(identity,'priority_review_completed',dict(task_id=task,revision=0,started_event_id=event,
             packet_sha256=digest(packet),report_sha256=report_sha,report_summary=summary,

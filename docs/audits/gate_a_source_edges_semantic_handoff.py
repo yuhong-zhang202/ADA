@@ -20,6 +20,7 @@ import sqlite3
 from contextlib import closing
 from ada.state.readiness_store import ReadOnlyReadinessStore
 from ada.state.priority_delivery_runtime import SELECTION_RUNS_DIRECTORY
+from docs.audits.gate_a_selection_launch_source import SOURCE_EDGES_EXECUTION_FREEZE
 
 CASE_SHA256='0b065293258fd321517c06db669fe06c346d1cf8cc933185a4b526ad3c7afbec'
 RUBRIC_SHA256='3e58126d3102b182642d53fb7118dc8585c15a2e0ffed26431cc2c24fe7f67b2'
@@ -285,7 +286,7 @@ def claim_review(packet,task_id,previous_report,revision_basis,actual_input):
     revision=int(previous_report is not None)
     root=Path(__file__).resolve().parents[2]
     # Reuse ADA's read-only source/permission and frozen-candidate binding.
-    with entry.session(root,shared_stage(root),HOST_REVIEW_DIRECTORY/'launch-14/freeze.json',
+    with entry.session(root,shared_stage(root),SOURCE_EDGES_EXECUTION_FREEZE,
             SELECTION_RUNS_DIRECTORY) as (ledger,_,contexts):
         if digest(qualification_packet(ledger,read_only=True))!=digest(packet):
             raise ValueError('semantic_review_current_candidate_changed')

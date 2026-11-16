@@ -8,6 +8,7 @@ it cannot prove reviewer independence or semantic truth from two agreeing texts.
 import copy
 import hashlib
 import json
+import re
 
 from ada.adapters.catalog import digest
 from ada.domain.contracts import Action
@@ -345,7 +346,8 @@ def _review_records(packet,events):
                 if (not isinstance(receipt,dict)
                         or set(receipt) != set(expected) | {'session_id','actual_input_sha256','session_journal_sha256'}
                         or any(receipt.get(k)!=v for k,v in expected.items())
-                        or not isinstance(receipt.get('session_id'),str) or not receipt['session_id']
+                        or not isinstance(receipt.get('session_id'),str)
+                        or re.fullmatch(r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}',receipt['session_id']) is None
                         or any(not isinstance(receipt.get(k),str) or len(receipt[k])!=64
                             or any(c not in '0123456789abcdef' for c in receipt[k])
                             for k in ('actual_input_sha256','session_journal_sha256'))):

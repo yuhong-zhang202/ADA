@@ -287,7 +287,7 @@ def test_overall_judgment_without_issue_lists_requires_assessment_disposition(qu
     r.record_admission(ledger,'qualification')
 
 
-@pytest.mark.parametrize('variant',['pass','not_met','disputed','missing_receipt','changed_summary','wrong_rubric','recheck'])
+@pytest.mark.parametrize('variant',['pass','not_met','disputed','missing_receipt','changed_summary','wrong_rubric','recheck','session_body','session_space','session_uppercase','session_reused'])
 def test_host_only_reports_store_hashes_and_preserve_admission(qualified,monkeypatch,variant):
     """Real SQLite events, synthetic host reviews; no semantic/business claim."""
     ledger,case=qualified
@@ -310,17 +310,24 @@ def test_host_only_reports_store_hashes_and_preserve_admission(qualified,monkeyp
             actual_rubric_sha256=packet['host_rubric_sha256'],report_sha256=checksum,
             previous_report_sha256=previous,revision_basis_sha256=digest(basis),
             report_summary_sha256=digest(a.review_projection(report)),
-            session_id=task,actual_input_sha256='a'*64,session_journal_sha256='b'*64)
+            session_id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa'+('1' if task=='software-one' or variant=='session_reused' else '2'),actual_input_sha256='a'*64,session_journal_sha256='b'*64)
+        if variant=='session_body':receipt['session_id']=private+'\n'
+        if variant=='session_space':receipt['session_id']+=' '
+        if variant=='session_uppercase':receipt['session_id']=receipt['session_id'].upper()
         event=a.complete_review(ledger,task,raw,expected_report_sha256=checksum,
             input_receipt=None if variant=='missing_receipt' else receipt)
         assert a.complete_review(ledger,task,raw,expected_report_sha256=checksum,input_receipt=receipt)==event
         return raw,checksum
-    if variant in {'wrong_rubric','missing_receipt'}:
+    if variant in {'wrong_rubric','missing_receipt','session_body','session_space','session_uppercase'}:
         with pytest.raises(ValueError,match='review_rubric_changed|actual_input_receipt_required|summary_required'):
             complete('software-one','PASS')
         assert not any(e['kind']=='priority_review_completed' for e in case.store.events())
         return
     for task in ('software-one','software-two'):
+        if task=='software-two' and variant=='session_reused':
+            with pytest.raises(ValueError,match='session_changed_or_reused'):complete(task,'PASS')
+            assert len([e for e in case.store.events() if e['kind']=='priority_review_completed'])==1
+            return
         originals[task]=complete(task,'NOT_MET' if variant in {'not_met','recheck'} else 'PASS')
     if variant=='recheck':
         with pytest.raises(ValueError,match='not_met_or_disputed'):a.qualification_evidence(ledger)
@@ -384,7 +391,7 @@ def test_host_claim_rechecks_current_source_permission_and_candidate(qualified,t
     monkeypatch.setattr(cli_gate_a,'shared_stage',lambda root:ledger.directory)
     @contextmanager
     def existing_context(root,stage,freeze,runs,**kwargs):
-        assert stage==ledger.directory and freeze==claims/'launch-14/freeze.json'
+        assert stage==ledger.directory and freeze==handoff.SOURCE_EDGES_EXECUTION_FREEZE
         assert runs==case.store.directory.parent and not kwargs
         yield ledger,None,{p.QUALIFICATION:{'store':case.store}}
     monkeypatch.setattr(entry,'session',existing_context)
