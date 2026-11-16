@@ -376,7 +376,9 @@
     "Thirty-third: one NATIVE_INDEX_SUFFIXES tuple defines the fixed SQLite main/WAL/SHM/journal family for both symlink rejection and launch type/access checks. Existing files must be regular and readable/writable; absent files require the writable/searchable parent. Real temporary companion-directory/read-only/write-only cases stop before claim; normal read-write companions pass. No retry mechanism added.",
     "Thirty-fourth: the same destination-access check requires readable+writable files and readable+writable+searchable directories, matching both native writing and subsequent glob discovery. Real temporary day directory mode 0300 rejects before claim and output. No additional checking layer or retries.",
     "Thirty-fifth: claim_review reuses the existing read-only ADA session with the actual fixed launch-14 freeze and original stage/runs, then qualification_packet(read_only=True); it checks live source/knowledge grants, settled-candidate replay and exact packet before claiming. No new source validator or workflow.",
-    "Thirty-fifth: existing SQLite file-family boundary rejects any regular file with more than one hard link; actual temporary hard links to main/WAL/SHM/journal reject before input creation, claim or native invocation, preserving outside bytes."
+    "Thirty-fifth: existing SQLite file-family boundary rejects any regular file with more than one hard link; actual temporary hard links to main/WAL/SHM/journal reject before input creation, claim or native invocation, preserving outside bytes.",
+    "Thirty-sixth: native_journal rejects extra hard links before accepting a report or resuming a session. Actual temporary hard links reject before claim, native invocation and input/log creation; outside bytes remain unchanged.",
+    "Thirty-sixth: isolate permission-denial test cases and skip only when actual os.access shows the test user bypasses requested mode bits. Normal launch coverage remains separate. On this ordinary macOS user all 136 affected checks passed with zero skips; Linux root execution was not performed."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -1580,16 +1582,17 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "88dd312a5869a5bceb42009fdd69d11d5ea548dc",
-    "tested_tree": "e1514fd22140ee9160129a3e4dfa4a01cb5b20ad",
-    "passed": 133,
+    "tested_commit": "6724ed1a97fa0778c5101fced912dc05fa45c69b",
+    "tested_tree": "80f30f4b7c261b05aa0c160da0f2a9f140be6eb1",
+    "passed": 136,
     "deselected": 107,
     "failed": 0,
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_88dd312.txt",
-    "log_sha256": "b1cd4a354aa25a2f857cb66893bfbbed9ac77098c314ecf55399d5afe7422acf",
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/integration/test_priority_admission.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch or host_claim_rechecks' --basetemp .local/gate-a-source-edges-window-20261115/host-final-test-temp -q",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_6724ed1.txt",
+    "log_sha256": "c57493adea0dcd80beddcb6877691b06db858d8dd80c7c03e551abda045ff4ff",
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/integration/test_priority_admission.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch or host_claim_rechecks' --basetemp .local/gate-a-source-edges-window-20261115/host-journal-complete-test-temp -q",
     "overlaps_previous_tests_do_not_add": true,
-    "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
+    "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests.",
+    "skipped": 0
   },
   "current_host_permissions_checked": true,
   "nineteenth_review": {
@@ -2305,6 +2308,18 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
       "overlaps_previous_tests_do_not_add": true,
       "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
+    },
+    {
+      "tested_commit": "88dd312a5869a5bceb42009fdd69d11d5ea548dc",
+      "tested_tree": "e1514fd22140ee9160129a3e4dfa4a01cb5b20ad",
+      "passed": 133,
+      "deselected": 107,
+      "failed": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_88dd312.txt",
+      "log_sha256": "b1cd4a354aa25a2f857cb66893bfbbed9ac77098c314ecf55399d5afe7422acf",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/integration/test_priority_admission.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch or host_claim_rechecks' --basetemp .local/gate-a-source-edges-window-20261115/host-final-test-temp -q",
+      "overlaps_previous_tests_do_not_add": true,
+      "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
     }
   ],
   "twentyninth_review": {
@@ -2796,5 +2811,52 @@
       }
     ],
     "fixture_corrections": "Legacy software candidate given host-review identity without bypassing actual qualification_packet checks; only temporary source fixture made writable to simulate post-registration change. Earlier failures did not come from production calls."
+  },
+  "thirtysixth_review": {
+    "reviewed_head": "0aa37eb2b6d254ecbeeeeef58f17005cdb6f3890",
+    "review_target": "bfa8378bdf8dc1a365eb357999e850ac1ecd1a36",
+    "review_session_id": "01a1e1b0-9e43-7192-b8bd-131723d6a0f6",
+    "parent_session_id": "01a1e1b0-9b9a-7b41-a310-f24c65e95041",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T01-10-10-01a1e1b0-9e43-7192-b8bd-131723d6a0f6.jsonl",
+    "review_rollout_sha256": "afd5fd815f18e0044b83d8f272ab56c9f16ac2730d4dc3e154e02a1720bd38f2",
+    "review_log_sha256": "d1342bd399e52181f530a20dc244fb6a0b55d3475303fe06989749d68b4a1da1",
+    "findings": [
+      {
+        "title": "[P2] Reject hard-linked native journals before resuming a review",
+        "body": "If the original Codex journal has a hard link outside the private sessions directory, the resume path still accepts it: `native_journal()` checks the resolved path and matching filename, and the launch preflight checks only file type and access. The recorded native probe used a `0644` journal, so a readable external link would also expose the newly appended follow-up, which can contain the original assessment and the optional trace. Reject multiply linked journals before submitting a follow-up, as the launcher already does for the SQLite file family. No external link was observed on the probe journal. [AGENTS.md:51](AGENTS.md#L51)",
+        "confidence_score": 0.97,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 419,
+            "end": 425
+          }
+        }
+      },
+      {
+        "title": "[P3] Skip mode-bit denial cases when the test user bypasses them",
+        "body": "In a Linux test container running as root with `CAP_DAC_OVERRIDE`, changing the journal to `0400` does not make `os.access()` deny write access. This test then reaches the mocked launch instead of raising the expected `PermissionError`; the read-only and write-only fixtures later in the file have the same assumption. Skip just the permission-denial cases when the fixture's requested denial is not effective, so the tests still exercise real permissions for ordinary users.",
+        "confidence_score": 0.96,
+        "priority": 3,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/tests/unit/test_source_edges_window.py",
+          "line_range": {
+            "start": 515,
+            "end": 517
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "The exact diff SHA-256 matched, the v14 capacity evidence verified against the target tree, and 46 focused tests passed. The follow-up launcher still permits a conditional disclosure through a hard-linked native journal; no live review or paid run was started.",
+    "overall_confidence_score": 0.96
+  },
+  "thirtysixth_test_scope": {
+    "native_process": "software substitute",
+    "hardlink": "actual temporary filesystem link, report verification and follow-up submission paths",
+    "test_correction": "Initial 136-pass run did not enter follow-up branch for hardlink; condition corrected and affected suite rerun successfully. Earlier log retained locally.",
+    "production_runtime_changed": false,
+    "new_bailian_requests": 0
   }
 }
