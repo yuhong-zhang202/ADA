@@ -814,6 +814,16 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     claims=tmp_path/'claims';claims.mkdir(mode=0o700)
     monkeypatch.setattr(handoff,'SELECTION_RUNS_DIRECTORY',runs)
     monkeypatch.setattr(handoff,'HOST_REVIEW_DIRECTORY',claims)
+    from contextlib import contextmanager, closing
+    from ada.state import priority_admission as admission
+    from ada.state.readiness_store import ReadOnlyReadinessStore
+    @contextmanager
+    def current_session(*args,**kwargs):
+        assert not kwargs  # existing session defaults are read-only, no execute.
+        with closing(ReadOnlyReadinessStore(runs,packet['run_id'])) as current:
+            yield None,None,{p.QUALIFICATION:{'store':current}}
+    monkeypatch.setattr(entry,'session',current_session)
+    monkeypatch.setattr(admission,'qualification_packet',lambda ledger,*,read_only:packet if read_only else None)
     import sys
     (tmp_path/'.codex/sessions').mkdir(parents=True,mode=0o700)
     packet_file=tmp_path/'packet.json';packet_file.write_text(json.dumps(packet))
@@ -869,7 +879,7 @@ def test_host_launch_claim_uses_registered_slot_once_readonly(tmp_path,native_re
     assert database.read_bytes()==before
 
 
-@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal','cwd_missing','cwd_file','cwd_inaccessible','cwd_redirected','native_day_readonly','native_index_readonly','native_midnight_day_readonly','native_calendar_file','native_index_directory','native_day_unlistable'] + [f'companion_{suffix}_{fault}' for suffix in ('wal','shm','journal') for fault in ('directory','readonly','writeonly')])
+@pytest.mark.parametrize('changed',['account_changed','account_missing','account_override','account_public','client_changed','calendar_year','calendar_month','calendar_day','index_database','index_wal','index_shm','index_journal','cwd_missing','cwd_file','cwd_inaccessible','cwd_redirected','native_day_readonly','native_index_readonly','native_midnight_day_readonly','native_calendar_file','native_index_directory','native_day_unlistable','hardlink_database','hardlink_wal','hardlink_shm','hardlink_journal'] + [f'companion_{suffix}_{fault}' for suffix in ('wal','shm','journal') for fault in ('directory','readonly','writeonly')])
 def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim(tmp_path,native_review_home,monkeypatch,changed):
     import sys
     from docs.audits import gate_a_source_edges_semantic_handoff as handoff
@@ -901,6 +911,12 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
         else:
             companion.write_bytes(b'software sqlite companion')
             companion.chmod(0o400 if fault=='readonly' else 0o200)
+    if changed.startswith('hardlink_'):
+        suffix={'hardlink_database':'','hardlink_wal':'-wal','hardlink_shm':'-shm','hardlink_journal':'-journal'}[changed]
+        index=tmp_path/'.codex'/('state_5.sqlite'+suffix);index.unlink(missing_ok=True)
+        outside_link=tmp_path/'outside-linked-index';outside_link.write_bytes(b'unchanged linked software index')
+        handoff.os.link(outside_link,index)
+        assert index.stat().st_nlink==2
     if changed.startswith('index_'):
         suffix={'index_database':'','index_wal':'-wal','index_shm':'-shm','index_journal':'-journal'}[changed]
         index=tmp_path/'.codex'/('state_5.sqlite'+suffix);index.unlink(missing_ok=True)
@@ -933,6 +949,8 @@ def test_host_launch_rejects_changed_account_or_redirected_calendar_before_claim
         handoff.main()
     assert not claims and not calls and not output.exists() and not log.exists()
     if changed.startswith('index_'):assert outside_index.read_bytes()==b'unchanged external software index'
+    if changed.startswith('hardlink_'):assert outside_link.read_bytes()==b'unchanged linked software index'
+    if changed=='native_day_unlistable':day.chmod(0o700)  # Restore only this temporary test directory.
 
 
 @pytest.mark.parametrize('log_content,original',[(b'no startup identity',''),

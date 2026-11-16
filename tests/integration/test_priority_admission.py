@@ -360,3 +360,49 @@ def test_legacy_review_rejects_new_receipt_without_appending(qualified):
         a.complete_review(ledger,'legacy',b'{}',expected_report_sha256=hashlib.sha256(b'{}').hexdigest(),
                           input_receipt={'body':'PRIVATE_SCORING_BODY'})
     assert case.store.events()==before
+
+
+@pytest.mark.parametrize('changed',[None,'source','permission','packet'])
+def test_host_claim_rechecks_current_source_permission_and_candidate(qualified,tmp_path,monkeypatch,changed):
+    """Real source/grants/replay; outer session and host-rubric identity use software fixtures."""
+    from contextlib import contextmanager
+    from ada import cli_gate_a_priority as entry, cli_gate_a
+    from docs.audits import gate_a_source_edges_semantic_handoff as handoff
+    ledger,case=qualified
+    original_packet=a.qualification_packet
+    def current_packet(*args,**kwargs):
+        # Reuse the legacy software model candidate, but exercise the current
+        # host-review record shape without bypassing source/grants/replay checks.
+        return dict(original_packet(*args,**kwargs),host_rubric_sha256='f'*64)
+    monkeypatch.setattr(a,'qualification_packet',current_packet)
+    packet=a.qualification_packet(ledger)
+    a.begin_review(ledger,'source-bound-review')
+    before_events=copy.deepcopy(case.store.events());before_ledger=list(ledger.db.iterdump())
+    claims=tmp_path/'host-claims';claims.mkdir(mode=0o700)
+    monkeypatch.setattr(handoff,'HOST_REVIEW_DIRECTORY',claims)
+    monkeypatch.setattr(handoff,'SELECTION_RUNS_DIRECTORY',case.store.directory.parent)
+    monkeypatch.setattr(cli_gate_a,'shared_stage',lambda root:ledger.directory)
+    @contextmanager
+    def existing_context(root,stage,freeze,runs,**kwargs):
+        assert stage==ledger.directory and freeze==claims/'launch-14/freeze.json'
+        assert runs==case.store.directory.parent and not kwargs
+        yield ledger,None,{p.QUALIFICATION:{'store':case.store}}
+    monkeypatch.setattr(entry,'session',existing_context)
+    if changed=='source':
+        path=case.source.original.root/'specification.json'
+        value=json.loads(path.read_bytes());value['clauses'][0]['text']+=' changed after registration'
+        path.chmod(0o600)  # This is only the temporary software source fixture.
+        path.write_text(json.dumps(value))
+    if changed=='permission':
+        grants=json.loads(case.knowledge.grants_path.read_bytes())
+        for value in grants['documents'].values():value['cloud_roles']=[]
+        case.knowledge.grants_path.write_text(json.dumps(grants))
+    if changed=='packet':packet=copy.deepcopy(packet);packet['candidate_sha256']='0'*64
+    if changed:
+        with pytest.raises((ValueError,PermissionError),match='source_changed|knowledge_session_changed|current_candidate_changed'):
+            handoff.claim_review(packet,'source-bound-review',None,None,b'software-only input')
+        assert list(claims.iterdir())==[]
+    else:
+        claim=handoff.claim_review(packet,'source-bound-review',None,None,b'software-only input')
+        assert json.loads(claim.read_text())['packet_sha256']==digest(packet)
+    assert case.store.events()==before_events and list(ledger.db.iterdump())==before_ledger

@@ -158,7 +158,8 @@ def private_sessions():
     # The native account index also stores the first user message.
     private_directory(home)
     for suffix in NATIVE_INDEX_SUFFIXES:
-        if (home/('state_5.sqlite'+suffix)).is_symlink():
+        index=home/('state_5.sqlite'+suffix)
+        if index.is_symlink() or (index.is_file() and index.stat().st_nlink!=1):
             raise PermissionError('semantic_review_native_index_link')
     sessions=private_directory(home/'sessions')
     # Native journals use year/month/day folders. Reject redirected ancestors
@@ -277,10 +278,18 @@ def claim_review(packet,task_id,previous_report,revision_basis,actual_input):
     Only the private host claim is written. A failed/uncertain native launch keeps
     its claim; changing output names cannot authorize another attempt.
     """
-    from ada.state.priority_admission import _review_records
+    from ada import cli_gate_a_priority as entry
+    from ada.cli_gate_a import shared_stage
+    from ada.state.priority_admission import _review_records, qualification_packet
+    from ada.state.priority_delivery_budget import QUALIFICATION
     revision=int(previous_report is not None)
-    with closing(ReadOnlyReadinessStore(SELECTION_RUNS_DIRECTORY,packet['run_id'])) as store:
-        events=store.events()
+    root=Path(__file__).resolve().parents[2]
+    # Reuse ADA's read-only source/permission and frozen-candidate binding.
+    with entry.session(root,shared_stage(root),HOST_REVIEW_DIRECTORY/'launch-14/freeze.json',
+            SELECTION_RUNS_DIRECTORY) as (ledger,_,contexts):
+        if digest(qualification_packet(ledger,read_only=True))!=digest(packet):
+            raise ValueError('semantic_review_current_candidate_changed')
+        events=contexts[QUALIFICATION]['store'].events()
     _,_,pending=_review_records(packet,events)
     if (task_id,revision) not in pending:
         raise ValueError('semantic_review_registered_pending_slot_required')
