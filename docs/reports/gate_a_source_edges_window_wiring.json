@@ -240,7 +240,7 @@
     "jsonschema": "4.25.1",
     "skipped": 0
   },
-  "review_status": "UUID_AND_FREEZE_PATH_FIX_INTEGRATED_DEDICATED_REVIEW_PENDING",
+  "review_status": "HOST_REVISION_TYPE_AND_HISTORICAL_LINK_FIXED_DEDICATED_REVIEW_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -382,7 +382,9 @@
     "Thirty-sixth: isolate permission-denial test cases and skip only when actual os.access shows the test user bypasses requested mode bits. Normal launch coverage remains separate. On this ordinary macOS user all 136 affected checks passed with zero skips; Linux root execution was not performed.",
     "Thirty-seventh: immutable host source_edges_pre_key reads only the fixed approved host-rubric file and compares its SHA-256 to the already pinned policy hash before returning permission to load Key. Missing/unreadable/changed files stop. Scoring bytes are neither returned nor added to ADA context; legacy entry unchanged. Actual file was read-only verified without printing its text; no model invocation.",
     "Thirty-eighth: _review_records requires canonical lowercase UUID syntax for host-only native session IDs before saving completion. Body/whitespace/uppercase reject; repeated canonical original session rejects; legacy reports unchanged.",
-    "Thirty-eighth: paid pre-key and host claim use one fixed SOURCE_EDGES_EXECUTION_FREEZE (launch-15); pre-key rejects another resolved path even with identical content. No new argument, workflow, retry or monitoring."
+    "Thirty-eighth: paid pre-key and host claim use one fixed SOURCE_EDGES_EXECUTION_FREEZE (launch-15); pre-key rejects another resolved path even with identical content. No new argument, workflow, retry or monitoring.",
+    "Thirty-ninth: host verify requires revision to have exact integer type before comparing frozen identity, rejecting booleans and floats before issuing a receipt; initial and same-session follow-up tested.",
+    "Thirty-ninth: historical v14 per-route extract restored byte-for-byte from 4b6faf4 at a dedicated public archive path, with original canonical-content and raw-report hashes verified. Current v15 remains unchanged."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -795,7 +797,7 @@
     "copy_ledger_unchanged": true,
     "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-17 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "Runtime receipt validation changed in d0b8d3e; 460 related regressions, copy-17, pre-key v13 and launch-15/v15 matrix replace previous current evidence. Earlier artifacts retained, not added to counts.",
+  "capacity_and_copy_reused_reason": "9689362 only changes host report revision validation and affected tests; runtime matches launch-15 exactly. Keep d0b8d3e 460 runtime regressions, v15 capacity, copy-17 and pre-key v13; current 140 host tests replace overlapping older host checks.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -1597,14 +1599,14 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "6724ed1a97fa0778c5101fced912dc05fa45c69b",
-    "tested_tree": "80f30f4b7c261b05aa0c160da0f2a9f140be6eb1",
-    "passed": 136,
-    "deselected": 107,
+    "tested_commit": "96893627d55c35931801932133a077cba8942e56",
+    "tested_tree": "131e99ba29bc15c27657aef778c4854183d66287",
+    "passed": 140,
+    "deselected": 115,
     "failed": 0,
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_6724ed1.txt",
-    "log_sha256": "c57493adea0dcd80beddcb6877691b06db858d8dd80c7c03e551abda045ff4ff",
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/integration/test_priority_admission.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch or host_claim_rechecks' --basetemp .local/gate-a-source-edges-window-20261115/host-journal-complete-test-temp -q",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_9689362.txt",
+    "log_sha256": "4304353764a5dfd12e2eace51a137c146862c68cc292e9956da0d3cbef0b2689",
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/integration/test_priority_admission.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch or host_claim_rechecks' --basetemp .local/gate-a-source-edges-window-20261115/host-revision-type-test-temp -q",
     "overlaps_previous_tests_do_not_add": true,
     "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests.",
     "skipped": 0
@@ -2335,6 +2337,19 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/integration/test_priority_admission.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch or host_claim_rechecks' --basetemp .local/gate-a-source-edges-window-20261115/host-final-test-temp -q",
       "overlaps_previous_tests_do_not_add": true,
       "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
+    },
+    {
+      "tested_commit": "6724ed1a97fa0778c5101fced912dc05fa45c69b",
+      "tested_tree": "80f30f4b7c261b05aa0c160da0f2a9f140be6eb1",
+      "passed": 136,
+      "deselected": 107,
+      "failed": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_6724ed1.txt",
+      "log_sha256": "c57493adea0dcd80beddcb6877691b06db858d8dd80c7c03e551abda045ff4ff",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/integration/test_priority_admission.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch or host_claim_rechecks' --basetemp .local/gate-a-source-edges-window-20261115/host-journal-complete-test-temp -q",
+      "overlaps_previous_tests_do_not_add": true,
+      "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests.",
+      "skipped": 0
     }
   ],
   "twentyninth_review": {
@@ -3130,9 +3145,49 @@
       "model_api_calls": 0,
       "report_sha256": "7065f7c6dc5a02282e38e34ffdf20e3cd2dd58171025210e6ab612eda96bce50",
       "freeze_sha256": "6adb54cfd823863b43f10335582e0c152bcc976679d4f83521b950ec9906b531",
-      "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements.json",
+      "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements_v14.json",
       "extract_content_sha256": "2e4135c55ff17d48ff5497bd59fb6ecb1e80e8357c75be560c67525962c88298",
       "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v14.json"
     }
-  ]
+  ],
+  "thirtyninth_review": {
+    "reviewed_head": "3aad43e8be0b6101dd3bb84e92d7425ed59a5ac1",
+    "review_target": "5434148fee8bf3e4b2c20a81b26229f611ef85d8",
+    "review_session_id": "01a1e1d5-49b1-7cf0-8bb8-cc7a63435737",
+    "parent_session_id": "01a1e1d5-47c0-7e60-9385-b36aaaa606ba",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T01-50-14-01a1e1d5-49b1-7cf0-8bb8-cc7a63435737.jsonl",
+    "review_rollout_sha256": "710f9b57795bfe79ab62eb380d489a6b2c61ef11e65c2cca8cc40f02a49c8208",
+    "review_log_sha256": "56829c6a8572ca1b48af74f1d9fe1474b6991b9596e0e8c1a8d5bd91a5be79a7",
+    "findings": [
+      {
+        "title": "[P3] 签发盲评回执前严格核对报告轮次类型",
+        "body": "如果首轮报告把 `revision` 写成 `false`，或复核报告写成 `true`，`verify()` 会把它们分别视为 `0` 和 `1`，从而签发回执；但 `complete_review()` 调用的 `_revision()` 只接受整数，会拒绝登记（`src/ada/state/priority_admission.py:205–207,398`）。这不会放行完整运行，但会让操作者拿到无法使用的已核验回执。请在签发前复用同一轮次校验，或用区分 JSON 类型的方式比较身份字段。",
+        "confidence_score": 0.99,
+        "priority": 3,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_source_edges_semantic_handoff.py",
+          "line_range": {
+            "start": 193,
+            "end": 195
+          }
+        }
+      },
+      {
+        "title": "[P3] 将历史 v14 容量收据指向对应的逐项证据",
+        "body": "历史 v14 收据链接的公开文件实际是 v15 摘要，其原始报告 SHA-256 与 v14 收据不同（`docs/reports/gate_a_source_edges_paid_capacity_measurements.json:3–9`）。这不影响当前 v15 启动校验，但接手者无法通过该链接复核 v14 的逐项测量。请链接与收据摘要匹配的固定版本，或单独归档 v14 摘要。[AGENTS.md:51](AGENTS.md#L51)",
+        "confidence_score": 1.0,
+        "priority": 3,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/reports/gate_a_source_edges_window_wiring.json",
+          "line_range": {
+            "start": 3133,
+            "end": 3134
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "指定两棵 Git 树的差异 SHA-256 一致，重跑的 16 项定向测试通过。盲评宿主仍会为运行时明确拒绝的报告签发回执；未启动真实盲评或付费运行。",
+    "overall_confidence_score": 0.96
+  }
 }
