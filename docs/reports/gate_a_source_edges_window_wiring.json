@@ -239,7 +239,7 @@
     "python": "3.12",
     "jsonschema": "4.25.1"
   },
-  "review_status": "THIRTYFIFTH_FINDINGS_OPEN",
+  "review_status": "THIRTYFIFTH_FINDINGS_FIXED_AWAITING_DEDICATED_REVIEW",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -374,7 +374,9 @@
     "Thirty-second: correct the author UTC assumption using the actual pre-existing material-free native journal: 2026-11-15T23:04:25Z wrote under 2026/11/16 on the fixed Berlin host. Compute the destination in Europe/Berlin, independent of inherited TZ overrides; regression distinguishes writable previous UTC day from read-only actual local day.",
     "Thirty-second: require expected destination types before write-access checks: calendar/nearest ancestor must be a directory, an existing index or resumed journal must be a regular file. Writable wrong types reject before claim.",
     "Thirty-third: one NATIVE_INDEX_SUFFIXES tuple defines the fixed SQLite main/WAL/SHM/journal family for both symlink rejection and launch type/access checks. Existing files must be regular and readable/writable; absent files require the writable/searchable parent. Real temporary companion-directory/read-only/write-only cases stop before claim; normal read-write companions pass. No retry mechanism added.",
-    "Thirty-fourth: the same destination-access check requires readable+writable files and readable+writable+searchable directories, matching both native writing and subsequent glob discovery. Real temporary day directory mode 0300 rejects before claim and output. No additional checking layer or retries."
+    "Thirty-fourth: the same destination-access check requires readable+writable files and readable+writable+searchable directories, matching both native writing and subsequent glob discovery. Real temporary day directory mode 0300 rejects before claim and output. No additional checking layer or retries.",
+    "Thirty-fifth: claim_review reuses the existing read-only ADA session with the actual fixed launch-14 freeze and original stage/runs, then qualification_packet(read_only=True); it checks live source/knowledge grants, settled-candidate replay and exact packet before claiming. No new source validator or workflow.",
+    "Thirty-fifth: existing SQLite file-family boundary rejects any regular file with more than one hard link; actual temporary hard links to main/WAL/SHM/journal reject before input creation, claim or native invocation, preserving outside bytes."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -1578,14 +1580,14 @@
     }
   },
   "latest_host_tests": {
-    "tested_commit": "7016b307a0e6a3aeb2986b403fa8d625bac0f1a6",
-    "tested_tree": "dbc3ddc33e2738d718507ac7006269e51ebd0684",
-    "passed": 125,
-    "deselected": 66,
+    "tested_commit": "88dd312a5869a5bceb42009fdd69d11d5ea548dc",
+    "tested_tree": "e1514fd22140ee9160129a3e4dfa4a01cb5b20ad",
+    "passed": 133,
+    "deselected": 107,
     "failed": 0,
-    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_7016b30.txt",
-    "log_sha256": "567ac53c5e47f45f852da87eedee0c76fe8c8a3b24a9d37ee3954f12c2378ebc",
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+    "public_log_path": "docs/reports/gate_a_source_edges_host_tests_88dd312.txt",
+    "log_sha256": "b1cd4a354aa25a2f857cb66893bfbbed9ac77098c314ecf55399d5afe7422acf",
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/integration/test_priority_admission.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch or host_claim_rechecks' --basetemp .local/gate-a-source-edges-window-20261115/host-final-test-temp -q",
     "overlaps_previous_tests_do_not_add": true,
     "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
   },
@@ -2291,6 +2293,18 @@
       "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
       "overlaps_previous_tests_do_not_add": true,
       "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
+    },
+    {
+      "tested_commit": "7016b307a0e6a3aeb2986b403fa8d625bac0f1a6",
+      "tested_tree": "dbc3ddc33e2738d718507ac7006269e51ebd0684",
+      "passed": 125,
+      "deselected": 66,
+      "failed": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_host_tests_7016b30.txt",
+      "log_sha256": "567ac53c5e47f45f852da87eedee0c76fe8c8a3b24a9d37ee3954f12c2378ebc",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py -k 'host_semantic_handoff or host_review_cli or semantic_handoff_requires or native_directory_acl or review_input_rejects or native_home_override or semantic_trace or redacted_trace or host_launch' -q",
+      "overlaps_previous_tests_do_not_add": true,
+      "execution_note": "Tests ran on unchanged code/test bytes immediately before commit; native subprocess is a software substitute in these tests."
     }
   ],
   "twentyninth_review": {
@@ -2750,5 +2764,37 @@
     "overall_correctness": "patch is incorrect",
     "overall_explanation": "盲评入口仍可能在来源或权限变化后提交材料，也未覆盖 SQLite 硬链接带来的存储边界缺口。指定树差异的 SHA-256 一致，47 项定向测试通过，v14 容量证据和原账本的只读资格前置检查通过；未启动真实盲评或付费流程。",
     "overall_confidence_score": 0.95
+  },
+  "thirtyfifth_original_readonly_binding": {
+    "status": "ACTUAL_READ_ONLY_BINDING_REJECTED_NO_CURRENT_CANDIDATE",
+    "refusal": "priority_qualification_candidate_required",
+    "original_usage": [
+      424,
+      2272568,
+      1295399,
+      23296352
+    ],
+    "original_snapshot_matches_approved_prior": true,
+    "original_snapshot_unchanged": true,
+    "no_claim_written": true,
+    "model_invocations": 0,
+    "source_or_grants_modified": false,
+    "actual_index_hardlink_check_passed": true,
+    "earlier_observation": "Expected missing-run refusal was too specific; actual existing historical qualification has no accepted frozen candidate. The diagnostic assertion failed; product safely rejected before any claim.",
+    "meaning": "Actual session/load_freeze/source/permission path only; not a new candidate or semantic PASS"
+  },
+  "thirtyfifth_test_scope": {
+    "source_grants_candidate_integration": "Real temporary source/grant files, real SQLite candidate/replay; outer session context and host-rubric identity are software fixtures. Registration followed by source mutation/grant revocation/packet replacement rejects before claim; normal claim preserves ledger and events. No business acceptance.",
+    "initial_test_fixture_failures_retained": [
+      {
+        "path": ".local/gate-a-source-edges-window-20261115/thirtyfifth-source-binding-tests.log",
+        "sha256": "e25f07a575fb055ff212b519005b99b4a05cf2c02d45328cca1309288f3accd6"
+      },
+      {
+        "path": ".local/gate-a-source-edges-window-20261115/thirtyfifth-source-binding-final-tests.log",
+        "sha256": "814ee4fbef3557678858d2de8090ee970717bce549b63c33942922c4d6f4d9ae"
+      }
+    ],
+    "fixture_corrections": "Legacy software candidate given host-review identity without bypassing actual qualification_packet checks; only temporary source fixture made writable to simulate post-registration change. Earlier failures did not come from production calls."
   }
 }
