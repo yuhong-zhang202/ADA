@@ -378,7 +378,8 @@
     "Thirty-fifth: claim_review reuses the existing read-only ADA session with the actual fixed launch-14 freeze and original stage/runs, then qualification_packet(read_only=True); it checks live source/knowledge grants, settled-candidate replay and exact packet before claiming. No new source validator or workflow.",
     "Thirty-fifth: existing SQLite file-family boundary rejects any regular file with more than one hard link; actual temporary hard links to main/WAL/SHM/journal reject before input creation, claim or native invocation, preserving outside bytes.",
     "Thirty-sixth: native_journal rejects extra hard links before accepting a report or resuming a session. Actual temporary hard links reject before claim, native invocation and input/log creation; outside bytes remain unchanged.",
-    "Thirty-sixth: isolate permission-denial test cases and skip only when actual os.access shows the test user bypasses requested mode bits. Normal launch coverage remains separate. On this ordinary macOS user all 136 affected checks passed with zero skips; Linux root execution was not performed."
+    "Thirty-sixth: isolate permission-denial test cases and skip only when actual os.access shows the test user bypasses requested mode bits. Normal launch coverage remains separate. On this ordinary macOS user all 136 affected checks passed with zero skips; Linux root execution was not performed.",
+    "Thirty-seventh: immutable host source_edges_pre_key reads only the fixed approved host-rubric file and compares its SHA-256 to the already pinned policy hash before returning permission to load Key. Missing/unreadable/changed files stop. Scoring bytes are neither returned nor added to ADA context; legacy entry unchanged. Actual file was read-only verified without printing its text; no model invocation."
   ],
   "second_review": {
     "reviewed_head": "0e17f6f",
@@ -2489,8 +2490,8 @@
     "hard_cap_micros": 41000000,
     "new_model_api_calls": 0,
     "original_read_only": true,
-    "checked_at": "2026-11-16T00:05:31.555510+01:00",
-    "source_section": "千问Plus / 华北2（北京） / fixed qwen3.7-plus-2026-05-26"
+    "checked_at": "2026-11-16T01:26:05.651836+01:00",
+    "source_section": "千问Plus / 华北2（北京）, fixed qwen3.7-plus-2026-05-26 row: input 2, output 8 yuan per million, 0<Token<=256K"
   },
   "thirtieth_review": {
     "reviewed_head": "41e1926607ca09d72ee9634bcacd2e93c9f4acd8",
@@ -2858,5 +2859,54 @@
     "test_correction": "Initial 136-pass run did not enter follow-up branch for hardlink; condition corrected and affected suite rerun successfully. Earlier log retained locally.",
     "production_runtime_changed": false,
     "new_bailian_requests": 0
-  }
+  },
+  "thirtyseventh_review": {
+    "reviewed_head": "cd8bca0ca0070c3892e57b7dad7bfab923b0cef5",
+    "review_target": "3c141ba1108053e884f4f8402a9f77fc977f4e8e",
+    "review_session_id": "01a1e1be-08c2-7e80-bb1d-d8097421c5fe",
+    "parent_session_id": "01a1e1be-05f3-7a33-a96d-5bdb535c3601",
+    "review_rollout_path": "2026/11/16/rollout-2026-11-16T01-24-50-01a1e1be-08c2-7e80-bb1d-d8097421c5fe.jsonl",
+    "review_rollout_sha256": "ef110306d51ce31f8d175aff34b4500ec44ed182f0b3abcbdcce31504304268e",
+    "review_log_sha256": "7f3e100f4a9ab1903249999f539de1ad7e67491d033fb8d1f02530d3729ab696",
+    "findings": [
+      {
+        "title": "[P2] 在启动付费资格前核对宿主评分表",
+        "body": "如果获批的 `host-rubric.json` 在启动前被移走、无法读取或内容发生变化，当前前检仍可能放行：执行冻结只核对评分表的预期摘要，直到付费资格结束、宿主交接脚本 `prepare()` 读到实际文件时才会发现不符。这样唯一资格可能已经用了最多 7 次付费请求，却无法送审。请在宿主前检中核对指定评分文件的可读性和实际 SHA-256，只比较摘要，不把评分正文传入 ADA 或百炼。[批准方案](docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md#L48-L52) · [AGENTS.md](AGENTS.md#L72)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/review-tree/docs/audits/gate_a_selection_launch_source.py",
+          "line_range": {
+            "start": 87,
+            "end": 91
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "指定两棵树的差异 SHA-256 一致；47 项定向测试、v14 容量核验及原账本只读预检通过，另有 13 项测试因沙盒无可写临时目录未能执行。补丁仍可能在缺少有效评分表时消耗唯一付费资格；未启动真实评审或付费运行。",
+    "overall_confidence_score": 0.94
+  },
+  "thirtyseventh_pre_key_checks": [
+    {
+      "tested_commit": "0bfd5267b04e8245111acff2c80be6911180ed43",
+      "tested_tree": "76d968c0c5126739585e74c48f979221bedf2c45",
+      "passed": 24,
+      "failed": 0,
+      "skipped": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_prekey_tests_0bfd526.txt",
+      "log_sha256": "52943a4b122014b89a657ed21147681f398f928ab1edb4b13c04076e9b8cdb7b",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_source_edges_window.py tests/unit/test_selection_launch_review.py -k 'pre_key or launch_source' --basetemp .local/gate-a-source-edges-window-20261115/host-rubric-prekey-test-temp -q"
+    },
+    {
+      "tested_commit": "0bfd5267b04e8245111acff2c80be6911180ed43",
+      "tested_tree": "76d968c0c5126739585e74c48f979221bedf2c45",
+      "passed": 32,
+      "failed": 0,
+      "skipped": 0,
+      "public_log_path": "docs/reports/gate_a_source_edges_launch_tests_0bfd526.txt",
+      "log_sha256": "2b620f2f6b5b2b4a3242b28220849e227983c5a380cc976d6d4188a9eaba1be2",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_selection_launch_review.py --basetemp .local/gate-a-source-edges-window-20261115/host-rubric-launch-test-temp -q"
+    }
+  ]
 }
