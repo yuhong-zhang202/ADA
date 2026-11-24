@@ -6,8 +6,8 @@
   "prepared": {
     "status": "SOURCE_EDGES_SUCCESSOR_PREPARED_NOT_SENT",
     "model_api_calls": 0,
-    "freeze_sha256": "23cb7882100ec2a3235fab29fa97178e0205095639a4a1c98a231628b91b1b93",
-    "bridge_sha256": "314a2d0b588719bb6e9f02fc6d6ea73ad7b3a5b791ceb7968b0a0e1797d5433f",
+    "freeze_sha256": "6b03c7e83aa9a9463fd21590770de5ae02db03ba848a72575b429bc22ce80898",
+    "bridge_sha256": "59215fc37119e192b123b0646252640d19147798e62f03043fb799dda049a1ab",
     "historical_interfaces": 7,
     "max_stage_requests": 470,
     "max_stage_runs": 64
@@ -23,8 +23,8 @@
       1295419,
       23296532
     ],
-    "freeze_sha256": "23cb7882100ec2a3235fab29fa97178e0205095639a4a1c98a231628b91b1b93",
-    "bridge_sha256": "314a2d0b588719bb6e9f02fc6d6ea73ad7b3a5b791ceb7968b0a0e1797d5433f"
+    "freeze_sha256": "6b03c7e83aa9a9463fd21590770de5ae02db03ba848a72575b429bc22ce80898",
+    "bridge_sha256": "59215fc37119e192b123b0646252640d19147798e62f03043fb799dda049a1ab"
   },
   "future": {
     "protected_micros": 17525664,
@@ -38,7 +38,7 @@
     "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
     "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
   ],
-  "new_plan_sha256": "31a34730178a8de4394fe48f8fd1abddd4d1cf65cf2995cd051a29a70dddb777",
+  "new_plan_sha256": "e470a689b2c6d24847a095f007be0bb7be23a2ae4efba6b300574618684075f8",
   "semantic_pass": false,
   "old_semantic_reports": [
     "NOT_MET",
@@ -138,7 +138,7 @@
     "src/ada/agent/workflow.py": "4c04c6365c3fbae340eaa080225aa0eb3c4c7f485598b6035b0144c626b2c657",
     "src/ada/cli.py": "849958541cf3c0b42a62f684e66f6966539f9245590323670a14e984c7aeec9e",
     "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
-    "src/ada/cli_gate_a_priority.py": "7c0676d7455db92e204552e14799a37a5d4ad06cae2cca85a6ae4b5484ee6665",
+    "src/ada/cli_gate_a_priority.py": "f9447e4ea04fc7b4e9716f5500f70d27200bac23a3376fa7a822e74bd92116b6",
     "src/ada/cli_gate_a_recovery.py": "a6303f7a253ca2652a1a2f288eafde22679c1167d675cb80813dc700f0a8d313",
     "src/ada/cli_gate_a_recovery_run.py": "98508a433102edd6ac51fc8ad05d77f37462a1b36c910ef7a49c1173e302091f",
     "src/ada/cli_gate_a_review.py": "3f0d1eb0d7d8dff5716294bec90e4a73771aff6ba66c9602c7597195442bd601",
@@ -229,18 +229,18 @@
     "scripts/priority_interface_preflight.py": "da0b92044efd6b1931e685ef0cfc39011877f38424ddfdc005bdd2843f7ca6b4"
   },
   "tests": {
-    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py tests/integration/test_gate_a_delivery.py::test_interrupted_execution_without_evidence_rejects_before_new_model_call --basetemp .local/gate-a-source-edges-window-20261115/uuid-freeze-regression-temp -q",
-    "passed": 460,
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_representation_successor_budget.py tests/unit/test_representation_successor_entry.py tests/unit/test_selection_launch_review.py tests/unit/test_source_edges_window.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_admission.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_contract_repair_session.py tests/integration/test_gate_a_delivery.py::test_interrupted_execution_without_evidence_rejects_before_new_model_call --basetemp .local/gate-a-source-edges-window-20261115/closure-reviewed-runtime-tests -q",
+    "passed": 464,
     "failed": 0,
-    "log_sha256": "12c9e3f032b6c8509b13537bd6a8184880bab2677a59215f401ff6d53e3e2d32",
-    "tested_commit": "d0b8d3eb4e704f6c7dbc9a8690c25cd03417d2f4",
-    "tested_tree": "8e518b49f3ab5979d5510712590146ff54620e1d",
-    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_d0b8d3e.txt",
+    "log_sha256": "c81a44caf22707e621c664f990d5e5a1cba98f9bf579fccdab3af1b4f6a165d6",
+    "tested_commit": "250c1330619b45ff97852cea69a56e53d276a990",
+    "tested_tree": "dfc6982d2fdc6065842ea757d5fd2f02a1818af9",
+    "public_log_path": "docs/reports/gate_a_source_edges_window_tests_250c133.txt",
     "python": "3.12",
     "jsonschema": "4.25.1",
     "skipped": 0
   },
-  "review_status": "NONBLOCKING_FIXED_HOST_CONFIRMED_CURRENT_GATE_INCOMPATIBLE_PROPOSAL_PENDING",
+  "review_status": "ORIGINAL_REVIEW_FINAL_DIFF_PENDING",
   "paid_calls": 0,
   "credentials_loaded": false,
   "host_freeze_read_limit_bytes": 8388608,
@@ -490,8 +490,8 @@
       "overall_confidence_score": 0.98
     }
   },
-  "copy_audit_tested_commit": "d0b8d3eb4e704f6c7dbc9a8690c25cd03417d2f4",
-  "copy_audit_receipt_sha256": "f2c4d748799c608797e0a46231d526f2971cbe3b6e3061547fdc3c0504e568f9",
+  "copy_audit_tested_commit": "250c133",
+  "copy_audit_receipt_sha256": "d02e93fae998c50ffbad572e36f9fdb9ad2fbe4dc8e58664d32ec0646a65c096",
   "final_paid_grants_capacity": {
     "required_payload_count": 861,
     "status": "GO_OFFLINE_CAPACITY_ONLY",
@@ -655,11 +655,11 @@
       }
     ],
     "model_api_calls": 0,
-    "report_sha256": "3a2fe81cffdaaa7907e46c5e4b80018ed13cfa9cdaa66f358062baa816cb736b",
-    "freeze_sha256": "23cb7882100ec2a3235fab29fa97178e0205095639a4a1c98a231628b91b1b93",
+    "report_sha256": "b8ba6e38c8f1aa55c93ce6f2a39c637eb5f8af3344bd8e8a58cf6eaf208cac90",
+    "freeze_sha256": "6b03c7e83aa9a9463fd21590770de5ae02db03ba848a72575b429bc22ce80898",
     "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements.json",
-    "extract_content_sha256": "390bc4315b1808b55b19358381f260e693f244ba39f4151b77f17e781b931d71",
-    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v15.json"
+    "extract_content_sha256": "7f28cd4efbf8875312d9730be6bc58b65eb9da5beada1e744cd493cf3685a4b9",
+    "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v17.json"
   },
   "fourth_review": {
     "reviewed_head": "504bbb76ad81cbf0bb3acb5d512e5eea270177d7",
@@ -777,7 +777,7 @@
   "full_pre_key_check": {
     "status": "PASS_ACTUAL_FULL_READONLY_PREFLIGHT_ON_COPY",
     "scenarios": {
-      "unchanged": "23cb7882100ec2a3235fab29fa97178e0205095639a4a1c98a231628b91b1b93",
+      "unchanged": "6b03c7e83aa9a9463fd21590770de5ae02db03ba848a72575b429bc22ce80898",
       "new_unknown": "priority_new_or_changed_unknown",
       "changed_journal": "reference_successor_historical_records_changed",
       "new_pending": "priority_request_billing_pending",
@@ -795,9 +795,9 @@
     "credentials_loaded": false,
     "ledger_and_journal_mutations_in_memory_only": true,
     "copy_ledger_unchanged": true,
-    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-17 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
+    "method": "Actual source_edges_pre_key calls actual preflight/session; only fixed paths point to copy-18 and altered SQLite connections use in-memory backups; no preflight/review outcome mocked"
   },
-  "capacity_and_copy_reused_reason": "9689362 only changes host report revision validation and affected tests; runtime matches launch-15 exactly. Keep d0b8d3e 460 runtime regressions, v15 capacity, copy-17 and pre-key v13; current 140 host tests replace overlapping older host checks.",
+  "capacity_and_copy_reused_reason": "New launch-17 freeze, capacity matrix and copy-18 performed for 250c133.",
   "previous_pre_key_followup_tests": {
     "passed": 83,
     "failed": 0,
@@ -3148,6 +3148,175 @@
       "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements_v14.json",
       "extract_content_sha256": "2e4135c55ff17d48ff5497bd59fb6ecb1e80e8357c75be560c67525962c88298",
       "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v14.json"
+    },
+    {
+      "required_payload_count": 861,
+      "status": "GO_OFFLINE_CAPACITY_ONLY",
+      "expected_terminal_stops": 48,
+      "syntax_extremes": [
+        {
+          "case": "heterogeneous_frozen_domains:relation_critique",
+          "role": "ada",
+          "phase": "relation_critique",
+          "input_cap": 100000,
+          "wire_cap": 262144,
+          "envelope_sha256": "fed391e0f51ff53b8352fef76b917e2c2e0dd1e320eedc556add3d754f4e2e94",
+          "wire_bytes": 2603145,
+          "conservative_input_tokens": 1633958,
+          "payload_sha256": "82471ac54870d9e9e02b9428392c2db672cb0ba7d65bb48aab18fe79c4733b5f",
+          "ten_percent_margin": false,
+          "runtime_error": "input_projection_too_large",
+          "admitted": false,
+          "additional_context_removed": false,
+          "api_calls": 0,
+          "reference_policy": "requirement-anchors-v1",
+          "anchor_profile": "eight_anchors",
+          "wire_schema": {
+            "status": "RAN",
+            "version": "4.25.1",
+            "valid": true,
+            "error_paths": []
+          },
+          "complete_envelope_retained": true,
+          "scenario": "syntax_extreme"
+        },
+        {
+          "case": "maximum_text_frozen_domains:relation_critique",
+          "role": "ada",
+          "phase": "relation_critique",
+          "input_cap": 100000,
+          "wire_cap": 262144,
+          "envelope_sha256": "a59ab3bda5c5363b4d979907a10666f203f53f7a36c65a772d411160499faa97",
+          "wire_bytes": 4180025,
+          "conservative_input_tokens": 2508808,
+          "payload_sha256": "1e9f86a8219b412221197df5edd600200eafea0553aa1b47f49e0fd39db113e3",
+          "ten_percent_margin": false,
+          "runtime_error": "input_projection_too_large",
+          "admitted": false,
+          "additional_context_removed": false,
+          "api_calls": 0,
+          "reference_policy": "requirement-anchors-v1",
+          "anchor_profile": "eight_anchors",
+          "wire_schema": {
+            "status": "RAN",
+            "version": "4.25.1",
+            "valid": true,
+            "error_paths": []
+          },
+          "complete_envelope_retained": true,
+          "scenario": "syntax_extreme"
+        },
+        {
+          "case": "heterogeneous_frozen_domains:relation_repair",
+          "role": "ada",
+          "phase": "relation_repair",
+          "input_cap": 160000,
+          "wire_cap": 262144,
+          "envelope_sha256": "adf6341e63f7003b1585dfcd5903f8383b7ca812c7fc23c65dbf7050b2aaeb47",
+          "wire_bytes": 2488943,
+          "conservative_input_tokens": 1517425,
+          "payload_sha256": "a4a78aba73abec54d6e400ca8815cf24632b36f8ffa5386d50c1aeb18fd07e28",
+          "ten_percent_margin": false,
+          "runtime_error": "input_projection_too_large",
+          "admitted": false,
+          "additional_context_removed": false,
+          "api_calls": 0,
+          "reference_policy": "requirement-anchors-v1",
+          "anchor_profile": "eight_anchors",
+          "wire_schema": {
+            "status": "RAN",
+            "version": "4.25.1",
+            "valid": true,
+            "error_paths": []
+          },
+          "complete_envelope_retained": true,
+          "scenario": "syntax_extreme"
+        },
+        {
+          "case": "heterogeneous_frozen_domains:relation_mapping",
+          "role": "ada",
+          "phase": "relation_mapping",
+          "input_cap": 100000,
+          "wire_cap": 262144,
+          "envelope_sha256": "9afcff42369097128a4a9592bb101cd08b7951fbe6e28aa4306b7e2327676824",
+          "wire_bytes": 2484763,
+          "conservative_input_tokens": 1516023,
+          "payload_sha256": "7d05bd8527707775eb1e986485d118e46c1e8c91753cb104b81e19ab096e1715",
+          "ten_percent_margin": false,
+          "runtime_error": "input_projection_too_large",
+          "admitted": false,
+          "additional_context_removed": false,
+          "api_calls": 0,
+          "reference_policy": "requirement-anchors-v1",
+          "anchor_profile": "eight_anchors",
+          "wire_schema": {
+            "status": "RAN",
+            "version": "4.25.1",
+            "valid": true,
+            "error_paths": []
+          },
+          "complete_envelope_retained": true,
+          "scenario": "syntax_extreme"
+        },
+        {
+          "case": "maximum_text_frozen_domains:relation_repair",
+          "role": "ada",
+          "phase": "relation_repair",
+          "input_cap": 160000,
+          "wire_cap": 262144,
+          "envelope_sha256": "fcc8d1eda199de338b1d356b2e0ea8cf9d7c9d230835f0fe8c4ee82bfe97edb0",
+          "wire_bytes": 4241819,
+          "conservative_input_tokens": 2568271,
+          "payload_sha256": "c95b5c6c84b6aa1b0678f1a94078c0202e37516253a197341549f44a66e2d82c",
+          "ten_percent_margin": false,
+          "runtime_error": "input_projection_too_large",
+          "admitted": false,
+          "additional_context_removed": false,
+          "api_calls": 0,
+          "reference_policy": "requirement-anchors-v1",
+          "anchor_profile": "eight_anchors",
+          "wire_schema": {
+            "status": "RAN",
+            "version": "4.25.1",
+            "valid": true,
+            "error_paths": []
+          },
+          "complete_envelope_retained": true,
+          "scenario": "syntax_extreme"
+        },
+        {
+          "case": "maximum_text_frozen_domains:relation_mapping",
+          "role": "ada",
+          "phase": "relation_mapping",
+          "input_cap": 100000,
+          "wire_cap": 262144,
+          "envelope_sha256": "dedfd5149cf20110dd909068c1b47852dd76e629e42ad75589896681cff61a0e",
+          "wire_bytes": 4202415,
+          "conservative_input_tokens": 2531645,
+          "payload_sha256": "f07068cd9ba1fbf0beedc2e8ec730114897176c5455320af146b6b3705810ed8",
+          "ten_percent_margin": false,
+          "runtime_error": "input_projection_too_large",
+          "admitted": false,
+          "additional_context_removed": false,
+          "api_calls": 0,
+          "reference_policy": "requirement-anchors-v1",
+          "anchor_profile": "eight_anchors",
+          "wire_schema": {
+            "status": "RAN",
+            "version": "4.25.1",
+            "valid": true,
+            "error_paths": []
+          },
+          "complete_envelope_retained": true,
+          "scenario": "syntax_extreme"
+        }
+      ],
+      "model_api_calls": 0,
+      "report_sha256": "3a2fe81cffdaaa7907e46c5e4b80018ed13cfa9cdaa66f358062baa816cb736b",
+      "freeze_sha256": "23cb7882100ec2a3235fab29fa97178e0205095639a4a1c98a231628b91b1b93",
+      "public_per_route_extract": "docs/reports/gate_a_source_edges_paid_capacity_measurements.json",
+      "extract_content_sha256": "390bc4315b1808b55b19358381f260e693f244ba39f4151b77f17e781b931d71",
+      "authorized_host_raw_report": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v15.json"
     }
   ],
   "thirtyninth_review": {
@@ -3236,5 +3405,6 @@
     "same_original_session": true,
     "original_native_prefix_preserved": true,
     "formal_launch_pass": false
-  }
+  },
+  "host_client_restoration": "docs/reports/gate_a_review_client_restoration.json"
 }
