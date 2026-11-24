@@ -1,0 +1,35 @@
+{
+  "status": "PASS_CAPACITY_GATE",
+  "execution_freeze_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/launch-18/freeze.json",
+  "execution_freeze_sha256": "a650e0a421b088eeff2e0e6b235bd1074f4d020594bb30f3fecac7126568f171",
+  "capacity_report_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/paid-grants-capacity-final-v18.json",
+  "capacity_report_sha256": "ef2e42b96b40135196f0b005139e648faf8a896eff418bd376c1b1be6ae24934",
+  "reviewed_target_tree": "7eeaddf30450a04a61cc00c489aa3072175138e6",
+  "decision": "ORIGINAL_REVIEW_FINAL_DIFF_READY",
+  "final_reviewed_commit": "a9f011d917806d51e7c5b4e6c99790563d5d55e4",
+  "final_reviewed_tree": "432ea028428e47d3b3afc0db7e65cd4860b64723",
+  "reviewed_commit": "d00df9febeb76dea155d2f6550ab17207f85844b",
+  "reviewed_head": "c8eb503653127db94a575069b35c6f3f34d017f1",
+  "reviewed_base_tree": "73a4e993d507747b2b0fef45ee32e4cd4e1df9ba",
+  "reviewed_diff_sha256": "9f048865cf9e127f73d231805978965638b5dd6467d0dc37d3b3bb36f2644a66",
+  "reviewed_code_sha256": "27695404a89e8a4830f1826eb34f83f5118e2b757bb3b2a4cc766b545b58b5cc",
+  "review_session_id": "01a1e1de-5d91-7a30-b244-c750bb266003",
+  "review_rollout_path": "2026/11/16/rollout-2026-11-16T02-00-09-01a1e1de-5d91-7a30-b244-c750bb266003.jsonl",
+  "review_rollout_sha256": "5906185162e24bea3fa04c133b5358207db5c663ed70067b223b59ebfaec4eaa",
+  "proposal_sha256": "79a4dbbc532c9b6ddd371f65f5a3eb3231002142a22267e6e853a2bbb5ff8715",
+  "final_assessment": {
+    "decision": "READY",
+    "final_tree": "432ea028428e47d3b3afc0db7e65cd4860b64723",
+    "findings": [
+      {
+        "disposition": "NONBLOCKING",
+        "reason": "固定 macOS 普通用户环境下权限拒绝成立，脚本已注明适用限制。已实际核对副本20收据及只读前检，权限负例符合预期；原账本仍为424请求。特权身份下的跨环境限制不阻断本次执行范围。"
+      },
+      {
+        "disposition": "FIXED",
+        "reason": "第八轮已增加固定版本收据引用并明确不使用当前摘要复核旧测量。已核对完整差异及受影响路径：launch-18、v18容量报告的861个必要形态、副本20和最终代码绑定一致；原生日志前缀、最终输入及闭合校验正反软件夹具检查通过，未发现实质阻断或未决。READY仅为本次代码复核结论，不替代后续真实审查门副本验证、业务语义验收或付费授权。"
+      }
+    ]
+  },
+  "formal_acceptance": false
+}
