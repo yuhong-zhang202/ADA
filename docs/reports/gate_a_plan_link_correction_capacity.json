@@ -1,0 +1,72 @@
+{
+  "implementation_commit": "8cc3718",
+  "matrices": {
+    "plan-link-ordinary": {
+      "mandatory_route_capacity_status": "GO_OFFLINE_CAPACITY_ONLY",
+      "implementation_unchanged": true,
+      "required_payload_count": 861,
+      "expected_terminal_stops": 48,
+      "model_api_calls": 0,
+      "predeclared_manifest_sha256": "63ec96a143a4e2f97f2817dd27a1e4e7f121317ed4300922bd7983228c418dc4",
+      "raw_report_sha256": "530afa1dd0599d2ab4b1f0ef6220f4f86759323f99a8185087981e5a89b3f620",
+      "syntax_extremes_rejected": 6
+    },
+    "plan-link-capacity": {
+      "mandatory_route_capacity_status": "GO_OFFLINE_CAPACITY_ONLY",
+      "implementation_unchanged": true,
+      "required_payload_count": 861,
+      "expected_terminal_stops": 48,
+      "model_api_calls": 0,
+      "predeclared_manifest_sha256": "63ec96a143a4e2f97f2817dd27a1e4e7f121317ed4300922bd7983228c418dc4",
+      "raw_report_sha256": "564bc52411dc5de7ca6f6861ac9949ddf48c7b05b71a06edc4d6711be0ddeb04",
+      "syntax_extremes_rejected": 6
+    }
+  },
+  "new_branch": {
+    "rows": 72,
+    "all_admitted_and_host_validated": true,
+    "maxima": {
+      "raw_characters": 63599,
+      "feedback_bytes": 3198,
+      "wire_bytes": 135310,
+      "conservative_input_tokens": 106425
+    }
+  },
+  "ledger_read_only": {
+    "source_edges_appended": true,
+    "runs": 63,
+    "statuses": {
+      "SETTLED": {
+        "count": 423,
+        "reserve_micros": 117931768,
+        "settled_micros": 23037508
+      },
+      "UNKNOWN": {
+        "count": 2,
+        "reserve_micros": 303264,
+        "settled_micros": null
+      }
+    },
+    "recent_requests": [
+      [
+        "09a1badc398e4f19b1def6dda5a3f35f:ada:0",
+        "SETTLED",
+        2570,
+        4910,
+        44420,
+        null
+      ]
+    ],
+    "new_runs": [
+      "09a1badc398e4f19b1def6dda5a3f35f"
+    ]
+  },
+  "budget": {
+    "occupied_cny": "23.340772",
+    "unknown_included_cny": "0.303264",
+    "offline_cost_cny": "0",
+    "correction_maximum_cny_at_frozen_prices": "0.498384",
+    "shared_correction_slots": 1,
+    "new_paid_window": false
+  }
+}
