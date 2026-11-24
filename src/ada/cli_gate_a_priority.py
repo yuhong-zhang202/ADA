@@ -525,13 +525,13 @@ def require_selection_review(root, code, *, source_edges=False, freeze=None):
                      and v['payload'].get('type') == 'task_complete']
         closure = source_edges and receipt.get('decision') == 'ORIGINAL_REVIEW_FINAL_DIFF_READY'
         if closure:
-            # Exact authentic first two turns include the full review and the
-            # original reviewer's fixed-host clarification, before this change.
-            prefix_size = 2792328
+            # Bind the full review, clarification, blocked verdict and the
+            # original reviewer's read-only evidence probe before final review.
+            prefix_size = 3005039
             prefix = raw[:prefix_size]
-            if (hashlib.sha256(prefix).hexdigest() != '602d8e14f59dc0e2fb7f4fae14e42bcbb8b70db63a2f6a741bcaf6ac266b2841'
+            if (hashlib.sha256(prefix).hexdigest() != 'e13a7579664b2004d7e4272500d15802037f41f7b4ce143d08ea058e2dd46258'
                     or receipt['review_session_id'] != '01a1e1de-5d91-7a30-b244-c750bb266003'
-                    or len(completed) != 3):
+                    or len(completed) != 5):
                 raise ValueError('original_review_changed')
             final_commit = receipt['final_reviewed_commit']
             if not re.fullmatch(r'[0-9a-f]{40}', final_commit):
