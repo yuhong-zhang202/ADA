@@ -19,13 +19,14 @@ from typing import Callable, Iterable
 VERSION = 'contract-repair-v1'
 REFERENCE_KEYS_VERSION = 'contract-repair-reference-keys-v2'
 SOURCE_ROLES_VERSION = 'contract-repair-source-roles-v3'
+PLAN_LINK_VERSION = 'contract-repair-plan-links-v1'
 MAX_ERRORS = 32
 MAX_FEEDBACK_BYTES = 8192
 CLAIM_KEY = 'contract_repair_once'
 Path = tuple[str | int, ...]
 _CATEGORIES = ('structure', 'type', 'reference', 'global')
 _KEY_MODES = ('reference_key', 'source_role_key')
-_MODES = ('reference', 'insert_reference', 'wrap_singleton', 'unwrap_singleton', 'rename_key', *_KEY_MODES)
+_MODES = ('reference', 'insert_reference', 'wrap_singleton', 'unwrap_singleton', 'rename_key', 'select_operation_source', *_KEY_MODES)
 _MISSING = object()
 
 
@@ -136,6 +137,11 @@ class RepairTarget:
             if self.mode in _KEY_MODES and (not isinstance(self.path[-1], str)
                     or any(not isinstance(x, str) for x in self.values)):
                 raise ContractRepairError('reference_key_domain_required')
+        elif self.mode == 'select_operation_source':
+            if (len(self.values) != 1 or not isinstance(self.values[0], str)
+                    or len(self.path) != 3 or self.path[:2] != ('parameters', 'obligations')
+                    or type(self.path[2]) is not int or self.path[2] < 0):
+                raise ContractRepairError('invalid_source_obligation_target')
         elif self.values:
             raise ContractRepairError('unexpected_reference_domain')
         if self.mode == 'rename_key':
@@ -346,6 +352,9 @@ def prepare_plan(*, run_id, parent_request_id, parent_status, parent_raw,
     roles = any(target.mode == 'source_role_key' for target in targets)
     if keyed and allow_reference_keys is not True:
         raise ContractRepairError('reference_key_policy_required')
+    links = any(t.mode == 'select_operation_source' for t in targets)
+    if links and (not allow_source_roles or not all(t.mode == 'select_operation_source' for t in targets)):
+        raise ContractRepairError('plan_source_link_policy_required')
     if roles and allow_source_roles is not True:
         raise ContractRepairError('source_role_policy_required')
     _targets_valid(candidate, targets)
@@ -353,16 +362,16 @@ def prepare_plan(*, run_id, parent_request_id, parent_status, parent_raw,
                   parent_raw_sha256=_sha(parent_raw), candidate_json=_json(candidate),
                   snapshot_sha256=snapshot_sha256, feedback_json=report.feedback_json,
                   targets_json=_json([target.record() for target in targets]),
-                  version=SOURCE_ROLES_VERSION if roles else REFERENCE_KEYS_VERSION if keyed else VERSION)
+                  version=PLAN_LINK_VERSION if links else SOURCE_ROLES_VERSION if roles else REFERENCE_KEYS_VERSION if keyed else VERSION)
     return RepairPlan(**record, plan_sha256=_plan_hash(record))
 
 
 def _verify_plan(plan):
-    if (not isinstance(plan, RepairPlan) or plan.version not in (VERSION, REFERENCE_KEYS_VERSION, SOURCE_ROLES_VERSION)
+    if (not isinstance(plan, RepairPlan) or plan.version not in (VERSION, REFERENCE_KEYS_VERSION, SOURCE_ROLES_VERSION, PLAN_LINK_VERSION)
             or _plan_hash(plan.record()) != plan.plan_sha256):
         raise ContractRepairError('repair_plan_changed')
     modes = {row['mode'] for row in json.loads(plan.targets_json)}
-    expected = (SOURCE_ROLES_VERSION if 'source_role_key' in modes
+    expected = (PLAN_LINK_VERSION if modes == {'select_operation_source'} else SOURCE_ROLES_VERSION if 'source_role_key' in modes
                 else REFERENCE_KEYS_VERSION if 'reference_key' in modes else VERSION)
     if plan.version != expected:
         raise ContractRepairError('repair_key_version_mismatch')
@@ -422,6 +431,12 @@ def build_repair_payload(original_payload: dict, plan: RepairPlan):
                         '0/1 role. The result must admit a one-to-one role-preserving renaming of all unknown keys; '
                         'do not change any known key, its role, or the number of either role. '
                         'All unused IDs are admissible choices, not a business recommendation.')
+    if plan.version == PLAN_LINK_VERSION:
+        instruction += (' For each select_operation_source target, values[0] is its missing source ID. '
+                        'Use the original material to choose one or more existing operations. Only add this '
+                        'ID with integer 1 or change its 0 to 1 in those operations: basis.sources. '
+                        'Diagnostic indices start at zero. Coverage and basis lists are observations, not '
+                        'recommended or exclusive choices. Preserve every row and all other fields.')
     message = dict(contract_repair=plan.version, instruction=instruction,
                    original_candidate=json.loads(plan.candidate_json),
                    errors=json.loads(plan.feedback_json),
@@ -454,7 +469,18 @@ def validate_replacement(plan: RepairPlan, replacement_raw: str, *, claim: dict,
     for target in targets:
         old = _get(original, target.path)
         new = _get(replacement, target.path)
-        if target.mode in {'reference', 'insert_reference'}:
+        if target.mode == 'select_operation_source':
+            source, = target.values
+            selected = False
+            for i, op in enumerate(expected['parameters']['plan']['operations']):
+                path = ('parameters', 'plan', 'operations', i, 'basis', 'sources', source)
+                role = _get(replacement, path)
+                if type(role) is int and role == 1:
+                    op['basis']['sources'][source] = 1
+                    selected = True
+            if not selected:
+                raise ContractRepairError('operation_source_selection_required')
+        elif target.mode in {'reference', 'insert_reference'}:
             if new is _MISSING or _json(new) not in {_json(value) for value in target.values}:
                 raise ContractRepairError('replacement_reference_outside_public_domain')
             _set(expected, target.path, new)

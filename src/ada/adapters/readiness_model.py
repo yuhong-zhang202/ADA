@@ -672,7 +672,7 @@ class StageAccountedModel:
         def complete(candidate):
             host,receipt=interpret(json.dumps(candidate,ensure_ascii=False),binding,envelope,
                 request_id=request_id,audit_policy=self.audit_policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
-            return wire_diagnostics(host_validate(json.loads(host)),receipt,binding,candidate)
+            return wire_diagnostics(host_validate(json.loads(host)),receipt,binding,candidate,envelope=envelope)
         report=diagnose(value,schema,host_validate=complete,reference_policy=self.reference_policy,representation=representation)
         if not report.errors and not report.skipped_checks:
             if failure is not None:raise failure

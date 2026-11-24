@@ -386,7 +386,7 @@ def check_binding(bound, envelope):
     return active
 
 
-def wire_diagnostics(result, receipt, binding, wire_value=None):
+def wire_diagnostics(result, receipt, binding, wire_value=None, *, envelope=None):
     """Undo grouping first, then map the same leaf to its public short key."""
     from ada.adapters.mapping_representation import wire_diagnostics as ungroup
     from ada.adapters.contract_repair import ContractError, ErrorReport, report_errors
@@ -398,6 +398,28 @@ def wire_diagnostics(result, receipt, binding, wire_value=None):
     errors = []
     for error in original.errors:
         path = tuple(ALIASES.get(p, p) for p in error.path)
+        if (envelope is not None and selected_policy['version'] == SOURCE_EDGES_VERSION
+                and envelope['state']['phase'] == 'relation_plan' and not original.truncated
+                and error.rule == 'normal_source_obligation_required'
+                and path == ('parameters', 'obligations')):
+            from ada.adapters.contract_repair import RepairTarget
+            pars = wire_value['parameters']
+            ops = pars['plan']['operations']
+            for i, (source, row) in enumerate(zip(envelope['state']['normal_source_ids'],
+                                                  pars['obligations'], strict=True)):
+                if row['applicability'] != 'applies':
+                    continue
+                row_path = path + (i,)
+                if not any(row[k] for k in ('available', 'required', 'outputs')):
+                    errors.append(ContractError(row_path, 'missing_obligation_content',
+                        f'{source}: missing facts or outputs; business content cannot be repaired.', 'global'))
+                if not any(op['basis']['sources'].get(source) == 1 for op in ops):
+                    coverage = [j for j, op in enumerate(ops) if source in op['clause_refs']]
+                    basis = [j for j, op in enumerate(ops) if source in op['basis']['sources']]
+                    errors.append(ContractError(row_path, 'missing_selected_operation',
+                        f'{source}: no selected operation. Coverage indices={coverage}; basis indices={basis}.',
+                        'reference', RepairTarget(row_path, 'select_operation_source', (source,))))
+            continue
         target = replace(error.target, path=path) if error.target is not None else None
         if selected_policy['version'] in SELECTION_VERSIONS:
             if (selected_policy['version'] == SOURCE_EDGES_VERSION and len(error.path) >= 4

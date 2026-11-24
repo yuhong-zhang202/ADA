@@ -14,7 +14,12 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--normal-freeze', type=Path)
     parser.add_argument('--representation', choices=wire.VERSIONS, default=wire.VERSION)
+    parser.add_argument('--missing-plan-links', action='store_true')
     args = parser.parse_args()
+    from functools import partial
+    correction_rows = source.staged.reference.correction_rows
+    if args.missing_plan_links:
+        correction_rows = partial(correction_rows, missing_plan_links=True)
     staged = source.staged
     old_input, old_enrich = staged.staged_input, source.enrich
     def context(envelope, profile):
@@ -29,13 +34,13 @@ def main():
     argv = ['source-capacity', '--output', str(args.output)]
     if args.normal_freeze:
         argv += ['--normal-freeze', str(args.normal_freeze)]
-    with patch.object(staged, 'staged_input', context), patch.object(source, 'enrich', enrich), \
+    with patch.object(staged.reference, 'correction_rows', correction_rows), patch.object(staged, 'staged_input', context), patch.object(source, 'enrich', enrich), \
          patch.object(sys, 'argv', argv):
         status = source.main()
     # Keep the source matrix's results, counts, expected terminal stops and
     # syntax extremes verbatim; annotate which actual adapter they exercised.
     report = json.loads(args.output.read_text())
-    report.update(version='relation-representation-capacity-v1', **{wire.KEY: args.representation})
+    report.update(missing_plan_links=args.missing_plan_links, version='relation-representation-capacity-v1', **{wire.KEY: args.representation})
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     return status
 

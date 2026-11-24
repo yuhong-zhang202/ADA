@@ -145,7 +145,7 @@ def measure(envelope, knowledge, name, cap, *, profile):
     return result, model, payload, binding
 
 
-def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profile, target_count=1, correction_cap=190000):
+def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profile, target_count=1, correction_cap=190000, missing_plan_links=False):
     envelope = envelope_for_policy(envelope, profile)
     host_state = host_for_policy(host_state, profile, envelope['specification'])
     action = action_for_policy(action, envelope, profile)
@@ -162,7 +162,7 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
         raw, receipt = interpret(canonical(wire).decode(), binding, envelope, request_id=rid,
             audit_policy='action-audit-v2', mapping_policy='mapping-groups-v1', reference_policy=POLICY)
         result = validate_correction_candidate(json.loads(raw), host_state, envelope['specification'])
-        return wire_diagnostics(result, receipt, binding, wire)
+        return wire_diagnostics(result, receipt, binding, wire, envelope=envelope)
 
     diagnostic_policy = { 'representation': json.loads(binding.fields_json)[KEY]['version'] } if representation else {}
     base = diagnose(valid, schema, host_validate=full_validate, reference_policy=POLICY, **diagnostic_policy)
@@ -175,7 +175,15 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
     for variant, reason in inherited.REASONS.items():
         corrected = copy.deepcopy(valid)
         corrected['reason'] = reason
-        if selections:
+        if missing_plan_links and action['tool'] == 'plan_relations':
+            candidate = copy.deepcopy(corrected)
+            applicable = {source for source, row in zip(envelope['state']['normal_source_ids'],
+                candidate['parameters']['obligations'], strict=True) if row['applicability']=='applies'}
+            for op in candidate['parameters']['plan']['operations']:
+                for source in applicable.intersection(op['basis']['sources']):
+                    op['basis']['sources'][source] = 0
+            path = ('parameters', 'obligations')
+        elif selections:
             decoded = output_from_wire(corrected, envelope)
             invalid, path = mapping.invalid_candidate(decoded, action['tool'])
             if len(path) >= 2 and path[-2] in SELECTION_FIELDS:

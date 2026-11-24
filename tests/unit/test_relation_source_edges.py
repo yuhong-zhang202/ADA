@@ -243,3 +243,34 @@ def test_six_steps_keep_receipts_and_all_other_basis_sets_boolean():
     admit(state, action, VERSION)
     assert state['model_calls'] == 6 and state['stop_reason'] == 'RELATION_CANDIDATE_COMPLETE_NOT_ACCEPTED'
     assert not state.get('acceptance')
+
+
+def test_missing_plan_selection_can_be_promoted_but_missing_facts_cannot_be_repaired():
+    state, action = setup()
+    envelope, _, binding, value = projected(state, action)
+    source = envelope['state']['normal_source_ids'][0]
+    for op in value['parameters']['plan']['operations']:
+        if source in op['basis']['sources']:
+            op['basis']['sources'][source] = 0
+
+    def check(candidate):
+        host = diagnose_references(Action(**expand(candidate, envelope, binding)), state, spec())
+        return wire.wire_diagnostics(host, None, binding, candidate, envelope=envelope)
+
+    report = check(value)
+    assert [(e.code, e.target.values) for e in report.errors] == [('missing_selected_operation', (source,))]
+    kwargs = dict(run_id='offline', parent_request_id='parent', parent_status='SETTLED',
+                  parent_raw=canonical(value).decode(), snapshot_sha256=digest(envelope), report=report)
+    with pytest.raises(ContractRepairError, match='plan_source_link_policy_required'):
+        prepare_plan(**kwargs)
+    plan = prepare_plan(**kwargs, allow_source_roles=True)
+    fixed = copy.deepcopy(value)
+    fixed['parameters']['plan']['operations'][0]['basis']['sources'][source] = 1
+    assert validate_replacement(plan, canonical(fixed).decode(), claim=claim_once({},plan)[CLAIM_KEY],
+                                current_snapshot_sha256=digest(envelope), full_validate=check) == fixed
+    for k in ('available','required','outputs'):
+        value['parameters']['obligations'][0][k] = []
+    mixed = check(value)
+    assert {e.code for e in mixed.errors} == {'missing_selected_operation','missing_obligation_content'}
+    with pytest.raises(ContractRepairError, match='nonrepairable_contract_error'):
+        prepare_plan(**dict(kwargs, parent_raw=canonical(value).decode(), report=mixed), allow_source_roles=True)
