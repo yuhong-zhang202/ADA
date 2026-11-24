@@ -1,0 +1,109 @@
+{
+  "baseline": {
+    "runs": 63,
+    "requests": 425,
+    "input_tokens": 2275138,
+    "output_tokens": 1300309,
+    "occupied_micros": 23340772,
+    "plan_sha256": "8ebf19dcb68b9bfd7278b6852a58b07a93252512e97b070a77d4ee4ae908f769",
+    "ledger_fingerprint": "4f184746af98e41dfd48fe1808f39810444087e74783ce437aac34f0ea043944",
+    "unknowns": [
+      {
+        "id": "1d777451f3774261a53707a6ef0511d8:ada:0",
+        "status": "UNKNOWN",
+        "reserve_cost": 114768,
+        "actual_cost": null,
+        "error": "timeout_unknown"
+      },
+      {
+        "id": "3301180a21464a029e8046ff6256359d:ada:9",
+        "status": "UNKNOWN",
+        "reserve_cost": 188496,
+        "actual_cost": null,
+        "error": "http_failure"
+      }
+    ]
+  },
+  "windows": {
+    "priority-qualification": {
+      "ordinary_input_caps": [
+        20000,
+        100000,
+        120000,
+        100000,
+        160000,
+        100000
+      ],
+      "correction_input_cap": 200000,
+      "max_requests": 7,
+      "input_tokens": 800000,
+      "output_tokens": 86086,
+      "cost_micros": 2288688
+    },
+    "priority-full-eight": {
+      "ordinary_input_caps": [
+        20000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        100000,
+        160000,
+        100000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000
+      ],
+      "correction_input_cap": 200000,
+      "max_requests": 39,
+      "input_tokens": 5700000,
+      "output_tokens": 479622,
+      "cost_micros": 15236976
+    }
+  },
+  "additional_micros": 17525664,
+  "worst_micros": 40866436,
+  "headroom_micros": 133564,
+  "maximum_absolute_requests": 471,
+  "maximum_absolute_runs": 65,
+  "maximum_absolute_input": 8775138,
+  "maximum_absolute_output": 1866017,
+  "checked": "2026-11-24",
+  "status": "PROPOSAL_ONLY",
+  "pricing": {
+    "region": "cn-beijing",
+    "model": "qwen3.7-plus-2026-05-26",
+    "max_input_per_call": 200000,
+    "cny_per_million_input": 2,
+    "cny_per_million_output": 8,
+    "url": "https://help.aliyun.com/zh/model-studio/model-pricing"
+  },
+  "verified_against_original_priority_policy": true
+}

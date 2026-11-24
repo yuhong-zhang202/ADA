@@ -1,0 +1,88 @@
+{
+  "status": "READY_MATERIALS_ONLY",
+  "case_id": "plan-link-independent-20261124",
+  "case_sha256": "03fe0616ad92eb06b0a585e4b01712bfa55135172b1d329dbef887f460de9a86",
+  "case_bytes": 3479,
+  "host_rubric_sha256": "7ac6721746cd793aab802001ba96fae2d995182109e3f76d62b41dde35f0e217",
+  "initial_rubric_sha256": "dc692100a952cff7a5eccafbf3c9d4790934a36ffcabf5306cff75013e895880",
+  "intermediate_rubric_sha256": "06f3dc9f5a3b64378dbc5a64ef9ba6eebbafd3b9899297aefbd3c982e86ebc33",
+  "host_only_local_directory": ".local/gate-a-plan-link-20261124",
+  "host_only_rubric_filename": "host-rubric-frozen.json",
+  "case_unchanged": true,
+  "candidate_exists": false,
+  "author_and_validators_isolated": true,
+  "historical_cases_supplied": false,
+  "sessions": [
+    {
+      "role": "author",
+      "session": "01a20f93-29aa-7d40-9289-5c4d9d582220",
+      "prompt_sha256": "abc095442c4c866a55555893bd8ab0fc0f95d35800087b634fa06e41f301cc43",
+      "output_sha256": "8cf40a0045634a893ba35d869e1b7faa82cc6c20e2e1a2228a6526c1446bb1c0",
+      "events_sha256": "430430a601d3cdfc720a888781980808af70c8f2d52d59312b49c5a81fa88764",
+      "tool_calls": 0
+    },
+    {
+      "role": "validator",
+      "session": "01a20f94-23b6-7920-9dfb-4c7bcec1d174",
+      "prompt_sha256": "563459b1e14478ce7120acecf7840c16ff71b17f7ba4e917655c84cdc96fc6c8",
+      "output_sha256": "19298fc13771cf096452d18c2365c3b6018aac9b1a4c29f51ca9be752cd5fb67",
+      "events_sha256": "bf69d4117634159d0c10886ab04867d6ef0e0cdb1ac3d6e197035e6407c10993",
+      "tool_calls": 0
+    },
+    {
+      "role": "revision",
+      "session": "01a20f94-db4b-7a92-b14d-0e532a8ec384",
+      "prompt_sha256": "1852ee996d482a3b3a64aac928d851f81a30eb77c9b490e6fcf00fbeb8adebe7",
+      "output_sha256": "57c43f7cdfd272914edb6cb6eb58efcab87acbd41bb75b131531aaffb128fd45",
+      "events_sha256": "a919238f9ced01a5a0c29d7191469943902c7284ab4b2b3954d5b7c882279eb9",
+      "tool_calls": 0
+    },
+    {
+      "role": "recheck",
+      "session": "01a20f95-808b-7512-bc95-08e49b8af695",
+      "prompt_sha256": "1fdd3912bf4dccd9cf9ef8741a4ed58cca5ab9ab01c1718641851b75161d0b58",
+      "output_sha256": "6b69f8e0dac72040d303b732589826f56da0981eec34f35bc686daa98296b5e6",
+      "events_sha256": "3df59b6a02992ce76e5d85362759cc5f243b96c30e2577cd65394b99f6de3e13",
+      "tool_calls": 0
+    },
+    {
+      "role": "bound",
+      "session": "01a20f97-4bc3-7de3-b553-925b3203bc33",
+      "prompt_sha256": "af4fb8464a87aa2c7154bb15039df43b0f7f098a1f610a695a90d2fe858866bb",
+      "output_sha256": "a25159174330a1bb3e8334a4f3d2d231a721e39976643609cd5fc362d6f5213f",
+      "events_sha256": "8244de948f035f79d4292a2a1f16d41013053902446909cde562d90d54fd6fec",
+      "tool_calls": 0
+    },
+    {
+      "role": "final-check",
+      "session": "01a20f98-3842-7e30-97c4-384df7dd6d19",
+      "prompt_sha256": "c16f0b1b26afb53d38af653f751bc092af928faecab44c6db036179d249c0da2",
+      "output_sha256": "b39aab9c58f22600e5caa3ac60dbbb335d8f02b415be65a48ceb766568866936",
+      "events_sha256": "220bdf82cad52d1605f40d4fd14263cde8279014b0ecc6597badfc6c57c366ea",
+      "tool_calls": 0
+    }
+  ],
+  "material_review_history": [
+    "NOT_READY: two rubric coverage findings",
+    "READY response with incorrect echoed case hash; excluded",
+    "NOT_READY: additional rubric threshold clarification",
+    "READY: binding verified, no outstanding finding"
+  ],
+  "qualification_source_version": "2de6d53c611b0bc9cbd67ab5dc2d8e5607147e82949ebff93640b0aa380c6f3c",
+  "full_source_version": "4597dddffd31cc9707469eed5357b0ab818121807999f87143ac92dc25c63de7",
+  "qualification_capacity_knowledge": {
+    "identity": "5e0ee3ee7659bc9122f2f127cec280256e7f0941afbcbab011ab2cf4c5ac6aa2",
+    "corpus_sha256": "70c19443fb2a7d3c14634d7e93bb5f0cfb270fd0ad17235c1950bf47fa930631",
+    "grants_sha256": "e7c2b4387ab500e28b057cbcecf3071908d38b5d5e2ffe1ee3bb98eaa77e94a5"
+  },
+  "full_capacity_knowledge": {
+    "identity": "19ab208b94bdf2edbd84d6571cb1833fa67b62287a8f3e471931dc4f0c538f82",
+    "corpus_sha256": "9479f36a347bbfd57d2ea7b6672ab9eb9adbdc143845bcf2aa39a8eb1d6928cd",
+    "grants_sha256": "8c6dc168c109a0785edee5be7210407ce522cbd6d26d1659bb256a9b415a4722"
+  },
+  "runtime_preparation_grants_sha256": "e710fdd9c011e92ca6898cd0a72cb3405de99b02b233227be4f4654f5ab8f5fb",
+  "implementation_commit": "97e854bfe6b3d1a4bf7b7ce6ffa326ab26376315",
+  "implementation_digest": "f61aed66204ebd4510a3e267280cfe13bd77e367fd930c1575b33eaa7e9d5003",
+  "method_sha256": "1603bdff38f2a94f127b3fd8fc93f8027b30e4fff82f9e430538eb9b43376e25",
+  "scope_of_post_authoring_code_fix": "Only block a contract correction if the unchanged plan has another host defect. No new-case material or rubric is used in runtime or regression fixture."
+}
