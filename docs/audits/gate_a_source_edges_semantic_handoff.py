@@ -33,7 +33,7 @@ NATIVE_TOOLSET_SHA256='c0160120a51f0ed95145a04475dd432df669a7c3a7a10832c02fc9973
 NATIVE_ACCOUNT_FILE_SHA256='e94af2e86c0f1578ef5db0af560f4e758fb55e0cba5bf6efb8bd45848ca71779'
 NATIVE_ACCOUNT_SHA256='131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009'
 REVIEW_CWD='/private/tmp/ada-source-edges-review-20261115'
-NATIVE_CODEX='/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex'
+NATIVE_CODEX='/Users/yuhongzhang/.local/lib/ada/gate-a/codex-0.169.0-alpha.11.1'
 NATIVE_CODEX_VERSION='codex-cli 0.169.0-alpha.11.1'
 NATIVE_INDEX_SUFFIXES=('','-wal','-shm','-journal')
 NATIVE_ENVIRONMENT={'HOME','PATH','SHELL','USER','LOGNAME','LANG','LC_ALL','LC_CTYPE','TMPDIR'}
@@ -452,7 +452,7 @@ def main():
                 '-c','features.goals=false','-c','features.sleep_tool=false',
                 '-c','features.code_mode_host=false','-c','features.code_mode=false',
                 '-c','features.code_mode_only=false']
-            if original_model:command+=['-m',original_model]
+            command+=['-m',original_model or 'gpt-6.1-sol']
             command+=['resume',session_id,'-'] if session_id else ['-']
             with os.fdopen(os.open(log_target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'wb') as stream:
                 claim=claim_review(packet,args.task_id,previous,basis,prepared)

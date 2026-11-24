@@ -18,7 +18,7 @@ import sys
 
 ORIGINAL_LEDGER = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.local/gate-a-stage-issue30/gate-a-issue30.sqlite')
 SOURCE_EDGES_HOST_RUBRIC = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-qualification-20261115/host-rubric.json')
-SOURCE_EDGES_EXECUTION_FREEZE = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/launch-15/freeze.json')
+SOURCE_EDGES_EXECUTION_FREEZE = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/launch-17/freeze.json')
 
 
 def check(root, expected_head, reviewed_commit, *, source_edges=False):

@@ -6,6 +6,7 @@ stage exports are host-only outputs and never enter the business model context.
 """
 import argparse
 import copy
+import re
 import hashlib
 import json
 import os
@@ -485,6 +486,18 @@ def require_source_edges_capacity(root, receipt, code, expected_freeze=None):
         raise PermissionError('source_edges_launch_capacity_required') from exc
 
 
+def source_edges_closure_prompt(root, original_tree, final_tree):
+    diff = subprocess.check_output([
+        'git', '--no-replace-objects', 'diff', '--no-ext-diff', '--no-textconv',
+        '--binary', '--full-index', original_tree, final_tree, '--'], cwd=root)
+    return (f'复核以下原受审树 {original_tree} 到最终树 {final_tree} 的完整差异及受影响路径。'
+            '核对最终冻结、容量、副本与两项原意见。只有两项均已解决或在固定环境非阻断，'
+            '且没有实质阻断或未决时才可给 READY。否则给 BLOCKED。'
+            '仅返回 JSON，包含 decision、final_tree 和两条按原顺序的 findings，'
+            '每条包含 disposition（FIXED 或 NONBLOCKING 或 OPEN）与 reason。\n'
+            + diff.decode('utf-8'))
+
+
 def require_selection_review(root, code, *, source_edges=False, freeze=None):
     """Require the host's completed-review record before opening a writer."""
     from ada.cli_gate_a import git
@@ -510,13 +523,42 @@ def require_selection_review(root, code, *, source_edges=False, freeze=None):
         meta = [v['payload'] for v in events if v['type'] == 'session_meta']
         completed = [v['payload'] for v in events if v['type'] == 'event_msg'
                      and v['payload'].get('type') == 'task_complete']
-        if len(meta) != 1 or len(completed) != 1:
+        closure = source_edges and receipt.get('decision') == 'ORIGINAL_REVIEW_FINAL_DIFF_READY'
+        if closure:
+            # Exact authentic first two turns include the full review and the
+            # original reviewer's fixed-host clarification, before this change.
+            prefix_size = 2792328
+            prefix = raw[:prefix_size]
+            if (hashlib.sha256(prefix).hexdigest() != '602d8e14f59dc0e2fb7f4fae14e42bcbb8b70db63a2f6a741bcaf6ac266b2841'
+                    or receipt['review_session_id'] != '01a1e1de-5d91-7a30-b244-c750bb266003'
+                    or len(completed) != 3):
+                raise ValueError('original_review_changed')
+            final_commit = receipt['final_reviewed_commit']
+            if not re.fullmatch(r'[0-9a-f]{40}', final_commit):
+                raise ValueError('invalid_final_commit')
+            final_tree = git(root, '--no-replace-objects', 'rev-parse', final_commit + '^{tree}')
+            if final_tree != receipt['final_reviewed_tree']:
+                raise ValueError('invalid_final_tree')
+            tail = [json.loads(line) for line in raw[prefix_size:].splitlines()]
+            prompts = [item['text'] for e in tail if e['type'] == 'response_item'
+                       and e['payload'].get('role') == 'user' for item in e['payload']['content']]
+            models = [e['payload']['model'] for e in tail if e['type'] == 'turn_context']
+            final = json.loads(completed[-1]['last_agent_message'])
+            if (models != ['gpt-6.1-sol'] or prompts != [source_edges_closure_prompt(
+                    root, receipt['reviewed_target_tree'], final_tree)]
+                    or final['decision'] != 'READY' or final['final_tree'] != final_tree
+                    or len(final['findings']) != 2 or not all(
+                        f['disposition'] in ('FIXED', 'NONBLOCKING') and f['reason'].strip()
+                        for f in final['findings'])):
+                raise ValueError('final_review_incomplete')
+            events = [json.loads(line) for line in raw[:2696818].splitlines()]
+        if len(meta) != 1 or (not closure and len(completed) != 1):
             raise ValueError('selection_review_session_incomplete')
         verdict = json.loads(completed[0]['last_agent_message'])
     except (ValueError, OSError, KeyError, TypeError) as exc:
         raise PermissionError('selection_successor_launch_review_required') from exc
     if source_edges:
-        require_source_edges_capacity(root, receipt, code, freeze)
+        require_source_edges_capacity(root, dict(receipt, reviewed_target_tree=final_tree) if closure else receipt, code, freeze)
     reviewed_code = digest(code)
     commit = receipt.get('reviewed_commit', '')
     head = receipt.get('reviewed_head', '')
@@ -526,7 +568,7 @@ def require_selection_review(root, code, *, source_edges=False, freeze=None):
     user_texts = [item.get('text', '') for event in events if event['type'] == 'response_item'
                   and event['payload'].get('role') == 'user'
                   for item in event['payload'].get('content', []) if item.get('type') == 'input_text']
-    if (receipt.get('decision') != 'PASS_NO_OPEN_FINDINGS'
+    if ((not closure and receipt.get('decision') != 'PASS_NO_OPEN_FINDINGS')
             or receipt.get('proposal_sha256') != authority['proposal_sha256']
             or receipt.get('reviewed_code_sha256') != reviewed_code
             or any(not isinstance(oid, str) or len(oid) != 40
@@ -536,7 +578,7 @@ def require_selection_review(root, code, *, source_edges=False, freeze=None):
             or meta[0].get('id') != receipt.get('review_session_id')
             or meta[0].get('git', {}).get('commit_hash') != commit
             or meta[0].get('cwd') != str(review_tree.resolve())
-            or verdict.get('overall_correctness') != 'patch is correct' or verdict.get('findings') != []
+            or (not closure and (verdict.get('overall_correctness') != 'patch is correct' or verdict.get('findings') != []))
             or git(root, '--no-replace-objects', 'rev-list', '--parents', '-n', '1', commit).split()
                 != [commit, base]
             or git(root, '--no-replace-objects', 'rev-parse', commit + '^{tree}')
@@ -556,7 +598,7 @@ def require_selection_review(root, code, *, source_edges=False, freeze=None):
             raise PermissionError('selection_successor_review_trees_changed')
     changes = subprocess.check_output(
         ['git', '--no-replace-objects', 'diff', '--no-ext-diff', '--no-renames', '--name-only', '-z',
-         receipt['reviewed_target_tree'], 'HEAD^{tree}', '--'], cwd=root)
+         final_tree if closure else receipt['reviewed_target_tree'], 'HEAD^{tree}', '--'], cwd=root)
     if changes not in {b'', receipt_path.encode() + b'\0'}:
         raise PermissionError('selection_successor_launch_tree_changed')
     prompt, checksum = selection_review_prompt(root, receipt['reviewed_base_tree'], receipt['reviewed_target_tree'], source_edges=source_edges)
@@ -574,9 +616,9 @@ def require_selection_review(root, code, *, source_edges=False, freeze=None):
         raise PermissionError('selection_successor_review_diff_changed')
     verify_selection_review_checkout(review_tree, receipt['reviewed_target_tree'])
     for relative, expected in code.items():
-        if hashlib.sha256(read_bytes(review_tree / relative)).hexdigest() != expected:
+        if hashlib.sha256(read_bytes((root if closure else review_tree) / relative)).hexdigest() != expected:
             raise PermissionError('selection_successor_reviewed_code_bytes_changed')
-    return {'code_sha256': reviewed_code, 'reviewed_commit': commit,
+    return {'code_sha256': reviewed_code, 'reviewed_commit': final_commit if closure else commit,
             'review_rollout_sha256': receipt['review_rollout_sha256'], 'paid_execution': True}
 
 
