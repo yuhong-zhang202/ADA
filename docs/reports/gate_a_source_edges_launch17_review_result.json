@@ -1,0 +1,14 @@
+{
+  "decision": "BLOCKED",
+  "final_tree": "e57fe7a2120006bcc6f078d1ab1c2830903eaadd",
+  "findings": [
+    {
+      "disposition": "NONBLOCKING",
+      "reason": "原权限问题在已核实的固定 macOS 普通用户环境下非阻断；所供差异新增了适用性说明。但本次工具因 codex-code-mode-host 缺失无法执行，未能读取并核验最终 launch-17、v17 容量及副本18，不能给出 READY。此阻塞是复核条件不足，不是将原 P3 升级。"
+    },
+    {
+      "disposition": "FIXED",
+      "reason": "所供差异已增加第八轮固定版本收据链接，并明确当前逐项摘要不用于复核第八轮，解决了原历史链接歧义。但无法独立确认实际完整树差异、新增审查闭合路径及最终证据绑定；FIXED 仅指原链接问题，不代表最终版本复审通过。"
+    }
+  ]
+}
