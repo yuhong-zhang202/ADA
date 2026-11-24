@@ -278,8 +278,19 @@ def diagnose_references(action, state, specification):
         try:
             sources.bind_rows(tool,rows,parameters,specification,state['requirements'])
         except ValueError as exc:
-            return report_errors([ContractError(('parameters',key),'normal_source_review_invalid',
-                str(exc), 'global')])
+            error = ContractError(('parameters', key), 'normal_source_review_invalid', str(exc), 'global')
+            from ada.adapters.relation_representation import KEY, SOURCE_EDGES_VERSION
+            if (tool == 'plan_relations' and version == ANCHORED
+                    and state['manifest'].get(KEY) == SOURCE_EDGES_VERSION
+                    and str(exc) == 'normal_source_obligation_required'):
+                # Role selection cannot repair independent defects in the frozen plan.
+                plan_state = dict(state, manifest={k: v for k, v in state['manifest'].items() if k != sources.KEY})
+                remaining = _diagnose_anchored(tool, parameters, plan_state, specification, ('parameters',))
+                if remaining.total_errors or remaining.skipped_checks or remaining.truncated:
+                    return report_errors([ContractError(('parameters', 'plan'), 'plan_link_repair_blocked',
+                        'The frozen plan also fails independent host checks; source selection alone is insufficient.',
+                        'global'), *remaining.errors], skipped_checks=remaining.skipped_checks)
+            return report_errors([error])
         # New rows have been checked above. Diagnose the unchanged v3 portion
         # with its own contract; the actual transition still receives all rows.
         state=copy.deepcopy(state)

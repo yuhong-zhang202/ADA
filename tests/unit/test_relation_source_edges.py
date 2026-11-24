@@ -274,3 +274,19 @@ def test_missing_plan_selection_can_be_promoted_but_missing_facts_cannot_be_repa
     assert {e.code for e in mixed.errors} == {'missing_selected_operation','missing_obligation_content'}
     with pytest.raises(ContractRepairError, match='nonrepairable_contract_error'):
         prepare_plan(**dict(kwargs, parent_raw=canonical(value).decode(), report=mixed), allow_source_roles=True)
+
+def test_link_correction_stops_before_spending_when_clause_coverage_is_frozen():
+    state, action = setup()
+    state['manifest'][wire.KEY] = VERSION
+    envelope, _, binding, value = projected(state, action)
+    source = envelope['state']['normal_source_ids'][0]
+    for op in value['parameters']['plan']['operations']:
+        op['clause_refs'] = {'TASK-A': True}
+        op['basis']['sources'][source] = 0
+    host = diagnose_references(Action(**expand(value, envelope, binding)), state, spec())
+    report = wire.wire_diagnostics(host, None, binding, value, envelope=envelope)
+    assert {'plan_link_repair_blocked', 'plan_clause_coverage_missing'} <= {e.code for e in report.errors}
+    with pytest.raises(ContractRepairError, match='nonrepairable_contract_error'):
+        prepare_plan(run_id='r', parent_request_id='p', parent_status='SETTLED',
+                     parent_raw=canonical(value).decode(), snapshot_sha256=digest(envelope),
+                     report=report, allow_source_roles=True)
