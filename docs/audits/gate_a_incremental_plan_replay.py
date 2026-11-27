@@ -24,7 +24,7 @@ SELECTIONS = {'R1':'op-filter-orders', 'R2':'op-filter-orders', 'R3':'op-track-p
               'R7':'op-check-finance-permit', 'R8':'op-enforce-shipment-qty-rules'}
 
 
-def replay():
+def replay(*, compare_short_links=False):
     parent_id = RUN + ':ada:0'
     with closing(entry.ReadOnlyLedger(runtime.SELECTION_LEDGER_PATH.parent)) as ledger:
         parent, child = (ledger.request(key) for key in (parent_id, parent_id + ':contract:1'))
@@ -104,6 +104,31 @@ def replay():
         assert ledger.usage() == usage and ledger.request(parent['id']) == parent and ledger.request(child['id']) == child
     with closing(ReadOnlyReadinessStore(runtime.SELECTION_RUNS_DIRECTORY, RUN)) as journal:
         assert journal.load() == state and journal.events() == events
+    if compare_short_links:
+        compact = prepare_plan(run_id=RUN, parent_request_id=parent_id, parent_status=parent['status'],
+                               parent_raw=parent['response'], snapshot_sha256=digest(envelope), report=report,
+                               allow_reference_keys=True, allow_source_roles=True, compact_plan_links=True)
+        patch_request = build_repair_payload(payload, compact)
+        assert set(patch_request['response_format']['json_schema']['schema']['properties']) == {'links'}
+        patch_claim = claim_once({}, compact)[CLAIM_KEY]
+        links = {key:[operation] for key,operation in SELECTIONS.items()}
+        def replacement(submission):
+            return validate_replacement(compact, canonical(submission).decode(), claim=patch_claim,
+                                        current_snapshot_sha256=digest(envelope), full_validate=check)
+        restored = replacement({'links':links})
+        assert restored == variant and restored['reason'] == initial['reason']
+        negatives = {}
+        for rule in links:
+            try:
+                replacement({'links':{k:v for k,v in links.items() if k != rule}})
+            except ContractRepairError as exc:
+                negatives[rule] = str(exc)
+        assert set(negatives) == set(links)
+        return dict(run_id=RUN, human_supplied_test_links=links, full_host_validation=True,
+                    unchanged_except_selected_links=True, missing_single_rule_rejected=negatives,
+                    old_full_response_bytes=len(child['response'].encode()),
+                    short_test_response_bytes=len(canonical({'links':links})),
+                    model_api_calls=0)
     return dict(original_parent_projection_sha256=digest(payload), original_correction_projection_sha256=digest(correction_payload),
                 actual_parent_response_sha256=sha256(parent['response'].encode()).hexdigest(),
                 actual_correction_response_sha256=sha256(child['response'].encode()).hexdigest(),

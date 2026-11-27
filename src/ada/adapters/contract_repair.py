@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 from collections import Counter
+from ada.adapters import plan_link_patch
 from dataclasses import dataclass
 import hashlib
 import json
@@ -326,7 +327,7 @@ def _plan_hash(record):
 
 def prepare_plan(*, run_id, parent_request_id, parent_status, parent_raw,
                  snapshot_sha256, report: ErrorReport, response_complete=True, allow_reference_keys=False,
-                 allow_source_roles=False):
+                 allow_source_roles=False, compact_plan_links=False):
     """Freeze one already settled response and its host-selected local edits."""
     if parent_status != 'SETTLED' or not response_complete:
         raise ContractRepairError('settled_complete_parent_required')
@@ -355,23 +356,27 @@ def prepare_plan(*, run_id, parent_request_id, parent_status, parent_raw,
     links = any(t.mode == 'select_operation_source' for t in targets)
     if links and (not allow_source_roles or not all(t.mode == 'select_operation_source' for t in targets)):
         raise ContractRepairError('plan_source_link_policy_required')
+    if compact_plan_links and not links:
+        raise ContractRepairError('plan_link_patch_requires_only_missing_operation_links')
     if roles and allow_source_roles is not True:
         raise ContractRepairError('source_role_policy_required')
     _targets_valid(candidate, targets)
+    link_version = plan_link_patch.VERSION if compact_plan_links else PLAN_LINK_VERSION
     record = dict(run_id=run_id, parent_request_id=parent_request_id,
                   parent_raw_sha256=_sha(parent_raw), candidate_json=_json(candidate),
                   snapshot_sha256=snapshot_sha256, feedback_json=report.feedback_json,
                   targets_json=_json([target.record() for target in targets]),
-                  version=PLAN_LINK_VERSION if links else SOURCE_ROLES_VERSION if roles else REFERENCE_KEYS_VERSION if keyed else VERSION)
+                  version=link_version if links else SOURCE_ROLES_VERSION if roles else REFERENCE_KEYS_VERSION if keyed else VERSION)
     return RepairPlan(**record, plan_sha256=_plan_hash(record))
 
 
 def _verify_plan(plan):
-    if (not isinstance(plan, RepairPlan) or plan.version not in (VERSION, REFERENCE_KEYS_VERSION, SOURCE_ROLES_VERSION, PLAN_LINK_VERSION)
+    if (not isinstance(plan, RepairPlan) or plan.version not in (VERSION, REFERENCE_KEYS_VERSION, SOURCE_ROLES_VERSION, PLAN_LINK_VERSION, plan_link_patch.VERSION)
             or _plan_hash(plan.record()) != plan.plan_sha256):
         raise ContractRepairError('repair_plan_changed')
     modes = {row['mode'] for row in json.loads(plan.targets_json)}
-    expected = (PLAN_LINK_VERSION if modes == {'select_operation_source'} else SOURCE_ROLES_VERSION if 'source_role_key' in modes
+    link_version = plan_link_patch.VERSION if plan.version == plan_link_patch.VERSION else PLAN_LINK_VERSION
+    expected = (link_version if modes == {'select_operation_source'} else SOURCE_ROLES_VERSION if 'source_role_key' in modes
                 else REFERENCE_KEYS_VERSION if 'reference_key' in modes else VERSION)
     if plan.version != expected:
         raise ContractRepairError('repair_key_version_mismatch')
@@ -408,6 +413,8 @@ def build_repair_payload(original_payload: dict, plan: RepairPlan):
     _verify_plan(plan)
     if not isinstance(original_payload, dict) or not isinstance(original_payload.get('messages'), list):
         raise ContractRepairError('original_payload_messages_required')
+    if plan.version == plan_link_patch.VERSION:
+        return plan_link_patch.payload(original_payload, plan)
     payload = copy.deepcopy(original_payload)
     instruction = (
         'This is the single permitted contract correction for the rejected candidate below. '
@@ -446,6 +453,13 @@ def build_repair_payload(original_payload: dict, plan: RepairPlan):
     return payload
 
 
+def action_wire(plan, response_raw):
+    """Expand a short reply for action validation while retaining its raw ledger response."""
+    if plan.version == plan_link_patch.VERSION:
+        return _json(plan_link_patch.merge(plan, _strict_json(response_raw)))
+    return response_raw
+
+
 def validate_replacement(plan: RepairPlan, replacement_raw: str, *, claim: dict,
                          current_snapshot_sha256: str, full_validate: Callable):
     """Accept only the frozen local change and rerun complete host validation.
@@ -462,6 +476,8 @@ def validate_replacement(plan: RepairPlan, replacement_raw: str, *, claim: dict,
         raise ContractRepairError('repair_snapshot_changed')
     original = _strict_json(plan.candidate_json)
     replacement = _strict_json(replacement_raw)
+    if plan.version == plan_link_patch.VERSION:
+        replacement = plan_link_patch.merge(plan, replacement)
     expected = copy.deepcopy(original)
     targets = [RepairTarget(tuple(row['path']), row['mode'], tuple(row['values']), row['destination'])
                for row in json.loads(plan.targets_json)]

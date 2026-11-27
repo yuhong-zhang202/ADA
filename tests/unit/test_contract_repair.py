@@ -306,3 +306,8 @@ def test_payload_keeps_full_context_schema_candidate_and_public_feedback():
 def test_repair_payload_rejects_tampered_plan():
     with pytest.raises(ContractRepairError, match='plan_changed'):
         build_repair_payload({'messages': []}, replace(make_plan(), targets_json='[]'))
+
+
+def test_link_only_planning_cannot_fall_back_to_a_full_action_correction():
+    with pytest.raises(ContractRepairError, match='plan_link_patch_requires_only_missing_operation_links'):
+        make_plan(compact_plan_links=True)

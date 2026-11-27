@@ -1,0 +1,164 @@
+{
+  "updated": "2026-11-27",
+  "classification": "offline_software_evidence",
+  "materials": {
+    "author_session": "01a21e8c-21f9-7bb1-ab52-e45464b736c3",
+    "case_sha256": "8e78fccc49c36d156d57eb28441ae5c0fc64d2aa3812e336b62b378e4fb531df",
+    "rubric_sha256": "a185f6d27c856a7d55d17a9ea29cec6e8df12e9ad6f23075cc501418c8cb2c74",
+    "validator": "validate-1",
+    "verification_session": "01a21e90-ba60-7731-ba16-8d52d888f889"
+  },
+  "historical_qwen_parent_with_offline_patch": {
+    "run_id": "1ccb4f65fae94e739f34a195671eb43b",
+    "human_supplied_test_links": {
+      "R1": [
+        "op-filter-orders"
+      ],
+      "R2": [
+        "op-filter-orders"
+      ],
+      "R3": [
+        "op-track-production"
+      ],
+      "R4": [
+        "op-check-quality-freeze"
+      ],
+      "R5": [
+        "op-validate-inventory"
+      ],
+      "R6": [
+        "op-verify-logistics"
+      ],
+      "R7": [
+        "op-check-finance-permit"
+      ],
+      "R8": [
+        "op-enforce-shipment-qty-rules"
+      ]
+    },
+    "full_host_validation": true,
+    "unchanged_except_selected_links": true,
+    "missing_single_rule_rejected": {
+      "R1": "plan_link_patch_rule_set_changed",
+      "R2": "plan_link_patch_rule_set_changed",
+      "R3": "plan_link_patch_rule_set_changed",
+      "R4": "plan_link_patch_rule_set_changed",
+      "R5": "plan_link_patch_rule_set_changed",
+      "R6": "plan_link_patch_rule_set_changed",
+      "R7": "plan_link_patch_rule_set_changed",
+      "R8": "plan_link_patch_rule_set_changed"
+    },
+    "old_full_response_bytes": 17736,
+    "short_test_response_bytes": 257,
+    "model_api_calls": 0
+  },
+  "fresh_case_software_replies": {
+    "classification": "software_fixture_only",
+    "case_sha256": "8e78fccc49c36d156d57eb28441ae5c0fc64d2aa3812e336b62b378e4fb531df",
+    "normal_clauses": 2,
+    "normal_rules": 8,
+    "source_version": "eca660fb71c65fa47769f26f085515690e31e2ebc2975e3b63537d0da5c4c241",
+    "positive": {
+      "simulated_planning": "accepted",
+      "simulated_submitted_rule_count": 8,
+      "simulated_drafts": [
+        {
+          "clause": "S1",
+          "envelope_sha256": "3b0c81048ef9bb0382514f8d6f0e0ea11e4bdda8c05e884ff6690601b4b9b026",
+          "prior_draft": "none",
+          "accepted": true
+        },
+        {
+          "clause": "S2",
+          "envelope_sha256": "ae28ba4dad17f3b6233f4aee056af02a3f1970fedda557ba13d27317720c8063",
+          "prior_draft": "preceding_model_draft",
+          "accepted": true
+        }
+      ],
+      "artificial_requests": [
+        {
+          "slot": "ada:0",
+          "request_bytes": 16866
+        },
+        {
+          "slot": "ada:0:contract:1",
+          "request_bytes": 12757
+        },
+        {
+          "slot": "ada:1",
+          "request_bytes": 24131
+        },
+        {
+          "slot": "ada:2",
+          "request_bytes": 24617
+        }
+      ]
+    },
+    "negative": {
+      "simulated_planning": "plan_link_patch_rule_set_changed",
+      "simulated_submitted_rule_count": 7,
+      "simulated_drafts": [
+        {
+          "clause": "S1",
+          "envelope_sha256": "3b0c81048ef9bb0382514f8d6f0e0ea11e4bdda8c05e884ff6690601b4b9b026",
+          "prior_draft": "none",
+          "accepted": false,
+          "error": "thin_wire_extra_field"
+        },
+        {
+          "clause": "S2",
+          "envelope_sha256": "ae28ba4dad17f3b6233f4aee056af02a3f1970fedda557ba13d27317720c8063",
+          "prior_draft": "neutral_cursor_fixture",
+          "accepted": true
+        }
+      ],
+      "artificial_requests": [
+        {
+          "slot": "ada:0",
+          "request_bytes": 16866
+        },
+        {
+          "slot": "ada:0:contract:1",
+          "request_bytes": 12757
+        },
+        {
+          "slot": "ada:1",
+          "request_bytes": 24131
+        },
+        {
+          "slot": "ada:2",
+          "request_bytes": 24617
+        }
+      ]
+    },
+    "qwen_calls": 0,
+    "real_model_drafts": 0,
+    "business_assessment": "unmeasured"
+  },
+  "original_ledger_copy": {
+    "classification": "software_copy_only",
+    "qwen_calls": 0,
+    "original_unchanged": true,
+    "absolute_run_cap": 66,
+    "exact_replay_without_resend": true,
+    "source_and_slot_checks": [
+      "diagnostic_bounded_projection_required",
+      "diagnostic_four_slots_only",
+      "diagnostic_historical_run_sealed",
+      "stage_run_limit",
+      "priority_historical_content_changed"
+    ],
+    "max_new_cost_micros": 1073536,
+    "stage_before": {
+      "runs": 65,
+      "requests": 430,
+      "input_tokens": 2299703,
+      "output_tokens": 1325873,
+      "occupied_micros": 23594414,
+      "plan_sha256": "a23a872d9951c458a3ea13d85064870e0db0aea0f53fcb9460af53654f19dc1f",
+      "ledger_fingerprint": "2da0af30ef96c5434e2ea3ee27111f00e6d83ad659b70ca8da39a1c119116399"
+    },
+    "simulated_new_requests": 4,
+    "original_two_unknowns_retained": true
+  }
+}

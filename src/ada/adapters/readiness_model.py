@@ -3,6 +3,7 @@ import json
 import os
 from ada.adapters.cloud import OpenAICompatibleProposalModel, ModelCallError
 from ada.adapters.catalog import canonical, digest
+from ada.adapters import plan_link_patch
 from ada.adapters.relation_representation import SELECTION_VERSIONS, SOURCE_ROLE_VERSIONS
 from ada.domain.readiness import (TOOLS, VERSION, tool_contract, condition_review_check_limit,
                                  COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODES,
@@ -618,11 +619,13 @@ class StageAccountedModel:
         self._check_frozen_request(child,child_config,payload)
         self.model._check_knowledge(envelope)
         policy=self._check_audit_policy()
-        host,mapping_receipt=interpret(child['response'],binding,envelope,request_id=request_id,
+        from ada.adapters.contract_repair import action_wire
+        assembled = action_wire(plan, child['response'])
+        host,mapping_receipt=interpret(assembled,binding,envelope,request_id=request_id,
                                       audit_policy=policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
         mapping=mapping_metadata(self.mapping_policy,mapping_receipt)
         if mapping:
-            mapping['mapping_raw_action']=expand_action(child['response'],binding,envelope,
+            mapping['mapping_raw_action']=expand_action(assembled,binding,envelope,
                 request_id=request_id,audit_policy=policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
             mapping.update(self._mapping_repair_metadata(request_id,binding,envelope))
         return dict(child,host_interpretation={'raw':host,'thin_binding':asdict(binding),
@@ -705,7 +708,8 @@ class StageAccountedModel:
         plan=prepare_plan(run_id=self.run_id,parent_request_id=request_id,parent_status=row['status'],
             parent_raw=row['response'],snapshot_sha256=digest(envelope),report=report,
             allow_reference_keys=representation in SELECTION_VERSIONS,
-            allow_source_roles=representation in SOURCE_ROLE_VERSIONS)
+            allow_source_roles=representation in SOURCE_ROLE_VERSIONS,
+            compact_plan_links=plan_link_patch.enabled(envelope.get('state', {})))
         child_id=request_id+':contract:1'
         payload,child_binding=self._repair_binding(original_payload,binding,envelope,plan,child_id)
         def send(*,request_id,payload):
@@ -729,13 +733,14 @@ class StageAccountedModel:
         def full_validate(candidate):
             return diagnose(candidate,schema,host_validate=complete,reference_policy=self.reference_policy,representation=representation)
         try:
-            _,receipt=repair_once(self._repair_store,self.ledger,request_id,envelope,report,
+            candidate,receipt=repair_once(self._repair_store,self.ledger,request_id,envelope,report,
                 original_payload,send,full_validate,live_check,allow_send=self.allow_contract_repair_send)
             self.model._thin_bindings[child_id]=child_binding
             child=self.ledger.request(child_id)
-            host,usage=self._host_response(child['response'],{'input_tokens':child['actual_input'],
+            assembled = canonical(candidate).decode() if plan.version == plan_link_patch.VERSION else child['response']
+            host,usage=self._host_response(assembled,{'input_tokens':child['actual_input'],
                 'output_tokens':child['actual_output'],'replayed':receipt['replayed']},envelope,child_id)
-            return host,dict(usage,request_id=child_id,primary_request_id=request_id,contract_repair=receipt)
+            return host,dict(usage,raw_wire_sha256=receipt['repair_raw_sha256'],request_id=child_id,primary_request_id=request_id,contract_repair=receipt)
         finally:self.model.config=parent_config
 
     def original_request_reader(self,request_id,envelope):

@@ -5,13 +5,14 @@ from dataclasses import replace
 import json
 
 from ada.adapters.catalog import canonical, digest
-from ada.adapters import incremental_drafts
+from ada.adapters import incremental_drafts, plan_link_patch
 
 KEY = 'relation_representation'
 VERSION = 'shared-context-fields-v1'
 SELECTION_VERSION = 'shared-context-selections-v2'
 SOURCE_EDGES_VERSION = 'shared-context-source-edges-v3'
-SOURCE_ROLE_VERSIONS = (SOURCE_EDGES_VERSION, incremental_drafts.VERSION)
+INCREMENTAL_VERSIONS = (incremental_drafts.VERSION, plan_link_patch.REPRESENTATION)
+SOURCE_ROLE_VERSIONS = (SOURCE_EDGES_VERSION, *INCREMENTAL_VERSIONS)
 SELECTION_VERSIONS = (SELECTION_VERSION, *SOURCE_ROLE_VERSIONS)
 VERSIONS = (VERSION, *SELECTION_VERSIONS)
 ALIASES = {
@@ -190,7 +191,7 @@ def output_to_wire(value, envelope):
             raise ValueError('relation_representation_alias_collision')
         return result
     result = walk(value)
-    if envelope['state'][KEY] == incremental_drafts.VERSION and envelope['state']['phase'] == 'relation_draft':
+    if envelope['state'][KEY] in INCREMENTAL_VERSIONS and envelope['state']['phase'] == 'relation_draft':
         incremental_drafts.encode(result['parameters'], envelope['state'])
     if edge:
         container, members, rows, selected = edge
@@ -237,7 +238,7 @@ def output_from_wire(value, envelope):
             raise ValueError('relation_representation_alias_collision')
         return result
     result = walk(value)
-    if envelope['state'][KEY] == incremental_drafts.VERSION and envelope['state']['phase'] == 'relation_draft':
+    if envelope['state'][KEY] in INCREMENTAL_VERSIONS and envelope['state']['phase'] == 'relation_draft':
         incremental_drafts.decode(result['parameters'], envelope['state'])
     for key, (identity, slots) in row_slots(envelope).items():
         rows = result['parameters'][key]
@@ -327,7 +328,7 @@ def input_content(envelope):
     a, b = sizes(shared), sizes(plain)
     selected = shared if a[0] < b[0] and a[1] < b[1] else plain
     state = envelope['state']
-    if state.get(KEY) == incremental_drafts.VERSION and state['phase'] == 'relation_draft':
+    if state.get(KEY) in INCREMENTAL_VERSIONS and state['phase'] == 'relation_draft':
         selected['draft_submission'] = incremental_drafts.guidance(envelope)
     return dict(selected, contract=envelope['state']['relation_reasoning'],
                 representation=envelope['state'].get(KEY, VERSION))
@@ -365,7 +366,7 @@ def project(payload, schema, envelope):
                 ' parameters.dispositions rows follow the frozen findings; omit their issue_id field. '
                 'Keep parameters.plan_updates.relations[*].ops as required.')
         schema = selection_schema(wire_schema(schema), envelope)
-        if content['representation'] == incremental_drafts.VERSION:
+        if content['representation'] in INCREMENTAL_VERSIONS:
             phase = envelope['state']['phase']
             payload['messages'][0]['content'] += incremental_drafts.INSTRUCTIONS.get(phase, '')
             if phase == 'relation_draft':
@@ -435,7 +436,7 @@ def wire_diagnostics(result, receipt, binding, wire_value=None, *, envelope=None
                         f'{source}: no selected operation. Coverage indices={coverage}; basis indices={basis}.',
                         'reference', RepairTarget(row_path, 'select_operation_source', (source,))))
             continue
-        if (selected_policy['version'] == incremental_drafts.VERSION and envelope is not None
+        if (selected_policy['version'] in INCREMENTAL_VERSIONS and envelope is not None
                 and envelope['state']['phase'] == 'relation_draft' and path[:2] == ('parameters', 'requirements')):
             if len(path) > 3 and path[3] in incremental_drafts.OWNED:
                 errors.append(ContractError(path[:1] + (incremental_drafts.NEW_ROWS,) + path[2:3],
