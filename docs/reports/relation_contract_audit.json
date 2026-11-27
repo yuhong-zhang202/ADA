@@ -1,0 +1,86 @@
+{
+  "scope": "neutral contract probes only, not semantic evaluation",
+  "api_calls": 0,
+  "ledger_access": false,
+  "production_code_changed": false,
+  "cases": [
+    {
+      "case": "valid_plan",
+      "native_schema": "PASS",
+      "host": "PASS",
+      "failed_action_atomic": null
+    },
+    {
+      "case": "ellipsis_in_quote",
+      "native_schema": "PASS",
+      "host": "relation_basis_missing",
+      "failed_action_atomic": true
+    },
+    {
+      "case": "normal_rule_instead_of_clause_basis",
+      "native_schema": "PASS",
+      "host": "relation_clause_coverage",
+      "failed_action_atomic": true
+    },
+    {
+      "case": "first_clause_schema_allows_40_host_reserves_1",
+      "native_schema": "PASS",
+      "host": "clause_batch_slots_exhausted:max_new=39",
+      "failed_action_atomic": true
+    },
+    {
+      "case": "first_clause_37_valid",
+      "native_schema": "PASS",
+      "host": "PASS",
+      "failed_action_atomic": null
+    },
+    {
+      "case": "second_clause_schema_allows_4_host_has_3",
+      "native_schema": "PASS",
+      "host": "clause_batch_slots_exhausted:max_new=3",
+      "failed_action_atomic": true
+    },
+    {
+      "case": "first_clause_one_valid",
+      "native_schema": "PASS",
+      "host": "PASS",
+      "failed_action_atomic": null
+    },
+    {
+      "case": "second_clause_one_valid",
+      "native_schema": "PASS",
+      "host": "PASS",
+      "failed_action_atomic": null
+    },
+    {
+      "case": "missing_relation_without_requirement_quote",
+      "native_schema": "PASS",
+      "host": "relation_issue_reference_required",
+      "failed_action_atomic": true
+    },
+    {
+      "case": "empty_critique_valid",
+      "native_schema": "PASS",
+      "host": "PASS",
+      "failed_action_atomic": null
+    },
+    {
+      "case": "unchanged_repair_valid",
+      "native_schema": "PASS",
+      "host": "PASS",
+      "failed_action_atomic": null
+    },
+    {
+      "case": "existing_requirement_scope_change_is_forbidden",
+      "native_schema": "PASS",
+      "host": "requirement_revision_scope_changed:REQ0:specification_refs",
+      "failed_action_atomic": true
+    },
+    {
+      "case": "resubmitted_old_mapping_quote_must_match_new_definition",
+      "native_schema": "PASS",
+      "host": "relation_target_quote_missing",
+      "failed_action_atomic": true
+    }
+  ]
+}

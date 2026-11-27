@@ -1,0 +1,22 @@
+{
+  "label": "SOFTWARE_FIXTURE_NOT_GATE_A_PASS",
+  "api_calls": 0,
+  "sandbox": "real Docker",
+  "milestones": [
+    "WAITING_INDEPENDENT_REQUIREMENT_REVIEW",
+    "WAITING_INDEPENDENT_ACCEPTANCE_REVIEW",
+    "REQUIREMENT_ACCEPTANCE_COMPLETE"
+  ],
+  "fake_transport_calls": 21,
+  "ada_proposals": 20,
+  "tool_executions": 22,
+  "owner_responses": 1,
+  "ledger_requests": 21,
+  "original_source_unchanged": true,
+  "real_business_acceptance": false,
+  "model_and_semantic_review": "explicit software doubles",
+  "receipt_sha256": "dc1ad6417b5a457b1a64a85335345d05a255bb4c4cd912c17590b9b2c411706d",
+  "date": "2026-10-26",
+  "docker": "29.5.2 linux aarch64",
+  "external_checks_passed": true
+}

@@ -1,0 +1,92 @@
+{
+  "version": "priority-final-materials-offline-preflight-v1",
+  "date": "2026-10-25",
+  "code_commit": "2f9331aa8b4c666f0e113a454a28a4429e2e27b1",
+  "actual_cli_results": [
+    {
+      "operation": "prepare",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "result": {
+        "freeze_sha256": "266a3e6867f78676885780d01f6060fbf3279bba7df20c31c4ce7a6b84f9dc9a",
+        "model_api_calls": 0,
+        "paid_enabled": false,
+        "status": "PREPARED_NOT_ADMITTED",
+        "blockers": [
+          "priority_paid_window_not_authorized"
+        ]
+      }
+    },
+    {
+      "operation": "preflight",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "result": {
+        "status": "OFFLINE_MATERIALS_CHECKED_NOT_ADMITTED",
+        "model_api_calls": 0,
+        "paid_enabled": false,
+        "gate_a_pass": false,
+        "blockers": [
+          "priority_paid_window_not_authorized"
+        ],
+        "stage_usage": [
+          393,
+          2161743,
+          1175967,
+          22119246
+        ],
+        "freeze_sha256": "266a3e6867f78676885780d01f6060fbf3279bba7df20c31c4ce7a6b84f9dc9a"
+      }
+    }
+  ],
+  "first_request_projections": [
+    {
+      "unit": "priority-qualification",
+      "clauses": 2,
+      "source_version": "cf790b4964f74c0574c100d1c1b2bae1bb4ae0cc7d7810bb165eace6accac8cb",
+      "wire_sha256": "14ed404e67e8569eedc61e74f3e822772a9723118fbfe0fc7f46a2e356dae822",
+      "wire_bytes": 19243,
+      "conservative_input_tokens": 13740,
+      "input_cap": 20000,
+      "at_least_ten_percent_margin": true,
+      "host_evaluation_absent": true
+    },
+    {
+      "unit": "priority-full-eight",
+      "clauses": 8,
+      "source_version": "4597dddffd31cc9707469eed5357b0ab818121807999f87143ac92dc25c63de7",
+      "wire_sha256": "d8e4fc57e4efe5e74064a552d8ecd26e99d3eb9c1e2f3a248b87c222ec6c07bb",
+      "wire_bytes": 16419,
+      "conservative_input_tokens": 12569,
+      "input_cap": 20000,
+      "at_least_ten_percent_margin": true,
+      "host_evaluation_absent": true
+    }
+  ],
+  "original_ledger_all_tables_unchanged": true,
+  "original_ledger": {
+    "runs": 48,
+    "requests": 393,
+    "occupied_micros": 22119246,
+    "plan_sha256": "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+    "ledger_fingerprint": "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
+  },
+  "remaining_micros": 17880754,
+  "unknown_count": 2,
+  "unknown_reserved_micros": 303264,
+  "candidate_request_ceiling": 444,
+  "candidate_new_requests": 51,
+  "candidate_new_reservation_micros": 17857584,
+  "candidate_worst_cumulative_micros": 39976830,
+  "qualification_materials_prepared": true,
+  "offline_capability_admitted": true,
+  "paid_authorized": false,
+  "gate_a_pass": false,
+  "model_api_calls": 0,
+  "credentials_loaded": false,
+  "original_source_unchanged": true,
+  "limits": "Actual prepare/preflight and first-request serialization only; later real candidate capacity and semantics remain unverified. No paid sends or original ledger mutation.",
+  "freeze_file_sha256": "42c7278184f76f1c6452a7cc14ccdff18f5a98085aad6f33d2ce89262ed44b8a",
+  "freeze_canonical_sha256": "266a3e6867f78676885780d01f6060fbf3279bba7df20c31c4ce7a6b84f9dc9a",
+  "freeze_hash_explanation": "Same frozen file: SHA256 of original indented UTF-8 file bytes vs ada.adapters.catalog.digest of canonical JSON. CLI reports the latter. Both rechecked after the documentation audit; no refreeze or new run."
+}

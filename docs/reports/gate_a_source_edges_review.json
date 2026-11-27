@@ -1,0 +1,245 @@
+{
+  "status": "CODE_REVIEW_CLOSED_EVIDENCE_P3_FIXED_AND_RECHECKED",
+  "method": "native Codex exec review --commit; initial implementation plus sequential affected-change reviews",
+  "reviews": [
+    {
+      "reviewed_commit": "15136d6b05473508a28b4e88437c2cc270f0fe0a",
+      "native_review_session": "01a1dfa1-9f96-7da1-97f3-5842ef1922c2",
+      "review_source": {
+        "subagent": "review"
+      },
+      "session_sha256": "e404769ffeaafac8bc4f03efa5676cd54d0281447fc885b92f82d630e7af8f6c",
+      "log_sha256": "625bc59a175f5633546c7824701e924d71e59f3cf79635d499a0c53c88075591",
+      "result": {
+        "findings": [
+          {
+            "title": "[P1] 禁止纠错改写已知来源的非法角色",
+            "body": "v3 对已知来源键仍启用了通用纠错。我离线复现了两种违规放行：普通来源的 `[1]` 可以被拆成 `1`；合法来源 ID 恰好叫 `ops` 时，`true` 或 `9` 会被当成引用错误，允许模型改成 `0` 或 `1`。后者能改变逐来源行选中的操作，且替换可以通过完整主机校验。应禁止对角色值生成通用纠错目标，只允许重命名持有合法整数角色的未知键，落实[已确认的纠错边界](docs/GATE_A_SOURCE_LINK_DECISION.md#L37)和[仓库范围规则](AGENTS.md#L72)。",
+            "confidence_score": 0.99,
+            "priority": 1,
+            "code_location": {
+              "absolute_file_path": "src/ada/adapters/public_contract_checks.py",
+              "line_range": {
+                "start": 239,
+                "end": 242
+              }
+            }
+          },
+          {
+            "title": "[P2] 让 v3 规划提示明确哪些关联字段必须省略",
+            "body": "v3 规划请求仍会拼入[旧提示](src/ada/domain/source_obligations.py#L83)，要求模型为每个来源选择 `operation_ids`，随后却笼统地说 `Omit row ops/finding_ids`。实际 schema 只禁止 `obligations[*].ops`，仍要求 `plan.relations[*].ops`；输出前者或省略后者都会被拒绝。应仅在 v3 把旧选择指令改为通过角色 `1` 表达，并写明省略字段的完整路径，保留[方案规定的旧版提示和关系字段](docs/GATE_A_SOURCE_LINK_DECISION.md#L25-L26)。",
+            "confidence_score": 0.92,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "src/ada/adapters/relation_representation.py",
+              "line_range": {
+                "start": 340,
+                "end": 345
+              }
+            }
+          }
+        ],
+        "overall_correctness": "patch is incorrect",
+        "overall_explanation": "已离线复现 v3 会放行本应终止的非法角色纠错，规划提示也未完全对齐新输出结构。86 项定向单测通过；未调用真实模型。",
+        "overall_confidence_score": 0.99
+      },
+      "resolved_by_commit": "5bc5df90fbaaafe11a5719a950970f2f941d3319"
+    },
+    {
+      "reviewed_commit": "5bc5df90fbaaafe11a5719a950970f2f941d3319",
+      "native_review_session": "01a1dfa7-0411-7233-b21b-6ffdc7bff0b3",
+      "review_source": {
+        "subagent": "review"
+      },
+      "session_sha256": "3f874dff2bb98bd0ddadac38fcb5b9d852b89cb51724e23d3c9893c2845e489e",
+      "log_sha256": "5d7115f296db4c6fb7d03dafcacf05226c0588db8f9e532aa9b5d185cfc4ae7d",
+      "result": {
+        "findings": [
+          {
+            "title": "[P2] 按阶段生成来源关联提示",
+            "body": "新版提示在所有阶段都要求保留 `plan.relations[*].ops`，但复核响应没有 `plan`，修订响应中必填的是 `plan_updates.relations[*].ops`。同时，`Omit ONLY` 与紧接着要求省略行标识 `source` 和 `issue_id` 的说明冲突。若模型照字面补出这些字段，严格校验会拒绝响应。建议只在规划阶段说明保留 `plan.relations[*].ops`，并按阶段列出由主机补齐的字段，符合 [AGENTS.md:20](AGENTS.md#L20) 所要求遵循的[设计边界](docs/GATE_A_SOURCE_LINK_DECISION.md#L25)。",
+            "confidence_score": 0.94,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "src/ada/adapters/relation_representation.py",
+              "line_range": {
+                "start": 343,
+                "end": 344
+              }
+            }
+          }
+        ],
+        "overall_correctness": "patch is incorrect",
+        "overall_explanation": "232 项相关单元测试通过，但实际生成的复核和修订提示仍要求保留响应结构中不存在的字段。已核对提示与响应结构，未验证真实模型是否因此生成无效输出。",
+        "overall_confidence_score": 0.94
+      },
+      "resolved_by_commit": "5fa3a46640316b2e9fec29025a8e0a3f06f5d4f7"
+    },
+    {
+      "reviewed_commit": "5fa3a46640316b2e9fec29025a8e0a3f06f5d4f7",
+      "native_review_session": "01a1dfab-764a-70c1-98e1-a5bc142eaf14",
+      "review_source": {
+        "subagent": "review"
+      },
+      "session_sha256": "053b0e51faddcaea119a484a6dcbaa5e1053424ccda0979bf5885914442fd464",
+      "log_sha256": "52c6b6dea45a6368674316a651fd1ab389a92600eb8183ff47a3c68c193105ea",
+      "result": {
+        "findings": [
+          {
+            "title": "[P2] Exclude integer source roles from the boolean rule",
+            "body": "In v3 planning and critique, `basis.sources` is declared in the schema, so the new `ID:true` rule reads as applying to the same field the next sentence tells the model to fill with `0` or `1`. If the model follows the boolean instruction, `output_from_wire()` rejects `true` rather than treating it as role `1`. Restore an explicit exception for the phase-specific role field while keeping `true` for the other selection objects.",
+            "confidence_score": 0.88,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "src/ada/adapters/relation_representation.py",
+              "line_range": {
+                "start": 340,
+                "end": 341
+              }
+            }
+          }
+        ],
+        "overall_correctness": "patch is incorrect",
+        "overall_explanation": "All 109 targeted unit tests passed, but the v3 planning and critique prompts no longer explicitly exempt integer source roles from the boolean rule. The schema and decoder still require integers at those paths.",
+        "overall_confidence_score": 0.88
+      },
+      "resolved_by_commit": "ab7ae060c03c702a06def2aa8f7368305b099468"
+    },
+    {
+      "reviewed_commit": "ab7ae060c03c702a06def2aa8f7368305b099468",
+      "native_review_session": "01a1dfae-3787-78d2-b512-e0366f061926",
+      "review_source": {
+        "subagent": "review"
+      },
+      "session_sha256": "a607dd8e5f5fd3473d4b37d94820979b4b5c3b96325155b7eeddeedef469cbb2",
+      "log_sha256": "4a8d830a9326a6302a4f28d47244f103400b72ca27494f9150bf260c3620ab50",
+      "result": {
+        "findings": [],
+        "overall_correctness": "patch is correct",
+        "overall_explanation": "未发现 HEAD 引入的缺陷。改动只在 v3 的规划和批评阶段明确整数来源角色是布尔集合规则的例外，未修改模式定义或编解码逻辑。相关的 89 项单元测试通过；未验证真实模型对提示的理解。",
+        "overall_confidence_score": 0.98
+      },
+      "resolved_by_commit": null
+    }
+  ],
+  "final_implementation_commit": "ab7ae060c03c702a06def2aa8f7368305b099468",
+  "all_actionable_findings_resolved": true,
+  "business_acceptance": false,
+  "new_bailian_api_calls": 0,
+  "evidence_review": {
+    "reviewed_commit": "7462556",
+    "native_review_session": "01a1dfb4-495f-7df3-a844-0c9d5ea6a0a6",
+    "session_sha256": "7b63cd15b8a0237718456b2764e5c105d175390609de773b488902cfa2f58497",
+    "result": {
+      "findings": [
+        {
+          "title": "[P2] 补测规划阶段的来源角色纠错容量",
+          "body": "两套矩阵各 72 条规划纠错都只替换 `clause_refs`，没有覆盖 `plan.operations[*].basis.sources` 中的未知来源键。复核阶段虽然测到了角色纠错，但不能证明规划阶段保留完整父请求、原始响应和角色纠错反馈后仍满足容量门槛；现有小型集成测试只验证了纠错和重放。请保留原 861 项，另测规划角色纠错的压力形态，或将该路径标为容量未验证（[设计要求](../GATE_A_SOURCE_LINK_DECISION.md#L39-L42)，[AGENTS.md:74](../../AGENTS.md#L74)）。",
+          "confidence_score": 0.98,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_capacity.json",
+            "line_range": {
+              "start": 68273,
+              "end": 68273
+            }
+          }
+        },
+        {
+          "title": "[P2] 将正常材料的容量结果绑定到实际输入",
+          "body": "公开收据只记录 `normal` 标签以及报告和测试清单的摘要，没有保留原始报告已有的 `normal_input_overlay`。只有仓库的复核者无法确认 861 项结果使用的是哪一版冻结材料，也无法核对双条款和八条款场景各自的输入。请归档两个场景的冻结材料摘要和输入版本；无需公开原始材料（[输入摘要的生成位置](../../scripts/audit_text_capacity_preflight.py#L210-L229)，[AGENTS.md:49–51](../../AGENTS.md#L49-L51)）。",
+          "confidence_score": 0.96,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_capacity.json",
+            "line_range": {
+              "start": 34070,
+              "end": 34074
+            }
+          }
+        },
+        {
+          "title": "[P3] 提供可访问的 Docker 产物证据",
+          "body": "Docker 收据中的 `view.tsv` 和 `mapping.tsv` 只链接到作者机器上被 Git 忽略的 `.local` 目录。其他复核者能看到 23 项检查的汇总，却无法对这次运行的实际产物重算 `artifact_sha256`；重跑只能验证另一次运行。请为这两份软件测试产物提供可访问的归档链接，或发布可核对的脱敏产物（[AGENTS.md:51](../../AGENTS.md#L51)）。",
+          "confidence_score": 0.94,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_docker.json",
+            "line_range": {
+              "start": 22,
+              "end": 23
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "HEAD 未修改运行时代码，但归档未覆盖规划阶段的新版角色纠错容量，也未保留足够的正常材料输入信息供独立复核。此次核查了差异和执行记录，未重跑测试。",
+      "overall_confidence_score": 0.97
+    },
+    "status": "THREE_FINDINGS_FIXED_AND_REVIEWED",
+    "fixes": [
+      "Retained original 861 and added 72 full-wire planning source-role corrections per matrix; all admitted",
+      "Archived normal-input overlay identities from original reports",
+      "Archived exact synthetic Docker view.tsv and mapping.tsv; hashes verified"
+    ]
+  },
+  "evidence_followup_review": {
+    "reviewed_commit": "4c15096360f62ad67db7f912412bfdb4d2121bb8",
+    "native_review_session": "01a1dfbc-208f-74d2-8c2b-d87b1a381016",
+    "session_sha256": "11554bbff7c26f572e9810238dd203fe3aa578ccda55b68a5d04853427bd795e",
+    "result": {
+      "findings": [
+        {
+          "title": "[P3] 禁止 Git 转换归档 TSV 的换行符",
+          "body": "在启用 `core.autocrlf=true` 的检出中，Git 会把这两个 TSV 的 LF 转成 CRLF，导致按 README 重算的 SHA-256 都与 Docker 收据不符。我用 Git 的检出过滤验证了这一点：`view.tsv` 从 14,814 字节变为 14,856 字节，而提交中的原始字节与 Docker 产物一致。请用 `.gitattributes` 对这两个文件禁用文本转换，确保复核者能直接校验归档（[AGENTS.md:51](../../../AGENTS.md#L51)）。",
+          "confidence_score": 0.99,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_software_artifacts/README.md",
+            "line_range": {
+              "start": 5,
+              "end": 5
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "提交中的归档与原始 Docker 产物逐字一致，但启用 Git 自动换行转换后，文档给出的校验命令会报出不匹配，影响独立复核。35 项相关单元测试通过；未重跑完整容量审计或 Docker 流程。",
+      "overall_confidence_score": 0.97
+    },
+    "remaining_P3_resolution": "Added exact-path -text attributes and verified Git checkout filters with core.autocrlf true and false; no production or artifact bytes changed",
+    "author_recheck": [
+      {
+        "path": "docs/reports/gate_a_source_edges_software_artifacts/view.tsv",
+        "core.autocrlf": "true",
+        "bytes": 14814,
+        "sha256": "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea",
+        "matches_original": true
+      },
+      {
+        "path": "docs/reports/gate_a_source_edges_software_artifacts/view.tsv",
+        "core.autocrlf": "false",
+        "bytes": 14814,
+        "sha256": "7e4b71bb66c740ee962d0b9f2b64f5d8cd81f680cc3a0ad551eb5ba34ebca4ea",
+        "matches_original": true
+      },
+      {
+        "path": "docs/reports/gate_a_source_edges_software_artifacts/mapping.tsv",
+        "core.autocrlf": "true",
+        "bytes": 1788,
+        "sha256": "4de5d6356c46e5df8f1031eb4fdf4094daf4c1f9090a703c7925ea1d5a74320f",
+        "matches_original": true
+      },
+      {
+        "path": "docs/reports/gate_a_source_edges_software_artifacts/mapping.tsv",
+        "core.autocrlf": "false",
+        "bytes": 1788,
+        "sha256": "4de5d6356c46e5df8f1031eb4fdf4094daf4c1f9090a703c7925ea1d5a74320f",
+        "matches_original": true
+      }
+    ],
+    "recheck_command": "git -c core.autocrlf=<true|false> cat-file --filters HEAD:<artifact.path>; SHA-256 compared to original archive receipt",
+    "final_attribute_fix_independently_reviewed": false
+  },
+  "evidence_review_limit": "Final two-line Git attribute fix and status receipt were author-verified, not separately reviewed; substantive evidence fixes reviewed at 4c15096."
+}

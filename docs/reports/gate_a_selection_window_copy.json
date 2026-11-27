@@ -1,0 +1,104 @@
+{
+  "status": "PASS_ORIGINAL_LEDGER_COPY_ONLY",
+  "model_api_calls": 0,
+  "original_unchanged": true,
+  "original_fingerprint": "fab912a2c286024ee41db7fe2b667588569179faa7a482cb2c4b7e3eb9fba2b6",
+  "prepared": {
+    "status": "SELECTION_SUCCESSOR_PREPARED_NOT_SENT",
+    "model_api_calls": 0,
+    "freeze_sha256": "5c36e50d00328184f3e4ef592668a542c02b8fbae415c41b15be41b7f8e0e1a8",
+    "bridge_sha256": "731a3d5ada9816290e0881353b9cc3287fb836dccf79cbd61a48327e8d887715",
+    "historical_interfaces": 7,
+    "max_stage_requests": 469,
+    "max_stage_runs": 63
+  },
+  "reopened": {
+    "status": "SELECTION_SUCCESSOR_READ_ONLY_CHECKED",
+    "model_api_calls": 0,
+    "paid_enabled": false,
+    "gate_a_pass": false,
+    "stage_usage": [
+      424,
+      2269786,
+      1288904,
+      23238828
+    ],
+    "freeze_sha256": "5c36e50d00328184f3e4ef592668a542c02b8fbae415c41b15be41b7f8e0e1a8",
+    "bridge_sha256": "731a3d5ada9816290e0881353b9cc3287fb836dccf79cbd61a48327e8d887715"
+  },
+  "future": {
+    "protected_micros": 17525664,
+    "protected_requests": 46,
+    "protected_input_tokens": 6500000,
+    "protected_output_tokens": 565708
+  },
+  "accounted_micros": 23238648,
+  "worst_total_micros": 40764312,
+  "history_chain": [
+    "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+    "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
+  ],
+  "new_plan_sha256": "9388df42b5524c953ef27284c6ff7555f9d9b8f5dea25edb85262df58b3ebabf",
+  "semantic_pass": false,
+  "old_semantic_reports": [
+    "NOT_MET",
+    "NOT_MET"
+  ],
+  "early_full_rejected": "priority_qualification_incomplete",
+  "changed_case_rejected": "selection_successor_qualification_materials_changed",
+  "retired_resume_rejected": "priority_audit_successor_historical_run_sealed",
+  "new_qualification_restart_rejected": "priority_run_restart_forbidden",
+  "changed_clock_without_identity_rejected": "selection_successor_qualification_materials_changed",
+  "copy_only_review_attestation": true,
+  "private_output_mode": "0o700",
+  "software_copy_new_reservation_rejected": "selection_successor_software_only",
+  "spending_boundary_mocked_only_for_offline_copy_positive_paths": true,
+  "same_run_settled_slot_reused_without_second_charge": true,
+  "synthetic_settlement_only_on_copy": true,
+  "recovery_reuses_ledger_review_attestation": true,
+  "recovery_without_api_credential": true,
+  "registration_without_credential_rejected_without_writing": "selection_successor_credential_unavailable_or_invalid",
+  "registration_with_changed_manifest_rejected_without_writing": "selection_successor_registration_manifest_changed",
+  "amendment_without_independent_review_verification_rejected_without_writing": true,
+  "amendment_with_mutated_binding_rejected_without_writing": "selection_successor_host_binding_changed",
+  "amendment_with_float_baseline_rejected_without_writing": "priority_selection_successor_amendment_changed",
+  "amendment_with_bool_binding_rejected_without_writing": "selection_successor_host_binding_changed",
+  "amendment_with_mismatched_frozen_snapshot_rejected_without_writing": "selection_successor_frozen_ledger_changed",
+  "wrong_runs_directory_rejected_before_writer": true,
+  "approved_ledger_and_runs_paths_substituted_only_inside_network_disabled_copy": true,
+  "registration_without_open_journal_rejected_without_writing": "selection_successor_open_run_journal_required",
+  "registration_with_null_id_rejected_without_writing": "selection_successor_invalid_run_id",
+  "registration_with_readonly_directory_rejected": "selection_successor_writable_run_journal_required",
+  "registration_with_query_only_connection_rejected": "selection_successor_writable_run_journal_required",
+  "registration_with_actual_readonly_connection_rejected": "selection_successor_writable_run_journal_required",
+  "registration_with_readonly_journal_rejected_without_writing": "selection_successor_open_run_journal_required",
+  "registration_with_stale_checkpoint_rejected_without_writing": "selection_successor_new_run_journal_not_empty",
+  "historical_contexts_readonly": 13,
+  "historical_journals_unchanged": true,
+  "actual_entry_initial_projections": [
+    {
+      "unit": "priority-qualification",
+      "wire_bytes": 23455,
+      "conservative_input_tokens": 17559,
+      "projection_sha256": "81c3748a283323db31442d90390625ee1729c2488950737f43124836a0247a07",
+      "host_history_absent": true
+    },
+    {
+      "unit": "priority-full-eight",
+      "wire_bytes": 20979,
+      "conservative_input_tokens": 16715,
+      "projection_sha256": "5d6b9bff04da85a5ba1545a3f49c19bcf795ce3075d603666449c0ae1b4f61cd",
+      "host_history_absent": true
+    }
+  ],
+  "frozen_business_implementation_unchanged": true,
+  "authorized_plumbing_changes": [
+    "src/ada/cli_gate_a_priority.py",
+    "src/ada/state/priority_delivery_budget.py",
+    "src/ada/state/priority_delivery_runtime.py",
+    "src/ada/state/selection_successor_bridge.py",
+    "src/ada/state/selection_successor_budget.py",
+    "src/ada/state/stage.py"
+  ],
+  "case_sha256": "ba9740d398220537729bf522aec0f853a02a420bd250fdbf0cf19fa4303ccf58"
+}

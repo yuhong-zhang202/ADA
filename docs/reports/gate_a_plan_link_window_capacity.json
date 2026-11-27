@@ -1,0 +1,59 @@
+{
+  "implementation": "97e854b",
+  "case_id": "plan-link-independent-20261124",
+  "counts_overlap": true,
+  "raw_local_directory": ".local/gate-a-plan-link-20261124",
+  "matrices": {
+    "ordinary": {
+      "required_payload_count": 861,
+      "mandatory_route_capacity_status": "GO_OFFLINE_CAPACITY_ONLY",
+      "expected_terminal_stops": 48,
+      "implementation_unchanged": true,
+      "model_api_calls": 0,
+      "predeclared_manifest_sha256": "63ec96a143a4e2f97f2817dd27a1e4e7f121317ed4300922bd7983228c418dc4",
+      "raw_sha256": "a06816d31ae4932fac95ade84531a3e74ed085cff18d7e0af166fcb17c180f48",
+      "syntax_extremes_count": 6,
+      "syntax_extremes_rejected": 6
+    },
+    "roles": {
+      "required_payload_count": 861,
+      "mandatory_route_capacity_status": "GO_OFFLINE_CAPACITY_ONLY",
+      "expected_terminal_stops": 48,
+      "implementation_unchanged": true,
+      "model_api_calls": 0,
+      "predeclared_manifest_sha256": "63ec96a143a4e2f97f2817dd27a1e4e7f121317ed4300922bd7983228c418dc4",
+      "raw_sha256": "8e8e1da756ac7cb5ea477e71f17c590be6632351a7c63b3032e2e8bb429fedea",
+      "syntax_extremes_count": 6,
+      "syntax_extremes_rejected": 6,
+      "supplemental_count": 72,
+      "all_admitted": true,
+      "maxima": {
+        "raw_characters": 63625,
+        "feedback_bytes": 812,
+        "wire_bytes": 132170,
+        "conservative_input_tokens": 103285
+      }
+    },
+    "links": {
+      "required_payload_count": 861,
+      "mandatory_route_capacity_status": "GO_OFFLINE_CAPACITY_ONLY",
+      "expected_terminal_stops": 48,
+      "implementation_unchanged": true,
+      "model_api_calls": 0,
+      "predeclared_manifest_sha256": "63ec96a143a4e2f97f2817dd27a1e4e7f121317ed4300922bd7983228c418dc4",
+      "raw_sha256": "ef62dc6de8ee4419458ed0df6005ddab7645321f839731d74f13616a82984c08",
+      "syntax_extremes_count": 6,
+      "syntax_extremes_rejected": 6,
+      "supplemental_count": 72,
+      "all_admitted": true,
+      "maxima": {
+        "raw_characters": 63599,
+        "feedback_bytes": 3198,
+        "wire_bytes": 135310,
+        "conservative_input_tokens": 106425
+      }
+    }
+  },
+  "semantic_acceptance": false,
+  "paid_authority": false
+}

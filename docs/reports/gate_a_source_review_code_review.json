@@ -1,0 +1,18 @@
+{
+  "review_type": "dedicated_Codex_actual_commit_review",
+  "initial_commit": "f764b4a91b4f8293d9285d8b08c4ada262687e4d",
+  "finding": "P2 explicit null policy silently selected legacy workflow",
+  "resolution": "Fixed and independently rechecked: explicit null rejected before manifest save or model call",
+  "review_text_sha256": "cf820bb8e45fdbb5e9db2039f939c1f87ec9e3969664ba018d6e8f3577da6de1",
+  "capacity_status": "NO_GO",
+  "new_paid_authorization": false,
+  "model_api_calls_added": 0,
+  "rechecked_commit": "3cbcf4a",
+  "review_session": "01a183ff-772f-72d0-a51f-941c1e2d671f",
+  "directed_review_text_sha256": "8aaca5af5de94d3b651fb18500102a86251bc280091ee7de99d94796da0bf3aa",
+  "directed_conclusion": "P2 closed; no material regression found in the actual targeted diff and entry points",
+  "reviewer_pytest_completed": false,
+  "reviewer_function_level_configuration_probes": "passed",
+  "reviewer_diff_check": "passed",
+  "author_related_tests_after_fix": 113
+}

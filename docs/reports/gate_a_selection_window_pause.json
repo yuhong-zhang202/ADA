@@ -1,0 +1,56 @@
+{
+  "status": "OFFLINE_FIXES_VERIFIED_PAUSED_BEFORE_REVIEW_AND_PAID_LAUNCH",
+  "date": "2026-11-08",
+  "base_commit": "d45ad9d0aaf6f14d52ad93e762f964d5effb6853",
+  "reason": "User requested completion of the current minimal offline task, then pause execution for an overall Gate A retrospective.",
+  "code_sha256": {
+    "src/ada/cli_gate_a_priority.py": "c3f6196d55c3591e5dac8c0ef15b100ee0aec62b4fe05363eb73dc0f724b6547",
+    "docs/audits/gate_a_selection_launch_source.py": "3950394c7c7996a067f43d373d2f15f9b7a5be7444691e4e4778004ff3648e25",
+    "docs/audits/gate_a_selection_window_copy.py": "b10b9b5f80c4322b26836927a33cf042114ad4343857efec17f7abb24f120d8e",
+    "tests/integration/test_priority_entry_recovery.py": "270ba9e20cc2d6a7df989b0d36fd9bd601a6bc48e63f9be12b699adc8c3bc543",
+    "tests/unit/test_selection_launch_review.py": "f0f24df9424fc7681846d73d7c7d9d21ba1cf6686cfa1ec878aa2f51360bbba9"
+  },
+  "tests": {
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. ../ada-development/.venv/bin/python -m pytest -q -p no:cacheprovider tests/unit/test_selection_launch_review.py tests/unit/test_priority_entry.py tests/unit/test_priority_delivery_runtime.py tests/integration/test_priority_readonly_ledger.py tests/unit/test_stage_window_funding.py tests/integration/test_priority_entry_recovery.py",
+    "passed": 134,
+    "failed": 0,
+    "seconds": 37.27,
+    "prior_collection_error": "A newly parametrized test omitted its decision argument; fixed before this passing run.",
+    "overlaps_prior_results": true
+  },
+  "copy_receipt": "https://github.com/yuhong-zhang202/ADA/blob/b7f47de9deafc6f671cac09dcc4e450312112367/docs/reports/gate_a_selection_window_copy.json",
+  "copy_receipt_sha256": "69b3dc266de0bdb23d4fcba2995351010e321d77358268ce0774c1de42ef6157",
+  "last_native_review": {
+    "label": "fixed-anchor",
+    "reviewed_head": "d45ad9d0aaf6f14d52ad93e762f964d5effb6853",
+    "review_log_sha256": "ef467dea75253fad69c97fcae359eb4e563d953b75e4230d863594129733db9a",
+    "finding_priorities": [
+      "P1",
+      "P1",
+      "P2",
+      "P2"
+    ],
+    "fixes_implemented": true,
+    "fixes_independently_rereviewed": false
+  },
+  "model_api_calls": 0,
+  "key_loaded": false,
+  "original_ledger_mutated": false,
+  "original_fingerprint": "fab912a2c286024ee41db7fe2b667588569179faa7a482cb2c4b7e3eb9fba2b6",
+  "requests": 423,
+  "runs": 61,
+  "occupied_micros": 23238648,
+  "unknown_reserved_micros": 303264,
+  "worst_authorized_total_micros": 40764312,
+  "new_semantic_qualification": "NOT_RUN",
+  "formal_acceptance": false,
+  "engineering_estimate_percent": 82,
+  "remaining": [
+    "Dedicated Review of these fixes",
+    "Real original-review gate on a network-disabled ledger copy",
+    "Rebuild launch freeze for the finally reviewed code; launch-20 is stale",
+    "Upon user resume, run the single authorized qualification",
+    "Two independent semantic passes before any complete run",
+    "Actual external artifact acceptance and GA-AC-01 through 10 evidence"
+  ]
+}

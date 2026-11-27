@@ -1,0 +1,19 @@
+{
+  "version": "gate-a-dedicated-code-review-v1",
+  "reviewed_commit": "a8746ebd5a66d60052be5043f22ba207853108d2",
+  "base_commit": "8bc6ef780511bb0012a82b3004f221fc95ee3a9d",
+  "method": "local codex review fixed-commit limited actual-diff re-review",
+  "review_session": "01a17321-59b5-74c0-a494-6e0b6bed90e3",
+  "completed": true,
+  "exit_code": 0,
+  "raw_log_sha256": "ebd28a084e4014100f9279631c615db640cc835312d6bc8b319df3eb253c618b",
+  "review_report": "限定复审未发现剩余可操作问题：复审依据现须绑定本人原报告，并以唯一路径和内容哈希覆盖每项 finding/dispute；未决数超过可定位问题数时会拒绝复审。已核对固定提交差异及两份代码文件的报告哈希；162项通过是提交中的测试记录，本次未重跑，也不代表处理说明在语义上正确或 Gate A 已验收。",
+  "counts": {
+    "P1": 0,
+    "P2": 0
+  },
+  "disposition": "NO_REMAINING_ACTIONABLE_FINDINGS_IN_ITEMWISE_FIX_SCOPE",
+  "paid_business_calls": 0,
+  "scope": "8bc6ef7 review P1 and direct regressions; source and neutral tests plus sanitized evidence only",
+  "limitations": "No test rerun by reviewer. Host semantic judgment and external identity/completion remain trust boundaries. Not business acceptance or paid activation. CLI shutdown diagnostics and duplicate rendering excluded from report text; full log hash retained."
+}

@@ -1,0 +1,33 @@
+{
+  "checked_at": "2026-10-24T18:29:41.646052+00:00",
+  "progress_percent_engineering_estimate": 75,
+  "unit": "relation-schema-recovery",
+  "run_id": "d18993f849554f7b879df07581ae8065",
+  "complete": false,
+  "semantic_quality": "INSUFFICIENT_EVIDENCE",
+  "failure_classification": "MODEL_REFERENCE_CONTRACT_FAILURE",
+  "request_count": 1,
+  "input_tokens": 1540,
+  "output_tokens": 4332,
+  "estimated_actual_cost_micros": 37736,
+  "cumulative_occupied_micros": 21899892,
+  "runs": 46,
+  "requests": 387,
+  "statuses": {
+    "SETTLED": 385,
+    "UNKNOWN": 2
+  },
+  "original_plan_validation": "relation_basis_missing",
+  "in_memory_only_counterfactual_after_replacing_nonverbatim_quote": "relation_clause_coverage",
+  "counterfactual_is_not_repair_or_acceptance": true,
+  "operations": 5,
+  "relations": 5,
+  "invalid_quote_count": 1,
+  "missing_explicit_operation_clause_ids": [
+    "S2"
+  ],
+  "actual_result_sha256": "6ecad75c8bc9c7144087f8418517fab75d82628555abfc2866f5994bf1d65017",
+  "formal_runs_started": 0,
+  "paid_recovery_window_exhausted": true,
+  "new_calls_after_failure": 0
+}

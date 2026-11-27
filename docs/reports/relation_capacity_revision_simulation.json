@@ -1,0 +1,462 @@
+{
+  "status": "PROPOSED_OFFLINE_SIMULATION_ONLY",
+  "api_calls": 0,
+  "runtime_config_changed": false,
+  "ledger_changed": false,
+  "all_measured_margins": true,
+  "records": [
+    {
+      "full": false,
+      "requirements": 40,
+      "historical": false,
+      "measurements": [
+        {
+          "step": 1,
+          "phase": "relation_plan",
+          "input_token_cap": 20000,
+          "wire_bytes": 12811,
+          "conservative_tokens": 10305,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 1,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 90744,
+          "conservative_tokens": 75278,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 2,
+          "phase": "relation_draft",
+          "input_token_cap": 100000,
+          "wire_bytes": 81992,
+          "conservative_tokens": 66244,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 2,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 137525,
+          "conservative_tokens": 121777,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 3,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 97584,
+          "conservative_tokens": 81944,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 3,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 183082,
+          "conservative_tokens": 167442,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 4,
+          "phase": "relation_critique",
+          "input_token_cap": 100000,
+          "wire_bytes": 43876,
+          "conservative_tokens": 41370,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 4,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 138041,
+          "conservative_tokens": 130135,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 5,
+          "phase": "relation_repair",
+          "input_token_cap": 160000,
+          "wire_bytes": 145752,
+          "conservative_tokens": 124886,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 5,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 185204,
+          "conservative_tokens": 158938,
+          "ten_percent_margin": true
+        }
+      ]
+    },
+    {
+      "full": true,
+      "requirements": 40,
+      "historical": false,
+      "measurements": [
+        {
+          "step": 1,
+          "phase": "relation_plan",
+          "input_token_cap": 20000,
+          "wire_bytes": 15586,
+          "conservative_tokens": 11736,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 1,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 93519,
+          "conservative_tokens": 76709,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 2,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 84767,
+          "conservative_tokens": 67675,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 2,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 98945,
+          "conservative_tokens": 81853,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 3,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 95990,
+          "conservative_tokens": 79006,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 3,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 110172,
+          "conservative_tokens": 93188,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 4,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 107583,
+          "conservative_tokens": 90524,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 4,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 121810,
+          "conservative_tokens": 104751,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 5,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 118963,
+          "conservative_tokens": 101958,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 5,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 133190,
+          "conservative_tokens": 116185,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 6,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 100466,
+          "conservative_tokens": 83473,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 6,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 144654,
+          "conservative_tokens": 127661,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 7,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 104332,
+          "conservative_tokens": 87345,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 7,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 156130,
+          "conservative_tokens": 139143,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 8,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 107930,
+          "conservative_tokens": 91120,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 8,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 167720,
+          "conservative_tokens": 150682,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 9,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 112010,
+          "conservative_tokens": 95062,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 9,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 179028,
+          "conservative_tokens": 162080,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 10,
+          "phase": "relation_critique",
+          "input_token_cap": 100000,
+          "wire_bytes": 46920,
+          "conservative_tokens": 43070,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 10,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 141085,
+          "conservative_tokens": 131835,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 11,
+          "phase": "relation_repair",
+          "input_token_cap": 160000,
+          "wire_bytes": 148796,
+          "conservative_tokens": 126586,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 11,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 188248,
+          "conservative_tokens": 160638,
+          "ten_percent_margin": true
+        }
+      ]
+    },
+    {
+      "full": true,
+      "requirements": 34,
+      "historical": true,
+      "measurements": [
+        {
+          "step": 1,
+          "phase": "relation_plan",
+          "input_token_cap": 20000,
+          "wire_bytes": 15586,
+          "conservative_tokens": 11736,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 1,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 93519,
+          "conservative_tokens": 76709,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 2,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 84767,
+          "conservative_tokens": 67675,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 2,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 102337,
+          "conservative_tokens": 80037,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 3,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 98475,
+          "conservative_tokens": 76571,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 3,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 107301,
+          "conservative_tokens": 82976,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 4,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 104531,
+          "conservative_tokens": 80311,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 4,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 113613,
+          "conservative_tokens": 86840,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 5,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 110665,
+          "conservative_tokens": 84090,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 5,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 121345,
+          "conservative_tokens": 91716,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 6,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 118369,
+          "conservative_tokens": 88896,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 6,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 132954,
+          "conservative_tokens": 98822,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 7,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 129854,
+          "conservative_tokens": 95872,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 7,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 141717,
+          "conservative_tokens": 104069,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 8,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 138526,
+          "conservative_tokens": 101151,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 8,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 151337,
+          "conservative_tokens": 110164,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 9,
+          "phase": "relation_draft",
+          "input_token_cap": 120000,
+          "wire_bytes": 148069,
+          "conservative_tokens": 107130,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 9,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 156917,
+          "conservative_tokens": 113731,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 10,
+          "phase": "relation_critique",
+          "input_token_cap": 100000,
+          "wire_bytes": 84608,
+          "conservative_tokens": 54736,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 10,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 114406,
+          "conservative_tokens": 79299,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 11,
+          "phase": "relation_repair",
+          "input_token_cap": 160000,
+          "wire_bytes": 183178,
+          "conservative_tokens": 135111,
+          "ten_percent_margin": true
+        },
+        {
+          "step": 11,
+          "phase": "format_feedback",
+          "input_token_cap": 190000,
+          "wire_bytes": 220860,
+          "conservative_tokens": 166619,
+          "ten_percent_margin": true
+        }
+      ]
+    }
+  ]
+}

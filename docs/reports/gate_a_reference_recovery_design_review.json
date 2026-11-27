@@ -1,0 +1,99 @@
+{
+  "review_type": "independent_design_review_not_implementation_or_paid_authorization",
+  "reviewed_commit": "dfec1ebafbfd14a203e0b3691025dbed1863f698",
+  "proposal_sha256": "eab4f6a7dad3d2a26ab7d1bbc87596dbefb2719f4a81c5049db062dd2cd8387b",
+  "decision": "DESIGN_CONDITIONALLY_SOUND_NO_OPEN_DESIGN_FINDINGS; IMPLEMENTATION_AND_PAID_EXECUTION_NO_GO",
+  "summary": "有限方案预算与历史证据使用边界成立，未发现剩余可操作的方案缺陷。审查发现的中性检查点来源缺口已在方案55至58行补明，属于设计闭环；尚未实现或测试。必须完成接续实现、最终实际材料零API验证与专门代码审查，并取得负责人明确授权，才可付费。",
+  "findings": [
+    {
+      "id": "BRR-1",
+      "severity": "P2",
+      "status": "DESIGN_SPEC_ADDRESSED_IMPLEMENTATION_UNVERIFIED",
+      "title": "补清原中性run无checkpoint时的受控初始化，不能把纯诊断回放等同于可恢复会话",
+      "proposal_location": "docs/GATE_A_BOUND_REFERENCE_RECOVERY_PROPOSAL.md:54",
+      "evidence": [
+        "直接mode=ro/query_only查询原第四run：checkpoint表0行，events仅1条priority_interface_checked。",
+        "src/ada/cli_gate_a_priority.py:442-449 只调用model.propose和记录中性检查，不保存业务checkpoint。",
+        "src/ada/state/contract_repair_session.py:173-176 要求store.load()为dict，否则repair_checkpoint_required；其业务指纹还绑定整个checkpoint。",
+        "scripts/priority_interface_preflight.py:201-206 的InterfaceCase未暴露host state；255-276确定性构造state，300起check闭包持有该state。",
+        "容量审计读取闭包state，仅调用diagnose/prepare_plan/build_repair_payload，未走repair_once或真实入口接线。"
+      ],
+      "impact": "直接沿用现有协调器会停在缺checkpoint；若为绕过而由候选或任意CLI文件拼状态，则无法证明原失败父请求的完整语义前置状态被保留。",
+      "required_change": "在方案中明确：只从原确定性中性host factory重建原状态，并逐项证明source/envelope/原完整失败检查和原payload等价；首次接续初始化单独追加来源/缺checkpoint事实及哈希绑定，不改原manifest、事件、响应或费用，不从模型文本导入业务状态。factory若新增公开状态接口，最终版本须重做历史等价性检查；不匹配即离线停止。",
+      "resolved_at": "docs/GATE_A_BOUND_REFERENCE_RECOVERY_PROPOSAL.md:55-58",
+      "resolution": "定向重读确认已明确原checkpoint为空、确定性host factory显式状态接口、原envelope/source/失败检查等价、追加原空状态及原事件/代码哈希、原子初始化、合法已初始化状态只核对、未经绑定/篡改状态拒绝、仅限该中性run，以及claim/结算恢复不重发的必要测试。父20k与子21k冻结配置也已分开规定。"
+    }
+  ],
+  "confirmed": {
+    "route_arithmetic": "1 + 3 + 6 + 38 = 48新请求；父run追加子请求及5个新run => 57runs/445requests。",
+    "budget": "按收据绑定输入2、输出8微元/token及每请求输出12298：新预留17444432微元，22225138 + 17444432 = 39669570微元，余330430微元；历史UNKNOWN303264微元包含在占用中。",
+    "token_caps": "累计输入8528969<=8581743；输出1777951<=1803165。仅请求帽需444->445，run57和CNY40不变。",
+    "capacity": "实际完整原响应纠错payload：19725序列化字节，18596保守token；20k的90%=18000失败，21k的90%=18900通过。保留原消息、schema、候选及非目标内容。",
+    "evidence_equivalence": "本人重跑旧e75172d/现dfec1eb四请求只读回放，rows和26个执行源码hash完全一致；前三无错误，第四仍relation_mapping_coverage；全部数据库前后摘要不变。",
+    "acceptance": "方案保留后三独立接口、资格双独立语义评审、完整八条款、GA-AC-01至10、同run真实Docker与外部产物验收。未发现把协议纠错通过写成语义通过或删减接受条件。"
+  },
+  "required_before_send": [
+    "按BRR-1已补规格完成显式跨版本接续及中性checkpoint初始化；当前21k/中性纠错/双记录接口准入/新请求帽均未支持，不能绕过原freeze或失败守卫。",
+    "最终commit重核四个原request/config/envelope/schema/binding/response/event及全主机检查；接续来源、原失败和新子请求验证均追加保留。",
+    "接口准入应精确识别第四项的一父一子及完整当前验证，不得放宽为任意两条request/任意PASS；原priority_admission.py:56-59目前只允许单request单event。",
+    "对新入口完成真实材料零API容量前检与完整回归，覆盖mask外改文/改数组/改权限、claim后崩溃无第二次发送、PENDING/UNKNOWN、不完整候选、父子或来源篡改及重复启动。",
+    "共享账本锁内保护全部未消耗路线；资格和完整run原190k纠错、owner最多4且共享普通池不变。节省不得转为新槽。",
+    "所有原停止规则保留；模型或合同纠错失败、语义关键缺项/实质错误/未决、超容量或任何新UNKNOWN都不能借另一run/新普通父请求/第二子请求重试。",
+    "独立代码审查完成，最终材料与账本无漂移；发送前重查官方价格，并在负责人明确授权后才可启动。"
+  ],
+  "checks_actually_performed": [
+    "阅读AGENTS、当前阶段和相关产品/架构/ADR边界；阅读完整方案、3份JSON收据及2个只读审计脚本。",
+    "检查priority预算/运行时/CLI/interface admission、真实原响应读回、reference诊断、repair plan和持久化一次纠错协调器源码。",
+    "实际执行两次原4请求只读回放及一次完整纠错容量/预算审计，全部退出0。",
+    "直接只读SQL确认第四run无checkpoint，并用Python断言两版本rows/executed_files_sha256完全一致。",
+    "方案补充后定向复审55至58行及相关上下文；只关闭设计规格发现，不记为实现或验证完成。"
+  ],
+  "limits": [
+    "未运行产品完整测试套件、未实现或测试新接续入口；旧测试及本次纯回放不能证明未来实现通过。",
+    "未重查线上定价，金额仅在文档给定且账本冻结的2/8微元单价下成立。",
+    "未读评估答案或凭据，未调用任何模型/网络transport，未改产品、总账、run数据库或授权状态。",
+    "有限槽数和资金足额只证明有限尝试可被保护，不保证模型在37+1内完成全部业务路径；上限耗尽仍须如实停止。"
+  ],
+  "check_artifacts": [
+    "/private/tmp/ada-bound-recovery-independent-review.current-replay.json",
+    "/private/tmp/ada-bound-recovery-independent-review.prior-replay.json",
+    "/private/tmp/ada-bound-recovery-independent-review.capacity.json"
+  ],
+  "open_design_findings": 0,
+  "reviewed_source_and_receipt_sha256": {
+    "src/ada/cli_gate_a_priority.py": "01972e90dd2a6bf7fe1d207525d83d97b80462019f8eb942306206b7dd2b072b",
+    "src/ada/state/priority_admission.py": "1f5dc70d34a669e53ede45ea27dc628a7329a25a84df294f333de79298c9a631",
+    "src/ada/state/priority_delivery_budget.py": "7e96a2de7732ffa90cc52b1ff1f225cdf7f78b8d38cde7840dfb5d5c1efe2e59",
+    "src/ada/state/priority_delivery_runtime.py": "b91eb5713dd7cc9396abfbfc53fe8ffaa5ebeadee5d09b45171f081a017056e2",
+    "src/ada/state/contract_repair_session.py": "01db874dc3c2b1e0023c502272fbfa16234f055d8a00ea59649865296e1e5423",
+    "src/ada/adapters/contract_repair.py": "d8349ecf7720f2aad162d64ca932f3ab9a7eee0fba54f751aba873b855534b52",
+    "src/ada/adapters/readiness_model.py": "7364eddf32848b76c332d88abab1c76e926d9dbff92a26252c6c0b4dca2af970",
+    "src/ada/adapters/relation_reference_checks.py": "f69cae7c431be9a0f4d3ebfc5c60e627c877d22bcdad46abc54fdd19624c1fdd",
+    "src/ada/agent/readiness.py": "78379e8448ad6d716e6f5a5ac758a9095559c7c0eb827ab8edfbcd1ecec279a0",
+    "scripts/priority_interface_preflight.py": "849819bd8773668b85e095c4163734942ab4217de852105ed3698656d2d0b513",
+    "docs/reports/gate_a_reference_recovery_equivalence_current.json": "cb5f0996861eea3cb094baf0ac8e5c188ebc7123d96ffe9497525b717d593e00",
+    "docs/reports/gate_a_reference_recovery_equivalence_prior.json": "153bdc65647f6212561a2c0880e751eb344cd92dd13a301398e5309f6349d07d",
+    "docs/reports/gate_a_reference_recovery_budget_capacity.json": "74835e0411165e31df4b8ee30d1a594017a0554720518ff1ab84a835cec374ae"
+  },
+  "audit_script_sha256": {
+    "/private/tmp/ada-recovery-evidence-audit.py": "c1ac137794b793b07746a03385ea1beb81598de91238a40dde7cf649648a197e",
+    "/private/tmp/ada-priority-recovery-offline-audit.py": "7c9590b93d6a0e5316315ee3a29b089b25e3465a25e4234369a32ad62b2c68d1"
+  },
+  "executed_audit_results": [
+    {
+      "artifact": "/private/tmp/ada-bound-recovery-independent-review.current-replay.json",
+      "sha256": "cb5f0996861eea3cb094baf0ac8e5c188ebc7123d96ffe9497525b717d593e00",
+      "exit_code": 0
+    },
+    {
+      "artifact": "/private/tmp/ada-bound-recovery-independent-review.prior-replay.json",
+      "sha256": "153bdc65647f6212561a2c0880e751eb344cd92dd13a301398e5309f6349d07d",
+      "exit_code": 0
+    },
+    {
+      "artifact": "/private/tmp/ada-bound-recovery-independent-review.capacity.json",
+      "sha256": "74835e0411165e31df4b8ee30d1a594017a0554720518ff1ab84a835cec374ae",
+      "exit_code": 0
+    }
+  ]
+}

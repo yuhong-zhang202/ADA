@@ -1,0 +1,57 @@
+{
+  "version": "priority-qualification-material-preparation-v1",
+  "case_id": "SYN-FILTER-20261020-C7",
+  "case_sha256": "73096ca78b1f2ccdeafda8f9d62319fdfd8f7d100d9ac32038e2a37c6d167d9e",
+  "rubric_sha256": "f3670b30a08d58981d024f7b7a7ccfd95e235ccff8f7b05891098cf7eeffc20e",
+  "semantic_freeze_sha256": "a73e4112d99e2914b4bc446b83708593da28b19d217cdedcc7d80ce2e35e7c6c",
+  "normal_case_bytes": 5463,
+  "case_unchanged_in_review": true,
+  "host_rubric_revised_before_any_candidate": true,
+  "prior_preparer": "Stopped with no outputs because automatically injected memory contained high-level history. Not used.",
+  "independent_preparation": [
+    {
+      "purpose": "author",
+      "thread_ids": [
+        "01a1736e-86c8-75e0-b5b9-4cdbee9f395a"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "log_sha256": "fa14c3a057eb260e72019c00d0cf5af427ef9f12a925c4c6cbbf3d7911611ba7"
+    },
+    {
+      "purpose": "validation",
+      "thread_ids": [
+        "01a17372-71a4-7203-abda-2843178c323c"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "log_sha256": "c1d7c1858f5b6c2be181cafc77a964a73222f9370f19f2211be1833858ff2ca0"
+    },
+    {
+      "purpose": "validation-recheck",
+      "thread_ids": [
+        "01a17372-71a4-7203-abda-2843178c323c"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "log_sha256": "c2a84a845b027e0a8a82f3826e9eb89b97dcc5f90d552779deebc4e965966976"
+    }
+  ],
+  "configuration": {
+    "memories.use_memories": false,
+    "memories.generate_memories": false,
+    "project_doc_max_bytes": 0,
+    "features.apps": false,
+    "features.plugins": false,
+    "features.shell_tool": false,
+    "web_search": "disabled",
+    "ignore_user_config": true
+  },
+  "configuration_reference": "https://learn.chatgpt.com/docs/config-file/config-reference",
+  "case_and_rubric_quality": "VALID_FOR_LIMITED_QUALIFICATION after one targeted correction of an overly strict criterion; original failure retained",
+  "rubric_host_only": true,
+  "candidate_exists": false,
+  "paid_business_calls": 0,
+  "credentials_loaded": false,
+  "limitations": "Separate memory-disabled sessions and no observed tools; not proof against all unknown provider context or human-level correctness. No candidate or business PASS."
+}

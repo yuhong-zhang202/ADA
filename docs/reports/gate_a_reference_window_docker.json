@@ -1,0 +1,31 @@
+{
+  "label": "SOFTWARE_FIXTURE_NOT_GATE_A_PASS",
+  "api_calls": 0,
+  "sandbox": "real Docker",
+  "milestones": [
+    "WAITING_INDEPENDENT_REQUIREMENT_REVIEW",
+    "WAITING_INDEPENDENT_ACCEPTANCE_REVIEW",
+    "REQUIREMENT_ACCEPTANCE_COMPLETE"
+  ],
+  "fake_transport_calls": 21,
+  "owner_responses": 1,
+  "original_source_unchanged": true,
+  "stop_reason": "REQUIREMENT_ACCEPTANCE_COMPLETE",
+  "reference_policy": "requirement-anchors-v1",
+  "anchor_review_receipts": [
+    {
+      "reference_policy": "requirement-anchors-v1",
+      "read_only_replay_verified": true,
+      "full_anchor_receipt_retained": true
+    }
+  ],
+  "raw_receipt_sha256": "8967a1528f9817ca971c70256fafc04543cdbd35df82b8b62860312cc745553d",
+  "implementation_sha256": "deb126d163e0069ebb85098f9cfc2a2c67e0e3e27520fc753d126936a3389004",
+  "business_acceptance": false,
+  "model_and_semantic_review": "software fixtures",
+  "first_attempt": {
+    "result": "ada_docker_socket_required",
+    "model_api_calls": 0,
+    "resolution": "Limited existing ADA Colima socket access; no sandbox policy changes"
+  }
+}

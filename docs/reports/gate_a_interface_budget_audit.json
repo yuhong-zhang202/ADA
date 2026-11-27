@@ -1,0 +1,125 @@
+{
+  "version": "gate-a-thin-interface-design-audit-v1",
+  "api_calls": 0,
+  "ledger_access": "sqlite_mode_ro_query_only",
+  "baseline": {
+    "runs": 48,
+    "requests": 393,
+    "by_status": [
+      [
+        "SETTLED",
+        391,
+        110541480,
+        21815982,
+        2075727,
+        1159563
+      ],
+      [
+        "UNKNOWN",
+        2,
+        303264,
+        null,
+        86016,
+        16404
+      ]
+    ],
+    "occupied_micros": 22119246,
+    "remaining_micros": 17880754,
+    "plan_sha256": "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+    "registered_max_runs": 59,
+    "registered_stage_limits": {
+      "calls": 441,
+      "cost_micros": 40000000,
+      "input_tokens": 7966700,
+      "output_tokens": 1824588
+    },
+    "tables_sha256": {
+      "comparison_results": "aa08f93de44873e8eeaae5a502ddcaa3eba969eeff66c4ea0b7f7fb40feacbef",
+      "plan": "9f868b3dc4137a87d5d4a215a8d552c0918b8d56eb3a9f1b629d446787fa9822",
+      "plan_amendments": "8ea14740dfe225be2132e69b0f6739a6c92faa1b71f7df80bb585d68dd24bfda",
+      "reconciliations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "recovery_events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "relation_admissions": "309d89c7a5a86cfe8369d4a1e641cd8eefa5aa1ce0d8c42833892a43d96f3b72",
+      "relation_results": "b5365f9ee8b9ea034ec905617be5eb81db07c3f626888f044c573bd3490407e4",
+      "request_pricing": "f879845ce863c60d37504f84e33524eb2f5636d145f31cad27e4621d7a86fb37",
+      "requests": "0395777ef1b11dca9fa5c9db44276b1081a89506a7dc4b4e79c3207b2214b2ee",
+      "runs": "95d25815319a189646eba829089a4cbab3ee6340de74a19735719787c3a4855b",
+      "sender_guards": "4ad53cca476c6f8106d319480874f8e1d9633c1d8bb8339e3d167dfc209fbda3"
+    }
+  },
+  "budget": {
+    "price_input_micros_per_token": 2,
+    "price_output_micros_per_token": 8,
+    "output_reservation_per_call": 12298,
+    "parts": {
+      "compatibility_assumption_10x20k": {
+        "calls": 10,
+        "input_cap_total": 200000,
+        "output_reservation_total": 122980,
+        "reserve_micros": 1383840
+      },
+      "development_O_and_N_including_one_correction_each": {
+        "calls": 12,
+        "input_cap_total": 1380000,
+        "output_reservation_total": 147576,
+        "reserve_micros": 3940608
+      },
+      "formal_six_including_one_correction_each": {
+        "calls": 36,
+        "input_cap_total": 4140000,
+        "output_reservation_total": 442728,
+        "reserve_micros": 11821824
+      },
+      "four_raw_diagnostics": {
+        "calls": 4,
+        "input_cap_total": 400000,
+        "output_reservation_total": 49192,
+        "reserve_micros": 1193536
+      },
+      "full_N_and_shared_correction": {
+        "calls": 12,
+        "input_cap_total": 1430000,
+        "output_reservation_total": 147576,
+        "reserve_micros": 4040608
+      },
+      "full_O_and_shared_correction": {
+        "calls": 18,
+        "input_cap_total": 1970000,
+        "output_reservation_total": 221364,
+        "reserve_micros": 5710912
+      },
+      "closure_normal_pool_assumption_37x100k": {
+        "calls": 37,
+        "input_cap_total": 3700000,
+        "output_reservation_total": 455026,
+        "reserve_micros": 11040208
+      }
+    },
+    "experiment_reserve_micros": 18339808,
+    "experiment_cumulative_micros": 40459054,
+    "full_scenarios": {
+      "N": {
+        "increment_micros": 33420624,
+        "cumulative_micros": 55539870,
+        "over_40_micros": 15539870,
+        "additional_requests": 111,
+        "cumulative_requests": 504,
+        "fully_funded": false
+      },
+      "O": {
+        "increment_micros": 35090928,
+        "cumulative_micros": 57210174,
+        "over_40_micros": 17210174,
+        "additional_requests": 117,
+        "cumulative_requests": 510,
+        "fully_funded": false
+      }
+    },
+    "optimistic_excluding_compatibility_and_corrections_cumulative_micros": 50148958,
+    "closure_call_sufficiency": "UNVERIFIED",
+    "new_interfaces_capacity": "NOT_IMPLEMENTED_NOT_VALIDATED",
+    "paid_admission": "NO_GO",
+    "not_a_runtime_plan": true
+  },
+  "ledger_all_table_hashes_unchanged": true
+}

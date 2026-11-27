@@ -1,0 +1,126 @@
+{
+  "tool": "codex review --commit",
+  "initial": {
+    "commit": "8cc37180cb0868a2f2c9c05511badcea312568a0",
+    "session": "01a20f92-fd7e-7391-98dc-1e074df4c37e",
+    "transcript_sha256": "e0ead75f7a4194421a4a7c2a3688557415235c5c6dee46a4407026a3d8c1f3d4",
+    "finding": "P2: missing clause coverage masked by missing operation selection; an impossible correction would consume the sole slot."
+  },
+  "closure": {
+    "commit": "97e854b",
+    "session": "01a20f96-83a0-7473-bf1a-dadfdc832de8",
+    "transcript_sha256": "eaeeab2a84bce93043ca1d74d03162ff5a5da6f9f0dd03b3ddfb1d4251117085",
+    "finding": "No actionable defect reported in fix. Independent anchored plan checks now precede correction eligibility. The model retains the choice of action."
+  },
+  "review_limitation": "Review subprocess did not complete tests owing to its Python import environment. Author reran them in the project virtual environment.",
+  "verification": {
+    "tests": "211 passed; 12 pytest warnings",
+    "pytest_files": [
+      "tests/integration/test_source_obligations_correction.py",
+      "tests/integration/test_relation_reference_repair_runtime.py",
+      "tests/integration/test_source_obligations_handoff.py",
+      "tests/integration/test_contract_repair_session.py",
+      "tests/unit/test_relation_reference_checks.py",
+      "tests/unit/test_source_obligations.py",
+      "tests/unit/test_relation_source_edges.py",
+      "tests/unit/test_contract_repair.py"
+    ],
+    "tests_log_sha256": "b13d742d2fe6056f006b082c60df4c1eeffa09fe86808eb5e38edc524330caa2",
+    "historical_parent_through_actual_adapter": {
+      "run_id": "09a1badc398e4f19b1def6dda5a3f35f",
+      "dense_32_operation_10_source_stress": {
+        "conservative_input": 48203,
+        "wire_bytes": 53124,
+        "parent_characters": 21493,
+        "feedback_bytes": 5111
+      },
+      "original_projection_matched": true,
+      "parent_raw_sha256": "5a25cf3a1e90bcb2d18dd79afe007a6006e697611ad97c3d8cd4141446618398",
+      "two_distinct_model_choices_permitted": true,
+      "rejected_mask_changes": {
+        "business_text": "replacement_changed_frozen_content",
+        "wrong_source": "replacement_changed_frozen_content",
+        "delete_coverage": "replacement_changed_frozen_content",
+        "change_applicability": "replacement_changed_frozen_content",
+        "boolean_role": "operation_source_selection_required",
+        "reorder_operations": "replacement_changed_frozen_content"
+      },
+      "recovered_without_second_send_or_charge": true,
+      "model_visible_errors": {
+        "errors": [
+          {
+            "category": "reference",
+            "code": "missing_selected_operation",
+            "dependent_checks_skipped": false,
+            "path": [
+              "parameters",
+              "obligations",
+              0
+            ],
+            "pointer": "/parameters/obligations/0",
+            "repair": {
+              "destination": null,
+              "mode": "select_operation_source",
+              "path": [
+                "parameters",
+                "obligations",
+                0
+              ],
+              "values": [
+                "S1"
+              ]
+            },
+            "rule": "S1: no selected operation. Coverage indices=[0, 1, 2, 3, 4, 9]; basis indices=[]."
+          },
+          {
+            "category": "reference",
+            "code": "missing_selected_operation",
+            "dependent_checks_skipped": false,
+            "path": [
+              "parameters",
+              "obligations",
+              1
+            ],
+            "pointer": "/parameters/obligations/1",
+            "repair": {
+              "destination": null,
+              "mode": "select_operation_source",
+              "path": [
+                "parameters",
+                "obligations",
+                1
+              ],
+              "values": [
+                "S2"
+              ]
+            },
+            "rule": "S2: no selected operation. Coverage indices=[0, 5, 6, 7, 8, 9]; basis indices=[]."
+          }
+        ],
+        "skipped_checks": [],
+        "total_errors": 2,
+        "truncated": false,
+        "version": "contract-repair-v1"
+      },
+      "instruction": "This is the single permitted contract correction for the rejected candidate below. Return the complete candidate using the unchanged response schema. Only the listed host-selected targets may change; preserve every other value, business text, identifier and array order exactly. Mechanical wrapping, unwrapping and key renaming must retain all original values. Reference choices must come from the full public admissible set supplied in the diagnostic, which does not identify the correct business relationship. Do not add missing business definitions or revise a candidate to improve its business analysis. If the public correction cannot resolve the error within these restrictions, do not invent a business value. Complete host and independent semantic validation still apply; this feedback does not grant acceptance. For each select_operation_source target, values[0] is its missing source ID. Use the original material to choose one or more existing operations. Only add this ID with integer 1 or change its 0 to 1 in those operations: basis.sources. Diagnostic indices start at zero. Coverage and basis lists are observations, not recommended or exclusive choices. Preserve every row and all other fields.",
+      "api_calls": 0,
+      "simulated_child_passed_full_host_validation": true,
+      "reopened_child_record_verified": true,
+      "child_input_conservative": 29802,
+      "child_input_cap": 200000,
+      "child_wire_bytes": 34723,
+      "child_wire_cap": 262144,
+      "raw_characters": 12471,
+      "original_usage": [
+        425,
+        2275138,
+        1300309,
+        23340772
+      ],
+      "repair_version": "contract-repair-plan-links-v1"
+    },
+    "new_bailian_calls": 0
+  },
+  "status": "DEDICATED_CODE_REVIEW_FINDING_CLOSED",
+  "paid_launch_review": "PENDING_AFTER_AUTHORIZATION"
+}

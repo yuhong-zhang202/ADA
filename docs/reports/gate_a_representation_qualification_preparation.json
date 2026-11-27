@@ -1,0 +1,72 @@
+{
+  "status": "READY_MATERIALS_ONLY_NOT_MODEL_QUALIFIED",
+  "case_id": "representation-independent-20261028",
+  "case_sha256": "ad1dff0770a5ede6befbe0f069d79e590a80f6b41e94ae966c58082159b85198",
+  "rubric_sha256": "c7d201edf964d22021103190e89ee8ce42cfe0168404cf44dda4a2d362dcb14c",
+  "semantic_freeze_sha256": "8f5fa6cca8de82d158aff015d23ba2da82593875488f52ba0ba7c1c737449e94",
+  "interface_freeze_sha256": "d6b8506c31e3c3f1b5c06a1606534768d6b77df8ebb52bd262fa8c6f550650eb",
+  "normal_case_bytes": 4700,
+  "case_unchanged_in_review": true,
+  "interface_and_method_unchanged_since_preparation": true,
+  "source_review_implementation": "061ab612a66c921e0efc14bddbf245b80a6380fe",
+  "independent_preparation": [
+    {
+      "purpose": "author",
+      "thread_ids": [
+        "01a18444-71f8-7dd0-878e-202a47463d5b"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "log_sha256": "34096ea1364ab3b19098d6180f6ef41d682b4f19dd5d73e700796fdd5a29c1fd"
+    },
+    {
+      "purpose": "validator",
+      "thread_ids": [
+        "01a18447-0703-76c3-80f2-d75ef5fb55e2"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "log_sha256": "b0fae916376db253235a7b884581706329a6b51cb237cdbf1db133d758faca5d"
+    },
+    {
+      "purpose": "author-revision",
+      "thread_ids": [
+        "01a18444-71f8-7dd0-878e-202a47463d5b"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "log_sha256": "06b986afb7a5c92adccec74101a5814780f81bb83bff3465f022d310c38b4172"
+    },
+    {
+      "purpose": "validator-recheck",
+      "thread_ids": [
+        "01a18447-0703-76c3-80f2-d75ef5fb55e2"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "log_sha256": "36a0e381dbf626d4528efddddc8e1c65e2ccef4cf4993ade3debd65f96a824a7"
+    }
+  ],
+  "configuration": {
+    "memories.use_memories": false,
+    "memories.generate_memories": false,
+    "project_doc_max_bytes": 0,
+    "features.apps": false,
+    "features.plugins": false,
+    "features.shell_tool": false,
+    "web_search": "disabled",
+    "ignore_user_config": true
+  },
+  "configuration_reference": "https://learn.chatgpt.com/docs/config-file/config-reference",
+  "first_validation_status": "NOT_READY",
+  "first_validation_material_findings": 3,
+  "rubric_revision": "Original author amended only H03/H08 before any candidate; original independent validator confirmed all three omissions closed, no new material issue. Normal case and implementation unchanged.",
+  "original_rubric_sha256": "1f169a67c3d0d01a29eeafc044e0dc78e754cfbba5f2b50f0484f3aca9a1ecad",
+  "normal_corpus": "Exactly frozen generic method plus case normal rules and ordinary rule metadata; no host rubric, prior case, historical candidate or diagnostics.",
+  "runtime_cloud_grants": 0,
+  "capacity_grants": "Separate SOFTWARE-ONLY copy; transport/socket disabled, not live authorization.",
+  "candidate_exists": false,
+  "paid_bailian_calls": 0,
+  "credentials_loaded": false,
+  "limitations": "Independent memory-disabled author and validator sessions with no observed tool items; not proof against all unknown provider context or semantic mistakes. Assessment READY concerns materials, never candidate or Gate A."
+}

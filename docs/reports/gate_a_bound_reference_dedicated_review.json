@@ -1,0 +1,20 @@
+{
+  "version": "gate-a-dedicated-code-review-v1",
+  "reviewed_commit": "ff68b3cce0331edbf1fce45f8c493954ce27cc78",
+  "base_commit": "ce9d9a53afa86b9be71e584a4ee81325a749fab8",
+  "method": "local codex review fixed-commit actual-diff review",
+  "review_session": "01a17406-84e7-79e2-b34e-b15cdfd83b8f",
+  "completed": true,
+  "exit_code": 0,
+  "raw_log_sha256": "ff50a0438c56750d80c7602591003a5af228a82dd0439beb28fc6656e1a47bab",
+  "review_report": "已完成对当前 HEAD（ff68b3c）相对 ce9d9a5 的实际差异及必要源码的只读审查，未发现确认的 P0–P2。未实际运行测试；仓库中的脱敏软件验证记录不能证明真实付费纠错成功，也不等于 Gate A 验收通过。",
+  "counts": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 0
+  },
+  "disposition": "NO_CONFIRMED_ACTIONABLE_P0_P1_P2_IN_REVIEWED_SCOPE",
+  "paid_business_calls": 0,
+  "scope": "bound reference recovery, exact historical bridge, neutral initialization, budget/runtime/CLI/admission, relevant source and synthetic tests; excludes secrets, raw data, evaluation answers and .local",
+  "limitations": "Reviewer did not rerun tests. Complete review text was returned; unrelated MCP shutdown diagnostics are not a failed review. No business acceptance is inferred."
+}

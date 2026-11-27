@@ -1,0 +1,166 @@
+{
+  "run_id": "09a1badc398e4f19b1def6dda5a3f35f",
+  "launch_commit": "9e650aa",
+  "reviewed_commit": "a9f011d",
+  "original_review": "READY",
+  "pre_key_copy": {
+    "status": "REAL_REVIEW_GATE_ACCEPTED_ON_COPY",
+    "model_api_calls": 0,
+    "actual_pre_key_first_qualification_check_passed_without_credential": true,
+    "original_ledger_and_runs_paths_substituted_only_inside_network_disabled_copy_process": true,
+    "freeze_sha256": "a650e0a421b088eeff2e0e6b235bd1074f4d020594bb30f3fecac7126568f171",
+    "plan_sha256": "4f0d0ade9d647fdf505c663f71ff2bb7d01c9e6ec96fc4012a4cc9121605762a",
+    "original_stage_usage": [
+      424,
+      2272568,
+      1295399,
+      23296352
+    ],
+    "historical_contexts": 14,
+    "original_unchanged": true
+  },
+  "stop_reason": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+  "settled_requests": 1,
+  "correction_requests": 0,
+  "input_tokens": 2570,
+  "output_tokens": 4910,
+  "cost_micros": 44420,
+  "occupied_total_micros": 23340772,
+  "old_unknown_reserve_micros": 303264,
+  "event_kinds": [
+    "use_case",
+    "manifest",
+    "contract_diagnostics",
+    "model_error",
+    "report"
+  ],
+  "diagnostic": {
+    "errors": [
+      {
+        "category": "global",
+        "code": "normal_source_review_invalid",
+        "dependent_checks_skipped": false,
+        "path": [
+          "parameters",
+          "obligations"
+        ],
+        "pointer": "/parameters/obligations",
+        "repair": null,
+        "rule": "normal_source_obligation_required"
+      }
+    ],
+    "skipped_checks": [],
+    "total_errors": 1,
+    "truncated": false,
+    "version": "contract-repair-v1"
+  },
+  "response_sha256": "5a25cf3a1e90bcb2d18dd79afe007a6006e697611ad97c3d8cd4141446618398",
+  "report_sha256": "4449f980b2381f89706a41c25a3a41e3436439a125fa85cbc7a94d0f1753dedd",
+  "applicable_rows": 10,
+  "operations": [
+    {
+      "id": "op1",
+      "clause_refs": {
+        "S1": true,
+        "S2": true
+      },
+      "source_roles": {
+        "R1": 1,
+        "R2": 1
+      }
+    },
+    {
+      "id": "op2",
+      "clause_refs": {
+        "S1": true
+      },
+      "source_roles": {
+        "R2": 1
+      }
+    },
+    {
+      "id": "op3",
+      "clause_refs": {
+        "S1": true
+      },
+      "source_roles": {
+        "R2": 1,
+        "R3": 1
+      }
+    },
+    {
+      "id": "op4",
+      "clause_refs": {
+        "S1": true
+      },
+      "source_roles": {
+        "R3": 1,
+        "R4": 1
+      }
+    },
+    {
+      "id": "op5",
+      "clause_refs": {
+        "S1": true
+      },
+      "source_roles": {
+        "R4": 1
+      }
+    },
+    {
+      "id": "op6",
+      "clause_refs": {
+        "S2": true
+      },
+      "source_roles": {
+        "R5": 1
+      }
+    },
+    {
+      "id": "op7",
+      "clause_refs": {
+        "S2": true
+      },
+      "source_roles": {
+        "R6": 1
+      }
+    },
+    {
+      "id": "op8",
+      "clause_refs": {
+        "S2": true
+      },
+      "source_roles": {
+        "R7": 1
+      }
+    },
+    {
+      "id": "op9",
+      "clause_refs": {
+        "S2": true
+      },
+      "source_roles": {
+        "R7": 1,
+        "R8": 1
+      }
+    },
+    {
+      "id": "op10",
+      "clause_refs": {
+        "S1": true,
+        "S2": true
+      },
+      "source_roles": {
+        "R8": 1
+      }
+    }
+  ],
+  "applicable_source_rows_with_no_selected_operation": [
+    "S1",
+    "S2"
+  ],
+  "candidate_frozen": false,
+  "independent_semantic_reviews": [],
+  "semantic_omissions": "NOT_EVALUATED",
+  "full_run_started": false
+}

@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-25",
+  "base_commit": "53f734e03e45ce4b21f3a42c5f7b3c7e779cdd87",
+  "tested_worktree_files_sha256": {
+    "src/ada/cli_gate_a.py": "5c8cafb479dc9b2c8c33323911c8d8dda577f66adff1200dcd917e19b44f98fc",
+    "src/ada/cli_gate_a_priority.py": "19831ee86599d89cd1b95a17858b8d3b85345325a255ddfcea13c863321069a0",
+    "scripts/priority_interface_preflight.py": "849819bd8773668b85e095c4163734942ab4217de852105ed3698656d2d0b513",
+    "docs/audits/gate_a_acceptance_capability_audit.py": "a0b40932c99c8fc229fa980e2e01a88c68539ac54b1b61f3f9cc9ee81616eb0e",
+    "tests/unit/test_priority_entry.py": "5d55bc918f548c1464e1d612240bbd9d565eedff78e1faa5ba616e551ae28c13",
+    "tests/integration/test_priority_entry_recovery.py": "c61f235180d0da97b6d1204245f22fcfdbf177ac435a17cb7ee5177cd1a9f560",
+    "tests/integration/test_priority_interface_preflight.py": "307b40ed8ff2e3741691457b3027c2bf1238d16545981a4820c4687e2a79d0b4"
+  },
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python -m pytest -p no:cacheprovider tests/unit/test_priority_entry.py tests/integration/test_priority_entry_recovery.py tests/integration/test_priority_interface_preflight.py tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/integration/test_priority_admission.py tests/integration/test_priority_thin_runtime.py tests/integration/test_priority_delivery_closure.py tests/integration/test_priority_owner_failclosed.py tests/integration/test_gate_a_delivery.py tests/integration/test_gate_a_recovery.py tests/unit/test_relation_contract_v2.py -q",
+  "result": "304 passed in 44.03s",
+  "exit_code": 0,
+  "log_sha256": "88aa34f1b94b7f2434740031632a8bc25184cc70579be19d9b17ba8836a1bc58",
+  "scope": "Software tests using temporary ledgers, scripted model/review responses and sandbox substitutes. No supplier or new real Docker verification.",
+  "gate_a_pass": false,
+  "paid_calls": 0,
+  "original_ledger_mutated": false,
+  "credential_loaded": false,
+  "capability_audit_root_repeat": {
+    "json_identical": true,
+    "markdown_identical": true,
+    "source_unchanged": true,
+    "formal_acceptance": false
+  }
+}

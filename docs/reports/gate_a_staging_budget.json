@@ -1,0 +1,50 @@
+{
+  "version": "staged-prospective-budget-v1",
+  "pricing_basis": "Existing recorded fixed-model tariff: CNY2 input/CNY8 output per million tokens; not a fresh provider price check or spending authorization.",
+  "current": {
+    "runs": 59,
+    "requests": 416,
+    "occupied_micros": 22960460,
+    "input_tokens": 2240410,
+    "output_tokens": 1261452
+  },
+  "old_unknowns_retained_micros": 303264,
+  "qualification": {
+    "requests": 7,
+    "input_tokens": 800000,
+    "output_tokens": 86086,
+    "cost_micros": 2288688
+  },
+  "full_eight": {
+    "requests": 39,
+    "input_tokens": 5700000,
+    "output_tokens": 479622,
+    "cost_micros": 15236976
+  },
+  "future_total": {
+    "requests": 46,
+    "input_tokens": 6500000,
+    "output_tokens": 565708,
+    "cost_micros": 17525664
+  },
+  "proposed_stage": {
+    "runs": 61,
+    "requests": 462,
+    "input_tokens": 8740410,
+    "output_tokens": 1827160,
+    "cost_micros": 40486124
+  },
+  "current_authorized_ceiling_micros": 40000000,
+  "proposed_ceiling_micros": 41000000,
+  "shortfall_against_current_ceiling_micros": 486124,
+  "qualification_before_full": true,
+  "full_requires_two_independent_semantic_reviews": true,
+  "owner_calls_shared_cap": 4,
+  "correction_slots_per_run": 1,
+  "transport_retries": 0,
+  "additional_runs": 0,
+  "original_stage_fingerprint": "f544455bdff1a91458e3377b642945eab99193bee44cb0338ef656d5ca36ea09",
+  "ledger_plan_changed": false,
+  "model_api_calls": 0,
+  "new_paid_authorization": false
+}

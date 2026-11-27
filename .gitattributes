@@ -1,0 +1,4 @@
+docs/reports/gate_a_source_edges_software_artifacts/view.tsv -text
+docs/reports/gate_a_source_edges_software_artifacts/mapping.tsv -text
+docs/reports/gate_a_source_edges_qualification_inputs/**/*.json -text
+docs/audits/gate_a_reference_capacity_manifest.json -text

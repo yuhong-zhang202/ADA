@@ -1,0 +1,48 @@
+{
+  "current": {
+    "runs": 59,
+    "requests": 416,
+    "occupied_micros": 22960460,
+    "input_tokens": 2240410,
+    "output_tokens": 1261452
+  },
+  "current_limits": {
+    "requests": 455,
+    "runs": 60,
+    "input_tokens": 8581743,
+    "output_tokens": 1803165,
+    "cost_micros": 40000000
+  },
+  "proposed_stage": {
+    "runs": 61,
+    "requests": 462,
+    "input_tokens": 8860410,
+    "output_tokens": 1827160,
+    "cost_micros": 40726124
+  },
+  "future_groups": {
+    "priority-qualification": {
+      "requests": 7,
+      "input_tokens": 860000,
+      "output_tokens": 86086,
+      "cost_micros": 2408688
+    },
+    "priority-full-eight": {
+      "requests": 39,
+      "input_tokens": 5760000,
+      "output_tokens": 479622,
+      "cost_micros": 15356976
+    }
+  },
+  "future_total": {
+    "requests": 46,
+    "input_tokens": 6620000,
+    "output_tokens": 565708,
+    "cost_micros": 17765664
+  },
+  "assumption": "Retain all current caps; add one 160000-input,12298-output slot to each route. Design estimate only, no execution grant.",
+  "model_api_calls": 0,
+  "original_plan_changed": false,
+  "old_unknowns_preserved": true,
+  "original_fingerprint": "f544455bdff1a91458e3377b642945eab99193bee44cb0338ef656d5ca36ea09"
+}

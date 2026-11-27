@@ -4,6 +4,12 @@ from ada.adapters.knowledge import KNOWLEDGE_TOOLS,KNOWLEDGE_PHASES
 
 
 def check(action,state):
+    from ada.state.gate_a_delivery import enabled as delivery_enabled
+    if delivery_enabled(state) and state['tool_calls']>=40:
+        return False,'tool_budget_exhausted'
+    from ada.state.relation_reasoning import gate
+    decision=gate(action,state)
+    if decision is not None: return decision
     if action.tool not in TOOLS:
         return False,'tool_not_allowed'
     if set(action.parameters)!=set(tool_contract(action.tool,state.get('manifest',{}).get('requirement_traceability',False),state.get('manifest',{}).get('clause_drafting',False),state.get('manifest',{}).get('analysis_reference_mode','quote'),state.get('manifest',{}).get('clause_requirement_review',False),state.get('manifest',{}).get('condition_review_mode','legacy'))):

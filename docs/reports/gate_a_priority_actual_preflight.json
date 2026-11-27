@@ -1,0 +1,93 @@
+{
+  "version": "priority-real-environment-offline-preflight-v1",
+  "date": "2026-10-25",
+  "original_source_version": "63fe9e320e97d1b87202b921f632be823c2d32fb58926bbde676abdc8d68671e",
+  "projected_source_version": "4597dddffd31cc9707469eed5357b0ab818121807999f87143ac92dc25c63de7",
+  "unchanged_method_sha256": "1603bdff38f2a94f127b3fd8fc93f8027b30e4fff82f9e430538eb9b43376e25",
+  "method_text_modified": false,
+  "cloud_grants": {
+    "analysis-method": [
+      "ada"
+    ],
+    "enterprise-rules": []
+  },
+  "grant_scope": "Existing approved generic method only; no paid authority and no enterprise-rule knowledge access.",
+  "corpus_sha256": "9479f36a347bbfd57d2ea7b6672ab9eb9adbdc143845bcf2aa39a8eb1d6928cd",
+  "grants_sha256": "8c6dc168c109a0785edee5be7210407ce522cbd6d26d1659bb256a9b415a4722",
+  "actual_cli_results": [
+    {
+      "operation": "prepare",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "result": {
+        "freeze_sha256": "aebaef388100daa612b251f808b7d97b9b8479747b0a60367d6ab9f3352ce485",
+        "model_api_calls": 0,
+        "paid_enabled": false,
+        "status": "PREPARED_NOT_ADMITTED",
+        "blockers": [
+          "priority_paid_window_not_authorized",
+          "priority_coverage_admission_pending",
+          "priority_qualification_materials_missing"
+        ]
+      }
+    },
+    {
+      "operation": "preflight",
+      "exit_code": 0,
+      "stderr_empty": true,
+      "result": {
+        "status": "OFFLINE_MATERIALS_CHECKED_NOT_ADMITTED",
+        "model_api_calls": 0,
+        "paid_enabled": false,
+        "gate_a_pass": false,
+        "blockers": [
+          "priority_paid_window_not_authorized",
+          "priority_coverage_admission_pending",
+          "priority_qualification_materials_missing"
+        ],
+        "stage_usage": [
+          393,
+          2161743,
+          1175967,
+          22119246
+        ],
+        "freeze_sha256": "aebaef388100daa612b251f808b7d97b9b8479747b0a60367d6ab9f3352ce485"
+      }
+    }
+  ],
+  "model_api_calls": 0,
+  "credentials_loaded": false,
+  "original_ledger_all_tables_unchanged": true,
+  "original_ledger": {
+    "runs": 48,
+    "requests": 393,
+    "occupied_micros": 22119246,
+    "remaining_micros": 17880754,
+    "plan_sha256": "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+    "table_hashes_sha256": "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
+  },
+  "source_unchanged": true,
+  "qualification_prepared": false,
+  "coverage_admitted": false,
+  "paid_authorized": false,
+  "business_semantics_verified": false,
+  "gate_a_pass": false,
+  "freeze_sha256": "749e3704d0cb392c1bb78ec94cd0ddd8f7c14702a77742b47b96f3d488c0c6da",
+  "code_files_sha256": {
+    "src/ada/cli_gate_a_priority.py": "97eda6c6fd7a7dfae68c2ef2410c51cafb39eedbaab776f4709a8eefbfa5dc71",
+    "tests/unit/test_priority_entry.py": "6c78ce7e117383439db18ff829b8951eccabe8fed9ba76ac09e9209feeb355a9"
+  },
+  "initial_full_run_projection": {
+    "scope": "Exact original eight-clause starting context only; no candidate or inference.",
+    "clauses": 8,
+    "wire_sha256": "d8e4fc57e4efe5e74064a552d8ecd26e99d3eb9c1e2f3a248b87c222ec6c07bb",
+    "wire_bytes": 16419,
+    "conservative_input_tokens": 12569,
+    "input_cap": 20000,
+    "at_least_ten_percent_margin": true
+  },
+  "earlier_failure_receipt": "gate_a_priority_actual_preflight_before_cli_fix.json",
+  "limitation": "Only prepare/preflight and one request serialization; not paid execution, semantic qualification or full workflow.",
+  "base_commit": "05612ea5a5212a058cb1e3c9ac526bb83afb82c5",
+  "execution_code_state": "Working tree with the CLI exit-code fix; exact code hashes recorded in code_files_sha256."
+}

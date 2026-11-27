@@ -1,0 +1,119 @@
+{
+  "status": "PROPOSED_NOT_AUTHORIZED",
+  "as_of": "2026-10-29",
+  "model": "qwen3.7-plus-2026-05-26",
+  "region": "cn-beijing",
+  "pricing_url": "https://help.aliyun.com/zh/model-studio/model-pricing",
+  "price_input_per_million_cny": 2,
+  "price_output_per_million_cny": 8,
+  "pricing_range": "per-request input <=256K, fixed snapshot; no discounts assumed",
+  "baseline": {
+    "requests": 423,
+    "runs": 61,
+    "occupied_micros": 23238648,
+    "input_tokens": 2269776,
+    "output_tokens": 1288884,
+    "ledger_fingerprint": "fab912a2c286024ee41db7fe2b667588569179faa7a482cb2c4b7e3eb9fba2b6",
+    "plan_sha256": "39dfdf1c4ba1a9349e047f4ad7fa213201f1319f74b2708e5b932b054909b969"
+  },
+  "old_unknowns": [
+    {
+      "id": "1d777451f3774261a53707a6ef0511d8:ada:0",
+      "status": "UNKNOWN",
+      "reserve_cost": 114768,
+      "actual_cost": null,
+      "error": "timeout_unknown"
+    },
+    {
+      "id": "3301180a21464a029e8046ff6256359d:ada:9",
+      "status": "UNKNOWN",
+      "reserve_cost": 188496,
+      "actual_cost": null,
+      "error": "http_failure"
+    }
+  ],
+  "windows": {
+    "priority-qualification": {
+      "ordinary_input_caps": [
+        20000,
+        100000,
+        120000,
+        100000,
+        160000,
+        100000
+      ],
+      "correction_input_cap": 200000,
+      "max_requests": 7,
+      "input_tokens": 800000,
+      "output_tokens": 86086,
+      "cost_micros": 2288688
+    },
+    "priority-full-eight": {
+      "ordinary_input_caps": [
+        20000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        120000,
+        100000,
+        160000,
+        100000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000,
+        160000
+      ],
+      "correction_input_cap": 200000,
+      "max_requests": 39,
+      "input_tokens": 5700000,
+      "output_tokens": 479622,
+      "cost_micros": 15236976
+    }
+  },
+  "proposed_increment": {
+    "max_requests": 46,
+    "input_tokens": 6500000,
+    "output_tokens": 565708,
+    "cost_micros": 17525664,
+    "max_runs": 2
+  },
+  "proposed_absolute_limits": {
+    "requests": 469,
+    "runs": 63,
+    "input_tokens": 8769776,
+    "output_tokens": 1854592,
+    "cost_micros": 41000000
+  },
+  "worst_cumulative_micros": 40764312,
+  "worst_margin_micros": 235688,
+  "original_ledger_unchanged": true,
+  "key_loaded": false,
+  "new_bailian_calls": 0,
+  "paid_authorized": false
+}

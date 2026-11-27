@@ -1,0 +1,13 @@
+{
+  "checked_at": "2026-10-24T18:47:56.470554+00:00",
+  "requests": 387,
+  "runs": 46,
+  "statuses": {
+    "SETTLED": 385,
+    "UNKNOWN": 2
+  },
+  "occupied_cost_micros": 21899892,
+  "plan_sha256": "643a31834a0820443690913af9e0904e20b7b7ef5465291d8570262a9d2253d8",
+  "new_paid_calls_in_v2_implementation": 0,
+  "new_paid_authorization": false
+}

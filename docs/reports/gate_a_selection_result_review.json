@@ -1,0 +1,101 @@
+{
+  "version": "selection-result-review-v1",
+  "reviews": [
+    {
+      "log": ".local/gate-a-selection-window-20261108/result-review-20261115.log",
+      "log_sha256": "5ddeefe74f009f80dc26a19d62358b95491bb560ef34e66f780abc40e116e881",
+      "session_id": "01a1df74-d0b5-7190-958d-27f746b5cd76",
+      "reviewed_commit": "36aa86e024a8acfed7e86a204d526d812d5d2407",
+      "rollout_sha256": "60e6b9e56650844cffd2888a0d9e63274661395c08c84dc2ad7924b57c149565",
+      "outcome": {
+        "findings": [
+          {
+            "title": "[P2] 禁止在关闭断言时生成审计报告",
+            "body": "用 `python -O` 或设置 `PYTHONOPTIMIZE=1` 时，诊断比对、容量检查和账本前后比对都会被跳过，但脚本仍会输出表示核验通过的字段。我模拟了日志诊断与重算结果不一致：普通模式拒绝出具报告，优化模式却继续生成。应像同窗口的副本审计一样在入口拒绝优化模式，或改用显式异常，避免把未执行的检查记为已验证（[AGENTS.md:74](AGENTS.md#L74)）。",
+            "confidence_score": 1.0,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/docs/audits/gate_a_selection_qualification_result.py",
+              "line_range": {
+                "start": 21,
+                "end": 25
+              }
+            }
+          },
+          {
+            "title": "[P2] 核对完整运行是否已登记及拒绝原因",
+            "body": "完整运行的探针把任何 `ValueError` 都算作停止条件已验证。我在内存账本副本中加入一条已登记的完整运行后，探针因 `priority_run_restart_forbidden` 拒绝重复登记，脚本却仍报告 `full_run_started: false`。应先确认账本没有完整运行，再要求三个探针分别返回预期原因；否则不能把其他拒绝当作指定门禁已验证（[AGENTS.md:74](AGENTS.md#L74)）。",
+            "confidence_score": 0.99,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/docs/audits/gate_a_selection_qualification_result.py",
+              "line_range": {
+                "start": 74,
+                "end": 78
+              }
+            }
+          },
+          {
+            "title": "[P3] 核对诊断事件的父请求 ID",
+            "body": "脚本只按事件类型选诊断，再比较报告内容和响应哈希，没有确认 `parent_request_id` 是本次 `rid`。我在回放中只把事件的父请求 ID 从 `:ada:0` 改成 `:ada:1`，脚本仍报告 `:ada:0` 的诊断完全一致。应像运行时读取诊断事件时一样按父请求 ID 匹配，再验证报告和哈希。",
+            "confidence_score": 1.0,
+            "priority": 3,
+            "code_location": {
+              "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/docs/audits/gate_a_selection_qualification_result.py",
+              "line_range": {
+                "start": 54,
+                "end": 56
+              }
+            }
+          }
+        ],
+        "overall_correctness": "patch is incorrect",
+        "overall_explanation": "普通模式下的只读重放与提交的结果一致，未发送模型请求。问题在于审计脚本在优化模式或证据异常时仍可能出具误导性报告，不是已记录的资格失败结论有误。",
+        "overall_confidence_score": 0.99
+      }
+    },
+    {
+      "log": ".local/gate-a-selection-window-20261108/result-review-fixed-20261115.log",
+      "log_sha256": "8b900250f1ac76d7907d830ff3906558aa09ca906b3457659f46ab777cc1181a",
+      "session_id": "01a1df7a-78c4-7821-b66e-abd4c9833830",
+      "reviewed_commit": "686eebef8e7029d06b7d0d7f100f46855fa68faa",
+      "rollout_sha256": "fd872cc65446bffeb223761e821f10389c5f72cc19f40999f6124af6fc33a279",
+      "outcome": {
+        "findings": [
+          {
+            "title": "[P3] 补齐失败审计的复测记录",
+            "body": "本段记录了优化模式、父请求 ID 不匹配和已有完整运行上下文均被拒绝，但没有给出复测命令或异常输入的构造方法。原结果 JSON 只能核对正常重放，不能证明这些异常触发了预期检查且未写报告。请补充受测版本、复测方法和实际退出结果，或链接可访问的脱敏记录（[AGENTS.md:49](AGENTS.md#L49)）。",
+            "confidence_score": 0.97,
+            "priority": 3,
+            "code_location": {
+              "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/docs/GATE_A_SELECTION_WINDOW_EXECUTION.md",
+              "line_range": {
+                "start": 133,
+                "end": 133
+              }
+            }
+          }
+        ],
+        "overall_correctness": "patch is correct",
+        "overall_explanation": "只读重放生成的结果与已提交 JSON 一致。优化模式按预期拒绝运行；父请求不匹配、已有完整运行上下文和拒绝原因不符均在写报告前被拦截。未发现阻塞问题。",
+        "overall_confidence_score": 0.98
+      }
+    }
+  ],
+  "production_changes": false,
+  "api_calls": 0,
+  "final_review_scope": "686eebe audit guards and execution record",
+  "reviewer_verified": [
+    "readonly replay equals committed JSON",
+    "optimized Python rejected before input access",
+    "wrong parent rejected before write",
+    "registered full context rejected before write",
+    "wrong refusal reason rejected before write"
+  ],
+  "remaining_comment": {
+    "priority": "P3",
+    "subject": "retest method record",
+    "resolution": "Added tested version, input construction and observed exits to execution record; documentation-only completion, not separately rereviewed"
+  },
+  "formal_gate_a_pass": false
+}

@@ -1,0 +1,46 @@
+{
+  "version": "gate-a-bound-recovery-offline-verification-v1",
+  "date": "2026-10-25",
+  "proposal_commit": "ce9d9a53afa86b9be71e584a4ee81325a749fab8",
+  "tested_implementation_sha256": "14d1462664fbad57b1f9dace5134de768852626554013da14ec1a76b263f01ba",
+  "tests": {
+    "passed": 370,
+    "failed": 0,
+    "duration_seconds": 39.58,
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q -p no:cacheprovider tests/unit/test_priority_delivery_budget.py tests/unit/test_priority_delivery_runtime.py tests/unit/test_priority_entry.py tests/unit/test_bound_reference_budget.py tests/unit/test_bound_reference_bridge.py tests/unit/test_priority_interface_recovery.py tests/integration/test_bound_reference_entry.py tests/integration/test_priority_readonly_ledger.py tests/integration/test_priority_admission.py tests/integration/test_priority_thin_runtime.py tests/integration/test_contract_repair_session.py tests/integration/test_priority_interface_preflight.py",
+    "raw_log_sha256": "0d459dcb7f087ce1adf4e731b198420f6bf55db5f0955b70777da4c56e48fe11"
+  },
+  "actual_readonly_preflight": {
+    "passed": true,
+    "original_ledger_unchanged": true,
+    "ledger_fingerprint": "189136e822d907866ef48b11ef2ce1208573bcc371db95f2615d7f1b677b3f73",
+    "preserved_probes": 3,
+    "preserved_failures": 1,
+    "no_actual_business_acceptance": true
+  },
+  "actual_ledger_copy_rehearsal": {
+    "classification": "software_only_fake_transport",
+    "passed": true,
+    "mock_child_sends": 1,
+    "repeat_new_sends": 0,
+    "original_ledger_unchanged": true,
+    "readonly_post_recovery_passed": true,
+    "script_sha256": "abc1433f59266be222cce9d415033961a59249b579950ca9ec959c1f2d0aa349"
+  },
+  "capacity": {
+    "wire_bytes": 19725,
+    "conservative_tokens": 18596,
+    "input_cap": 21000,
+    "remaining_margin_at_least_10_percent": true,
+    "payload_sha256": "f374e80e589970f3161772d8a5e161bfea124a1b9f173e98b1b95ca5c6c1affa"
+  },
+  "main": "0ce33b22bfb4355b7165cf5761702ede9b3b3ff7",
+  "docker_readonly_info": "aarch64 29.5.2",
+  "new_real_api_calls": 0,
+  "stage_occupied_micros": 22225138,
+  "future_reserved_micros": 17444432,
+  "worst_total_micros": 39669570,
+  "review_status": "PENDING_DEDICATED_ACTUAL_DIFF_REVIEW",
+  "gate_a_pass": false,
+  "progress_percent": 75
+}

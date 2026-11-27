@@ -1,0 +1,107 @@
+{
+  "status": "REVIEW_FINDINGS_FIXED_AND_RECHECKED",
+  "reviewed_commit": "2e60588",
+  "native_review_session": "01a1dfca-3d98-7ed2-964e-c3a90b63158b",
+  "session_sha256": "909caf473b11ca6d816182267b23e3db3c3f3c73479341476f604ca6acf5ae06",
+  "result": {
+    "findings": [
+      {
+        "title": "[P2] 明确付费资格使用的知识库授权",
+        "body": "如果接线沿用准备收据锁定的 `grants.json`，资格会在首个请求前失败：`cloud_roles` 为空，而 [`load_knowledge()`](src/ada/cli_gate_a_priority.py#L188-L197) 会先按云端权限读取 `analysis-method`。本地只读检查确认，容量权限副本能通过，正式准备文件返回 `knowledge_not_available`。请在申请中明确获批后为哪些文档生成单独的付费权限清单，并要求在追加原账本前用该清单完成禁网预检；不要把容量副本当成付费授权。[AGENTS.md:72](AGENTS.md#L72)",
+        "confidence_score": 0.96,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md",
+          "line_range": {
+            "start": 46,
+            "end": 48
+          }
+        }
+      },
+      {
+        "title": "[P2] 给审批方提供可核验的资格准备证据",
+        "body": "没有作者工作区的复核者只能看到 `READY`、问题计数和文件摘要，无法核对初审问题如何闭合，也无法用报告里的命令复跑新案例容量检查：命令依赖未随提交提供的 `.local/.../capacity-freeze.json`。请提供获准复核者可访问的受控证据入口，或补充可核查的脱敏复核记录和可取得的容量输入；评分表仍应留在验收侧。[AGENTS.md:49–51](AGENTS.md#L49-L51)",
+        "confidence_score": 0.97,
+        "priority": 2,
+        "code_location": {
+          "absolute_file_path": "docs/GATE_A_SOURCE_EDGES_WINDOW_PROPOSAL.md",
+          "line_range": {
+            "start": 17,
+            "end": 19
+          }
+        }
+      }
+    ],
+    "overall_correctness": "patch is incorrect",
+    "overall_explanation": "本提交不改运行代码，预算算术与现有请求调度一致。但作为付费审批材料，方案没有明确能通过启动预检的权限清单，也没有给仅能访问提交的复核者提供核验关键资格证据的途径。",
+    "overall_confidence_score": 0.95
+  },
+  "fixes": [
+    "Specify separate post-approval paid grant for only analysis-method and enterprise-rules; denied preparation grants unchanged; offline preflight before original ledger append",
+    "Publish exact normal capacity inputs, portable path rebinding script and redacted material-review closure; keep scoring text host-only"
+  ],
+  "original_ledger_unchanged": true,
+  "bailian_api_calls": 0,
+  "paid_authorized": false,
+  "followup_review": {
+    "reviewed_commit": "efeaccbb32619d71514b0ef44acaeb454e5b8b25",
+    "native_review_session": "01a1dfd2-cd0f-7c23-bf46-6e0efdd926d3",
+    "session_sha256": "c664a72425c768c3676a5df365e2c9fca008c243623a0322580b8e012bb8b841",
+    "result": {
+      "findings": [
+        {
+          "title": "[P2] 保留容量审计清单的原始换行",
+          "body": "在启用 `core.autocrlf=true` 的检出中，准备脚本能生成配置，但两个容量命令都会在开始测量前报 `predeclared_capacity_manifest_changed`。新增规则只保护归档目录；我用 Git 的检出过滤器确认，归档外的 `docs/audits/gate_a_reference_capacity_manifest.json` 会被转成 CRLF，而 [`read_manifest()`](docs/audits/gate_a_reference_capacity.py#L40-L44) 校验的是原始字节。请也为这份清单禁用换行转换，并在两种检出设置下验证入口。[AGENTS.md:49](AGENTS.md#L49)",
+          "confidence_score": 0.99,
+          "priority": 2,
+          "code_location": {
+            "absolute_file_path": ".gitattributes",
+            "line_range": {
+              "start": 3,
+              "end": 3
+            }
+          }
+        },
+        {
+          "title": "[P3] 在复现步骤中明确安装开发依赖",
+          "body": "如果复核者按说明只安装项目运行依赖，就不会装上 [`dev` 组中的 `jsonschema==4.25.1`](pyproject.toml#L15-L19)。审计会把这部分校验记为 [`NOT_RUN_DEPENDENCY_UNAVAILABLE`](docs/audits/gate_a_reference_capacity.py#L122-L127)，却仍可能返回 `GO_OFFLINE_CAPACITY_ONLY`，因此成功退出不代表复现了原报告中的标准 JSON Schema 校验。请在运行命令前明确要求使用锁定的开发环境。[AGENTS.md:49](AGENTS.md#L49)",
+          "confidence_score": 0.98,
+          "priority": 3,
+          "code_location": {
+            "absolute_file_path": "docs/reports/gate_a_source_edges_qualification_inputs/README.md",
+            "line_range": {
+              "start": 7,
+              "end": 7
+            }
+          }
+        }
+      ],
+      "overall_correctness": "patch is incorrect",
+      "overall_explanation": "已核对两套归档的来源版本和知识库身份，未重跑完整容量矩阵。当前复现入口会在 CRLF 检出中中止，也可能在只安装运行依赖时跳过原报告已执行的校验。",
+      "overall_confidence_score": 0.98
+    },
+    "remaining_fixes": [
+      "Exact -text attribute for the byte-pinned capacity manifest",
+      "Document locked dev installation and .venv Python for jsonschema 4.25.1"
+    ],
+    "author_recheck": {
+      "manifest_checks": [
+        {
+          "core.autocrlf": "true",
+          "manifest_sha256": "63ec96a143a4e2f97f2817dd27a1e4e7f121317ed4300922bd7983228c418dc4",
+          "read_manifest_passed": true
+        },
+        {
+          "core.autocrlf": "false",
+          "manifest_sha256": "63ec96a143a4e2f97f2817dd27a1e4e7f121317ed4300922bd7983228c418dc4",
+          "read_manifest_passed": true
+        }
+      ],
+      "actual_jsonschema": "4.25.1",
+      "complete_matrix_rerun": false,
+      "command": "git -c core.autocrlf=<true|false> cat-file --filters HEAD:docs/audits/gate_a_reference_capacity_manifest.json; read_manifest(path_to_filtered_bytes); importlib.metadata.version(\"jsonschema\")"
+    },
+    "last_attribute_and_dependency_docs_independently_reviewed": false
+  },
+  "review_boundary": "Substantive permission and evidence changes reviewed at efeaccb; last one-line manifest attribute and dependency instructions author-rechecked, not separately reviewed. No production code changed."
+}

@@ -59,13 +59,24 @@ class StageLedger:
             if row and row[0] != encoded:
                 raise ValueError("stage_plan_immutable")
             if not row:
-                if plan.get('version') in {'gate-a-stage-plan-v23','gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot','gate-a-stage-plan-v26-recovery','gate-a-stage-plan-v27-plus-comparison','gate-a-stage-plan-v28-delivery-comparison'}:
+                if plan.get('version') in {'gate-a-stage-plan-v23','gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot','gate-a-stage-plan-v26-recovery','gate-a-stage-plan-v27-plus-comparison','gate-a-stage-plan-v28-delivery-comparison','gate-a-stage-plan-v29-relation-reasoning','gate-a-stage-plan-v30-priority-delivery','gate-a-stage-plan-v31-isolated-qualification'}:
                     raise ValueError('v23_requires_original_stage_history')
                 self.db.execute("INSERT INTO plan VALUES(1,?)", (encoded,))
         self.plan = plan
 
     def amend_plan(self, new_plan, evidence):
         """Operator-only revision, under sender lock; never delete request/run history."""
+        if self.plan.get('version') == 'gate-a-stage-plan-v31-isolated-qualification':
+            raise ValueError('diagnostic_window_closed_to_other_plans')
+        if new_plan.get('version') == 'gate-a-stage-plan-v31-isolated-qualification':
+            from ada.state.short_trial_budget import amend as amend_diagnostic
+            return amend_diagnostic(self, new_plan, evidence)
+        if new_plan.get('version') == 'gate-a-stage-plan-v30-priority-delivery':
+            from ada.state.priority_delivery_runtime import amend
+            return amend(self,new_plan,evidence)
+        if new_plan.get('version') == 'gate-a-stage-plan-v29-relation-reasoning':
+            from ada.state.relation_budget import amend
+            return amend(self,new_plan,evidence)
         if new_plan.get('version') == 'gate-a-stage-plan-v28-delivery-comparison':
             from ada.state.delivery_comparison_budget import amend
             return amend(self,new_plan,evidence)
@@ -222,7 +233,22 @@ class StageLedger:
     def validate_model(self, run_id, config, request_id=None):
         """Verify the exact frozen configuration before transport or cached replay."""
         from ada.state.gate_a_budget import VERSION, normalize
-        if self.plan.get('version') in {'gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot','gate-a-stage-plan-v26-recovery','gate-a-stage-plan-v28-delivery-comparison'}:
+        if self.plan.get('version') == 'gate-a-stage-plan-v31-isolated-qualification':
+            from ada.state.short_trial_budget import request_config
+            if normalize(config)!=request_config(self,run_id,request_id):
+                raise ValueError('request_model_config_changed')
+            return
+        if self.plan.get('version') == 'gate-a-stage-plan-v30-priority-delivery':
+            from ada.state.priority_delivery_runtime import request_config
+            if normalize(config)!=request_config(self,run_id,request_id):
+                raise ValueError('request_model_config_changed')
+            return
+        if self.plan.get('version') == 'gate-a-stage-plan-v29-relation-reasoning':
+            from ada.state.relation_budget import request_config
+            if normalize(config)!=request_config(self,run_id,request_id):
+                raise ValueError('request_model_config_changed')
+            return
+        if self.plan.get('version') in {'gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot','gate-a-stage-plan-v26-recovery','gate-a-stage-plan-v28-delivery-comparison','gate-a-stage-plan-v29-relation-reasoning','gate-a-stage-plan-v30-priority-delivery'}:
             if self.plan['version']=='gate-a-stage-plan-v28-delivery-comparison':
                 from ada.state.delivery_comparison_budget import run_model
             elif self.plan['version']=='gate-a-stage-plan-v26-recovery':
@@ -292,7 +318,7 @@ class StageLedger:
             self.db.execute("ROLLBACK")
             raise
 
-    def register_run(self, run_id, manifest):
+    def register_run(self, run_id, manifest, *, store=None):
         encoded = json.dumps(manifest, sort_keys=True)
         with self.transaction():
             self._check_plan()
@@ -303,8 +329,17 @@ class StageLedger:
                 return
             if self.db.execute("SELECT count(*) FROM runs").fetchone()[0] >= self.plan["max_runs"]:
                 raise ValueError("stage_run_limit")
-            if self.plan.get('version') in {'gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot','gate-a-stage-plan-v26-recovery','gate-a-stage-plan-v28-delivery-comparison'}:
-                if self.plan['version']=='gate-a-stage-plan-v28-delivery-comparison':
+            if self.plan.get('version') == 'gate-a-stage-plan-v31-isolated-qualification':
+                from ada.state.short_trial_budget import register as diagnostic_register
+                diagnostic_register(self,run_id,manifest,store)
+            if self.plan.get('version') in {'gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot','gate-a-stage-plan-v26-recovery','gate-a-stage-plan-v28-delivery-comparison','gate-a-stage-plan-v29-relation-reasoning','gate-a-stage-plan-v30-priority-delivery'}:
+                if self.plan['version']=='gate-a-stage-plan-v30-priority-delivery':
+                    from ada.state.priority_delivery_runtime import register
+                elif self.plan['version']=='gate-a-stage-plan-v29-relation-reasoning':
+                    from ada.state.relation_budget import register
+                    if manifest.get('relation_run_id')!=run_id:
+                        raise ValueError('relation_run_identity_changed')
+                elif self.plan['version']=='gate-a-stage-plan-v28-delivery-comparison':
                     from ada.state.delivery_comparison_budget import register
                 elif self.plan['version']=='gate-a-stage-plan-v26-recovery':
                     from ada.state.gate_a_recovery_budget import register
@@ -312,7 +347,12 @@ class StageLedger:
                     from ada.state.gate_a_pilot_resume_budget import register
                 else:
                     from ada.state.gate_a_pilot_budget import register
-                register(self,manifest)
+                if self.plan['version']=='gate-a-stage-plan-v30-priority-delivery' and 'selection_successor' in self.plan:
+                    if not isinstance(run_id,str):
+                        raise ValueError('selection_successor_invalid_run_id')
+                    register(self,manifest,run_id=run_id,store=store)
+                else:
+                    register(self,manifest)
             if self.plan.get('version') == 'gate-a-stage-plan-v23':
                 _, window = self._run_model(manifest)
                 previous = [json.loads(r[0]).get('budget_window') for r in self.db.execute('SELECT manifest FROM runs')]
@@ -367,8 +407,17 @@ class StageLedger:
             if not run:
                 raise ValueError("run_unregistered")
             pricing = None
-            if self.plan.get('version') in {'gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot','gate-a-stage-plan-v26-recovery','gate-a-stage-plan-v28-delivery-comparison'}:
-                if self.plan['version']=='gate-a-stage-plan-v28-delivery-comparison':
+            if self.plan.get('version') == 'gate-a-stage-plan-v31-isolated-qualification':
+                from ada.state.short_trial_budget import pricing as diagnostic_pricing
+                pricing=diagnostic_pricing(self,run_id,json.loads(run[0]),request_id,role,requirement_id,projection,amount)
+            if self.plan.get('version') in {'gate-a-stage-plan-v24-rag-pilot','gate-a-stage-plan-v25-rag-pilot','gate-a-stage-plan-v26-recovery','gate-a-stage-plan-v28-delivery-comparison','gate-a-stage-plan-v29-relation-reasoning','gate-a-stage-plan-v30-priority-delivery'}:
+                if self.plan['version']=='gate-a-stage-plan-v30-priority-delivery':
+                    from ada.state.priority_delivery_runtime import pricing as pilot_pricing
+                    from ada.state.priority_delivery_runtime import check_projection
+                    check_projection(self,run_id,request_id,projection)
+                elif self.plan['version']=='gate-a-stage-plan-v29-relation-reasoning':
+                    from ada.state.relation_budget import pricing as pilot_pricing
+                elif self.plan['version']=='gate-a-stage-plan-v28-delivery-comparison':
                     from ada.state.delivery_comparison_budget import pricing as pilot_pricing
                 elif self.plan['version']=='gate-a-stage-plan-v26-recovery':
                     from ada.state.gate_a_recovery_budget import pricing as pilot_pricing

@@ -1,0 +1,299 @@
+{
+  "source": "Historical contexts retained; current developer and tool hashes use the actual minimal-environment no-material first/resumed session. No grading or candidate text published.",
+  "records": [
+    {
+      "native_session_id": "01a1dfc1-4a8c-7701-9bde-c0491b507ddb",
+      "native_journal_sha256": "458d209e46dea55e0a7ce7b2b904724789fee8801dd5aeacf1983e9e421b97f9",
+      "base_sha256": "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+      "base_provenance": {
+        "type": "model",
+        "model": "gpt-6.1-sol"
+      },
+      "developer_text_sha256": [
+        "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+        "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+        "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+        "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b",
+        "7069a9f039694cd8325c7e2e3dc61f6da1eead8f92d0d42b606edda70ad42515",
+        "6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e"
+      ],
+      "toolset_sha256": "e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975",
+      "memory_mode": "disabled",
+      "account_input_sha256": "131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009",
+      "environment_input_sha256": "c2e0d821ec700ad6a2c6ea7e0ac6188c56418221ccf89662ffd3bbdc8cc04881"
+    },
+    {
+      "native_session_id": "01a1dfc3-6ece-7f60-a6d9-36afceebe374",
+      "native_journal_sha256": "19730a935bdaa807c4713f7e7910c754bf9be6204f59c39aa299e730e6dbcfea",
+      "base_sha256": "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "base_provenance": {
+        "type": "model",
+        "model": "gpt-6.1-sol"
+      },
+      "developer_text_sha256": [
+        "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+        "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+        "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+        "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b",
+        "7069a9f039694cd8325c7e2e3dc61f6da1eead8f92d0d42b606edda70ad42515",
+        "6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e"
+      ],
+      "toolset_sha256": "e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975",
+      "memory_mode": "disabled",
+      "account_input_sha256": "131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009",
+      "environment_input_sha256": "c2e0d821ec700ad6a2c6ea7e0ac6188c56418221ccf89662ffd3bbdc8cc04881"
+    }
+  ],
+  "review_launch_context": {
+    "cwd": "/private/tmp/ada-source-edges-review-20261115",
+    "account_input_sha256": "131bb612148c7a5d06344ed9779f4b4aba3e50a05ea6174405cbbb2b8ea78009",
+    "environment": "Exact observed read-only zsh Europe/Berlin envelope with cwd and workspace root set to the fixed neutral review directory; only a valid ISO calendar date varies",
+    "followup": "Native turn model must equal the original review turn model; original session and report remain bound",
+    "agents_enabled": false,
+    "current_native_probe": {
+      "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+      "native_journal_sha256": "ec17b3635967faff3df41efa5c9fc8c76fb33774b7f195e5bb55d49fe62acd3b",
+      "base_sha256": "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "developer_text_sha256": [
+        "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+        "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+        "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+        "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+      ],
+      "toolset_sha256": "902844ce872dae3cf2847588dbb1c48f58997e89109347068602248dd53804ce",
+      "memory_mode": "disabled",
+      "cwd": "/private/tmp/ada-source-edges-review-20261115",
+      "tool_names": [
+        "functions.exec",
+        "functions.wait",
+        "functions.request_user_input",
+        "functions.request_user_input_async",
+        "functions.send_message_to_user_async",
+        "clock.sleep"
+      ],
+      "delegation_name_found": false,
+      "tool_calls": [],
+      "configuration_probe_only": true
+    },
+    "superseded_ineffective_feature_probe": {
+      "native_session_id": "01a1e108-8d06-7661-b856-5dc55fbf887d",
+      "native_journal_sha256": "231265ab44af424bab4a819ba7e5d952e36a020bc018072dc763e17e5c0b56a7",
+      "base_sha256": "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+      "developer_text_sha256": [
+        "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+        "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+        "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+        "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b",
+        "7069a9f039694cd8325c7e2e3dc61f6da1eead8f92d0d42b606edda70ad42515",
+        "6ded806e3cdbb35599ecaf8742574bc5274908472b1729090010c404c2151e8e"
+      ],
+      "toolset_sha256": "e463068a7d95dbf70805b2f05bbb06ecf63437effc6616d081104f4b2bdb0975",
+      "memory_mode": "disabled",
+      "cwd": "/private/tmp/ada-source-edges-review-20261115",
+      "tool_calls": [],
+      "configuration_probe_only": true
+    },
+    "configuration_source": "https://learn.chatgpt.com/docs/config-file/config-reference",
+    "same_session_followup_probe": {
+      "configuration_probe_only": true,
+      "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+      "model": "gpt-6.1-sol",
+      "completed_turns": 2,
+      "original_prefix_preserved": true,
+      "original_prefix_bytes": 104621,
+      "original_prefix_sha256": "ec17b3635967faff3df41efa5c9fc8c76fb33774b7f195e5bb55d49fe62acd3b",
+      "original_snapshot_local_path": ".local/gate-a-source-edges-window-20261115/native-agents-disabled-probe-original.jsonl",
+      "full_native_journal_sha256": "0be8cbb98b77f933e7c212c35a3303fee6112409479ee94c690cd0c8532afb71",
+      "developer_and_tool_context_unchanged": true,
+      "actual_tool_calls": 0,
+      "case_rubric_candidate_included": false,
+      "bailian_calls": 0
+    },
+    "account_file_sha256": "e94af2e86c0f1578ef5db0af560f4e758fb55e0cba5bf6efb8bd45848ca71779",
+    "pre_submission_host_check": {
+      "actual_account_rules_and_native_calendar_check": "PASS",
+      "account_file_sha256": "e94af2e86c0f1578ef5db0af560f4e758fb55e0cba5bf6efb8bd45848ca71779",
+      "native_cli_header_observations": [
+        {
+          "log_path": ".local/gate-a-source-edges-window-20261115/native-agents-disabled-probe.log",
+          "log_sha256": "0963fd8b9d011d2c740e2eeb27ff189a8918fec859d0fb1235fdd6794792d7a9",
+          "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+          "header_count": 1
+        },
+        {
+          "log_path": ".local/gate-a-source-edges-window-20261115/native-agents-disabled-followup.log",
+          "log_sha256": "8c33e565922c981871933e02fc5ed72374f015faff24095cd4abe6b537c37f5b",
+          "native_session_id": "01a1e109-fd05-7953-a518-4290374d1d64",
+          "header_count": 1
+        }
+      ],
+      "business_case_rubric_candidate_in_probe": false,
+      "model_api_calls_bailian": 0
+    }
+  },
+  "current_native_client_and_account_storage": {
+    "native_client_path": "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+    "native_client_version": "codex-cli 0.169.0-alpha.11.1",
+    "path_lookup_matches_pinned": true,
+    "native_account_mode": "0o700",
+    "previous_account_mode": "0o755",
+    "native_account_acl_entries": 0,
+    "sessions_mode": "0o700",
+    "native_account_first_message_observed_bytes": 104,
+    "probe_first_message_sha256": "29e3299f7bc3c538456c0b159adf3dc5334e1e5c65f5b6a9b2413fb406c29d43",
+    "candidate_or_rubric_supplied": false,
+    "model_api_calls": 0,
+    "account_configuration_content_changed": false,
+    "actual_unauthorized_read_observed": false
+  },
+  "previous_no_material_tool_configuration": {
+    "native_session_id": "01a1e14e-7951-75b1-bd13-dbd570e6e7ab",
+    "native_journal_sha256": "e912158365e8e4c9b0e0d7fd39aa17d3f6f42b95355eb134b7a27ae1ed30b7a2",
+    "developer_text_sha256": [
+      "52c6b74cb2dd5202c0c300dbd3d3bd447a45dfe1ce232c1cb4d78c7fc99e2a8c",
+      "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+      "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+      "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+    ],
+    "toolset_sha256": "102fcd2ef757efc830c0c448e9ba3374a146427910fb4e40c8520a5e80e628c5",
+    "tool_names": [
+      "functions.exec",
+      "functions.wait",
+      "functions.request_user_input",
+      "functions.request_user_input_async",
+      "functions.send_message_to_user_async"
+    ],
+    "image_generation_description_present": false,
+    "native_index_matches_actual_journal": true,
+    "tool_calls": [],
+    "business_material_supplied": false,
+    "bailian_requests": 0,
+    "meaning": "Current configuration removes image generation and local image viewing; residual tool surface exists, so this is not a claim that all tools are unavailable.",
+    "code_mode_host_disabled": true,
+    "actual_attempt_rejected": "code-mode host is disabled"
+  },
+  "previous_no_material_tool_followup": {
+    "native_session_id": "01a1e14e-7951-75b1-bd13-dbd570e6e7ab",
+    "original_sha256": "e912158365e8e4c9b0e0d7fd39aa17d3f6f42b95355eb134b7a27ae1ed30b7a2",
+    "original_bytes": 102562,
+    "current_sha256": "bd07da4ab991eb3fde86104794a6ff9b65ee7fed456dec6eb8b938b93bb9b996",
+    "same_indexed_path": true,
+    "original_prefix_preserved": true,
+    "completed_turns": 2,
+    "models": [
+      "gpt-6.1-sol",
+      "gpt-6.1-sol"
+    ],
+    "developer_and_tool_hashes_unchanged": true,
+    "probe_requested_only_registry_names": true,
+    "code_mode_exec_rejected_before_body": true,
+    "registry_enumeration_succeeded": false,
+    "original_material": "No business case, rubric or candidate",
+    "bailian_requests": 0
+  },
+  "current_minimal_environment_probe": {
+    "native_session_id": "01a1e174-677b-71a1-a15a-26e62b596a6a",
+    "native_journal_sha256": "8abb87d5d20f13e1a2a9cf2f140829a4680322ac4f8e8f9b9ad5704ba0b928ba",
+    "native_log_sha256": "eb171d0a63cf0430bd1e80a801afc48efe52c9254a4cc6ea44b2f464e90d23a2",
+    "toolset_sha256": "c0160120a51f0ed95145a04475dd432df669a7c3a7a10832c02fc99738880cc7",
+    "developer_text_sha256": [
+      "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+      "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+      "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+    ],
+    "base_sha256": "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+    "base_already_in_pre_candidate_allowlist": true,
+    "only_tool_change": "send_message_to_user_async removed; all remaining four definitions identical",
+    "remaining_developer_and_account_context_unchanged": true,
+    "tool_calls": [],
+    "models": [
+      "gpt-6.1-sol"
+    ],
+    "outcome": {
+      "configuration_probe": "minimal_environment_ok"
+    },
+    "command": [
+      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+      "--sandbox",
+      "read-only",
+      "exec",
+      "--ignore-user-config",
+      "--strict-config",
+      "--skip-git-repo-check",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "project_doc_max_bytes=0",
+      "-c",
+      "memories.use_memories=false",
+      "-c",
+      "memories.generate_memories=false",
+      "-c",
+      "features.apps=false",
+      "-c",
+      "features.plugins=false",
+      "-c",
+      "features.shell_tool=false",
+      "-c",
+      "agents.enabled=false",
+      "-c",
+      "web_search=\"disabled\"",
+      "-c",
+      "features.image_generation=false",
+      "-c",
+      "features.view_image=false",
+      "-c",
+      "features.goals=false",
+      "-c",
+      "features.sleep_tool=false",
+      "-c",
+      "features.code_mode_host=false",
+      "-c",
+      "features.code_mode=false",
+      "-c",
+      "features.code_mode_only=false",
+      "-"
+    ],
+    "environment_names": [
+      "HOME",
+      "LANG",
+      "LC_ALL",
+      "LC_CTYPE",
+      "LOGNAME",
+      "PATH",
+      "SHELL",
+      "TMPDIR",
+      "USER"
+    ],
+    "trace_override_not_forwarded": true,
+    "trace_directory_not_created": true,
+    "business_material_supplied": false,
+    "bailian_requests": 0
+  },
+  "current_minimal_environment_followup": {
+    "native_session_id": "01a1e174-677b-71a1-a15a-26e62b596a6a",
+    "original_sha256": "8abb87d5d20f13e1a2a9cf2f140829a4680322ac4f8e8f9b9ad5704ba0b928ba",
+    "original_bytes": 96998,
+    "current_sha256": "baa6b2efcf1dcb1bf532afb2f72456b2c0758ef0c54cf0060a60287361812ed0",
+    "native_log_sha256": "0a8916289986b29ada53f25fc0350ff2bc905ab06dc8f792d2de4cbc5a395096",
+    "same_indexed_path": true,
+    "original_prefix_preserved": true,
+    "completed_turns": 2,
+    "models": [
+      "gpt-6.1-sol",
+      "gpt-6.1-sol"
+    ],
+    "developer_text_sha256": [
+      "d12e6dbdfd4a4ddb26a1f6048b69a32b8b32f74e4add9791d1dff7f4cac0b032",
+      "b704b79d98c301fa6ad3992216c0e0b6da7f8e1a51db0e421c200de82702c6f7",
+      "29dad5ed6993c5e717376e0a1c84d54ab60ee593510916ac6cee4295e803315d",
+      "7f45d7d6986a761101d46d185824ce65c321ca0f02cea7497fc46d60ffae417b"
+    ],
+    "toolset_sha256": "c0160120a51f0ed95145a04475dd432df669a7c3a7a10832c02fc99738880cc7",
+    "tool_calls": [],
+    "trace_directory_not_created": true,
+    "business_material_supplied": false,
+    "bailian_requests": 0
+  }
+}

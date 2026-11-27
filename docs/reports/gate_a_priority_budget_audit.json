@@ -1,0 +1,157 @@
+{
+  "version": "gate-a-priority-design-budget-v1",
+  "api_calls": 0,
+  "baseline": {
+    "runs": 48,
+    "requests": 393,
+    "by_status": [
+      [
+        "SETTLED",
+        391,
+        110541480,
+        21815982,
+        2075727,
+        1159563
+      ],
+      [
+        "UNKNOWN",
+        2,
+        303264,
+        null,
+        86016,
+        16404
+      ]
+    ],
+    "occupied_micros": 22119246,
+    "remaining_micros": 17880754,
+    "plan_sha256": "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+    "registered_max_runs": 59,
+    "registered_stage_limits": {
+      "calls": 441,
+      "cost_micros": 40000000,
+      "input_tokens": 7966700,
+      "output_tokens": 1824588
+    },
+    "tables_sha256": {
+      "comparison_results": "aa08f93de44873e8eeaae5a502ddcaa3eba969eeff66c4ea0b7f7fb40feacbef",
+      "plan": "9f868b3dc4137a87d5d4a215a8d552c0918b8d56eb3a9f1b629d446787fa9822",
+      "plan_amendments": "8ea14740dfe225be2132e69b0f6739a6c92faa1b71f7df80bb585d68dd24bfda",
+      "reconciliations": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "recovery_events": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "relation_admissions": "309d89c7a5a86cfe8369d4a1e641cd8eefa5aa1ce0d8c42833892a43d96f3b72",
+      "relation_results": "b5365f9ee8b9ea034ec905617be5eb81db07c3f626888f044c573bd3490407e4",
+      "request_pricing": "f879845ce863c60d37504f84e33524eb2f5636d145f31cad27e4621d7a86fb37",
+      "requests": "0395777ef1b11dca9fa5c9db44276b1081a89506a7dc4b4e79c3207b2214b2ee",
+      "runs": "95d25815319a189646eba829089a4cbab3ee6340de74a19735719787c3a4855b",
+      "sender_guards": "4ad53cca476c6f8106d319480874f8e1d9633c1d8bb8339e3d167dfc209fbda3"
+    }
+  },
+  "scenarios": {
+    "parts": {
+      "seven_representative_interfaces": {
+        "requests": 7,
+        "input_caps": [
+          20000,
+          20000,
+          20000,
+          20000,
+          20000,
+          20000,
+          20000
+        ],
+        "reserve_micros": 968688
+      },
+      "one_five_step_qualification_and_one_correction": {
+        "requests": 6,
+        "input_caps": [
+          20000,
+          100000,
+          120000,
+          100000,
+          160000,
+          190000
+        ],
+        "reserve_micros": 1970304
+      },
+      "one_full_eight_clause_derivation": {
+        "requests": 11,
+        "input_caps": [
+          20000,
+          120000,
+          120000,
+          120000,
+          120000,
+          120000,
+          120000,
+          120000,
+          120000,
+          100000,
+          160000
+        ],
+        "reserve_micros": 3562224
+      },
+      "one_shared_full_run_correction": {
+        "requests": 1,
+        "input_caps": [
+          190000
+        ],
+        "reserve_micros": 478384
+      }
+    },
+    "variants": [
+      {
+        "later_shared_calls": 26,
+        "later_per_call_input_cap": 100000,
+        "later_pool_reserve_micros": 7757984,
+        "new_requests": 51,
+        "cumulative_requests": 444,
+        "new_input_reservations": 4860000,
+        "new_output_reservations": 627198,
+        "cumulative_cost_micros": 36856830,
+        "remaining_micros": 3143170,
+        "within_cost_cap": true,
+        "request_limit_amendment_required": true
+      },
+      {
+        "later_shared_calls": 26,
+        "later_per_call_input_cap": 120000,
+        "later_pool_reserve_micros": 8797984,
+        "new_requests": 51,
+        "cumulative_requests": 444,
+        "new_input_reservations": 5380000,
+        "new_output_reservations": 627198,
+        "cumulative_cost_micros": 37896830,
+        "remaining_micros": 2103170,
+        "within_cost_cap": true,
+        "request_limit_amendment_required": true
+      },
+      {
+        "later_shared_calls": 26,
+        "later_per_call_input_cap": 160000,
+        "later_pool_reserve_micros": 10877984,
+        "new_requests": 51,
+        "cumulative_requests": 444,
+        "new_input_reservations": 6420000,
+        "new_output_reservations": 627198,
+        "cumulative_cost_micros": 39976830,
+        "remaining_micros": 23170,
+        "within_cost_cap": true,
+        "request_limit_amendment_required": true
+      }
+    ],
+    "tool_count_upper_bound": {
+      "derivation": 11,
+      "later_ADA_and_owner_shared_pool": 26,
+      "harness_prepare_and_accept": 2,
+      "maximum_tool_executions": 39,
+      "note": "Owner requests consume the shared pool but do not add ADA tool executions."
+    },
+    "qualification_semantics": "One predeclared case-specific qualification, not the old six-run comparison.",
+    "closure_call_sufficiency": "UNVERIFIED_FINITE_ATTEMPT",
+    "actual_capacity_admission": "SEPARATE_RECEIPT_REQUIRED",
+    "request_reservation_and_future_protection": "OFFLINE_CANDIDATE_SEPARATE_RUNTIME_REVIEW_REQUIRED",
+    "paid_admission": "NO_GO_NO_NEW_PAID_AUTHORIZATION",
+    "not_a_runtime_plan": true
+  },
+  "ledger_all_table_hashes_unchanged": true
+}

@@ -1,0 +1,28 @@
+{
+  "prior_plan_sha256": "643a31834a0820443690913af9e0904e20b7b7ef5465291d8570262a9d2253d8",
+  "row_sha256": {
+    "runs": "2ad98b1cee0c67b8cb9ba88483417f8a90de9d7ad6ba0f8f79f1afb63f7c1302",
+    "requests": "1e25fce2c412d5ec3965e1c44b79e1ccecdca9410c91e78ab6d4b6b0fe33307f",
+    "request_pricing": "d73c70189983378fa48a8ffeaad4cee27cf29abc37bec3c4ed95d2cdc73f48c3",
+    "relation_results": "ffe0b9067e82b3aae2427b7207b9d313d59fb1a41fa90d1b9fad0fac85753762"
+  },
+  "rows": {
+    "runs": 46,
+    "requests": 387,
+    "request_pricing": 111,
+    "relation_results": 3
+  },
+  "new_plan_sha256": "910189c9c3aae43029745ebf2ddb0ff94fa46bb5caa6bf869c0ca43daf6e38d7",
+  "all_historical_rows_unchanged": true,
+  "statuses": {
+    "SETTLED": 385,
+    "UNKNOWN": 2
+  },
+  "new_paid_calls": 0,
+  "authorization": {
+    "url": "https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-6388275253",
+    "body_sha256": "b2be54aaa5245c82cfafdf62788d2725303625f504491b4254c0693d6610f199"
+  },
+  "workflow_sha256": "42b0f65d2c00051a81dd2e21c53ad89727b28ab5886f5b8ca28295ef730582aa",
+  "snapshot_scope": "Immediately after approved plan amendment, before first v2 paid request; not current live consumption."
+}

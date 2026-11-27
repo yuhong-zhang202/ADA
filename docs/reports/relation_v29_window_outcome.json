@@ -1,0 +1,34 @@
+{
+  "checked_at": "2026-10-24T18:11:53.055841+00:00",
+  "runs": 45,
+  "usage": [
+    386,
+    2142654,
+    1148603,
+    21862156
+  ],
+  "states": {
+    "SETTLED": 384,
+    "UNKNOWN": 2
+  },
+  "new_calls": 3,
+  "new_cost_micros": 113532,
+  "new_unknown": 0,
+  "old_unknown_reserve_micros": 303264,
+  "formal_runs_started": 0,
+  "calibration_results": [
+    [
+      "relation-calibration",
+      "4de81f7821f44be1b0b2ccfc1468fdc2",
+      0,
+      "6e8c999620ce7b41868d7a81cbef1e43815f79f59384d6bb6b22689f97c105c2"
+    ],
+    [
+      "relation-calibration-retry",
+      "a143144462834b04b1438000fc5e8eb2",
+      0,
+      "910cbcf88a75f1bdf4c0ad687b78c1f2651b3c9dd9bf70a4ff6a3359f64889d2"
+    ]
+  ],
+  "remaining_cny": 18.137844
+}

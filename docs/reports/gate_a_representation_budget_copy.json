@@ -1,0 +1,22 @@
+{
+  "status": "PASS_OFFLINE_COPY_DENIAL_ONLY",
+  "model_api_calls": 0,
+  "original_unchanged": true,
+  "copy_unchanged": true,
+  "rejections": [
+    "priority_relation_representation_paid_window_not_authorized",
+    "priority_relation_representation_paid_window_not_authorized",
+    "priority_relation_representation_paid_window_not_authorized"
+  ],
+  "original_file_sha256": "346e876c293001ba4f77896c114aa746a18583387073f5713701ecbe0165ac2e",
+  "fingerprint": "b0401cb0911cf4e7cea5f61c2f2fa080a9008185be8ba11cfb88d37e3181ba98",
+  "runs": 60,
+  "requests": 422,
+  "occupied_micros": 23180716,
+  "unknown_count": 2,
+  "same_caps_conditional_qualification_micros": 2288688,
+  "same_caps_conditional_full_micros": 15236976,
+  "same_caps_conditional_worst_micros": 40706380,
+  "new_paid_window_authorized": false,
+  "tested_commit": "061ab612a66c921e0efc14bddbf245b80a6380fe"
+}

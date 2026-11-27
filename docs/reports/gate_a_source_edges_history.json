@@ -1,0 +1,52 @@
+{
+  "version": "source-edges-history-v1",
+  "historical_launch_freeze": true,
+  "current_execution_freeze": false,
+  "contexts_rebound": 14,
+  "relation_replays": [
+    "f4b3ba5dbd23460ba811bef178333cb5",
+    "f950c3e0b5f1482283d6a8219b263dd6",
+    "dd269a9c2d3945b0b5f150a7047cc2e8",
+    "c0cc14caa8e84ef6a8c93fc58c8680f0",
+    "0c2999a2f1854779ad88889e50c5b19d"
+  ],
+  "history": [
+    "76a7db01b832e308bab32fb61ec4403d575eaf0621ca44fe4812d5a473b34bda",
+    "230fa21584a957c6dd16187283b8504c356a2a97fba202820c166bb8ceed17f9"
+  ],
+  "latest_failed_response_and_projection_preserved": true,
+  "latest_invalid_links": 8,
+  "old_semantic_decisions": [
+    "NOT_MET",
+    "NOT_MET"
+  ],
+  "copy_rejections": [
+    {
+      "representation": "shared-context-source-edges-v3",
+      "error": "priority_selection_manifest_changed"
+    },
+    {
+      "representation": null,
+      "error": "priority_selection_manifest_changed"
+    },
+    {
+      "representation": "unknown-source-edge-version",
+      "error": "priority_selection_manifest_changed"
+    }
+  ],
+  "original_ledger_and_journals_unchanged": true,
+  "copy_unchanged": true,
+  "stage": {
+    "requests": 424,
+    "runs": 62,
+    "occupied_micros": 23296352,
+    "ledger_fingerprint": "02292e9690090bf35cc41a6e580302a02f8bd2a2d425cbb9c93e4700bf42bae4",
+    "plan_sha256": "79cb1617d9a93a0914375930806f035847a149ceb7b155e8515f22ad11143028"
+  },
+  "old_unknown_count": 2,
+  "new_paid_window_authorized": false,
+  "api_calls": 0,
+  "semantic_acceptance": false,
+  "tested_commit": "ab7ae060c03c702a06def2aa8f7368305b099468",
+  "audit_sha256": "310e3955df8fba081ac85dd2e5fb1af856cf8d52ad90d11de2373d12194e63a7"
+}

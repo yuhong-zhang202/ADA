@@ -1,0 +1,57 @@
+{
+  "case": "plan-link-independent-20261124",
+  "approved_interface": "f61aed66204ebd4510a3e267280cfe13bd77e367fd930c1575b33eaa7e9d5003",
+  "qualification_case_file_sha256": "03fe0616ad92eb06b0a585e4b01712bfa55135172b1d329dbef887f460de9a86",
+  "qualification_rubric_sha256": "7ac6721746cd793aab802001ba96fae2d995182109e3f76d62b41dde35f0e217",
+  "authorized_grants_sha256": "838e5d661d1ebf84fd3cab3433d176dd329f08d6154ec6df0555a4c7c806bcdb",
+  "freeze_sha256": "c711fe029981e8ab888d56cbd4f860ca1f6e2349802c91705e15de47570c4bab",
+  "code_sha256": "807c113f19752e01d0cb942e1dee55244d46865ce6d51e93de9b6052af508c50",
+  "matrices": {
+    "ordinary": {
+      "sha256": "0e18928d0b1f6971cd2f270b17c7cfd568f7d65f7fe714f04425c067b4a71639",
+      "shapes": 861,
+      "expected_stops": 48,
+      "rejected_extremes": 6,
+      "supplemental": 0
+    },
+    "roles": {
+      "sha256": "81409518bdbd2bbf1fb1f0e9996fd4b0dc341ff4d5ac1b1192a7653aa4850fa7",
+      "shapes": 861,
+      "expected_stops": 48,
+      "rejected_extremes": 6,
+      "supplemental": 72
+    },
+    "links": {
+      "sha256": "2860a2b588d756c2baa2386b05e59253ad70be3deac4e8a23a88129f1f1b1801",
+      "shapes": 861,
+      "expected_stops": 48,
+      "rejected_extremes": 6,
+      "supplemental": 72
+    }
+  },
+  "capacity_sha256": "79da5c1a0135377819094077623b19956846ba7aa781e25f9c622889bbfdb3b3",
+  "copy_sha256": "6922cb55b8a4b2361a189bee013773049038def19308b779c5f1c60611694693",
+  "original_before_qualification": {
+    "runs": 63,
+    "requests": 425,
+    "input_tokens": 2275138,
+    "output_tokens": 1300309,
+    "occupied_micros": 23340772
+  },
+  "original_ledger_fingerprint": "4f184746af98e41dfd48fe1808f39810444087e74783ce437aac34f0ea043944",
+  "copy_method": "Temporary backup; disabled transport; sentinel credential; simulated review only; original read-only",
+  "copy_results": {
+    "original_unchanged": true,
+    "settled_reused": true,
+    "full_stopped": true,
+    "new_unknown_stopped": true,
+    "history_sealed": true,
+    "budget_rejected": true
+  },
+  "software_verification": {
+    "regression": "585 passed",
+    "final_host_checks": "255 passed; overlaps with regression"
+  },
+  "gate_a_pass": false,
+  "real_qualification_started_at_time_of_measurement": false
+}

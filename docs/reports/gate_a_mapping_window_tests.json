@@ -1,0 +1,14 @@
+{
+  "date": "2026-10-26",
+  "base_commit": "2171dcd3bc5cc6e1922cdb48207bb8f909ff84d5",
+  "status": "PASS",
+  "passed": 822,
+  "failed": 0,
+  "seconds": 95.32,
+  "log_sha256": "e0c74e4a83fcaa0ec2166eee8df0961595e690712a277a39b27cd4ccb9f15531",
+  "log_basename": "ada-mapping-window-combined-tests.log",
+  "model_api_calls": 0,
+  "gate_a_pass": false,
+  "scope": "priority, bound, audit, thin, mapping, delivery and contract repair affected suite; synthetic unit history and providers",
+  "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q tests/unit/test_priority* tests/unit/test_bound_reference* tests/unit/test_audit* tests/unit/test_thin* tests/unit/test_mapping* tests/integration/test_priority* tests/integration/test_bound_reference_entry.py tests/integration/test_contract_repair_session.py tests/integration/test_audit* tests/integration/test_gate_a_delivery.py tests/integration/test_thin* tests/integration/test_mapping* tests/test_audit_text_policy.py tests/test_audit_text_policy_runtime.py --tb=short"
+}

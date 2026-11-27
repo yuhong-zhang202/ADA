@@ -1,0 +1,22 @@
+{
+  "session": "01a1e1de-5d91-7a30-b244-c750bb266003",
+  "local_comparison": "MATCH",
+  "record_bytes": 3005039,
+  "record_sha256": "e13a7579664b2004d7e4272500d15802037f41f7b4ce143d08ea058e2dd46258",
+  "actual_read": true,
+  "capacity": {
+    "file": "paid-grants-capacity-final-v17.json",
+    "sha256": "b8ba6e38c8f1aa55c93ce6f2a39c637eb5f8af3344bd8e8a58cf6eaf208cac90",
+    "required_payload_count": 861
+  },
+  "copy_receipt": {
+    "file": "copy-18/receipt.json",
+    "sha256": "d02e93fae998c50ffbad572e36f9fdb9ad2fbe4dc8e58664d32ec0646a65c096"
+  },
+  "sqlite": {
+    "file": "copy-18/stage/gate-a-issue30.sqlite",
+    "uri_options": "mode=ro&immutable=1",
+    "query": "SELECT count(*) FROM requests",
+    "requests_count": 425
+  }
+}

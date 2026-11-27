@@ -1,0 +1,13 @@
+{
+  "status": "COMPLETE_NO_ACTIONABLE_FINDINGS",
+  "review_kind": "dedicated_codex_review",
+  "reviewed_commit": "061ab612a66c921e0efc14bddbf245b80a6380fe",
+  "session_id": "01a1843f-0c89-7061-87dd-6af7d50e8f58",
+  "command": "codex review --commit 061ab612a66c921e0efc14bddbf245b80a6380fe",
+  "log_sha256": "1475dd4b928d6255cd25ef6e6aec132a65450ae0b38a91e8a5fd6147b9b35e39",
+  "reviewer_unit_tests_passed": 320,
+  "reviewer_repeated_integration_or_capacity": false,
+  "limitations": "Reviewer read actual changes and related call paths. Read-only review did not rerun filesystem-writing integration tests or capacity matrices. No finding is not business acceptance.",
+  "model_api_calls_to_bailian": 0,
+  "formal_acceptance": false
+}

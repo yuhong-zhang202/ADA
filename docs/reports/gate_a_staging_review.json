@@ -1,0 +1,16 @@
+{
+  "version": "staged-review-v1",
+  "status": "COMPLETED",
+  "method": "Local Codex dedicated review via existing ChatGPT account",
+  "base": "ab7e3285913f9fdae7e3e877e7f0c9e716d40c7b",
+  "head": "c082441ad9eb51ccde8a52e04f27f19710fc6cc0",
+  "scope": "Actual diff and related source/tests: staging, fixed slots, full workflow, provider, bounded correction, replay, prior contracts, funding denial and complexity.",
+  "findings": [],
+  "conclusion": "No locatable actionable P0-P2 issue identified. Reviewer did not run tests; not semantic or Gate A acceptance.",
+  "tests_run_by_reviewer": false,
+  "raw_or_evaluation_or_secret_access_authorized": false,
+  "bailian_api_calls": 0,
+  "review_log_sha256": "50588a0e97ebb9b62be0a13032ce2f839452bc4d01142c58b9a1171486d39be2",
+  "after_review": "fa624aa changes only the legacy software test fixture to provide its existing required mapping policy. Author reran 84 relevant checks; production code unchanged.",
+  "initial_local_launch": "Failed initializing app-server under sandbox; scoped approved rerun completed."
+}

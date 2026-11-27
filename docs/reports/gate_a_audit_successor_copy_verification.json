@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "class": "OFFLINE_REAL_LEDGER_COPY_ONLY",
+  "model_api_calls": 0,
+  "original_stage_unchanged": true,
+  "seven_historical_interfaces_compatible": 7,
+  "one_new_successor_amendment": true,
+  "old_slots_sealed": true,
+  "new_terminal_sealed": true,
+  "new_qualification_unique": true,
+  "resume_zero_send": true,
+  "future_reservation": {
+    "protected_micros": 16888896,
+    "protected_requests": 44,
+    "protected_input_tokens": 6280000,
+    "protected_output_tokens": 541112
+  },
+  "prepared": {
+    "status": "AUDIT_SUCCESSOR_PREPARED_NOT_SENT",
+    "model_api_calls": 0,
+    "freeze_sha256": "c1abe0300d3215ea8a746822cfd62f4ee85f09c4a987820cc4b6afd13b227815",
+    "bridge_sha256": "4f1dccb938b630ca24e6d3c8a835ca4953e32649e43050017768e63c32ecaebc",
+    "historical_v1_compatible_interfaces": 7,
+    "new_v2_provider_interface_calls": 0,
+    "max_stage_requests": 449,
+    "max_stage_runs": 58
+  },
+  "preflight": {
+    "status": "AUDIT_SUCCESSOR_READ_ONLY_CHECKED",
+    "model_api_calls": 0,
+    "paid_enabled": false,
+    "gate_a_pass": false,
+    "stage_usage": [
+      405,
+      2193086,
+      1213047,
+      22478572
+    ],
+    "freeze_sha256": "c1abe0300d3215ea8a746822cfd62f4ee85f09c4a987820cc4b6afd13b227815",
+    "bridge_sha256": "4f1dccb938b630ca24e6d3c8a835ca4953e32649e43050017768e63c32ecaebc"
+  }
+}

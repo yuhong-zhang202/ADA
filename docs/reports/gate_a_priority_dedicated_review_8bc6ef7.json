@@ -1,0 +1,19 @@
+{
+  "version": "gate-a-dedicated-code-review-v1",
+  "reviewed_commit": "8bc6ef780511bb0012a82b3004f221fc95ee3a9d",
+  "base_commit": "dd138a1ac3d5fba82628e2c8d02295446d9555d2",
+  "method": "local codex review targeted fixed-commit actual-diff scope",
+  "review_session": "01a1731b-2d68-7fe0-a4fb-96cfe5f08ae5",
+  "completed": true,
+  "exit_code": 0,
+  "raw_log_sha256": "602bdd564ebfafaa2a2d49ab46410ba4bb788800c42eec7f151ac5d043ae0607",
+  "review_report": "只读核查了指定提交差异、相关源码、中性测试及脱敏报告；原三项意见的主要修复路径已落地，但定向复审仍可绕过旧问题的逐项处理，因此准入修复不充分。本次未重跑测试、读取原账本或验证业务质量；付费入口仍关闭。\n\nReview comment:\n\n- [P1] 逐项绑定定向复审与原评审的问题和争议 — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/src/ada/state/priority_admission.py:143-151\n  当原报告有多项失败或争议时，`_basis` 只要求至少一条引用出现在任一原报告中，不要求引用来自该评审自己的报告，也不核对每项原问题是否有处理说明。因此，两名评审各提交仅引用一句无关原文的新版 `PASS` 报告，就能通过资格准入，而旧问题仍未得到逐项处理。应按评审身份和原问题逐项核对复审依据；这也是 [优先交付计划第 23 行](docs/GATE_A_PRIORITY_DELIVERY_PLAN.md#L23) 明确的准入条件。",
+  "counts": {
+    "P1": 1,
+    "P2": 0
+  },
+  "disposition": "REQUIRES_PER_ISSUE_REASSESSMENT_BINDING",
+  "paid_business_calls": 0,
+  "scope": "actual source and neutral tests plus sanitized reports; no original ledger, keys, .local, raw model artifacts or scoring answers",
+  "limitations": "Reviewer did not rerun tests; source review is not business acceptance. CLI shutdown diagnostics and duplicate rendering excluded from report text, full local log hash retained."
+}

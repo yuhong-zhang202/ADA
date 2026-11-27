@@ -1,0 +1,61 @@
+{
+  "version": "selection-contract-design-review-v1",
+  "status": "COMPLETE_NO_ACTIONABLE_FINDINGS",
+  "initial_commit": "da76e0ddcbee3217faf1a4e7ea7e74bb56074531",
+  "followup_commit": "94e1395463c96459d60dfb3ece62cfd9a6708404",
+  "baseline_commit": "b65b9265b469496226ae889ee41fe59ec6383d6c",
+  "session_id": "01a18542-1cf5-7841-9cbc-9efb9f25b9a8",
+  "method": "local dedicated codex review, then same independent session targeted follow-up",
+  "commands": [
+    "codex --sandbox read-only review --commit da76e0d",
+    "codex exec --sandbox read-only resume 01a18542-1cf5-7841-9cbc-9efb9f25b9a8 - < followup.txt"
+  ],
+  "logs": [
+    {
+      "path": ".local/gate-a-selection-review-20261029/review.log",
+      "sha256": "d5dbd8032dad2c1ec8aa55cc861a1d6e841091d1d7b624926cb481e0bcd8d553"
+    },
+    {
+      "path": ".local/gate-a-selection-review-20261029/followup.txt",
+      "sha256": "92b585076b23d7721b600d5142771330665d419eeb1f600bf8943513c6fd4bf5"
+    },
+    {
+      "path": ".local/gate-a-selection-review-20261029/followup.log",
+      "sha256": "bf6cb93f17fd1d9dfe5da73673abe6f021f9709e07b20d5f7d8ba90c8b8d7fd8"
+    }
+  ],
+  "findings": [],
+  "author_followup": {
+    "reason": "specification_refs and dependencies permit duplicates in the existing revision contract; retain their arrays instead of extending representation scope",
+    "change": "limit proposed sets to source_ids, clause_refs, requirement_anchors; preserve remaining fields and update measurement evidence",
+    "reviewer_confirmation": "scope reduction justified; reviewer acknowledges this distinction was not identified during first review"
+  },
+  "independent_checks": {
+    "saved_requests_recomputed_in_memory": 30,
+    "shape_alternatives_per_request": 2,
+    "implementation_hashes_matched": 121,
+    "report_and_script_hashes_matched": true,
+    "request_hashes_and_sizes_matched": true,
+    "generic_subsets": 511,
+    "generic_schema_examples": 8,
+    "specification_refs_dependencies_array_multiplicity_order_schema_preserved": true,
+    "budget_arithmetic_checked": true,
+    "local_links_checked": true,
+    "git_diff_check_passed": true
+  },
+  "limits": [
+    "design-only; production implementation unchanged",
+    "not full 861 required-shape capacity validation",
+    "new codec and reference-key correction not implemented or tested",
+    "no history recovery or Docker chain rerun",
+    "no provider generation or semantic acceptance",
+    "prices not rechecked; budget arithmetic is conditional"
+  ],
+  "bailian_api_calls": 0,
+  "credential_loaded": false,
+  "original_ledger_modified": false,
+  "formal_acceptance": false,
+  "new_contract_implementation_authorized": false,
+  "new_paid_window_authorized": false,
+  "probe_report_sha256": "b595ddabb22e6e2e12abae5dd222f15d1e2d1d3d983d51123c465ce419fb5bca"
+}

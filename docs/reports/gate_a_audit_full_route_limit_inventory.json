@@ -1,0 +1,642 @@
+{
+  "version": "gate-a-full-route-limit-inventory-v1",
+  "baseline": "a10e3f766e7130ce7f7d2f5fc9b25f1ac4194ea7",
+  "scope": "read-only source audit; no .local, original credentials, model outputs or evaluator/rubric read",
+  "api_calls": 0,
+  "constraints": [
+    {
+      "id": "audit_reason",
+      "category": "audit_advice_new_v2_only",
+      "phases": [
+        "all"
+      ],
+      "rule": "Historical top-level reason <=600; new policy keeps nonblank string and full raw text, >600 warning only. Nested reason/rationale/coverage_note unchanged.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_schema.py:130",
+        "src/ada/adapters/relation_contract_v2.py:132",
+        "src/ada/adapters/readiness_model.py:15"
+      ],
+      "host_sources": [
+        "src/ada/domain/contracts.py:62",
+        "src/ada/policies/readiness.py:19"
+      ],
+      "exposure": "Existing v1 public hard cap; authorized v2 change pending implementation."
+    },
+    {
+      "id": "action_shape",
+      "category": "business_hard",
+      "phases": [
+        "all"
+      ],
+      "rule": "Exactly reason/evidence_ids/tool/parameters host Action; thin may bind only fixed tool, empty evidence IDs, known hashes. No extra business fields or ambiguous JSON.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_schema.py:127",
+        "src/ada/adapters/thin_contract.py:68"
+      ],
+      "host_sources": [
+        "src/ada/domain/contracts.py:58",
+        "src/ada/adapters/thin_contract.py:186"
+      ],
+      "exposure": "Explicit schema and wire instructions."
+    },
+    {
+      "id": "requirement_text",
+      "category": "business_hard",
+      "phases": [
+        "draft",
+        "repair",
+        "refinement"
+      ],
+      "rule": "capability,description,freshness,alternative each1..800 chars; nonempty alternative, unknown explicit.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_schema.py:11",
+        "src/ada/domain/readiness.py:24"
+      ],
+      "host_sources": [
+        "src/ada/domain/readiness.py:76"
+      ],
+      "exposure": "Schema and tool prose both explicit; no reason-wide relaxation allowed."
+    },
+    {
+      "id": "requirement_lists",
+      "category": "business_hard",
+      "phases": [
+        "draft",
+        "repair",
+        "refinement"
+      ],
+      "rule": "Each list <=20 items, each item1..300 chars; entities/information/source_conditions/acceptance/specification_refs nonempty.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_schema.py:12",
+        "src/ada/domain/readiness.py:24"
+      ],
+      "host_sources": [
+        "src/ada/domain/readiness.py:78",
+        "src/ada/domain/readiness.py:80"
+      ],
+      "exposure": "Both public. Empty optional relationships/dependencies accepted."
+    },
+    {
+      "id": "requirement_ids",
+      "category": "business_hard",
+      "phases": [
+        "draft",
+        "repair",
+        "refinement"
+      ],
+      "rule": "IDs match ASCII letter then <=39 ASCII alphanumeric/_/-; unique; max40 merged requirements.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_schema.py:16",
+        "src/ada/adapters/relation_contract_v2.py:25"
+      ],
+      "host_sources": [
+        "src/ada/domain/readiness.py:71",
+        "src/ada/domain/relation_contract_v2.py:161"
+      ],
+      "exposure": "Public static ID schema plus merged count instructions; host authoritative."
+    },
+    {
+      "id": "draft_capacity",
+      "category": "business_hard",
+      "phases": [
+        "draft"
+      ],
+      "rule": "Dynamic max new=40-existing-(remaining later clauses); require current clause exactly, reserve >=1 for each later clause; no old ID overwrite.",
+      "provider_sources": [
+        "src/ada/adapters/relation_contract_v2.py:8",
+        "src/ada/adapters/relation_contract_v2.py:105"
+      ],
+      "host_sources": [
+        "src/ada/domain/requirement_drafting.py:5",
+        "src/ada/domain/requirement_drafting.py:17"
+      ],
+      "exposure": "Dynamic cap exposed in context+schema and prose."
+    },
+    {
+      "id": "scope_dependencies",
+      "category": "business_hard",
+      "phases": [
+        "draft",
+        "repair",
+        "refinement"
+      ],
+      "rule": "deep only authorized clauses; complete deep scope; existing coverage+clause refs immutable; dependencies known/current-or-new, never self; no dropped requirements.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_schema.py:21",
+        "src/ada/adapters/relation_contract_v2.py:25"
+      ],
+      "host_sources": [
+        "src/ada/domain/readiness.py:94",
+        "src/ada/domain/readiness.py:109",
+        "src/ada/domain/relation_contract_v2.py:163"
+      ],
+      "exposure": "Public instructions; cross-output checks host enforced, not all native schema."
+    },
+    {
+      "id": "plan_size",
+      "category": "business_hard",
+      "phases": [
+        "plan",
+        "repair"
+      ],
+      "rule": "1..32 operations; <=64 relations; IDs unique across both; each operation source basis and clause_refs, all clauses covered; existing plan items cannot be dropped.",
+      "provider_sources": [
+        "src/ada/domain/relation_contract_v2.py:20",
+        "src/ada/adapters/relation_contract_v2.py:7",
+        "src/ada/adapters/relation_contract_v2.py:25"
+      ],
+      "host_sources": [
+        "src/ada/domain/relation_contract_v2.py:91"
+      ],
+      "exposure": "Static schema plus global instructions; merged maxima remain host checked."
+    },
+    {
+      "id": "plan_text",
+      "category": "business_hard",
+      "phases": [
+        "plan",
+        "repair"
+      ],
+      "rule": "Operation text1..300, input_facts1..20 x300, computed_outputs0..20 x300; relation description1..800, operands1..20 x300, scope/time/trigger texts1..300; operation_ids1..32.",
+      "provider_sources": [
+        "src/ada/domain/relation_reasoning.py:33"
+      ],
+      "host_sources": [
+        "src/ada/domain/relation_reasoning.py:64",
+        "src/ada/domain/relation_contract_v2.py:32"
+      ],
+      "exposure": "Public schema. Non-whitespace is explicitly instructed and checked on host, no unsafe free-text regex."
+    },
+    {
+      "id": "normal_basis",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "plan",
+        "draft",
+        "critique",
+        "repair"
+      ],
+      "rule": "basis.source_ids1..20 current normal specification/rule IDs, unique. Method document not business authority; source/rule hashes frozen.",
+      "provider_sources": [
+        "src/ada/domain/relation_contract_v2.py:15",
+        "src/ada/adapters/relation_contract_v2.py:92"
+      ],
+      "host_sources": [
+        "src/ada/domain/relation_contract_v2.py:61",
+        "src/ada/domain/relation_contract_v2.py:84"
+      ],
+      "exposure": "Public ID enum and instructions; semantic relevance independent review."
+    },
+    {
+      "id": "mappings",
+      "category": "business_hard",
+      "phases": [
+        "draft",
+        "repair"
+      ],
+      "rule": "<=96 mappings; each1..8 distinct targets. item_id actual plan item. Repair covers complete merged plan exactly once.",
+      "provider_sources": [
+        "src/ada/domain/relation_contract_v2.py:23",
+        "src/ada/domain/relation_contract_v2.py:52",
+        "src/ada/adapters/relation_contract_v2.py:10"
+      ],
+      "host_sources": [
+        "src/ada/domain/relation_contract_v2.py:125"
+      ],
+      "exposure": "Public structure/prose; complete cross-object coverage host only."
+    },
+    {
+      "id": "field_pointers",
+      "category": "business_hard",
+      "phases": [
+        "draft",
+        "critique",
+        "repair"
+      ],
+      "rule": "Exact known requirement field; scalar index null; relation list index integer0..19 and <actual list length, cannot target empty list.",
+      "provider_sources": [
+        "src/ada/domain/relation_contract_v2.py:22",
+        "src/ada/adapters/relation_contract_v2.py:50"
+      ],
+      "host_sources": [
+        "src/ada/domain/relation_contract_v2.py:112"
+      ],
+      "exposure": "Public explicit instructions. Thin removes generation refinements but retains host authoritative checking."
+    },
+    {
+      "id": "critique",
+      "category": "business_hard",
+      "phases": [
+        "critique"
+      ],
+      "rule": "0..40 findings; coverage_note1..800; missing/unsupported/admissible texts1..800; scope1..300. missing_relation and unsupported_condition need >=1 target; missing_requirement/uncertain can0.",
+      "provider_sources": [
+        "src/ada/domain/relation_contract_v2.py:28",
+        "src/ada/adapters/relation_contract_v2.py:109"
+      ],
+      "host_sources": [
+        "src/ada/domain/relation_contract_v2.py:138"
+      ],
+      "exposure": "Public dynamic schema/prose; empty genuine findings allowed."
+    },
+    {
+      "id": "dispositions",
+      "category": "business_hard",
+      "phases": [
+        "repair"
+      ],
+      "rule": "Exactly one disposition each original finding; accept|reject_with_basis|unresolved; all normal basis; accept requires affected existing/new ID and actual changed full definition in updates. rationale1..800; affected IDs<=40 unique.",
+      "provider_sources": [
+        "src/ada/domain/relation_reasoning.py:47",
+        "src/ada/adapters/relation_contract_v2.py:118"
+      ],
+      "host_sources": [
+        "src/ada/domain/relation_contract_v2.py:167"
+      ],
+      "exposure": "Explicit dynamic counts/IDs and merged-host checks; a changed byte is not semantic PASS."
+    },
+    {
+      "id": "stale_versions",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "critique",
+        "repair",
+        "refinement"
+      ],
+      "rule": "Current requirements/plan/critique SHA required; thin binds known exact frozen hashes, never lets model choose version.",
+      "provider_sources": [
+        "src/ada/adapters/relation_contract_v2.py:102",
+        "src/ada/adapters/thin_contract.py:102"
+      ],
+      "host_sources": [
+        "src/ada/domain/relation_contract_v2.py:151"
+      ],
+      "exposure": "Public and host-bound management values."
+    },
+    {
+      "id": "tool_state",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "investigation",
+        "alignment",
+        "execution",
+        "acceptance"
+      ],
+      "rule": "Only current-stage tools; exact parameters; no knowledge outside authorized phase/budget, no second refinement/completed phase; no prepare without exact approved plan; accept needs confirmed bindings.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_schema.py:101",
+        "src/ada/domain/readiness.py:23"
+      ],
+      "host_sources": [
+        "src/ada/policies/readiness.py:6"
+      ],
+      "exposure": "Dynamic tool alternatives plus explicit tool contract; host gate remains final."
+    },
+    {
+      "id": "evidence",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "investigation",
+        "refinement",
+        "alignment"
+      ],
+      "rule": "Cite known evidence IDs; most non-bootstrap tools need>=1; note evidence subset of top-level/current evidence,<=20 unique, investigation note cites actual discovery/inspect/profile/relationship.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_model.py:17",
+        "src/ada/adapters/readiness_schema.py:132",
+        "src/ada/domain/readiness.py:225"
+      ],
+      "host_sources": [
+        "src/ada/policies/readiness.py:17",
+        "src/ada/domain/requirement_review.py:71"
+      ],
+      "exposure": "Public generic/system and review contract; no fabricated references."
+    },
+    {
+      "id": "inspection",
+      "category": "business_hard",
+      "phases": [
+        "investigation"
+      ],
+      "rule": "where object <=3 known-field equality filters; empty{} allowed. Returns full counts and first6 samples, truncated flag.",
+      "provider_sources": [
+        "src/ada/domain/readiness.py:26"
+      ],
+      "host_sources": [
+        "src/ada/adapters/catalog.py:63"
+      ],
+      "exposure": "Public text explicit; native object permissive, host validates actual discovered fields."
+    },
+    {
+      "id": "profile_join",
+      "category": "business_hard",
+      "phases": [
+        "investigation"
+      ],
+      "rule": "profile keys nonempty known fields. relationship keys nonempty, source/target same count and known fields. Exact tuples only, no semantic identity inference.",
+      "provider_sources": [
+        "src/ada/domain/readiness.py:27",
+        "src/ada/domain/readiness.py:28"
+      ],
+      "host_sources": [
+        "src/ada/adapters/catalog.py:76",
+        "src/ada/adapters/catalog.py:85"
+      ],
+      "exposure": "Profile nonempty public; relationship nonempty omitted in old prose/schema: finding F2."
+    },
+    {
+      "id": "refinement",
+      "category": "business_hard",
+      "phases": [
+        "refinement"
+      ],
+      "rule": "Explicit upsert retains omissions, requires all deep updates; unchanged IDs/scope; changing summarized not_evaluated requires prior read_requirement current-version evidence.",
+      "provider_sources": [
+        "src/ada/domain/readiness.py:47",
+        "src/ada/adapters/readiness_model.py:32"
+      ],
+      "host_sources": [
+        "src/ada/domain/readiness.py:122",
+        "src/ada/domain/readiness.py:136"
+      ],
+      "exposure": "Explicit public contract, current evidence access checks remain host."
+    },
+    {
+      "id": "condition_review",
+      "category": "business_hard",
+      "phases": [
+        "refinement"
+      ],
+      "rule": "1 note per updated requirement, three nonblank checks <=800 in selected v2 mode; rationale1..800; host computes retained/revised/added, model cannot supply disposition.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_schema.py:85",
+        "src/ada/adapters/readiness_model.py:273"
+      ],
+      "host_sources": [
+        "src/ada/domain/requirement_review.py:34"
+      ],
+      "exposure": "Public schema and detailed system instructions; not independent semantic review."
+    },
+    {
+      "id": "clarification",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "investigation",
+        "owner"
+      ],
+      "rule": "questions1..20 strings each1..800, owner scope clarify_documented_rules, no repair approval from clarification.",
+      "provider_sources": [
+        "src/ada/domain/readiness.py:38",
+        "src/ada/adapters/readiness_schema.py:97"
+      ],
+      "host_sources": [
+        "src/ada/tools/readiness.py:105"
+      ],
+      "exposure": "Old generic prose/schema omitted numeric bounds: finding F1; unchanged host rule must be exposed in new version."
+    },
+    {
+      "id": "owner",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "owner"
+      ],
+      "rule": "Exact actor and scope, authorized versioned document IDs. Approval decision approve|unknown|deny with nonempty docs; clarification clarified requires docs,unknown/deny may[]; natural explanation never authority.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_schema.py:38",
+        "src/ada/adapters/readiness_model.py:38"
+      ],
+      "host_sources": [
+        "src/ada/tools/readiness.py:73",
+        "src/ada/tools/readiness.py:125"
+      ],
+      "exposure": "Native enums/constants plus explicit clarification branch; <=4 role calls shares full suffix slots."
+    },
+    {
+      "id": "alignment",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "alignment"
+      ],
+      "rule": "All deep requirement bindings; full scoped check set; data_sources exactly all identity-check sources; mapping_source sole authority; all inspected; reliable unique supported identity; unresolved enters approved independent recovery review.",
+      "provider_sources": [
+        "src/ada/domain/readiness.py:31"
+      ],
+      "host_sources": [
+        "src/ada/tools/readiness.py:32"
+      ],
+      "exposure": "Public discovered checks and tool prose, not hidden evaluator answer; model cannot assign unrelated checks to PASS."
+    },
+    {
+      "id": "execution",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "execution"
+      ],
+      "rule": "Exact approved plan/source/rules/actor/requirement versions; source readonly, identity authority unique, no quantity/state edits; constrained Docker, no key/network/socket; immutable written approved input.",
+      "provider_sources": [
+        "src/ada/domain/readiness.py:32"
+      ],
+      "host_sources": [
+        "src/ada/tools/readiness.py:138"
+      ],
+      "exposure": "Host-only deterministic execution of approved transformation; no new free-form model code contract."
+    },
+    {
+      "id": "external_acceptance",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "acceptance"
+      ],
+      "rule": "Actual source/artifact conservation, identity correctness, duplicates/omissions and frozen requirement condition mapping; container-external validation, evidence/review versions must match.",
+      "provider_sources": [
+        "src/ada/domain/readiness.py:33"
+      ],
+      "host_sources": [
+        "src/ada/tools/validation/readiness.py:67",
+        "src/ada/tools/validation/readiness.py:148",
+        "src/ada/domain/acceptance_plan.py:91"
+      ],
+      "exposure": "Not a model PASS schema. Independent review mapping reason1..4000 is separate reviewer contract, not top-level audit text."
+    },
+    {
+      "id": "input_capacity",
+      "category": "resource_hard",
+      "phases": [
+        "all"
+      ],
+      "rule": "Wire<=262144bytes and 10% margin; conservative input=len(canonical(payload))+512 <=90% schedulecap (20k/100k/120k/160k); correction190k, full parent+raw+feedback included.",
+      "provider_sources": [
+        "src/ada/state/priority_delivery_budget.py:38"
+      ],
+      "host_sources": [
+        "src/ada/adapters/readiness_model.py:148",
+        "src/ada/adapters/readiness_model.py:432"
+      ],
+      "exposure": "Host admission before reservation/send; finite tests cannot guarantee arbitrary outputs."
+    },
+    {
+      "id": "output_capacity",
+      "category": "resource_hard",
+      "phases": [
+        "all"
+      ],
+      "rule": "max_completion_tokens12288 incl thinking2048; output reserve12298; raw model content<=65536characters; HTTP response<=131072bytes; stop finish_reason required, valid model and integer usage.",
+      "provider_sources": [
+        "src/ada/adapters/readiness_model.py:369",
+        "src/ada/state/priority_delivery_budget.py:19"
+      ],
+      "host_sources": [
+        "src/ada/adapters/readiness_model.py:106",
+        "src/ada/adapters/cloud.py:106"
+      ],
+      "exposure": "Different character/byte/token units; retain actual failure and known usage, no truncation retry."
+    },
+    {
+      "id": "repair_bounds",
+      "category": "resource_hard",
+      "phases": [
+        "plan",
+        "draft",
+        "critique",
+        "repair",
+        "refinement"
+      ],
+      "rule": "One persisted correction only eligibleADA tools; <=32 public errors and<=8192 feedbackbytes; incomplete/truncated/nonrepairable report stops, no feedback shortening continuation.",
+      "provider_sources": [
+        "src/ada/adapters/contract_repair.py:358"
+      ],
+      "host_sources": [
+        "src/ada/adapters/contract_repair.py:19",
+        "src/ada/adapters/contract_repair.py:301",
+        "src/ada/agent/readiness.py:501"
+      ],
+      "exposure": "Exact edit mask + original parent/candidate retained; full validation mandatory after local edit."
+    },
+    {
+      "id": "source_safety",
+      "category": "authority_evidence_hard",
+      "phases": [
+        "investigation",
+        "execution",
+        "acceptance"
+      ],
+      "rule": "Authorized catalog only, immutable manifest files/hash, no symlink/path escape, individual source<=65536bytes.",
+      "provider_sources": [
+        "src/ada/domain/readiness.py:26"
+      ],
+      "host_sources": [
+        "src/ada/adapters/catalog.py:34"
+      ],
+      "exposure": "Environment/access validation not model inference; actual change revokes evidence."
+    },
+    {
+      "id": "run_limits",
+      "category": "resource_hard",
+      "phases": [
+        "all"
+      ],
+      "rule": "New qualification5ordinary+1correction; full37ordinary+1correction with<=4owner sharing26suffix slots; toolcalls<=40; no transport retries, cumulative40RMB incloldUNKNOWN.",
+      "provider_sources": [
+        "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md:37"
+      ],
+      "host_sources": [
+        "src/ada/policies/readiness.py:8",
+        "src/ada/state/priority_delivery_budget.py:38"
+      ],
+      "exposure": "Approved successor bounded permissions remain prerequisite; no extra run from savings."
+    }
+  ],
+  "source_sha256": {
+    "docs/GATE_A_AUDIT_TEXT_SEPARATION_PROPOSAL.md": "d8bb438cdd1cc2dd48ac619f705c243e130e9535450907e884f8a5c21f6182e6",
+    "src/ada/adapters/catalog.py": "4b5cd11e1be86410b243c7f1c6815cdde8c538ff3504fe12133df9e6a115a74b",
+    "src/ada/adapters/cloud.py": "f4829fd7e556dd269af869fd7c900cf2400ea0adf7dd81419950fbade30df988",
+    "src/ada/adapters/contract_repair.py": "d8349ecf7720f2aad162d64ca932f3ab9a7eee0fba54f751aba873b855534b52",
+    "src/ada/adapters/readiness_model.py": "7364eddf32848b76c332d88abab1c76e926d9dbff92a26252c6c0b4dca2af970",
+    "src/ada/adapters/readiness_schema.py": "d6626040213f389ea07be030d9e792fb6d4f388840e0526e4367d259b58e543f",
+    "src/ada/adapters/relation_contract_v2.py": "0389e806a33f25092638436a078cb9995c36976fee82dbf3923e79a52a1d0e0e",
+    "src/ada/adapters/thin_contract.py": "26734235567e41068b8fa645ca338439ebcacc6be27b531a08a54305a19a504d",
+    "src/ada/agent/readiness.py": "78379e8448ad6d716e6f5a5ac758a9095559c7c0eb827ab8edfbcd1ecec279a0",
+    "src/ada/domain/acceptance_plan.py": "a71d27728d8776446908b581613fced8ff8fb60ef028cb0292d0cd894a124dc0",
+    "src/ada/domain/contracts.py": "b320f823c86ca23f93b715febe9c82cc58094749d45d13dbd35612016c276439",
+    "src/ada/domain/readiness.py": "df4a49cafd4ad8a8eeb2c04cb4176501f301a0b272efae94b51fb6442e0ab398",
+    "src/ada/domain/relation_contract_v2.py": "6ef0dd6b6c89faa0b5d1ecf1fc780fc91b0f86084db32159895b216ca3ffef11",
+    "src/ada/domain/relation_reasoning.py": "3b0711cb3fa40e6b390d22d2532b3e0dcefa35135d73247dc864c4520a73650c",
+    "src/ada/domain/requirement_drafting.py": "137bba94460965b274c3dfe1baaad84ba5ae27d84fbcdc7095675d9bc459521b",
+    "src/ada/domain/requirement_review.py": "a9860d65a1802057003b512d34ae32a775b1a39fbfb0c0e10b0505d934b80729",
+    "src/ada/policies/readiness.py": "d8b1c4f9051b41923058515da529499949ed342096059654308f5854d62d5b7a",
+    "src/ada/state/priority_delivery_budget.py": "ebc9a59d44392fa2f417fd329ae65d5573ab45e4f629241b6fd7a7a158c06015",
+    "src/ada/tools/readiness.py": "8d335aba0baad3e083df9251256803e0206fb12db4f37b87002898c3456bfffc",
+    "src/ada/tools/validation/readiness.py": "b1bbfa6eb76c392b9f2a6ace2a7dd37ee9924b2d1e2c677e14ae0a18eb00afe9"
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "P2",
+      "status": "FIXED_IN_NEW_V2_PUBLIC_PROJECTION_TARGETED_TEST_PASSED",
+      "summary": "clarify_rules existing host question count/text bounds absent from old schema/prose",
+      "evidence": [
+        "src/ada/tools/readiness.py:109",
+        "src/ada/adapters/readiness_schema.py:97",
+        "src/ada/domain/readiness.py:38"
+      ],
+      "recommendation": "New v2 disclose existing1..20/1..800 bounds; preserve old projection. Do not alter business limits.",
+      "fix_evidence": [
+        "src/ada/adapters/audit_text_policy.py:27",
+        "tests/test_audit_text_policy.py"
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "P2",
+      "status": "FIXED_IN_NEW_V2_PUBLIC_PROJECTION_TARGETED_TEST_PASSED",
+      "summary": "test_relationship existing nonempty join-key requirement not explicit in old public contract/schema",
+      "evidence": [
+        "src/ada/adapters/catalog.py:87",
+        "src/ada/domain/readiness.py:28",
+        "src/ada/adapters/readiness_schema.py:97"
+      ],
+      "recommendation": "New v2 disclose nonempty/same-length/known-field rule; preserve old projection.",
+      "fix_evidence": [
+        "src/ada/adapters/audit_text_policy.py:33",
+        "tests/test_audit_text_policy.py"
+      ]
+    }
+  ],
+  "intentional_differences": [
+    "Thin native schema removes generation-only pattern/condition refinements; authoritative host and explicit generic rules retain them.",
+    "Cross-output uniqueness, coverage, scope, dependencies and actual changed definitions cannot be fully encoded as simple static generation schema.",
+    "Current output/reference structure does not prove independent semantic quality or actual data readiness."
+  ],
+  "capacity_followup": {
+    "script": "scripts/audit_text_capacity_preflight.py",
+    "latest_report": "/private/tmp/ada-audit-text-capacity-normal-first.json",
+    "tests": "tests/unit/test_audit_text_capacity.py",
+    "capacity_is_not_semantic_acceptance": true,
+    "known_extra_stress_failure_retained": true,
+    "actual_normal_case_overlay_still_required": false,
+    "final_frozen_rerun_required": true,
+    "normal_inputs_read": true,
+    "credentials_read": false,
+    "original_ledger_read": false,
+    "owner_20x800_chinese_added_after_report_unit_test_passed": true,
+    "full_command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. /Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/bin/python scripts/audit_text_capacity_preflight.py --normal-freeze .local/gate-a-priority-offline-20261025/freeze-bound-ff68b3c.json --output /private/tmp/ada-audit-text-capacity-frozen.json",
+    "implementation_metadata": "Final script hashes all src/ada, scripts, testbed/manufacturing Python, exact docs/audits helper and own test. Normal input hashes recorded independently. Last report predates final metadata expansion and owner input pressure."
+  },
+  "not_established": [
+    "No proof of every possible legal output fitting context.",
+    "No independent business semantic acceptance.",
+    "No paid execution approval created by this inventory."
+  ],
+  "fix_review": {
+    "baseline_preserved": true,
+    "legacy_contract_remains_unchanged": true,
+    "full_suite_status": "NOT_ESTABLISHED_BY_THIS_REVIEW",
+    "observed_unrelated_failure": "legacy nonthin regression reported; owner reports fixed, not asserted here without targeted recheck",
+    "source_sha256": {
+      "src/ada/adapters/audit_text_policy.py": "112c540488bed11d8f7d78937b9a851d0af7eec982be09a104b4e0ddbea36c44",
+      "tests/test_audit_text_policy.py": "d34ed8c6a62bb62d9f00232470a0406f1925876942aa5f315a5b1d7b1e97095f"
+    },
+    "targeted_check": "tests/test_audit_text_policy.py::test_new_dynamic_schema_exposes_existing_clarification_and_join_limits: PASS",
+    "capacity_unit_check": "tests/unit/test_audit_text_capacity.py: 13 passed; combined targeted run 14 passed in 0.33s"
+  }
+}

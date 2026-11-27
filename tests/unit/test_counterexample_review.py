@@ -2,6 +2,8 @@
 import copy
 import json
 from contextlib import nullcontext
+from types import SimpleNamespace
+from ada.domain.mapping_representation import STRICT
 
 import pytest
 
@@ -267,7 +269,7 @@ def test_format_only_repair_preserves_mode_and_action_without_real_calls():
             self.repaired_context = context
             return json.dumps(complete), {'input_tokens': 11, 'output_tokens': 21}
 
-    wrapped = RepairModel(None, Ledger(), 'run-test', None)
+    wrapped = RepairModel(SimpleNamespace(mapping_policy=STRICT), Ledger(), 'run-test', None)
     context = envelope(MODE)
     context['state']['discarded_context'] = 'must not broaden shape repair'
     before = copy.deepcopy(context)

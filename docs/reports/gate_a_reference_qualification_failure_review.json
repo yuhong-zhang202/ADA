@@ -1,0 +1,18 @@
+{
+  "status": "completed",
+  "reviewer": "local Codex dedicated bounded failure-path review",
+  "session_id": "01a18318-f80f-7f22-8cad-9f569bbb483d",
+  "code_commit": "72d1773ad319a09aa78332b0e1dae7eb85897b18",
+  "raw_log_sha256": "96e2dccd634d7a1fe507e726839451b3532c158cd8965411ed1d555f7a90a219",
+  "tests_run": false,
+  "raw_model_output_read_by_reviewer": false,
+  "scope": "sanitized observed output counts plus actual contract/diagnostic/repair source",
+  "actionable_P0_P2": [],
+  "conclusions": [
+    "Recorded final mapping violates exact merged-plan coverage and requirement target domains; rejection is required.",
+    "Feedback truncation explains complete_error_report_required, but increasing the feedback limit cannot remove the global extra-row error.",
+    "Existing permitted correction modes do not delete rows or infer relationships.",
+    "No supported host false-positive or introduced code defect found in the reviewed path; requirement semantic quality unassessed."
+  ],
+  "limits": "Source and sanitized report review, not independent execution or semantic acceptance."
+}

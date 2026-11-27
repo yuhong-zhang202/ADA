@@ -1,0 +1,16 @@
+{
+  "current_client": "0.171.0-alpha.13",
+  "blank_session": "01a20f67-06f8-7852-a1b2-9bb507abb997",
+  "message_tool_call_accepted": true,
+  "recipient_delivery_independently_observed": false,
+  "restored_client": "codex-cli 0.169.0-alpha.11.1",
+  "restored_binary_sha256": "08bf713dd23702137ef1f9704dad5f243bef24c4e46b5400836c7214a5591bb5",
+  "source": "@openai/codex@0.169.0-alpha.11.1-darwin-arm64",
+  "restored_session": "01a20f68-34ea-7f52-9cf1-752c71a97b64",
+  "model": "gpt-6.1-sol",
+  "same_session_completed_turns": 2,
+  "context_matches_original_allowlist": true,
+  "observed_tool_calls": 0,
+  "business_material_supplied": false,
+  "bailian_calls": 0
+}

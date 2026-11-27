@@ -30,9 +30,20 @@ def build_from_source(source, output, enterprise):
     rules = source.rules
     if rules.get('classification') != 'synthetic_business_rule':
         raise ValueError('builder_requires_explicit_synthetic_business_rules')
+    rule_source = 'environment:rules.json'
+    rule_hash = source.manifest['files']['rules.json']
+    provenance = source.specification.get('business_reference_provenance', {})
+    if provenance.get('source') == 'case:rules':
+        # A qualification source keeps its original data manifest while replacing
+        # the normal business rules. Bind that declared case object, not the old
+        # environment file. CatalogSource retains its exact file-byte hash.
+        if (provenance.get('source_sha256') != digest(rules)
+                or source.specification.get('confirmed_business_reference') != rules):
+            raise ValueError('knowledge_case_rules_provenance_mismatch')
+        rule_source, rule_hash = 'case:rules', provenance['source_sha256']
     document = {'id': 'enterprise-rules', 'title': '已确认模拟企业业务规则',
-        'kind': 'enterprise', 'version': rules['version'], 'source': 'environment:rules.json',
-        'source_sha256': source.manifest['files']['rules.json'], 'classification': 'synthetic',
+        'kind': 'enterprise', 'version': rules['version'], 'source': rule_source,
+        'source_sha256': rule_hash, 'classification': 'synthetic',
         'enterprise': enterprise, 'roles': ['ada'], 'status': 'confirmed',
         'effective_from': rules['as_of'][:10], 'effective_to': rules['as_of'][:10],
         'applicability': {}, 'conflicts_with': [],

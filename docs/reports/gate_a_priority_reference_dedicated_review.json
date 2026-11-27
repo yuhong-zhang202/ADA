@@ -1,0 +1,47 @@
+{
+  "version": "priority-reference-dedicated-review-v1",
+  "base_commit": "e75172ddda4c151bf1b7f97094b6a79440251875",
+  "first_review": {
+    "reviewed_commit": "e4f2b95e406d6974a10f543d706cf220a90cb954",
+    "mode": "codex review actual diff and direct dependencies",
+    "thread_id": "01a173c0-89f8-7002-8648-c9db871ff2b9",
+    "exit_code": 0,
+    "raw_log_sha256": "243698076bc6f38c3aa1530e85afb2dbd613d552694404d5358e6ddf91e55430",
+    "completed_report": "The new diagnostic rejects a valid, locally correctable reference case. I reviewed the diff and direct host dependencies; I did not run tests during this read-only review. The committed report records passing offline tests, not a real supplier correction or Gate A acceptance.\n\nReview comment:\n\n- [P2] Allow reselection to an actually changed requirement — /Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/src/ada/adapters/relation_reference_checks.py:241-245\n  When an accepted disposition has an unknown affected ID but only some final requirements changed, this condition makes the error terminal. For example, if REQ-A changed and REQ-B did not, replacing the unknown ID with REQ-A would satisfy the original `apply_repair` check, but the unmasked error prevents the existing one-correction workflow from offering that local reselection. Test whether a changed ID remains available rather than requiring every requirement to have changed.",
+    "tests_run_by_reviewer": false,
+    "findings": [
+      {
+        "severity": "P2",
+        "issue": "Accepted disposition with an unknown affected ID was wrongly terminal when only part of the final requirements changed.",
+        "status": "fixed_tested_and_targeted_review_closed",
+        "resolution": "Preserve full identifier domain; allow unknown existing slots when an actual changed ID is available. Known unchanged slots remain immutable; full host rejects unchanged choices.",
+        "tests": "6 new cases: before 3 failed/3 passed; after 92 related tests passed"
+      }
+    ]
+  },
+  "paid_calls_during_review": 0,
+  "business_acceptance": false,
+  "current_paid_window": "STOPPED_INTERFACE_FAILURE_NO_RESTART",
+  "followup_review": {
+    "base_commit": "e4f2b95e406d6974a10f543d706cf220a90cb954",
+    "reviewed_commit": "a5b8be8a11f106e1b520519967577b684c592edd",
+    "mode": "codex review targeted actual diff and direct dependencies",
+    "thread_id": "01a173c8-e651-7091-95dd-47f07faccb55",
+    "exit_code": 0,
+    "raw_log_sha256": "d384e011925900aa6af81d56f7386e83c2edc57731708a7f64164b86f5f88683",
+    "completed_report": "先前的 P2 已解决：未知的受影响需求引用现在可选择实际变更的需求，完整校验仍会拒绝选择未变需求。本次定向审查未发现新的 P0/P1/P2 问题。报告记录修复后 92 项相关测试通过；我未重跑测试，也不据此认定业务验收通过。",
+    "tests_run_by_reviewer": false,
+    "new_actionable_findings": []
+  },
+  "final_readonly_ledger_check": {
+    "stage_runs": 52,
+    "stage_requests": 397,
+    "status_counts": {
+      "SETTLED": 395,
+      "UNKNOWN": 2
+    },
+    "occupied_micros": 22225138,
+    "remaining_micros": 17774862,
+    "readonly": true
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "renamed_rule_control": true,
+  "run_id": "09a1badc398e4f19b1def6dda5a3f35f",
+  "raw_sha256": "5a25cf3a1e90bcb2d18dd79afe007a6006e697611ad97c3d8cd4141446618398",
+  "original_error": "normal_source_obligation_required",
+  "original_diagnostics": [
+    {
+      "source": "S1",
+      "missing": "selected_operation",
+      "declared_coverage": [
+        "op1",
+        "op2",
+        "op3",
+        "op4",
+        "op5",
+        "op10"
+      ],
+      "declared_basis": []
+    },
+    {
+      "source": "S2",
+      "missing": "selected_operation",
+      "declared_coverage": [
+        "op1",
+        "op6",
+        "op7",
+        "op8",
+        "op9",
+        "op10"
+      ],
+      "declared_basis": []
+    }
+  ],
+  "simulated": {
+    "first_reference": {
+      "decision": "STRUCTURE_ACCEPTED",
+      "diagnostics": []
+    },
+    "last_reference": {
+      "decision": "STRUCTURE_ACCEPTED",
+      "diagnostics": []
+    },
+    "basis_only": {
+      "decision": "normal_source_obligation_required",
+      "diagnostics": [
+        {
+          "source": "S1",
+          "missing": "selected_operation",
+          "declared_coverage": [
+            "op1",
+            "op2",
+            "op3",
+            "op4",
+            "op5",
+            "op10"
+          ],
+          "declared_basis": [
+            "op1"
+          ]
+        },
+        {
+          "source": "S2",
+          "missing": "selected_operation",
+          "declared_coverage": [
+            "op1",
+            "op6",
+            "op7",
+            "op8",
+            "op9",
+            "op10"
+          ],
+          "declared_basis": [
+            "op1"
+          ]
+        }
+      ]
+    }
+  },
+  "empty_content_diagnosed": true,
+  "api_calls": 0,
+  "semantic_acceptance": false
+}

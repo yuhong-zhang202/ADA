@@ -1,0 +1,33 @@
+{
+  "base_commit": "f98017c4f449c0690c409c98ef5f8394f63bc120",
+  "api_calls": 0,
+  "runtime_changed": false,
+  "model_requirement_fields": 14,
+  "stored_fields_with_host_version": 15,
+  "cases": [
+    {
+      "case": "O_whole_20_item_list",
+      "result": "accepted_exact_list_not_semantic_pass"
+    },
+    {
+      "case": "O_expanded_20_targets",
+      "result": "rejected",
+      "error": "analysis_reference_targets"
+    },
+    {
+      "case": "N_whole_list_null",
+      "result": "rejected",
+      "error": "relation_pointer_index"
+    },
+    {
+      "case": "N_expanded_20_targets",
+      "result": "rejected",
+      "error": "relation_array_size"
+    },
+    {
+      "case": "N_last_element_19",
+      "result": "accepted_exact_element_not_semantic_pass"
+    }
+  ],
+  "conclusion": "Keep existing reference semantics and disclose package difference; no lossless forced expansion."
+}

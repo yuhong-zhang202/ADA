@@ -45,3 +45,36 @@ class ReadinessStore(RunStore):
         finally:
             fcntl.flock(self._lock,fcntl.LOCK_UN)
             self._lock.close()
+
+
+class ReadOnlyReadinessStore(ReadinessStore):
+    """Existing journal and lock only; opening never initializes or repairs SQL."""
+
+    def __init__(self, directory, resume):
+        if not re.fullmatch(r'[a-f0-9]{32}', resume):
+            raise ValueError('unsafe_run_id')
+        self.directory = Path(directory) / resume
+        database = self.directory / 'state.sqlite'
+        lock = self.directory / 'run.lock'
+        if (any(p.is_symlink() for p in (self.directory, *self.directory.parents, database, lock))
+                or not database.is_file() or not lock.is_file()):
+            raise ValueError('read_only_existing_run_required')
+        self.run_id = resume
+        self._lock = lock.open('rb')
+        try:
+            fcntl.flock(self._lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            self.connection = sqlite3.connect(database.resolve().as_uri() + '?mode=ro', uri=True)
+            self.connection.execute('PRAGMA query_only=ON')
+        except BaseException:
+            if hasattr(self, 'connection'): self.connection.close()
+            self._lock.close()
+            raise
+
+    def append(self, *args, **kwargs):
+        raise PermissionError('read_only_run_store')
+
+    def save(self, *args, **kwargs):
+        raise PermissionError('read_only_run_store')
+
+    def artifact(self, *args, **kwargs):
+        raise PermissionError('read_only_run_store')

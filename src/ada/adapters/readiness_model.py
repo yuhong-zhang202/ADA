@@ -3,10 +3,21 @@ import json
 import os
 from ada.adapters.cloud import OpenAICompatibleProposalModel, ModelCallError
 from ada.adapters.catalog import canonical, digest
+from ada.adapters import plan_link_patch
+from ada.adapters.relation_representation import SELECTION_VERSIONS, SOURCE_ROLE_VERSIONS
 from ada.domain.readiness import (TOOLS, VERSION, tool_contract, condition_review_check_limit,
                                  COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODES,
                                  HOST_DISPOSITION_REVIEW_MODE_V2)
 from ada.state.control import Reservation
+from ada.domain.relation_staging import ALL_TOOLS as RELATION_TOOLS, VERSION as STAGED, PHASE_TO_TOOL as STAGED_PHASES
+from ada.domain.action_audit import (LEGACY, SEPARATED, validate_policy, policy_from_manifest,
+                                     audit_metadata)
+from ada.domain.mapping_representation import (STRICT, normalize,
+    validate_policy as validate_mapping_policy, policy_from_manifest as mapping_policy_from_manifest)
+from ada.adapters.mapping_representation import metadata as mapping_metadata, parse_raw_action
+from ada.domain.reference_policy import (LEGACY as LEGACY_REFERENCE,
+    validate_policy as validate_reference_policy, policy_from_manifest as reference_from_manifest,
+    metadata as reference_metadata)
 
 SYSTEM = (
  'You are ADA, a data-readiness investigator, not the target business agent. '
@@ -52,6 +63,48 @@ class _RequestNotSent(ModelCallError):
 
 
 class ReadinessModel(OpenAICompatibleProposalModel):
+    @property
+    def reference_policy(self):
+        return validate_reference_policy(getattr(self, '_reference_policy', LEGACY_REFERENCE))
+
+    def bind_reference_policy(self, version):
+        validate_reference_policy(version)
+        if hasattr(self, '_reference_policy') and self._reference_policy != version:
+            raise ModelCallError('reference_policy_rebind_denied')
+        self._reference_policy = version
+
+    @property
+    def mapping_policy(self):
+        return validate_mapping_policy(getattr(self, '_mapping_policy', STRICT))
+
+    def bind_mapping_policy(self, version):
+        validate_mapping_policy(version)
+        if hasattr(self, '_mapping_policy') and self._mapping_policy != version:
+            raise ModelCallError('mapping_policy_rebind_denied')
+        self._mapping_policy = version
+
+    @property
+    def audit_policy(self):
+        return validate_policy(getattr(self, '_audit_policy', LEGACY))
+
+    def bind_audit_policy(self, version):
+        """Select once from trusted host configuration, never model context."""
+        validate_policy(version)
+        if hasattr(self, '_audit_policy') and self._audit_policy != version:
+            raise ModelCallError('action_audit_policy_rebind_denied')
+        self._audit_policy = version
+
+    def _thin_enabled(self):
+        value=getattr(self,'interface_version',None)
+        if value not in (None,'thin-contract-v1'):
+            raise ModelCallError('thin_interface_version_unsupported')
+        return value=='thin-contract-v1'
+
+    def bind_thin_request(self,request_id):
+        if not isinstance(request_id,str) or not request_id:
+            raise ModelCallError('thin_request_identity_required')
+        self._thin_request_id=request_id
+
     def bind_knowledge(self,knowledge):
         previous=getattr(self,'knowledge',None)
         if previous is not None and previous.identity!=knowledge.identity:
@@ -82,6 +135,18 @@ class ReadinessModel(OpenAICompatibleProposalModel):
     def propose_projected(self, payload):
         """Account known usage even when a bounded response was truncated."""
         from ada.domain.contracts import Action
+        thin=self._thin_enabled()
+        if thin:
+            binding=getattr(self,'_thin_bindings',{}).get(getattr(self,'_thin_request_id',None))
+            if binding is None or binding.wire_payload_sha256!=digest(payload):
+                raise _RequestNotSent('thin_projected_payload_unbound')
+            bound=json.loads(binding.fields_json)
+            if validate_policy(bound.get('audit_policy',LEGACY))!=self.audit_policy:
+                raise _RequestNotSent('thin_audit_policy_mismatch')
+            if validate_mapping_policy(bound.get('mapping_policy',STRICT))!=self.mapping_policy:
+                raise _RequestNotSent('thin_mapping_policy_mismatch')
+            if validate_reference_policy(bound.get('reference_policy',LEGACY_REFERENCE))!=self.reference_policy:
+                raise _RequestNotSent('thin_reference_policy_mismatch')
         try:
             self._check_knowledge()  # After reservation, but before entering transport.
         except ModelCallError as exc:
@@ -108,17 +173,97 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         if not isinstance(raw, str) or len(raw) > 65536:
             raw = ''
         try:
-            Action.parse(json.loads(raw))
+            if thin:
+                # It is not a full Action on the wire. Detailed schema and host
+                # checks run separately after raw settlement, never replacing it.
+                from ada.adapters.thin_contract import _unique_object
+                value=json.loads(raw,object_pairs_hook=_unique_object,
+                    parse_constant=lambda _: (_ for _ in ()).throw(ValueError('invalid_json_constant')))
+                if not isinstance(value,dict):raise ValueError('invalid_wire_object')
+            else:Action.parse(parse_raw_action(raw,audit_policy=self.audit_policy,
+                mapping_policy=self.mapping_policy),audit_policy=self.audit_policy)
         except (ValueError, TypeError):
             metered.setdefault('error','invalid_proposal')
         return raw, metered
 
     def project(self, envelope):
+        thin=self._thin_enabled()
+        if not thin:return self._project_full(envelope)
+        request_id=getattr(self,'_thin_request_id',None)
+        if not request_id:raise ModelCallError('thin_request_identity_required')
+        payload,binding=self._thin_projection(envelope,request_id)
+        from ada.adapters.readiness_schema import validate_native_schema
+        validate_native_schema(payload['response_format']['json_schema']['schema'])
+        wire=len(json.dumps(payload,separators=(',',':')).encode())
+        if wire*10>self.config.max_input_bytes*9:
+            raise ModelCallError('input_projection_too_large')
+        if (len(canonical(payload))+512)*10>self.config.max_input_tokens*9:
+            raise ModelCallError('input_token_reservation_insufficient')
+        bindings=getattr(self,'_thin_bindings',{})
+        if request_id in bindings and bindings[request_id]!=binding:
+            raise ModelCallError('thin_request_binding_changed')
+        bindings[request_id]=binding;self._thin_bindings=bindings
+        return payload
+
+    def _thin_projection(self,envelope,request_id):
+        """Pure construction for runtime and offline measurement, without admission."""
+        from dataclasses import replace
+        full=self._project_full(envelope,thin=True)
+        from ada.adapters.thin_contract import prepare
+        try:payload,binding=prepare(envelope,full,request_id=request_id,audit_policy=self.audit_policy,
+                                    mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
+        except ValueError as exc:raise ModelCallError(str(exc)) from None
+        # Owner payload repeats the schema in the user message; replace the
+        # duplicate with the actual wire schema, not the old four-field action.
+        content=json.loads(payload['messages'][1]['content'])
+        if 'response_schema' in content:
+            content['response_schema']=payload['response_format']['json_schema']['schema']
+            content['wire_interface']='thin-contract-v1'
+            payload['messages'][1]['content']=json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+        if 'context' in content and 'text_dictionary' not in content and 'representation' not in content:
+            from ada.adapters.relation_reasoning import pack_repeated_text,unpack_repeated_text
+            packed=pack_repeated_text(content['context'])
+            if unpack_repeated_text(packed)!=content['context']:
+                raise ModelCallError('thin_projection_roundtrip')
+            candidate=dict(content,**packed)
+            candidate_text=json.dumps(candidate,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+            old_text=payload['messages'][1]['content']
+            # Compare actual outer JSON wire encoding, including escaped Unicode.
+            if len(json.dumps(candidate_text).encode())<len(json.dumps(old_text).encode()):
+                payload['messages'][1]['content']=candidate_text
+        return payload,replace(binding,wire_payload_sha256=digest(payload))
+
+    def _project_full(self, envelope, *, thin=False):
+        from ada.adapters.audit_text_policy import apply_payload
+        from ada.adapters.mapping_representation import apply_payload as apply_mapping_payload
+        state=envelope.get('state',{}) if isinstance(envelope,dict) else {}
+        from ada.adapters.relation_representation import enabled
+        if enabled(state) and not thin:
+            raise ModelCallError('relation_representation_requires_thin')
+        supplied=reference_from_manifest(state) if isinstance(state,dict) else LEGACY_REFERENCE
+        if isinstance(state,dict) and (supplied!=LEGACY_REFERENCE or state.get('relation_reasoning') in {'relation-reasoning-v2',STAGED}) and supplied!=self.reference_policy:
+            raise ModelCallError('reference_projection_policy_mismatch')
+        # Keep the historical builder byte-for-byte available. New policy only
+        # changes the detached public contract and audit guidance afterwards.
+        return apply_mapping_payload(apply_payload(self._project_full_legacy(envelope,thin=thin),
+                                                   self.audit_policy), self.mapping_policy)
+
+    def _project_full_legacy(self, envelope, *, thin=False):
         if self.config.data_rule != 'readiness_projection_v1':
             raise ModelCallError('readiness_projection_policy_required')
         if not isinstance(envelope,dict) or set(envelope)!={'role','specification','state','observations','documents'}:
             raise ModelCallError('readiness_projection_contract')
         self._check_knowledge(envelope)  # Before constructing any model payload.
+        from ada.domain.relation_reasoning import VERSION as RELATION_VERSION
+        relation_route=envelope['state'].get('relation_reasoning') in {RELATION_VERSION,'relation-reasoning-v2',STAGED}
+        relation_lineage=relation_route or (thin and envelope['state'].get('historical_relation_lineage') is True)
+        from ada.domain.relation_reasoning import PHASE_TO_TOOL
+        if relation_route and (not thin or envelope['state'].get('phase') in (STAGED_PHASES if envelope['state'].get('relation_reasoning')==STAGED else PHASE_TO_TOOL)):
+            if thin:
+                from ada.adapters.relation_reasoning import build_payload
+                return build_payload(self.config,envelope)
+            from ada.adapters.relation_reasoning import project
+            return project(self.config,envelope)
         role=envelope['role']
         if role not in {'ada','planning_owner'}:
             raise ModelCallError('role_denied')
@@ -157,8 +302,13 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                     system += ' No draft exists yet; do not anchor on a prior definition. Analyze the complete specification before any source discovery.'
             if envelope['state'].get('clause_drafting') and envelope['state'].get('phase')=='requirements':
                 system += ' Draft only current_clause in this call, in sufficient detail to identify concrete inputs before its operations. Append new definitions; never rewrite previous clauses. Link all supplied analysis items, retaining valid uncertainties rather than excluding them to satisfy structure. Other clauses will have separate drafting calls.'
-        if role=='ada' and envelope['state'].get('requirement_traceability_required'):
+        if role=='ada' and envelope['state'].get('requirement_traceability_required') and not (thin and relation_lineage):
             system += ' The supplied analysis_items are earlier model candidates, not authority. Before discovery, explicitly resolve every item into a complete requirement condition or explain its rejection against the specification. When refining, recheck all links and preserve complete general requirements and alternatives; supply changed links as needed. Structural trace validation is not semantic acceptance.'
+        if role=='ada' and thin and relation_lineage:
+            system += (' Historical relation lineage is provenance, not current semantic approval. '
+                'This delivery phase does not perform the O analysis workflow. '
+                'For refine_requirements, resolutions and exclusions must both be empty arrays; '
+                'do not generate analysis items. New definitions require the independent review gate again.')
         if role=='ada' and envelope['state'].get('rejected_proposal'):
             system += ' rejected_proposal is your previous rejected candidate, not accepted state or evidence. Use last_error to correct it; do not assume it was executed successfully. All original gates and call limits still apply.'
         if role=='ada' and envelope['state'].get('condition_review_required') and envelope['state'].get('phase')=='requirement_review':
@@ -203,6 +353,10 @@ class ReadinessModel(OpenAICompatibleProposalModel):
                         'The host computes added/retained/revised from exact canonical bytes of the complete old/new versioned records and records disposition_origin=host. '
                         'A field or version change counts as revised; JSON key order alone does not. This is a record of changes, never a judgment of semantic improvement or acceptance.')
             content['tools']={name:tool_contract(name,envelope['state'].get('requirement_traceability_required',False),envelope['state'].get('clause_drafting',False),envelope['state'].get('analysis_reference_mode','quote'),envelope['state'].get('condition_review_required',False),envelope['state'].get('condition_review_mode','legacy')) for name in names}
+            if thin and relation_lineage and 'refine_requirements' in content['tools']:
+                for key in ('resolutions','exclusions'):
+                    if key in content['tools']['refine_requirements']:
+                        content['tools']['refine_requirements'][key]='Empty array required in relation-lineage delivery; no O analysis items.'
             # Refinement shares the draft item contract even when drafting is no
             # longer available. Never omit the definition needed for that action.
             if {'refine_requirements','review_requirements'} & set(names):
@@ -210,7 +364,8 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         else:
             content['response_schema']=output_format['json_schema']['schema']
         messages=[{'role':'system','content':system},{'role':'user','content':json.dumps(content,ensure_ascii=False,sort_keys=True,separators=(',',':'))}]
-        message_budget=min(self.config.max_input_bytes,self.config.max_input_tokens-len(canonical(output_format))-1024)
+        message_budget=(float('inf') if thin else
+            min(self.config.max_input_bytes,self.config.max_input_tokens-len(canonical(output_format))-1024))
         encoded=canonical(messages)
         if role=='ada' and len(encoded)>message_budget:
             # Try reversible deduplication before reducing sampled rows. The
@@ -278,7 +433,7 @@ class ReadinessModel(OpenAICompatibleProposalModel):
         payload={'model':self.config.model_id,'messages':messages,'temperature':self.config.temperature,
                  'max_completion_tokens':self.config.max_output_tokens,'stream':False,'response_format':output_format}
         payload.update(dict(self.config.provider_parameters))
-        if (self.config.version == 'gate-a-stage-plan-v28-delivery-comparison'
+        if (not thin and self.config.version == 'gate-a-stage-plan-v28-delivery-comparison'
                 and len(json.dumps(payload,separators=(',',':')).encode()) > self.config.max_input_bytes):
             raise ModelCallError('input_projection_too_large')
         return payload
@@ -288,6 +443,10 @@ def format_repair_context(envelope, previous_response):
     """Exact bounded correction input; never a new business analysis request."""
     import copy
     repair=copy.deepcopy(envelope)
+    if envelope['state'].get('relation_reasoning'):
+        repair['state']['format_feedback']={'invalid_previous_response':previous_response,
+            'instruction':'Repair shape only; preserve original tool and parameters exactly. No semantic changes.'}
+        return repair
     fields={'phase','known_evidence','plan_id','requirements_review_required','requested_scope',
         'requirement_traceability_required','clause_drafting','current_clause','validation_scope',
         'current_clause_requirement_limit','analysis_reference_mode','condition_review_required',
@@ -301,24 +460,375 @@ def format_repair_context(envelope, previous_response):
 
 
 class StageAccountedModel:
-    def __init__(self,model,ledger,run_id,authority):
+    def __init__(self,model,ledger,run_id,authority,*,allow_contract_repair_send=False,
+                 contract_repair_config=None):
         self.model,self.ledger,self.run_id,self.authority=model,ledger,run_id,authority
+        if type(allow_contract_repair_send) is not bool:
+            raise ValueError('contract_repair_host_flag_required')
+        self.allow_contract_repair_send=allow_contract_repair_send
+        self.contract_repair_config=contract_repair_config
+        self._repair_store=None
+
+    @property
+    def audit_policy(self):
+        return self.model.audit_policy
+
+    @property
+    def mapping_policy(self):
+        return self.model.mapping_policy
+
+    @property
+    def reference_policy(self):
+        return self.model.reference_policy
+
+    def _check_reference_policy(self):
+        row=self.ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(self.run_id,)).fetchone()
+        try:
+            if row is None:raise ValueError('reference_run_missing')
+            selected=reference_from_manifest(json.loads(row[0]))
+            if selected!=self.reference_policy:raise ValueError('reference_run_policy_mismatch')
+            return selected
+        except (ValueError,TypeError) as exc:
+            raise ModelCallError(str(exc)) from None
+
+    def _check_mapping_policy(self):
+        row=self.ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(self.run_id,)).fetchone()
+        try:
+            if row is None:raise ValueError('mapping_run_missing')
+            policy=mapping_policy_from_manifest(json.loads(row[0]))
+            if policy!=self.model.mapping_policy:
+                raise ValueError('mapping_run_policy_mismatch')
+            return policy
+        except (ValueError,TypeError) as exc:
+            raise ModelCallError(str(exc)) from None
+
+    def _check_audit_policy(self):
+        """Compare trusted run provenance with the selected adapter policy."""
+        self._check_mapping_policy()
+        self._check_reference_policy()
+        row=self.ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(self.run_id,)).fetchone()
+        try:
+            if row is None:raise ValueError('action_audit_run_missing')
+            policy=policy_from_manifest(json.loads(row[0]))
+            if policy!=self.model.audit_policy:
+                raise ValueError('action_audit_run_policy_mismatch')
+            return policy
+        except (ValueError,TypeError) as exc:
+            raise ModelCallError(str(exc)) from None
+
+    def bind_repair_store(self,store):
+        from ada.state.readiness_store import ReadinessStore
+        if not isinstance(store,ReadinessStore) or store.run_id!=self.run_id:
+            raise ModelCallError('contract_repair_store_mismatch')
+        self._repair_store=store
+        from ada.state import priority_delivery_runtime as priority
+        if self.ledger.plan.get('version')==priority.VERSION:
+            priority.bind_run_store(self.ledger,store)
+
+    def _frozen_config(self,request_id):
+        from ada.adapters.cloud import CloudConfig
+        pricing=self.ledger.db.execute('SELECT model_config FROM request_pricing WHERE request_id=?',
+                                      (request_id,)).fetchone()
+        try:
+            if pricing:saved=json.loads(pricing[0])
+            else:
+                row=self.ledger.db.execute('SELECT manifest FROM runs WHERE id=?',(self.run_id,)).fetchone()
+                saved=json.loads(row[0]).get('model_config') if row else None
+            if not isinstance(saved,dict):raise ValueError
+            if 'provider_parameters' in saved:
+                saved['provider_parameters']=tuple(tuple(x) for x in saved['provider_parameters'])
+            return CloudConfig(**saved)
+        except (ValueError,TypeError,KeyError):
+            raise ModelCallError('original_request_fixed_config_missing_or_invalid') from None
+
+    def _check_frozen_request(self,row,cfg,payload):
+        """Read-only pricing/slot and full-wire admission using the saved config.
+
+        Current adapter settings never supply any of these limits. The ledger
+        verifies the frozen request window/position, including v30 correction
+        claims, without granting a new send or reserving any funds.
+        """
+        from dataclasses import asdict
+        self.ledger.validate_model(self.run_id,asdict(cfg),row['id'])
+        expected=(cfg.max_input_tokens,cfg.output_reservation_tokens,
+                  cfg.estimated_cost_micros(cfg.max_input_tokens,cfg.output_reservation_tokens))
+        if tuple(row[key] for key in ('reserve_input','reserve_output','reserve_cost'))!=expected:
+            raise ModelCallError('original_request_reservation_config_mismatch')
+        if row['actual_cost']!=cfg.estimated_cost_micros(row['actual_input'],row['actual_output']):
+            raise ModelCallError('original_request_usage_price_mismatch')
+        wire=len(json.dumps(payload,separators=(',',':')).encode())
+        tokens=len(canonical(payload))+512
+        thin=getattr(self.model,'interface_version',None)=='thin-contract-v1'
+        if (wire>cfg.max_input_bytes or tokens>cfg.max_input_tokens or
+                (thin and (wire*10>cfg.max_input_bytes*9 or tokens*10>cfg.max_input_tokens*9))):
+            raise ModelCallError('original_request_wire_capacity_mismatch')
+
+    def _repair_binding(self,parent_payload,parent_binding,envelope,plan,child_id):
+        from dataclasses import replace
+        from ada.adapters.contract_repair import build_repair_payload
+        full=self.model._project_full(envelope,thin=True)
+        if digest(full)!=parent_binding.original_payload_sha256:
+            raise ModelCallError('contract_repair_parent_full_projection_changed')
+        payload=build_repair_payload(parent_payload,plan)
+        binding=replace(parent_binding,request_id=child_id,wire_payload_sha256=digest(payload),
+            original_payload_sha256=digest(build_repair_payload(full,plan)))
+        return payload,binding
+
+    def _mapping_repair_metadata(self,request_id,binding,envelope):
+        """Parent canonical provenance is rebuilt from its unchanged raw wire."""
+        if self.mapping_policy==STRICT or not request_id.endswith(':contract:1'):
+            return {}
+        from dataclasses import replace
+        from ada.adapters.thin_contract import interpret
+        parent_id=request_id[:-len(':contract:1')]
+        parent=self.ledger.request(parent_id)
+        if not parent or not isinstance(parent.get('response'),str):
+            raise ModelCallError('mapping_repair_parent_missing')
+        try:
+            _,receipt=interpret(parent['response'],replace(binding,request_id=parent_id),envelope,
+                request_id=parent_id,audit_policy=self.audit_policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
+        except ValueError:
+            # A mechanical parent shape error may precede any canonical form.
+            # None is explicit absence, not permission to repair or omit raw text.
+            receipt=None
+        return {'mapping_parent_receipt':receipt}
+
+    def _read_repair(self,request_id,envelope):
+        from dataclasses import asdict
+        from ada.adapters.thin_contract import interpret,expand_action
+        from ada.state.contract_repair_session import validated_record
+        if self._repair_store is None:
+            raise ModelCallError('contract_repair_store_required')
+        plan,parent,child,receipt=validated_record(self._repair_store,self.ledger,request_id,envelope)
+        parent_config=self._frozen_config(parent['id'])
+        self.model.config=parent_config
+        self.model._thin_bindings={}
+        self.model.bind_thin_request(parent['id'])
+        parent_payload=self.model.project(envelope)
+        if self.model.config!=parent_config:
+            raise ModelCallError('original_request_config_changed_by_projection')
+        self._check_frozen_request(parent,parent_config,parent_payload)
+        if digest(parent_payload)!=parent['projection']:
+            raise ModelCallError('original_request_projection_mismatch')
+        payload,binding=self._repair_binding(parent_payload,self.model._thin_bindings[parent['id']],
+                                             envelope,plan,request_id)
+        if digest(payload)!=child['projection']:
+            raise ModelCallError('original_request_projection_mismatch')
+        child_config=self._frozen_config(request_id)
+        self._check_repair_config(self.model.config,child_config)
+        self._check_frozen_request(child,child_config,payload)
+        self.model._check_knowledge(envelope)
+        policy=self._check_audit_policy()
+        from ada.adapters.contract_repair import action_wire
+        assembled = action_wire(plan, child['response'])
+        host,mapping_receipt=interpret(assembled,binding,envelope,request_id=request_id,
+                                      audit_policy=policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
+        mapping=mapping_metadata(self.mapping_policy,mapping_receipt)
+        if mapping:
+            mapping['mapping_raw_action']=expand_action(assembled,binding,envelope,
+                request_id=request_id,audit_policy=policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
+            mapping.update(self._mapping_repair_metadata(request_id,binding,envelope))
+        return dict(child,host_interpretation={'raw':host,'thin_binding':asdict(binding),
+            'envelope_sha256':digest(envelope),'contract_repair':receipt,
+            **audit_metadata(json.loads(host),policy),**reference_metadata(self.reference_policy),**mapping})
+
+    @staticmethod
+    def _check_repair_config(parent,child):
+        from dataclasses import asdict
+        a,b=asdict(parent),asdict(child)
+        for key in ('max_input_tokens','max_input_bytes'):
+            a.pop(key);b.pop(key)
+        if a!=b:
+            raise ModelCallError('contract_repair_config_changed_noncapacity_fields')
+
+    def propose_checked(self,envelope,request_id,requirement_id,*,host_validate,live_check,repair_tools):
+        """Opt-in pure admission and one persisted correction; no tool execution.
+
+        ``host_validate`` receives the expanded host action and must only inspect
+        detached state. Structural checks are not semantic acceptance. The
+        authoritative ledger must separately admit any child configuration.
+        """
+        import copy
+        from ada.adapters.public_contract_checks import diagnose
+        from ada.adapters.thin_contract import interpret,_unique_object
+        from ada.adapters.relation_representation import wire_diagnostics
+        from ada.adapters.contract_repair import prepare_plan
+        from ada.state.contract_repair_session import repair_once
+        if self._repair_store is None or getattr(self.model,'interface_version',None)!='thin-contract-v1':
+            raise ModelCallError('contract_repair_thin_store_required')
+        if live_check(envelope) is False:
+            raise ModelCallError('contract_repair_live_check_failed')
+        failure=None
+        try:raw,usage=self.propose(envelope,request_id,requirement_id)
+        except ModelCallError as exc:failure=exc
+        row=self.ledger.request(request_id)
+        if (not row or row['status']!='SETTLED' or row.get('error') not in (None,'invalid_proposal')):
+            if failure is not None:raise failure
+            raise ModelCallError('contract_repair_parent_unavailable')
+        try:
+            value=json.loads(row['response'],object_pairs_hook=_unique_object,
+                parse_constant=lambda _: (_ for _ in ()).throw(ValueError('non_json')))
+        except (ValueError,TypeError):raise ModelCallError('contract_repair_invalid_json') from None
+        binding=self.model._thin_bindings[request_id]
+        schema=json.loads(binding.schema_json)
+        representation=json.loads(binding.fields_json).get('relation_representation',{}).get('version')
+        def complete(candidate):
+            host,receipt=interpret(json.dumps(candidate,ensure_ascii=False),binding,envelope,
+                request_id=request_id,audit_policy=self.audit_policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
+            return wire_diagnostics(host_validate(json.loads(host)),receipt,binding,candidate,envelope=envelope)
+        report=diagnose(value,schema,host_validate=complete,reference_policy=self.reference_policy,representation=representation)
+        if not report.errors and not report.skipped_checks:
+            if failure is not None:raise failure
+            return raw,usage
+        # Keep every rejected parent and the complete public diagnosis even if
+        # correction cannot be admitted. This is an audit event, never authority.
+        from types import SimpleNamespace
+        from hashlib import sha256
+        diagnostic={'parent_request_id':request_id,'parent_raw_sha256':sha256(row['response'].encode()).hexdigest(),
+                    'report':json.loads(report.feedback_json),'formal_acceptance':False,
+                    **reference_metadata(self.reference_policy)}
+        if self.mapping_policy!=STRICT:
+            try:
+                _,receipt=interpret(row['response'],binding,envelope,request_id=request_id,
+                    audit_policy=self.audit_policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
+            except ValueError:receipt=None
+            diagnostic.update(mapping_metadata(self.mapping_policy,receipt))
+            if failure is not None:diagnostic['host_failure_category']=failure.category
+        prior=[e['payload'] for e in self._repair_store.events() if e['kind']=='contract_diagnostics'
+               and e['payload'].get('parent_request_id')==request_id]
+        if prior and prior!=[diagnostic]:raise ModelCallError('contract_diagnostics_changed')
+        if not prior:self._repair_store.append(SimpleNamespace(id=requirement_id,version='v1'),
+                                               'contract_diagnostics',diagnostic)
+        bound=json.loads(binding.fields_json)
+        proposed_tool=bound['action'].get('tool',value.get('tool') if isinstance(value,dict) else None)
+        if proposed_tool not in repair_tools:
+            raise ModelCallError('contract_repair_tool_not_supported')
+        parent_config=self.model.config
+        original_payload=self.model.project(copy.deepcopy(envelope))
+        plan=prepare_plan(run_id=self.run_id,parent_request_id=request_id,parent_status=row['status'],
+            parent_raw=row['response'],snapshot_sha256=digest(envelope),report=report,
+            allow_reference_keys=representation in SELECTION_VERSIONS,
+            allow_source_roles=representation in SOURCE_ROLE_VERSIONS,
+            compact_plan_links=plan_link_patch.enabled(envelope.get('state', {})))
+        child_id=request_id+':contract:1'
+        payload,child_binding=self._repair_binding(original_payload,binding,envelope,plan,child_id)
+        def send(*,request_id,payload):
+            # V30 grants its correction capacity only after the durable program
+            # claim. Never ask for a child slot while constructing the plan.
+            from ada.state import priority_delivery_runtime as priority
+            from ada.adapters.cloud import CloudConfig
+            try:
+                with self.ledger.sender_guard():
+                    cfg=self.contract_repair_config or parent_config
+                    if self.ledger.plan.get('version')==priority.VERSION:
+                        value=priority.request_config(self.ledger,self.run_id,request_id)
+                        value['provider_parameters']=tuple(tuple(x) for x in value['provider_parameters'])
+                        cfg=CloudConfig(**value)
+                    self._check_repair_config(parent_config,cfg)
+                    self.model.config=cfg
+                    self.model._thin_bindings[request_id]=child_binding
+                    self.model.bind_thin_request(request_id)
+                    self._account_payload(envelope,request_id,requirement_id,payload)
+            finally:self.model.config=parent_config
+        def full_validate(candidate):
+            return diagnose(candidate,schema,host_validate=complete,reference_policy=self.reference_policy,representation=representation)
+        try:
+            candidate,receipt=repair_once(self._repair_store,self.ledger,request_id,envelope,report,
+                original_payload,send,full_validate,live_check,allow_send=self.allow_contract_repair_send)
+            self.model._thin_bindings[child_id]=child_binding
+            child=self.ledger.request(child_id)
+            assembled = canonical(candidate).decode() if plan.version == plan_link_patch.VERSION else child['response']
+            host,usage=self._host_response(assembled,{'input_tokens':child['actual_input'],
+                'output_tokens':child['actual_output'],'replayed':receipt['replayed']},envelope,child_id)
+            return host,dict(usage,raw_wire_sha256=receipt['repair_raw_sha256'],request_id=child_id,primary_request_id=request_id,contract_repair=receipt)
+        finally:self.model.config=parent_config
+
+    def original_request_reader(self,request_id,envelope):
+        """Read-only provenance: rebuild the paid wire from frozen configuration.
+
+        Event envelopes are untrusted until their rebuilt payload matches the
+        ledger projection. No reservation, migration, authority grant or send.
+        Mutable current adapter settings are restored even on a failed replay.
+        """
+        import copy
+        from ada.domain.contracts import Action
+        row=self.ledger.request(request_id)
+        if (not row or row.get('run_id')!=self.run_id or row.get('status')!='SETTLED'
+                or row.get('error') is not None or not isinstance(row.get('response'),str)):
+            raise ModelCallError('original_request_not_settled_success')
+        frozen=self._frozen_config(request_id)
+        policy=self._check_audit_policy()
+        original=dict(self.model.__dict__)
+        try:
+            self.model.config=frozen
+            # Known projection caches are copied before subclass hooks can append
+            # or update them. Live knowledge/source objects intentionally retain
+            # their identity; their current authorization must still be checked.
+            for key in ('_thin_bindings','projections'):
+                if key in original:setattr(self.model,key,copy.deepcopy(original[key]))
+            self.model._check_knowledge(envelope)
+            if request_id.endswith(':contract:1'):
+                return self._read_repair(request_id,envelope)
+            if hasattr(self.model,'bind_request'):self.model.bind_request(request_id)
+            if getattr(self.model,'interface_version',None)=='thin-contract-v1':
+                self.model._thin_bindings={}
+                self.model.bind_thin_request(request_id)
+            if self.model.config!=frozen:
+                raise ModelCallError('original_request_config_changed_by_binding')
+            payload=self.model.project(copy.deepcopy(envelope))
+            self._check_frozen_request(row,frozen,payload)
+            if digest(payload)!=row['projection']:
+                raise ModelCallError('original_request_projection_mismatch')
+            if self.model.config!=frozen:
+                raise ModelCallError('original_request_config_changed_by_projection')
+            self.model._check_knowledge(envelope)
+            if getattr(self.model,'interface_version',None)=='thin-contract-v1':
+                from ada.adapters.thin_contract import interpret,expand_action
+                from dataclasses import asdict
+                binding=self.model._thin_bindings[request_id]
+                host,receipt=interpret(row['response'],binding,envelope,request_id=request_id,
+                    audit_policy=policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
+                interpretation={'raw':host,'thin_binding':asdict(binding),'envelope_sha256':digest(envelope),
+                                **audit_metadata(json.loads(host),policy),
+                                **mapping_metadata(self.mapping_policy,receipt)}
+                if self.mapping_policy!=STRICT:
+                    interpretation['mapping_raw_action']=expand_action(row['response'],binding,envelope,
+                        request_id=request_id,audit_policy=policy,mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
+            else:
+                value=parse_raw_action(row['response'],audit_policy=policy,mapping_policy=self.mapping_policy)
+                Action.parse(value,audit_policy=policy)
+                normalized,receipt=normalize(value,self.mapping_policy)
+                interpretation={'raw':row['response'] if self.mapping_policy==STRICT else canonical(normalized).decode(),
+                                'envelope_sha256':digest(envelope),**audit_metadata(value,policy),
+                                **mapping_metadata(self.mapping_policy,receipt)}
+                if self.mapping_policy!=STRICT:interpretation['mapping_raw_action']=value
+            interpretation.update(reference_metadata(self.reference_policy))
+            return dict(row,host_interpretation=interpretation)
+        except ValueError as exc:
+            raise ModelCallError('original_request_invalid_host_interpretation') from exc
+        finally:
+            self.model.__dict__.clear();self.model.__dict__.update(original)
 
     def propose(self,envelope,request_id,requirement_id):
         with self.ledger.sender_guard():
             try:
                 return self._propose_guarded(envelope,request_id,requirement_id)
             except ModelCallError as exc:
-                if (exc.category!='invalid_proposal' or not self.ledger.plan.get('format_repairs',0)
+                if (getattr(self.model,'interface_version',None)=='thin-contract-v1'
+                        or exc.category!='invalid_proposal' or not self.ledger.plan.get('format_repairs',0)
                         or not getattr(self.model,'allow_format_repair',True)): raise
                 original=self.ledger.request(request_id)
                 if not original or original['status']!='SETTLED' or original['error']!='invalid_proposal': raise
                 # A format-only retry must have verifiable original semantics.
                 # Malformed/truncated JSON cannot safely be reconstructed.
-                try: previous=json.loads(original['response'])
+                try:
+                    previous=(json.loads(original['response']) if self.mapping_policy==STRICT else
+                              parse_raw_action(original['response'],audit_policy=self.audit_policy,
+                                               mapping_policy=self.mapping_policy))
                 except (ValueError,TypeError): previous=None
                 if (not isinstance(previous,dict) or not isinstance(previous.get('tool'),str)
-                        or (previous['tool'] not in TOOLS and previous['tool']!='owner_response')
+                        or (previous['tool'] not in TOOLS and previous['tool']!='owner_response'
+                            and previous['tool'] not in RELATION_TOOLS)
                         or not isinstance(previous.get('parameters'),dict)):
                     raise ModelCallError('format_repair_unverifiable_action') from None
                 retry_id=request_id+':format:1'
@@ -335,10 +845,38 @@ class StageAccountedModel:
 
     def _propose_guarded(self,envelope,request_id,requirement_id):
         from dataclasses import asdict
+        from ada.state import priority_delivery_runtime as priority
+        self._check_audit_policy()
+        version=self.ledger.plan.get('version')
+        if version in ('gate-a-stage-plan-v29-relation-reasoning',priority.VERSION):
+            if version==priority.VERSION:request_config=priority.request_config
+            else:
+                from ada.state.relation_budget import request_config
+            from ada.adapters.cloud import CloudConfig
+            value=request_config(self.ledger,self.run_id,request_id)
+            value["provider_parameters"]=tuple(tuple(x) for x in value["provider_parameters"])
+            self.model.config=CloudConfig(**value)
+            if hasattr(self.model,"bind_request"):
+                self.model.bind_request(request_id)
         cfg=self.model.config
         self.ledger.validate_model(self.run_id, asdict(cfg), request_id)
+        if getattr(self.model,'interface_version',None)=='thin-contract-v1':
+            self.model.bind_thin_request(request_id)
         payload=self.model.project(envelope)
+        proposal,usage=self._account_payload(envelope,request_id,requirement_id,payload)
+        return self._host_response(proposal,usage,envelope,request_id)
+
+    def _account_payload(self,envelope,request_id,requirement_id,payload):
+        """Called only inside the shared ledger sender guard with exact wire data."""
+        from dataclasses import asdict
+        self._check_audit_policy()
+        cfg=self.model.config
+        self.ledger.validate_model(self.run_id,asdict(cfg),request_id)
         # Byte envelope conservatively reserves one token per byte + message framing.
+        wire=len(json.dumps(payload,separators=(',',':')).encode())
+        if (wire>cfg.max_input_bytes or (getattr(self.model,'interface_version',None)=='thin-contract-v1'
+                and (wire*10>cfg.max_input_bytes*9 or (len(canonical(payload))+512)*10>cfg.max_input_tokens*9))):
+            raise ModelCallError('input_projection_too_large')
         if len(canonical(payload))+512>cfg.max_input_tokens:
             raise ModelCallError('input_token_reservation_insufficient')
         if not self.ledger.request(request_id):
@@ -357,7 +895,8 @@ class StageAccountedModel:
         if old:
             if old['error']:
                 raise ModelCallError(old['error'])
-            return old['response'],{'input_tokens':old['actual_input'],'output_tokens':old['actual_output'],'replayed':True}
+            return old['response'],{'input_tokens':old['actual_input'],
+                'output_tokens':old['actual_output'],'replayed':True}
         try:
             proposal,usage=self.model.propose_projected(payload)
             cost=cfg.estimated_cost_micros(usage['input_tokens'],usage['output_tokens'])
@@ -365,7 +904,6 @@ class StageAccountedModel:
                 raise ModelCallError('usage_exceeds_reservation')
             if usage.get('error'):
                 raise ModelCallError(usage['error'])
-            return proposal,usage
         except _RequestNotSent as exc:
             # This exact typed result comes only from the host pre-send guard.
             # Keep the counted request, reservation and audited terminal reason;
@@ -376,3 +914,40 @@ class StageAccountedModel:
         except Exception as exc:
             self.ledger.unknown(request_id,getattr(exc,'category',type(exc).__name__))
             raise
+        # A host interpretation error cannot turn known, settled provider usage
+        # into UNKNOWN. The original response remains the ledger's only raw text.
+        return proposal,usage
+
+    def _host_response(self,raw,usage,envelope,request_id):
+        policy=self._check_audit_policy()
+        if getattr(self.model,'interface_version',None)!='thin-contract-v1':
+            if policy==LEGACY and self.mapping_policy==STRICT:
+                return raw,(usage if self.reference_policy==LEGACY_REFERENCE
+                            else dict(usage,**reference_metadata(self.reference_policy)))
+            try:
+                value=parse_raw_action(raw,audit_policy=policy,mapping_policy=self.mapping_policy)
+                if self.mapping_policy!=STRICT:
+                    # Settled replay skips propose_projected; retain its original
+                    # Action checks before a separate canonical form can be made.
+                    from ada.domain.contracts import Action
+                    Action.parse(value,audit_policy=policy)
+                normalized,receipt=normalize(value,self.mapping_policy)
+            except ValueError as exc:
+                if self.mapping_policy==STRICT:raise
+                raise ModelCallError(str(exc)) from None
+            return (raw if self.mapping_policy==STRICT else canonical(normalized).decode(),
+                    dict(usage,**audit_metadata(value,policy),**mapping_metadata(self.mapping_policy,receipt),
+                         **reference_metadata(self.reference_policy)))
+        from dataclasses import asdict
+        from ada.adapters.thin_contract import interpret
+        self.model._check_knowledge(envelope)  # Including settled replay.
+        binding=getattr(self.model,'_thin_bindings',{}).get(request_id)
+        try:host,receipt=interpret(raw,binding,envelope,request_id=request_id,audit_policy=policy,
+                                  mapping_policy=self.mapping_policy,reference_policy=self.reference_policy)
+        except ValueError as exc:raise ModelCallError(str(exc)) from None
+        import hashlib
+        return host,dict(usage,raw_wire_sha256=hashlib.sha256(raw.encode()).hexdigest(),
+            host_action_sha256=hashlib.sha256(host.encode()).hexdigest(),thin_binding=asdict(binding),
+            **audit_metadata(json.loads(host),policy),**mapping_metadata(self.mapping_policy,receipt),
+            **reference_metadata(self.reference_policy),
+            **self._mapping_repair_metadata(request_id,binding,envelope))

@@ -31,4 +31,4 @@ A已经验收并经PR #6合并；当前B尚待自身审查／验收，不是完�
 
 Gate A 制造业路线与运行入口：见 [运行说明](docs/GATE_A.md) 和 [当前状态](docs/GATE_A_WORKLOG.md)。`python -m ada.cli gate-a --help`。实现、测试、真实模型运行与负责人验收分开记录；不以历史 B/C 工程通过代表 Gate A 完成。
 
-Gate A 已批准的局部修复恢复入口与独立审查操作见 [恢复执行记录](docs/GATE_A_RECOVERY_EXECUTION.md)。付费窗口单独有限授权，运行命令不会创建新账本或自动续轮。
+Gate A 已批准的局部修复恢复入口与独立审查操作见 [恢复执行记录](docs/GATE_A_RECOVERY_EXECUTION.md)。付费窗口单独有限授权，运行命令不会创建新账本或自动续轮。绑定原失败响应的最新有限接续见[执行记录](docs/GATE_A_BOUND_REFERENCE_RECOVERY_EXECUTION.md)。

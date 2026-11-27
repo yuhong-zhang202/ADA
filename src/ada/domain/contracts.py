@@ -54,13 +54,13 @@ class Action:
     evidence_ids: list[str] = field(default_factory=list)
 
     @classmethod
-    def parse(cls, value):
+    def parse(cls, value, *, audit_policy='action-audit-v1'):
         if not isinstance(value, dict) or set(value) != {"tool", "parameters", "reason", "evidence_ids"}:
             raise ValueError("invalid action shape")
         if not isinstance(value["tool"], str) or not isinstance(value["parameters"], dict):
             raise ValueError("invalid action types")
-        if not isinstance(value["reason"], str) or len(value["reason"]) > 600:
-            raise ValueError("invalid action reason")
+        from ada.domain.action_audit import validate_reason
+        validate_reason(value["reason"], audit_policy)
         if not isinstance(value["evidence_ids"], list) or any(not isinstance(x, str) for x in value["evidence_ids"]):
             raise ValueError("invalid evidence references")
         return cls(**value)

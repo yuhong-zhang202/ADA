@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 from ada.adapters.catalog import canonical,digest
 from ada.domain.contracts import Action
+from ada.domain.action_audit import LEGACY, action_json
 from ada.tools.validation.readiness import identity_index,KEYS,accept,accept_plan
 
 
@@ -85,7 +86,8 @@ class ReadinessTools:
         else:
             if self.owner_model is None: raise ValueError('owner_model_unavailable')
             raw,usage=self.owner_model.propose(context,request_id,'alignment')
-            proposal=Action.parse(json.loads(raw))
+            policy=getattr(self.owner_model,'audit_policy',LEGACY)
+            proposal=Action.parse(action_json(raw,policy),audit_policy=policy)
         p=proposal.parameters
         if (proposal.tool!='owner_response' or set(p)!={'actor','scope','document_ids','decision','explanation'} or
             p['actor']!=actor['id'] or p['scope']!=scope or scope not in actor['scope'] or
@@ -118,7 +120,8 @@ class ReadinessTools:
         else:
             if self.owner_model is None:raise ValueError('owner_model_unavailable')
             raw,usage=self.owner_model.propose(context,request_id,'clarification')
-            action=Action.parse(json.loads(raw))
+            policy=getattr(self.owner_model,'audit_policy',LEGACY)
+            action=Action.parse(action_json(raw,policy),audit_policy=policy)
             if action.tool!='owner_response' or action.evidence_ids:raise ValueError('clarification_owner_contract')
             p=action.parameters
         ids={d['id'] for d in docs}

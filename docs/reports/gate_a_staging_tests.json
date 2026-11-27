@@ -1,0 +1,26 @@
+{
+  "version": "staged-tests-v1",
+  "model_api_calls": 0,
+  "gate_a_pass": false,
+  "runs": [
+    {
+      "result": "2728 passed; 1 failed (legacy test fixture None model)",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q",
+      "log_sha256": "8b9b759b3ba0fa0ccce47a9b78d47033097e31929ac7f91b8ebd63ae425af45b"
+    },
+    {
+      "result": "Same legacy failure reproduced on ab7e328; not introduced by split",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=<exported ab7e328>/src python -m pytest -q <exported test_counterexample_review.py>::test_format_only_repair_preserves_mode_and_action_without_real_calls",
+      "log_sha256": "f63c6c44ef10fc004aa94e1e579ab592b5319305f03795deccdef33ae3c36508"
+    },
+    {
+      "result": "84 passed in 23.28s after explicit test-model mapping policy; includes all 42 new workflow checks",
+      "command": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src:. python -m pytest -q tests/unit/test_counterexample_review.py tests/integration/test_relation_staging_handoff.py tests/integration/test_relation_staging_correction.py tests/unit/test_relation_staging.py",
+      "log_sha256": "bc16d205283bbc11707b6df590108fecea498b96f48ccf7dd6c1c80d965e2963"
+    }
+  ],
+  "counts_overlap_do_not_add": true,
+  "latest_production_code": "c082441",
+  "test_fixture_fix": "fa624aa",
+  "production_rules_not_relaxed": true
+}

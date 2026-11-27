@@ -1,0 +1,91 @@
+{
+  "version": "source-link-design-review-v1",
+  "reviews": [
+    {
+      "reviewed_commit": "49bc715a2d6f969db7dbee9a2431cd633f5375e4",
+      "session_id": "01a1df88-4e16-70a2-a800-9a58a0ff9ccf",
+      "log": ".local/gate-a-selection-window-20261108/source-link-design-review.log",
+      "log_sha256": "11b57b20c9709b8dd34d8d5fcc0d0e13ce65c43c5389c48b2cac5301273af27f",
+      "rollout_sha256": "960853281cf2bbe48a3b255cdb8a5d80b5b58830dbae44bf66651efb99c8b403",
+      "outcome": {
+        "findings": [
+          {
+            "title": "[P2] 核验响应确为原始失败记录后再生成报告",
+            "body": "传入同一 run 的账本副本时，探针只核对 run ID 和停止原因，没有用运行日志中的 `parent_raw_sha256` 核验正在测量的响应。我在内存副本中只删掉一条 `ops` 关联，探针仍报告 `observed_invalid_candidate_original_preserved: true`，但不一致数从 8 变成了 7。应和[现有失败审计](docs/audits/gate_a_selection_qualification_result.py#L56-L59)一样，在输出前核对诊断事件的父请求 ID 和响应哈希，避免把未核实的记录标为原始证据（[AGENTS.md](AGENTS.md#L74)）。",
+            "confidence_score": 1.0,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/docs/audits/gate_a_source_link_probe.py",
+              "line_range": {
+                "start": 27,
+                "end": 31
+              }
+            }
+          },
+          {
+            "title": "[P2] 为整数角色定义版本化的纠错掩码",
+            "body": "新版响应含未知来源键时，不能直接沿用现有掩码：现有诊断只为值是布尔 `True` 的未知键生成替换目标，替换校验也只接受 `True`（[诊断](src/ada/adapters/public_contract_checks.py#L223-L242)、[校验](src/ada/adapters/contract_repair.py#L279-L282)）。照方案复用旧掩码，合法整数 `0` 和 `1` 的未知键都无法纠错。应明确复用的是单次纠错流程，新版本须使用能保留原角色的掩码，并验证同一对象同时含两种角色时不能翻转角色或改动已知键。",
+            "confidence_score": 0.94,
+            "priority": 2,
+            "code_location": {
+              "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/docs/GATE_A_SOURCE_LINK_DECISION.md",
+              "line_range": {
+                "start": 37,
+                "end": 37
+              }
+            }
+          },
+          {
+            "title": "[P3] 指明包含探针的复核版本",
+            "body": "按说明在文首指定的基线 `57ac5de` 工作树执行命令，会因找不到 `docs/audits/gate_a_source_link_probe.py` 而退出；该脚本是在 `49bc715` 才加入的。请区分冻结运行时基线与实际执行探针的版本，并说明命令应从包含探针的工作树运行（[AGENTS.md](AGENTS.md#L49)）。",
+            "confidence_score": 0.98,
+            "priority": 3,
+            "code_location": {
+              "absolute_file_path": "/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/docs/GATE_A_SOURCE_LINK_DECISION.md",
+              "line_range": {
+                "start": 58,
+                "end": 58
+              }
+            }
+          }
+        ],
+        "overall_correctness": "patch is incorrect",
+        "overall_explanation": "用原始记录只读复算，结果与提交的 JSON 一致；但探针也会把改动后的响应当成原始证据。设计中的整数角色与现有纠错掩码不兼容，本提交未改动生产代码。",
+        "overall_confidence_score": 0.98
+      }
+    },
+    {
+      "reviewed_commit": "68153de2af11c45a473613fa69f00f342f123fb6",
+      "session_id": "01a1df8c-8f87-74c0-a901-c2a95fe0c718",
+      "log": ".local/gate-a-selection-window-20261108/source-link-design-followup-review.log",
+      "log_sha256": "aa70d8490501218b05daf221f5263c2ef32b136cbda1592f5556d8dce0467086",
+      "rollout_sha256": "5e26148a68b44bb0fe9cb6b04784d2c0226683cab8c5bf9160d2d99269334605",
+      "outcome": {
+        "findings": [],
+        "overall_correctness": "patch is correct",
+        "overall_explanation": "未发现需要修复的问题。离线探针重跑结果与归档 JSON 一致；分别模拟父请求 ID 和原响应哈希不匹配时，探针均在输出报告前停止。角色纠错仅更新了设计文档，未改动生产代码。",
+        "overall_confidence_score": 0.98
+      }
+    }
+  ],
+  "resolutions": {
+    "original_response_binding": "68153de matches diagnostic parent request ID and raw response hash before measurement",
+    "integer_role_repair_mask": "68153de explicitly requires a new versioned role-preserving mask, limited to planning operations and critic findings; old true-only masks unchanged",
+    "replay_version": "68153de distinguishes pre-design baseline from commits containing probe"
+  },
+  "author_checks": {
+    "tested_commit": "68153de",
+    "normal_replay": "serialized JSON exactly equals committed report",
+    "changed_response": "in-memory wrapper around ledger.request removed one ops entry and reserialized response; AssertionError before write_new",
+    "changed_parent_id": "in-memory wrapper around store.events changed diagnostic parent_request_id; AssertionError before write_new",
+    "method": "runpy.run_path of probe under its published CLI arguments; patch entry.session only to wrap returned request/events methods, and write_new to collect emitted JSON; neither mutation writes original ledger or journal",
+    "diff_check": "passed",
+    "local_document_links": "passed"
+  },
+  "new_policy_implemented": false,
+  "new_capacity_verified": false,
+  "semantic_pass": false,
+  "api_calls": 0,
+  "production_changes": false,
+  "scope_limit": "This review covers the design and read-only measurement, not implementation, qualification or Gate A acceptance."
+}

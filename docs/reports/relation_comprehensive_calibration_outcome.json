@@ -1,0 +1,58 @@
+{
+  "unit": "relation-v2-comprehensive-calibration",
+  "run_id": "56a8acca44c9448e8cb19435cf2a9f22",
+  "complete": false,
+  "last_error": {
+    "category": "TOOL_CONTRACT_OR_SYSTEM",
+    "reason": "clause_batch_dependency_unavailable",
+    "tool": "draft_related_requirements"
+  },
+  "stop_reason": "TOOL_CONTRACT_OR_SYSTEM",
+  "elapsed_segment_seconds": 116.389,
+  "run_usage": [
+    2,
+    4138,
+    6721,
+    62044
+  ],
+  "stage_usage": [
+    393,
+    2161743,
+    1175967,
+    22119246
+  ],
+  "workflow_sha256": "f198eb57a44c29e58af0cc079f2cb81c638fb973771c1fadb1a01d696592bca3",
+  "experiment_sha256": "e19b661984728c84ad070fc412255f288214522edd09d8ed83874febfd9d3a82",
+  "terminal_receipt_sha256": "4fc94321f6fa4a45007dfb4882ff6efd2f97d33ac5dab02657b5ef07aad3820f",
+  "native_text_statistics": [
+    {
+      "tool": "plan_relations",
+      "text_fields": 56,
+      "one_character_fields": 56,
+      "lengths": [
+        1
+      ]
+    },
+    {
+      "tool": "draft_related_requirements",
+      "text_fields": 84,
+      "one_character_fields": 84,
+      "lengths": [
+        1
+      ]
+    }
+  ],
+  "semantic_acceptance": false,
+  "formal_runs": 0,
+  "diagnostics": 0,
+  "full_scope": 0,
+  "root_cause_status": "provider pattern interpretation suspected; not proven by a controlled live comparison",
+  "original_response_sha256": [
+    "101609c759282273470ed4e9043d8d9d485f23ea75a67efa0866ca9cbb69b123",
+    "a2a1e6e21157227fca9c40d0df1800788883e63110eb3eb5d441fa3e265016e3"
+  ],
+  "new_unknown": 0,
+  "pending": 0,
+  "total_runs": 48,
+  "prepared_cases_status": "sealed_unused_not_independently_validated"
+}

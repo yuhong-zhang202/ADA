@@ -1,0 +1,63 @@
+{
+  "status": "READY_MATERIALS_ONLY_NOT_MODEL_QUALIFIED",
+  "case_id": "selection-independent-20261029",
+  "case_sha256": "ba9740d398220537729bf522aec0f853a02a420bd250fdbf0cf19fa4303ccf58",
+  "rubric_sha256": "a451428d05fd07db6e735511770e8e483fac4258311367e15e43da3f22083f26",
+  "semantic_freeze_sha256": "936aefa23033d55d52e48895e7d9fe1f14562166541cd8d9536177329c64ad39",
+  "interface_freeze_sha256": "ceda37f00b785c68ee1fea02130069b33614482383471099119b294c52d2410d",
+  "normal_case_bytes": 4960,
+  "implementation_commit": "064d571f64371857383b348511944e74cbb8164f",
+  "review_commit": "5159866",
+  "case_and_rubric_unchanged_after_authoring": true,
+  "interface_and_method_unchanged_since_preparation": true,
+  "independent_preparation": [
+    {
+      "purpose": "author",
+      "thread_ids": [
+        "01a18583-7090-7202-8ab2-3c2f04f64fd7"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "events_sha256": "ee74b2f256f3a9c3c9efbdeeb84f75994c10da3e6bc3109cc95d2c98401d64b2",
+      "prompt_sha256": "5dfac92bd2a0250990c7ae87c49c174d2c39ae99158d7c2851ebb55b577a9196",
+      "output_sha256": "84be294dc69f449e333b66b583d2deb6cb0358bf03bfb1bb98a1f3ee7b2d585d"
+    },
+    {
+      "purpose": "validator",
+      "thread_ids": [
+        "01a18587-1ef4-74e3-a20d-7ebfce283895"
+      ],
+      "completed": true,
+      "tool_items": [],
+      "events_sha256": "3c9eded6e7856de9993a4a4f4bdc863e6d79be18b9a2036608f987706d6d33d0",
+      "prompt_sha256": "602dce18491fbe9ab2824e2b5350a3aa3feb28f68274143f1bda6ca8414d33ea",
+      "output_sha256": "466c8957576a310b7cb684d01cf73074278d66cae9573c8933fa1b9e9b417319"
+    }
+  ],
+  "configuration": {
+    "ignore_user_config": true,
+    "strict_config": true,
+    "memories.use_memories": false,
+    "memories.generate_memories": false,
+    "project_doc_max_bytes": 0,
+    "features.apps": false,
+    "features.plugins": false,
+    "features.shell_tool": false,
+    "web_search": "disabled"
+  },
+  "first_validation_status": "READY",
+  "material_issues": 0,
+  "business_as_of": "2026-10-20T08:00:00Z",
+  "clock_note": "Case business date is the existing frozen synthetic environment clock, not the preparation date.",
+  "normal_corpus": "Frozen generic method plus literal case normal rules and context; no host rubric, historical case, candidate or diagnosis.",
+  "runtime_cloud_grants": 0,
+  "capacity_grants": "Separate SOFTWARE_ONLY copy; socket and transport disabled.",
+  "candidate_exists": false,
+  "paid_bailian_calls": 0,
+  "credentials_loaded": false,
+  "limitations": "Isolated memory-disabled no-observed-tools author and validator sessions; not proof against unknown provider context or semantic mistakes. READY is material readiness only.",
+  "source_version": "ebd8d9d2eebdc283335ee575e0e33eea800c97dd77f206b993263a27d1a1cc5a",
+  "normal_corpus_sha256": "3506d275001f6ba28d96840beeea13a96834fa79e6d214566a7c25edf8bfcc4f",
+  "runtime_grants_sha256": "e710fdd9c011e92ca6898cd0a72cb3405de99b02b233227be4f4654f5ab8f5fb",
+  "method_sha256": "1603bdff38f2a94f127b3fd8fc93f8027b30e4fff82f9e430538eb9b43376e25"
+}
