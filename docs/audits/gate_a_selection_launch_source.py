@@ -21,7 +21,7 @@ SOURCE_EDGES_HOST_RUBRIC = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/issu
 SOURCE_EDGES_EXECUTION_FREEZE = Path('/Users/yuhongzhang/Desktop/ADA/.workspaces/issue32-plus-controlled/.local/gate-a-source-edges-window-20261115/launch-18/freeze.json')
 
 
-def check(root, expected_head, reviewed_commit, *, source_edges=False):
+def check(root, expected_head, reviewed_commit, *, source_edges=False, plan_links=False):
     def git(*args):
         return subprocess.check_output(['git', '--no-replace-objects', *args], cwd=root)
 
@@ -31,6 +31,8 @@ def check(root, expected_head, reviewed_commit, *, source_edges=False):
                   reviewed_commit+'^{tree}', 'HEAD^{tree}', '--')
     receipt = (b'docs/reports/gate_a_source_edges_launch_review.json\0' if source_edges
                else b'docs/reports/gate_a_selection_window_review.json\0')
+    if plan_links:
+        receipt = b'docs/reports/gate_a_plan_link_launch_review.json\0'
     if changes not in {b'', receipt}:
         raise ValueError('launch_source_not_reviewed')
     if git('status', '--porcelain', '--untracked-files=all'):
@@ -41,6 +43,8 @@ def check(root, expected_head, reviewed_commit, *, source_edges=False):
     if source_edges:
         allowed = {b'.local/gate-a-source-edges-qualification-20261115/interface-freeze.json',
                    b'.local/gate-a-source-edges-window-20261115/review-tree'}
+    if plan_links:
+        allowed = set()
     if not extras <= allowed:
         raise ValueError('launch_source_unreviewed_file')
     entries = git('ls-tree', '-rz', '--full-tree', 'HEAD').split(b'\0')[:-1]
@@ -58,7 +62,7 @@ def check(root, expected_head, reviewed_commit, *, source_edges=False):
             'unreviewed_import_files': 0, 'model_api_calls': 0}
 
 
-def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs, resume=False):
+def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs, resume=False, plan_links=False):
     """Check the same freeze/unit/resume later passed to ADA, before credentials."""
     from ada.adapters.catalog import digest
     from ada.cli_gate_a import shared_stage
@@ -66,6 +70,9 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
     from ada.state import priority_delivery_runtime as runtime, priority_delivery_budget as policy
     if unit not in {policy.QUALIFICATION, policy.FULL}:
         raise ValueError('source_edges_launch_unit_required')
+    from ada.state import plan_link_window as linked
+    if plan_links and unit != policy.QUALIFICATION:
+        raise ValueError('plan_link_qualification_only')
     stage = shared_stage(root)
     if (stage / 'gate-a-issue30.sqlite').resolve() != ORIGINAL_LEDGER.resolve():
         raise ValueError('source_edges_launch_ledger_changed')
@@ -81,10 +88,14 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
         if resume:
             checkpoint = contexts[unit]['store'].load() or {}
             require_source_edges_paid_resume(checkpoint, contexts[unit]['store'].events(), ledger=ledger)
-    if Path(freeze_path).resolve() != SOURCE_EDGES_EXECUTION_FREEZE.resolve():
+    execution_path = linked.DIRECTORY/'launch/freeze.json' if plan_links else SOURCE_EDGES_EXECUTION_FREEZE
+    if Path(freeze_path).resolve() != execution_path.resolve():
         raise ValueError('source_edges_launch_freeze_path_changed')
-    if 'source_edges_successor' in plan:
-        window = plan['source_edges_successor']
+    key = linked.WINDOW if plan_links else 'source_edges_successor'
+    if (linked.WINDOW in freeze) != plan_links:
+        raise ValueError('launch_source_freeze_window_changed')
+    if key in plan:
+        window = plan[key]
         if (digest(freeze) != window['bridge']['current_workflow_freeze']
                 or reviewed_commit != window['launch_review']['reviewed_commit']):
             raise ValueError('launch_source_execution_freeze_changed')
@@ -93,7 +104,9 @@ def source_edges_pre_key(root, freeze_path, plan, reviewed_commit, unit, *, runs
         if review['reviewed_commit'] != reviewed_commit:
             raise ValueError('launch_source_review_anchor_changed')
     # Host-only prerequisite: compare bytes, never add scoring text to ADA context.
-    if sha256(SOURCE_EDGES_HOST_RUBRIC.read_bytes()).hexdigest() != policy.SOURCE_EDGES_SUCCESSOR['qualification_rubric_sha256']:
+    rubric = linked.RUBRIC_PATH if plan_links else SOURCE_EDGES_HOST_RUBRIC
+    expected_rubric = linked.RUBRIC if plan_links else policy.SOURCE_EDGES_SUCCESSOR['qualification_rubric_sha256']
+    if sha256(rubric.read_bytes()).hexdigest() != expected_rubric:
         raise ValueError('source_edges_host_rubric_changed')
     return digest(freeze)
 
@@ -103,26 +116,31 @@ if __name__ == '__main__':
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--head', required=True)
     parser.add_argument('--reviewed-commit', required=True)
-    parser.add_argument('--source-edges', action='store_true')
+    windows = parser.add_mutually_exclusive_group()
+    windows.add_argument('--source-edges', action='store_true')
+    windows.add_argument('--plan-links', action='store_true')
     parser.add_argument('--freeze', type=Path)
     parser.add_argument('--unit', choices=['priority-qualification', 'priority-full-eight'])
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--runs', type=Path)
     args = parser.parse_args()
-    if args.source_edges and (args.freeze is None or args.unit is None or args.runs is None):
-        parser.error('--source-edges requires the actual execution --freeze, --unit and --runs')
+    is_edged = args.source_edges or args.plan_links
+    if is_edged and (args.freeze is None or args.unit is None or args.runs is None):
+        parser.error('the selected window requires execution --freeze, --unit and --runs')
     window = 'source_edges_successor' if args.source_edges else 'selection_successor'
+    if args.plan_links:
+        window = 'plan_link_successor'
     with sqlite3.connect(ORIGINAL_LEDGER.as_uri()+'?mode=ro',uri=True) as db:
         plan = json.loads(db.execute('SELECT body FROM plan WHERE singleton=1').fetchone()[0])
     if (window in plan
             and args.reviewed_commit != plan[window]['launch_review']['reviewed_commit']):
         raise ValueError('launch_source_review_anchor_changed')
-    result = check(args.root, args.head, args.reviewed_commit, source_edges=args.source_edges)
-    if args.source_edges or window not in plan:
+    result = check(args.root, args.head, args.reviewed_commit, source_edges=args.source_edges, plan_links=args.plan_links)
+    if is_edged or window not in plan:
         sys.path.extend([str(args.root / 'src'), str(args.root),
             '/Users/yuhongzhang/Desktop/ADA/.workspaces/ada-development/.venv/lib/python3.12/site-packages'])
-    if args.source_edges:
-        result['execution_freeze_sha256'] = source_edges_pre_key(args.root, args.freeze, plan, args.reviewed_commit, args.unit, runs=args.runs, resume=args.resume)
+    if is_edged:
+        result['execution_freeze_sha256'] = source_edges_pre_key(args.root, args.freeze, plan, args.reviewed_commit, args.unit, runs=args.runs, resume=args.resume, plan_links=args.plan_links)
         result['actual_execution_freeze_verified_before_key'] = True
     elif window not in plan:
         from ada.cli_gate_a_priority import require_selection_review, implementation

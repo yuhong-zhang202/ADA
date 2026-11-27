@@ -23,6 +23,7 @@ from ada.state.staging_successor_budget import STAGING_AUTHORIZATION,STAGING_BAS
 from ada.state.representation_successor_budget import REPRESENTATION_AUTHORIZATION,REPRESENTATION_BASELINE
 
 from ada.state.selection_successor_budget import SELECTION_AUTHORIZATION, SELECTION_BASELINE
+from ada.state import plan_link_window as plan_link
 from ada.state.source_edges_successor_budget import SOURCE_EDGES_AUTHORIZATION, SOURCE_EDGES_BASELINE
 
 # The owner-approved shared ledger; software backups never acquire spending rights.
@@ -119,6 +120,8 @@ def _authorized(ledger=None,evidence=None):
         _selection_authorized(ledger)
     if ledger is not None and 'source_edges_successor' in ledger.plan:
         _source_edges_authorized(ledger)
+    if ledger is not None and plan_link.WINDOW in ledger.plan:
+        _plan_link_authorized(ledger)
 
 
 def _bound_authorized(ledger=None,evidence=None):
@@ -199,6 +202,13 @@ def _source_edges_authorized(ledger=None,evidence=None):
         _require_selection_review(window.get('launch_review'), window['bridge'])
 
 
+def _plan_link_authorized(ledger):
+    window = ledger.plan[plan_link.WINDOW]
+    if ledger.plan.get('plan_link_authorization') != plan_link.AUTHORIZATION:
+        raise PermissionError('plan_link_authorization_changed')
+    _require_selection_review(window.get('launch_review'), window['bridge'])
+
+
 def _require_selection_review(review, bridge):
     if (not isinstance(review, dict)
             or set(review) != {'code_sha256', 'reviewed_commit', 'review_rollout_sha256', 'paid_execution'}
@@ -211,7 +221,7 @@ def _require_selection_review(review, bridge):
         raise PermissionError('selection_successor_launch_review_required')
 
 
-def require_selection_execution(ledger, review=None, *, source_edges=False):
+def require_selection_execution(ledger, review=None, *, source_edges=False, plan_links=False):
     """One spending boundary for first append, new run and new reservation.
 
     Read-only inspection and reuse of a settled request need no spending authority.
@@ -220,6 +230,8 @@ def require_selection_execution(ledger, review=None, *, source_edges=False):
     from ada.cli_gate_a import project_root, git
     from ada.cli_gate_a_priority import implementation
     window = 'source_edges_successor' if source_edges or 'source_edges_successor' in getattr(ledger, 'plan', {}) else 'selection_successor'
+    if plan_links or plan_link.WINDOW in getattr(ledger, 'plan', {}):
+        window = plan_link.WINDOW
     if review is None:
         review = ledger.plan[window]['launch_review']
     if review.get('paid_execution') is not True:
@@ -233,7 +245,12 @@ def require_selection_execution(ledger, review=None, *, source_edges=False):
         raise PermissionError('selection_successor_original_runs_required')
     changed = git(project_root(), '--no-replace-objects', 'diff', '--no-ext-diff', '--no-renames',
                   '--name-only', review['reviewed_commit']+'^{tree}', 'HEAD^{tree}', '--')
-    if changed not in {'', 'docs/reports/gate_a_source_edges_launch_review.json' if window == 'source_edges_successor' else 'docs/reports/gate_a_selection_window_review.json'}:
+    allowed_receipt = {
+        plan_link.WINDOW: plan_link.LAUNCH_RECEIPT,
+        'source_edges_successor': 'docs/reports/gate_a_source_edges_launch_review.json',
+        'selection_successor': 'docs/reports/gate_a_selection_window_review.json',
+    }[window]
+    if changed not in {'', allowed_receipt}:
         raise PermissionError('selection_successor_launch_tree_changed')
     if digest(implementation(project_root())) != review['code_sha256']:
         raise PermissionError('selection_successor_current_code_changed')
@@ -288,6 +305,8 @@ def upgrade_plan(previous,prior_snapshot):
 
 
 def amend(ledger,new_plan,evidence):
+    if plan_link.WINDOW in new_plan:
+        return _amend_source_edges_successor(ledger, new_plan, evidence, plan_links=True)
     if 'source_edges_successor' in new_plan:
         return _amend_source_edges_successor(ledger, new_plan, evidence)
     if 'selection_successor' in new_plan:
@@ -703,65 +722,75 @@ def _amend_selection_successor(ledger,new_plan,evidence):
     ledger.plan=json.loads(new)
 
 
-def upgrade_source_edges_successor_plan(previous,prior_snapshot,bridge,launch_review=None):
+def upgrade_source_edges_successor_plan(previous,prior_snapshot,bridge,launch_review=None,*,plan_links=False):
     """Only accounting/authorization changes; preserve the six-step contract."""
+    descriptor = plan_link.POLICY if plan_links else policy.SOURCE_EDGES_SUCCESSOR
+    window = plan_link.WINDOW if plan_links else 'source_edges_successor'
+    authorization = plan_link.AUTHORIZATION if plan_links else SOURCE_EDGES_AUTHORIZATION
+    auth_key = 'plan_link_authorization' if plan_links else 'source_edges_authorization'
+    previous_auth = ('source_edges_authorization', SOURCE_EDGES_AUTHORIZATION) if plan_links else ('selection_authorization', SELECTION_AUTHORIZATION)
+    baseline = plan_link.BASELINE if plan_links else SOURCE_EDGES_BASELINE
     _source_edges_authorized()
     if (hashlib.sha256(json.dumps(previous,sort_keys=True).encode()).hexdigest()
-            !=policy.SOURCE_EDGES_SUCCESSOR['prior_plan_sha256']
-            or 'source_edges_successor' in previous or previous.get('version')!=VERSION
-            or previous.get('selection_authorization')!=SELECTION_AUTHORIZATION
+            !=descriptor['prior_plan_sha256']
+            or window in previous or previous.get('version')!=VERSION
+            or previous.get(previous_auth[0]) != previous_auth[1]
             or not policy.selection_successor(previous.get('priority_policy'))):
         raise ValueError('priority_source_edges_successor_predecessor_changed')
     if (not isinstance(prior_snapshot,dict)
             or any(prior_snapshot.get(k)!=v or type(prior_snapshot.get(k)) is not int
-                   for k,v in SOURCE_EDGES_BASELINE.items())
-            or prior_snapshot.get('plan_sha256')!=policy.SOURCE_EDGES_SUCCESSOR['prior_plan_sha256']
-            or prior_snapshot.get('ledger_fingerprint')!=policy.SOURCE_EDGES_SUCCESSOR['prior_ledger_fingerprint']):
+                   for k,v in baseline.items())
+            or prior_snapshot.get('plan_sha256')!=descriptor['prior_plan_sha256']
+            or prior_snapshot.get('ledger_fingerprint')!=descriptor['prior_ledger_fingerprint']):
         raise ValueError('priority_source_edges_successor_baseline_changed')
     policy.check_unknowns(prior_snapshot.get('unknowns'));_history_descriptor(prior_snapshot)
     from ada.state.source_edges_successor_bridge import validate_bridge_shape
-    validate_bridge_shape(bridge)
+    (plan_link.validate_bridge_shape if plan_links else validate_bridge_shape)(bridge)
     if launch_review is not None:
         _require_selection_review(launch_review, bridge)
     value=copy.deepcopy(previous)
-    value['priority_policy']['source_edges_successor']=copy.deepcopy(policy.SOURCE_EDGES_SUCCESSOR)
-    value['source_edges_successor']={'baseline':copy.deepcopy(prior_snapshot),'bridge':copy.deepcopy(bridge)}
-    value['source_edges_successor']['launch_review'] = copy.deepcopy(launch_review)
-    value['source_edges_authorization']=copy.deepcopy(SOURCE_EDGES_AUTHORIZATION)
+    value['priority_policy'][window]=copy.deepcopy(descriptor)
+    value[window]={'baseline':copy.deepcopy(prior_snapshot),'bridge':copy.deepcopy(bridge)}
+    value[window]['launch_review'] = copy.deepcopy(launch_review)
+    value[auth_key]=copy.deepcopy(authorization)
     for key in ('max_stage_input_tokens','max_stage_output_tokens'):
-        value['priority_policy'][key]=policy.SOURCE_EDGES_SUCCESSOR[key]
-    value['limits']['stage']={'calls':470,'input_tokens':8772568,
-        'output_tokens':1861107,'cost_micros':41000000}
-    value['max_runs']=64
+        value['priority_policy'][key]=descriptor[key]
+    value['limits']['stage']={'calls':descriptor['max_stage_requests'], 'input_tokens':descriptor['max_stage_input_tokens'],
+        'output_tokens':descriptor['max_stage_output_tokens'], 'cost_micros':descriptor['max_stage_cost_micros']}
+    value['max_runs']=descriptor['max_stage_runs']
     return value
 
 
-def _amend_source_edges_successor(ledger,new_plan,evidence):
-    if evidence != SOURCE_EDGES_AUTHORIZATION:
+def _amend_source_edges_successor(ledger,new_plan,evidence,*,plan_links=False):
+    window = plan_link.WINDOW if plan_links else 'source_edges_successor'
+    authority = plan_link.AUTHORIZATION if plan_links else SOURCE_EDGES_AUTHORIZATION
+    if evidence != authority:
         raise PermissionError('priority_source_edges_successor_authorization_changed')
-    _authorized(ledger);_source_edges_authorized(evidence=evidence)
+    _authorized(ledger)
     from ada.cli_gate_a import project_root
     from ada.cli_gate_a_priority import require_selection_review, validate_freeze
     from ada.state.source_edges_successor_bridge import bind, verify_bridge
-    bridge = new_plan.get('source_edges_successor', {}).get('bridge', {})
+    if plan_links:
+        bind, verify_bridge = plan_link.bind, plan_link.verify_bridge
+    bridge = new_plan.get(window, {}).get('bridge', {})
     with ledger.sender_guard(),ledger.transaction():
         _checked(ledger);prior=snapshot(ledger)
         verify_bridge(ledger,bridge)
-        freeze = ledger._source_edges_successor_freeze
-        if 'source_edges_successor' not in freeze:
+        freeze = getattr(ledger, '_' + window + '_freeze')
+        if window not in freeze:
             raise ValueError('source_edges_successor_host_binding_required')
         validate_freeze(project_root(), freeze)
-        if json.dumps(freeze['source_edges_successor']['prior_snapshot'],sort_keys=True) != json.dumps(prior,sort_keys=True):
+        if json.dumps(freeze[window]['prior_snapshot'],sort_keys=True) != json.dumps(prior,sort_keys=True):
             raise ValueError('source_edges_successor_frozen_ledger_changed')
         # Only the first append needs a fresh binding; regular request checks
         # reuse the committed witness and the existing historical checks.
-        rebuilt = bind(ledger, freeze, ledger._source_edges_successor_contexts)
+        rebuilt = bind(ledger, freeze, getattr(ledger, '_' + window + '_contexts'))
         if json.dumps(rebuilt,sort_keys=True) != json.dumps(bridge,sort_keys=True):
             raise ValueError('source_edges_successor_host_binding_changed')
         require_selection_credential(expected_config(policy.SCHEDULES[policy.QUALIFICATION][0])['credential_ref'])
         launch_review = require_selection_review(project_root(), freeze['code'], source_edges=True, freeze=freeze)
-        require_selection_execution(ledger, launch_review, source_edges=True)
-        expected = upgrade_source_edges_successor_plan(ledger.plan,prior,rebuilt,launch_review)
+        require_selection_execution(ledger, launch_review, source_edges=True, plan_links=plan_links)
+        expected = upgrade_source_edges_successor_plan(ledger.plan,prior,rebuilt,launch_review,plan_links=plan_links)
         if json.dumps(new_plan,sort_keys=True)!=json.dumps(expected,sort_keys=True):
             raise ValueError('priority_source_edges_successor_amendment_changed')
         if ledger.db.execute("SELECT 1 FROM priority_admissions WHERE kind='qualification'").fetchone():
@@ -794,6 +823,20 @@ def verify_history(ledger):
     preserved by the exact v30 amendment record, whose predecessor hash is pinned.
     """
     history_plan=ledger.plan
+    if plan_link.WINDOW in history_plan:
+        _plan_link_authorized(ledger)
+        prior=ledger.db.execute('SELECT previous_plan,evidence FROM plan_amendments WHERE new_plan=?',
+            (json.dumps(history_plan,sort_keys=True),)).fetchall()
+        if (len(prior)!=1 or json.loads(prior[0][1])!=plan_link.AUTHORIZATION
+                or hashlib.sha256(prior[0][0].encode()).hexdigest()!=plan_link.POLICY['prior_plan_sha256']):
+            raise ValueError('plan_link_amendment_changed')
+        baseline=history_plan[plan_link.WINDOW]['baseline']
+        bridge=history_plan[plan_link.WINDOW]['bridge']
+        if history_plan!=upgrade_source_edges_successor_plan(
+                json.loads(prior[0][0]),baseline,bridge,history_plan[plan_link.WINDOW]['launch_review'],plan_links=True):
+            raise ValueError('plan_link_plan_changed')
+        _verify_snapshot_rows(ledger,baseline,prior[0][0])
+        history_plan=json.loads(prior[0][0])
     if 'source_edges_successor' in history_plan:
         _source_edges_authorized(ledger)
         prior=ledger.db.execute('SELECT previous_plan,evidence FROM plan_amendments WHERE new_plan=?',
@@ -1005,7 +1048,7 @@ def _manifest(ledger,run_id):
 
 def retired_run_ids(ledger):
     """Historical identities are readable, but have no remaining send slots."""
-    successor=(ledger.plan.get('source_edges_successor') or ledger.plan.get('selection_successor') or ledger.plan.get('representation_successor') or ledger.plan.get('staging_successor') or ledger.plan.get('reference_successor') or ledger.plan.get('mapping_successor')
+    successor=(ledger.plan.get(plan_link.WINDOW) or ledger.plan.get('source_edges_successor') or ledger.plan.get('selection_successor') or ledger.plan.get('representation_successor') or ledger.plan.get('staging_successor') or ledger.plan.get('reference_successor') or ledger.plan.get('mapping_successor')
                or ledger.plan.get('audit_text_successor'))
     return frozenset(successor['bridge']['preserved_manifests']) if successor else frozenset()
 
@@ -1013,7 +1056,7 @@ def retired_run_ids(ledger):
 def active_records(ledger):
     """Keep the failed qualification in accounting, not in active admission."""
     return [item for item in records(ledger)
-            if item['unit'] not in {policy.RETIRED_QUALIFICATION,policy.MAPPING_RETIRED_QUALIFICATION,policy.REFERENCE_RETIRED_QUALIFICATION,policy.STAGING_RETIRED_QUALIFICATION,policy.REPRESENTATION_RETIRED_QUALIFICATION,policy.SELECTION_RETIRED_QUALIFICATION,policy.SOURCE_EDGES_RETIRED_QUALIFICATION}]
+            if item['unit'] not in {policy.RETIRED_QUALIFICATION,policy.MAPPING_RETIRED_QUALIFICATION,policy.REFERENCE_RETIRED_QUALIFICATION,policy.STAGING_RETIRED_QUALIFICATION,policy.REPRESENTATION_RETIRED_QUALIFICATION,policy.SELECTION_RETIRED_QUALIFICATION,policy.SOURCE_EDGES_RETIRED_QUALIFICATION,plan_link.RETIRED}]
 
 
 def _unit(ledger,manifest,run_id=None):
@@ -1031,7 +1074,7 @@ def _unit(ledger,manifest,run_id=None):
     same_plan=manifest.get('plan')==ledger.plan
     reference=ledger.plan.get('reference_successor')
     mapping=ledger.plan.get('mapping_successor')
-    successor=edged or selected or represented or staged or reference or mapping or ledger.plan.get('audit_text_successor')
+    successor=ledger.plan.get(plan_link.WINDOW) or edged or selected or represented or staged or reference or mapping or ledger.plan.get('audit_text_successor')
     historical=False
     if successor:
         bridge=successor['bridge']
@@ -1170,6 +1213,12 @@ def records(ledger):
                 raise ValueError('priority_source_edges_retired_qualification_changed')
             rows[0].update(error='host_contract_rejected', repair_eligible=False)
             unit = policy.SOURCE_EDGES_RETIRED_QUALIFICATION
+        elif (plan_link.WINDOW in ledger.plan
+                and run_id == plan_link.FAILED_QUALIFICATION):
+            if unit != policy.QUALIFICATION or len(rows) != 1 or claim:
+                raise ValueError('plan_link_retired_qualification_changed')
+            rows[0].update(error='host_contract_rejected', repair_eligible=False)
+            unit = plan_link.RETIRED
         result.append({'unit':unit,'run_id':run_id,'requests':rows})
     return result
 
@@ -1209,6 +1258,8 @@ def _checked(ledger):
     if 'source_edges_successor' in ledger.plan:
         from ada.state.source_edges_successor_bridge import verify_bridge
         verify_bridge(ledger, ledger.plan['source_edges_successor']['bridge'])
+    if plan_link.WINDOW in ledger.plan:
+        plan_link.verify_bridge(ledger, ledger.plan[plan_link.WINDOW]['bridge'])
     values=records(ledger);state=policy.validate_sequence(plan,values,unknowns=unknowns(ledger))
     policy.validate_ledger_totals(plan,values,current_totals(ledger))
     return plan,values,state
@@ -1292,7 +1343,10 @@ def register(ledger,manifest,*,run_id=None,store=None):
     unit=_unit(ledger,manifest);plan,values,state=_checked(ledger)
     if unit in state['units']:raise ValueError('priority_run_restart_forbidden')
     recovery=ledger.plan.get('bound_reference_recovery')
-    if 'source_edges_successor' in ledger.plan:
+    if plan_link.WINDOW in ledger.plan:
+        if manifest['priority_workflow_freeze'] != ledger.plan[plan_link.WINDOW]['bridge']['current_workflow_freeze']:
+            raise ValueError('priority_workflow_freeze_changed')
+    elif 'source_edges_successor' in ledger.plan:
         if manifest['priority_workflow_freeze'] != ledger.plan['source_edges_successor']['bridge']['current_workflow_freeze']:
             raise ValueError('priority_workflow_freeze_changed')
     elif 'selection_successor' in ledger.plan:
@@ -1325,6 +1379,8 @@ def register(ledger,manifest,*,run_id=None,store=None):
         require_selection_execution(ledger)
         from ada.cli_gate_a_priority import manifest_for, materials
         window = 'source_edges_successor' if 'source_edges_successor' in ledger.plan else 'selection_successor'
+        if plan_link.WINDOW in ledger.plan:
+            window = plan_link.WINDOW
         freeze = getattr(ledger, '_' + window + '_freeze')
         expected = manifest_for(ledger, freeze, unit, *materials(freeze, unit))
         if json.dumps(manifest,sort_keys=True) != json.dumps(expected,sort_keys=True):
