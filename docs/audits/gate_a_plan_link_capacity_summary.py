@@ -56,7 +56,7 @@ def summarize(root, directory):
         historical = routes(json.loads(base))
         if layer is incremental:
             for row in historical:
-                if row['case'].startswith('two_clauses_40') and row['measure_kind'] == 'corrections':
+                if row['case'].startswith('two_clauses_40') and row['measure_kind'] == 'corrections' and row.get('input_cap') == 200000:
                     row['input_cap'] = incremental.CORRECTION_CAP
         assert identities(rows) == identities(historical)
         needed = [row for row in rows if not row.get('expected_contract_stop')]
