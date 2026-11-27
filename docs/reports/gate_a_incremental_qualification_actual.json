@@ -1,0 +1,419 @@
+{
+  "summary": {
+    "case": "incremental-independent-20261127",
+    "date_local": "2026-11-27",
+    "model": "qwen3.7-plus-2026-05-26",
+    "run_id": "1ccb4f65fae94e739f34a195671eb43b",
+    "result": "STOPPED_IN_PLANNING_AFTER_ONE_CORRECTION",
+    "stop_reason": "INCOMPLETE_MODEL_operation_source_selection_required",
+    "accepted_plan": false,
+    "accepted_drafts": 0,
+    "final_requirements": 0,
+    "final_candidate_frozen": false,
+    "independent_semantic_reviews": 0,
+    "semantic_verdict": null,
+    "gate_a_pass": false,
+    "full_run_started": false,
+    "paid_requests": 2,
+    "cost_cny": "0.111946",
+    "observation": "8 条企业规则都被列为适用；8 个操作只登记 S1 和 S2 作为来源。纠错前后整份业务参数完全相同，只有说明文字改变。",
+    "interpretation": "这次直接停止在规则与动作之间的结构化关联。原文对照另发现规划中的细节遗漏和范围收紧。草稿阶段未到达，本次线上没有测得编号或草稿条件核对的效果。",
+    "source_comparison_scope": "已拒绝规划与正常案例原文的人工抽查。评分标准未用于诊断。"
+  },
+  "normal_case": "docs/reports/gate_a_incremental_qualification_inputs/case.json",
+  "normal_source_spot_checks": [
+    {
+      "source_id": "R7",
+      "original_text": "财务岗位针对相应订单签发、覆盖拟发时间且未被撤销的发运许可。是否已付款不能替代该许可",
+      "planned_action": {
+        "operation": "op-check-finance-permit",
+        "field": "action",
+        "returned_text": "Verify that a valid, unrevoked shipment permit has been issued by finance for the specific order line, covering the proposed shipment time."
+      },
+      "planned_output": {
+        "operation": "op-check-finance-permit",
+        "field": "outputs",
+        "returned_text": "Clarification that payment status does not substitute for the explicit permit."
+      },
+      "observed": "规划识别了许可有效期、撤销状态和付款不能替代许可。它还明确写成由财务针对具体订单行签发，原文只要求针对相应订单签发。行可以关联订单核验，按行签发属于额外要求。"
+    },
+    {
+      "source_id": "R1",
+      "original_text": "两种产品均以件计量",
+      "returned_rationale": "Establishes the strict business scope, product types, measurement units, and time zone for all operations.",
+      "returned_available": [
+        "Enterprise context (Chengyue Transmission Parts Factory)",
+        "Product scope (M40, M60 couplings)",
+        "Location scope (Suzhou factory/warehouse, mainland China transport)"
+      ],
+      "observed": "规划提到需要考虑计量单位，但通读全部规划参数未见 M40、M60 均按件计量这一具体取值。"
+    },
+    {
+      "source_id": "R2",
+      "original_text": "累计已发以仓库实际出库过账为准，草稿或待审发运单不算已发",
+      "planned_input": {
+        "operation": "op-filter-orders",
+        "field": "inputs",
+        "returned_text": "Warehouse actual outbound posting records (cumulative shipped quantity)."
+      },
+      "planned_output": {
+        "operation": "op-filter-orders",
+        "field": "outputs",
+        "returned_text": "Exclusion of draft or pending shipment orders from shipped counts."
+      },
+      "observed": "规划明确区分实际过账和草稿，并用生效订购量扣除实际已发量。"
+    },
+    {
+      "source_id": "S2",
+      "original_text": "最终放行由具有权限的发运主管操作",
+      "related_output": "Strict read-only execution (no order modification, inventory transfer, freeze release, or shipment execution).",
+      "related_rule": "Shipment supervisor cannot grant oral exemptions; specific order consent status is currently unknown and must be verified.",
+      "observed": "规划保留只读约束、主管审核和不能口头豁免。对照全部规划参数，未找到主管拥有最终放行权的明确表述。"
+    }
+  ],
+  "read_only_replay": {
+    "original_parent_projection_sha256": "a8a8f967161c89daec5791d6fc6c98bf39a4dc6c89f15f72cbee96d9357e3d08",
+    "original_correction_projection_sha256": "8d238c88fd522b27d0c6eab241d67a848023ef460476e76cfbd25fa3a0a98b5e",
+    "actual_parent_response_sha256": "dc7f864948ef053fdcb429241e6e5c8c64e33ff2f21a54626a3a39c61bfc77b1",
+    "actual_correction_response_sha256": "e9999dc773472dd83e4bc94729926c39c0a2701770266ac1fee29d53c592b084",
+    "actual_parent_business_parameters_sha256": "9ee855c08a50238a45ca303a73e614bc30b3ea574515e2d260ee046d5ef5ad8b",
+    "actual_correction_business_parameters_sha256": "9ee855c08a50238a45ca303a73e614bc30b3ea574515e2d260ee046d5ef5ad8b",
+    "actual_changed_top_level_fields": [
+      "reason"
+    ],
+    "original_plan_operations": 8,
+    "business_rules_flagged": [
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "R8"
+    ],
+    "actual_error_reproduced": "operation_source_selection_required",
+    "simulated_choices": {
+      "R1": "op-filter-orders",
+      "R2": "op-filter-orders",
+      "R3": "op-track-production",
+      "R4": "op-check-quality-freeze",
+      "R5": "op-validate-inventory",
+      "R6": "op-verify-logistics",
+      "R7": "op-check-finance-permit",
+      "R8": "op-enforce-shipment-qty-rules"
+    },
+    "simulated_eight_link_result": "PLANNING_HOST_CHECKS_PASSED",
+    "leave_one_out_results": {
+      "R1": "operation_source_selection_required",
+      "R2": "operation_source_selection_required",
+      "R3": "operation_source_selection_required",
+      "R4": "operation_source_selection_required",
+      "R5": "operation_source_selection_required",
+      "R6": "operation_source_selection_required",
+      "R7": "operation_source_selection_required",
+      "R8": "operation_source_selection_required"
+    },
+    "original_business_text_preserved_in_simulation": true,
+    "original_ledger_and_journal_unchanged": true,
+    "model_api_calls": 0,
+    "semantic_review_performed": false
+  },
+  "actual_run": {
+    "version": "gate-a-incremental-qualification-actual-v1",
+    "run_id": "1ccb4f65fae94e739f34a195671eb43b",
+    "case": "incremental-independent-20261127",
+    "model": "qwen3.7-plus-2026-05-26",
+    "execution_freeze_sha256": "1a02e9bf5d389e92e0e7cd8f83cfea842b454b8e07f41e23aed25777306431c8",
+    "case_file_sha256": "0be4187db24766a5d6bcc760e87a70a07378761f86409dd7ec51ba132f538db6",
+    "request_statuses": {
+      "SETTLED": 2
+    },
+    "ledger_requests_before": 428,
+    "ledger_usage_after": {
+      "requests": 430,
+      "input_tokens": 2299703,
+      "output_tokens": 1325873,
+      "occupied_micros": 23594414
+    },
+    "historical_unknown": {
+      "count": 2,
+      "reserved_micros": 303264
+    },
+    "requests": [
+      {
+        "request_id": "1ccb4f65fae94e739f34a195671eb43b:ada:0",
+        "status": "SETTLED",
+        "role": "ada",
+        "input_tokens": 2768,
+        "output_tokens": 5919,
+        "cost_micros": 52888,
+        "payload_projection_sha256": "a8a8f967161c89daec5791d6fc6c98bf39a4dc6c89f15f72cbee96d9357e3d08",
+        "model_response_sha256": "dc7f864948ef053fdcb429241e6e5c8c64e33ff2f21a54626a3a39c61bfc77b1",
+        "error": null
+      },
+      {
+        "request_id": "1ccb4f65fae94e739f34a195671eb43b:ada:0:contract:1",
+        "status": "SETTLED",
+        "role": "ada",
+        "input_tokens": 6265,
+        "output_tokens": 5816,
+        "cost_micros": 59058,
+        "payload_projection_sha256": "8d238c88fd522b27d0c6eab241d67a848023ef460476e76cfbd25fa3a0a98b5e",
+        "model_response_sha256": "e9999dc773472dd83e4bc94729926c39c0a2701770266ac1fee29d53c592b084",
+        "error": null
+      }
+    ],
+    "input_tokens": 9033,
+    "output_tokens": 11735,
+    "fee_micros": 111946,
+    "event_counts": {
+      "use_case": 1,
+      "manifest": 1,
+      "contract_diagnostics": 1,
+      "contract_repair_rejected": 1,
+      "contract_repair_claimed": 1,
+      "contract_repair_stopped": 1,
+      "model_error": 1,
+      "report": 1
+    },
+    "stop_reason": "INCOMPLETE_MODEL_operation_source_selection_required",
+    "last_phase": "relation_plan",
+    "accepted_actions": [],
+    "last_error": null,
+    "contract_diagnostics": [
+      {
+        "request": "1ccb4f65fae94e739f34a195671eb43b:ada:0",
+        "report": {
+          "errors": [
+            {
+              "category": "reference",
+              "code": "missing_selected_operation",
+              "dependent_checks_skipped": false,
+              "path": [
+                "parameters",
+                "obligations",
+                2
+              ],
+              "pointer": "/parameters/obligations/2",
+              "repair": {
+                "destination": null,
+                "mode": "select_operation_source",
+                "path": [
+                  "parameters",
+                  "obligations",
+                  2
+                ],
+                "values": [
+                  "R1"
+                ]
+              },
+              "rule": "R1: no selected operation. Coverage indices=[]; basis indices=[]."
+            },
+            {
+              "category": "reference",
+              "code": "missing_selected_operation",
+              "dependent_checks_skipped": false,
+              "path": [
+                "parameters",
+                "obligations",
+                3
+              ],
+              "pointer": "/parameters/obligations/3",
+              "repair": {
+                "destination": null,
+                "mode": "select_operation_source",
+                "path": [
+                  "parameters",
+                  "obligations",
+                  3
+                ],
+                "values": [
+                  "R2"
+                ]
+              },
+              "rule": "R2: no selected operation. Coverage indices=[]; basis indices=[]."
+            },
+            {
+              "category": "reference",
+              "code": "missing_selected_operation",
+              "dependent_checks_skipped": false,
+              "path": [
+                "parameters",
+                "obligations",
+                4
+              ],
+              "pointer": "/parameters/obligations/4",
+              "repair": {
+                "destination": null,
+                "mode": "select_operation_source",
+                "path": [
+                  "parameters",
+                  "obligations",
+                  4
+                ],
+                "values": [
+                  "R3"
+                ]
+              },
+              "rule": "R3: no selected operation. Coverage indices=[]; basis indices=[]."
+            },
+            {
+              "category": "reference",
+              "code": "missing_selected_operation",
+              "dependent_checks_skipped": false,
+              "path": [
+                "parameters",
+                "obligations",
+                5
+              ],
+              "pointer": "/parameters/obligations/5",
+              "repair": {
+                "destination": null,
+                "mode": "select_operation_source",
+                "path": [
+                  "parameters",
+                  "obligations",
+                  5
+                ],
+                "values": [
+                  "R4"
+                ]
+              },
+              "rule": "R4: no selected operation. Coverage indices=[]; basis indices=[]."
+            },
+            {
+              "category": "reference",
+              "code": "missing_selected_operation",
+              "dependent_checks_skipped": false,
+              "path": [
+                "parameters",
+                "obligations",
+                6
+              ],
+              "pointer": "/parameters/obligations/6",
+              "repair": {
+                "destination": null,
+                "mode": "select_operation_source",
+                "path": [
+                  "parameters",
+                  "obligations",
+                  6
+                ],
+                "values": [
+                  "R5"
+                ]
+              },
+              "rule": "R5: no selected operation. Coverage indices=[]; basis indices=[]."
+            },
+            {
+              "category": "reference",
+              "code": "missing_selected_operation",
+              "dependent_checks_skipped": false,
+              "path": [
+                "parameters",
+                "obligations",
+                7
+              ],
+              "pointer": "/parameters/obligations/7",
+              "repair": {
+                "destination": null,
+                "mode": "select_operation_source",
+                "path": [
+                  "parameters",
+                  "obligations",
+                  7
+                ],
+                "values": [
+                  "R6"
+                ]
+              },
+              "rule": "R6: no selected operation. Coverage indices=[]; basis indices=[]."
+            },
+            {
+              "category": "reference",
+              "code": "missing_selected_operation",
+              "dependent_checks_skipped": false,
+              "path": [
+                "parameters",
+                "obligations",
+                8
+              ],
+              "pointer": "/parameters/obligations/8",
+              "repair": {
+                "destination": null,
+                "mode": "select_operation_source",
+                "path": [
+                  "parameters",
+                  "obligations",
+                  8
+                ],
+                "values": [
+                  "R7"
+                ]
+              },
+              "rule": "R7: no selected operation. Coverage indices=[]; basis indices=[]."
+            },
+            {
+              "category": "reference",
+              "code": "missing_selected_operation",
+              "dependent_checks_skipped": false,
+              "path": [
+                "parameters",
+                "obligations",
+                9
+              ],
+              "pointer": "/parameters/obligations/9",
+              "repair": {
+                "destination": null,
+                "mode": "select_operation_source",
+                "path": [
+                  "parameters",
+                  "obligations",
+                  9
+                ],
+                "values": [
+                  "R8"
+                ]
+              },
+              "rule": "R8: no selected operation. Coverage indices=[]; basis indices=[]."
+            }
+          ],
+          "skipped_checks": [],
+          "total_errors": 8,
+          "truncated": false,
+          "version": "contract-repair-v1"
+        }
+      }
+    ],
+    "requirement_count_in_checkpoint": 0,
+    "candidate_frozen": false,
+    "candidate_sha256": null,
+    "reviews": [],
+    "full_run_started": false,
+    "stage_events_sha256": "f2d323901a89a8a6bd14c991aa8ea362dd215bc3d33b341dac1241f0333c0050"
+  },
+  "accounting": {
+    "stage_before": {
+      "runs": 64,
+      "requests": 428,
+      "input_tokens": 2290670,
+      "output_tokens": 1314138,
+      "occupied_micros": 23482468
+    },
+    "stage_after": {
+      "runs": 65,
+      "requests": 430,
+      "input_tokens": 2299703,
+      "output_tokens": 1325873,
+      "occupied_micros": 23594414
+    },
+    "protected_historical_unknown": {
+      "count": 2,
+      "reserved_micros": 303264
+    }
+  },
+  "old_response_regression": "docs/reports/gate_a_incremental_launch_evidence.json",
+  "replay_script": "docs/audits/gate_a_incremental_plan_replay.py",
+  "launch_review": "docs/reports/gate_a_incremental_launch_review.json"
+}
