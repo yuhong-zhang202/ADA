@@ -271,5 +271,12 @@
   },
   "journal_sha256": "f5837be00ca2312eb29b1e0e18570447f5b99a42926f8a8262c3e060c05a696c",
   "launch_review": "docs/reports/gate_a_plan_link_launch_review.json",
-  "replay_script": "docs/audits/gate_a_plan_link_draft_replay.py"
+  "replay_script": "docs/audits/gate_a_plan_link_draft_replay.py",
+  "diagnostic_report_code_review": {
+    "reviewed_commit": "ecc893daf1519d2c1c863f8ede693fba7b7c3177",
+    "session": "01a21e5c-7db9-77c3-9189-e52c635db947",
+    "source_journal_sha256": "923726730da3c7682348db8e65d2a898ea30a767f0ef6679e0ca283a9307ac7b",
+    "open_findings": [],
+    "scope": "Read-only review of validators, public case, hashes and cost arithmetic. The code reviewer did not rerun the private original-response replay. No formal semantic review."
+  }
 }
