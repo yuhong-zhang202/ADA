@@ -20,6 +20,14 @@ def main():
     correction_rows = source.staged.reference.correction_rows
     if args.missing_plan_links:
         correction_rows = partial(correction_rows, missing_plan_links=True)
+    if args.representation == wire.incremental_drafts.VERSION:
+        from ada.state.incremental_window import CORRECTION_CAP
+        previous = correction_rows
+        def correction_rows(*positional, **kwargs):
+            # Only the independent two-clause run has a smaller correction budget.
+            if positional[2].startswith('two_clauses_40:'):
+                kwargs['correction_cap'] = CORRECTION_CAP
+            return previous(*positional, **kwargs)
     staged = source.staged
     old_input, old_enrich = staged.staged_input, source.enrich
     def context(envelope, profile):

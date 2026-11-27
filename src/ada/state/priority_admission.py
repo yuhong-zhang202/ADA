@@ -192,7 +192,9 @@ def qualification_packet(ledger, *, read_only=False):
     packet={'version':VERSION,'kind':'qualification','run_id':run_id,'candidate':candidate,
         'candidate_sha256':digest(candidate),'materials':_materials(ctx),
         'method':state.get('method_reference'),'event_count':count,'events_sha256':digest(events[:count])}
-    if 'plan_link_successor' in ledger.plan:
+    if 'incremental_successor' in ledger.plan:
+        packet['host_rubric_sha256'] = ledger.plan['priority_policy']['incremental_successor']['qualification_rubric_sha256']
+    elif 'plan_link_successor' in ledger.plan:
         packet['host_rubric_sha256'] = ledger.plan['priority_policy']['plan_link_successor']['qualification_rubric_sha256']
     elif 'source_edges_successor' in ledger.plan:
         packet['host_rubric_sha256'] = ledger.plan['priority_policy']['source_edges_successor']['qualification_rubric_sha256']

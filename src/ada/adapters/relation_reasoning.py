@@ -117,7 +117,7 @@ def build_payload(config, envelope):
         instructions=staged_instructions()
     if s.get(sources.KEY) == sources.POLICY:
         normal = sources.INSTRUCTIONS
-        if s.get(representation.KEY) == representation.SOURCE_EDGES_VERSION:
+        if s.get(representation.KEY) in representation.SOURCE_ROLE_VERSIONS:
             normal = dict(normal)
             normal['relation_plan'] = normal['relation_plan'].replace(
                 '由你选择 operation_ids，必须引用该来源的操作。',

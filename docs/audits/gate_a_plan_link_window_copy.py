@@ -6,6 +6,7 @@ from unittest.mock import patch
 from ada import cli_gate_a_priority as entry
 from ada.adapters.catalog import digest, canonical
 from ada.state import plan_link_window as w, priority_delivery_runtime as runtime, priority_delivery_budget as policy
+from ada.state import incremental_window
 from ada.state.control import Reservation
 from ada.state.readiness_store import ReadinessStore
 from ada.agent.readiness import context
@@ -29,6 +30,7 @@ with closing(entry.ReadOnlyLedger(original)) as ledger:
     with closing(sqlite3.connect(stage/'gate-a-issue30.sqlite')) as backup:ledger.db.backup(backup)
 shutil.copytree(runtime.SELECTION_RUNS_DIRECTORY,runs)
 frozen=entry.load_freeze(root,freeze_path)
+w=incremental_window.latest(frozen)
 review=dict(code_sha256=digest(frozen['code']),reviewed_commit='a'*40,review_rollout_sha256='b'*64,paid_execution=False)
 credential=entry.configuration(policy.QUALIFICATION).credential_ref[4:]
 with ExitStack() as stack:
@@ -40,14 +42,15 @@ with ExitStack() as stack:
     with entry.session(root,stage,freeze_path,runs,execute=True,mutate=True,run_unit=policy.QUALIFICATION) as (ledger,frozen,contexts):
         plan,records,state=runtime._checked(ledger)
         future=policy.future_reservation(plan,records)
-        assert len(contexts)==len(w.PINS)==15 and runtime.snapshot(ledger)['requests']==425
-        assert ledger.plan['limits']['stage']==dict(calls=471,input_tokens=8775138,output_tokens=1866017,cost_micros=41000000)
-        assert state['accounted_micros']==23340772 and future['protected_requests']==46
-        assert state['accounted_micros']+future['protected_micros']==40866436,(state['accounted_micros'],future)
+        assert len(contexts)==len(w.PINS) and runtime.snapshot(ledger)['requests']==w.BASELINE['requests']
+        assert ledger.plan['limits']['stage']=={k:w.POLICY['max_stage_'+suffix] for k,suffix in
+            (('calls','requests'),('input_tokens','input_tokens'),('output_tokens','output_tokens'),('cost_micros','cost_micros'))}
+        assert state['accounted_micros']==w.BASELINE['occupied_micros'] and future['protected_requests']==(7 if w is incremental_window else 46)
+        assert state['accounted_micros']+future['protected_micros']==(25761156 if w is incremental_window else 40866436),(state['accounted_micros'],future)
         historic={key:table_hashes(c['store'].connection) for key,c in contexts.items()}
         assert all(c['store'].connection.execute('pragma query_only').fetchone()[0] for c in contexts.values())
         full=denied(lambda:policy._prerequisites(policy.FULL,state,{'qualification':'a'*64},plan),'plan_link_qualification_only')
-        budget=denied(lambda:policy.check_affordability(state['accounted_micros'],41000001-state['accounted_micros']-future['protected_micros'],future['protected_micros'],plan),'unfunded')
+        budget=denied(lambda:policy.check_affordability(state['accounted_micros'],w.POLICY['max_stage_cost_micros']+1-state['accounted_micros']-future['protected_micros'],future['protected_micros'],plan),'unfunded')
         unknown=denied(lambda:policy.check_unknowns([*runtime.unknowns(ledger),{'id':'copy-only-new-unknown'}]),'new_or_changed_unknown')
         history=runtime.verify_history(ledger)
         sealed=denied(lambda:runtime.request_config(ledger,w.FAILED_QUALIFICATION,w.FAILED_QUALIFICATION+':ada:1'),'historical_run_sealed')

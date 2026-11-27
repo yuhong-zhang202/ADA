@@ -18,7 +18,7 @@ import subprocess
 import sys
 import sqlite3
 from contextlib import closing
-from ada.state import plan_link_window as linked
+from ada.state import plan_link_window as linked, incremental_window as incremental
 from ada.state.readiness_store import ReadOnlyReadinessStore
 from ada.state.priority_delivery_runtime import SELECTION_RUNS_DIRECTORY
 from docs.audits.gate_a_selection_launch_source import SOURCE_EDGES_EXECUTION_FREEZE
@@ -80,16 +80,21 @@ def redacted_trace(packet,events):
                 candidate_sha256=packet['candidate_sha256'],events=rows)
 
 
+def qualification_layer(packet):
+    checksum = packet.get('host_rubric_sha256')
+    return next((layer for layer in (incremental, linked) if checksum == layer.RUBRIC), None)
+
+
 def prepare(materials, packet, task_id, *, previous_report=None, revision_basis=None, include_trace=False):
     if include_trace and previous_report is None:
         raise ValueError('semantic_review_trace_followup_only')
     events=frozen_events(packet)
-    new_case = packet.get('host_rubric_sha256') == linked.RUBRIC
+    new_case = qualification_layer(packet)
     case=(materials/'case.json').read_bytes()
     rubric=(materials/('host-rubric-frozen.json' if new_case else 'host-rubric.json')).read_bytes()
-    if sha256(case).hexdigest() != (linked.CASE_SHA if new_case else CASE_SHA256):
+    if sha256(case).hexdigest() != (new_case.CASE_SHA if new_case else CASE_SHA256):
         raise ValueError('frozen_qualification_case_changed')
-    if sha256(rubric).hexdigest() != (linked.RUBRIC if new_case else RUBRIC_SHA256):
+    if sha256(rubric).hexdigest() != (new_case.RUBRIC if new_case else RUBRIC_SHA256):
         raise ValueError('frozen_qualification_rubric_changed')
     if packet['kind']!='qualification':
         raise ValueError('not_a_qualification_packet')
@@ -288,8 +293,8 @@ def claim_review(packet,task_id,previous_report,revision_basis,actual_input):
     revision=int(previous_report is not None)
     root=Path(__file__).resolve().parents[2]
     # Reuse ADA's read-only source/permission and frozen-candidate binding.
-    freeze_path = (linked.DIRECTORY/'launch/freeze.json'
-        if packet.get('host_rubric_sha256') == linked.RUBRIC else SOURCE_EDGES_EXECUTION_FREEZE)
+    layer = qualification_layer(packet)
+    freeze_path = layer.DIRECTORY/'launch/freeze.json' if layer else SOURCE_EDGES_EXECUTION_FREEZE
     with entry.session(root,shared_stage(root),freeze_path,
             SELECTION_RUNS_DIRECTORY) as (ledger,_,contexts):
         if digest(qualification_packet(ledger,read_only=True))!=digest(packet):
@@ -304,7 +309,8 @@ def claim_review(packet,task_id,previous_report,revision_basis,actual_input):
     if (started['payload']['previous_report_sha256']!=previous_sha
             or started['payload']['revision_basis_sha256']!=digest(revision_basis)):
         raise ValueError('semantic_review_registered_basis_changed')
-    directory=private_directory(linked.DIRECTORY if packet.get('host_rubric_sha256') == linked.RUBRIC else HOST_REVIEW_DIRECTORY)
+    layer = qualification_layer(packet)
+    directory=private_directory(layer.DIRECTORY if layer else HOST_REVIEW_DIRECTORY)
     claim=directory/('semantic-launch-'+digest([packet['run_id'],task_id,revision])+'.json')
     record=dict(run_id=packet['run_id'],task_id=task_id,revision=revision,
         started_event_id=started['id'],packet_sha256=digest(packet),
@@ -353,7 +359,8 @@ def finish_launch(claim,log_path,original_session=None):
 
 
 def require_launch(packet,task_id,revision,actual_input,session_id,journal,native,*,final=True):
-    directory=private_directory(linked.DIRECTORY if packet.get('host_rubric_sha256') == linked.RUBRIC else HOST_REVIEW_DIRECTORY)
+    layer = qualification_layer(packet)
+    directory=private_directory(layer.DIRECTORY if layer else HOST_REVIEW_DIRECTORY)
     path=directory/('semantic-launch-'+digest([packet['run_id'],task_id,revision])+'.json')
     if not path.is_file() or not path.with_suffix('.completed.json').is_file():
         raise ValueError('semantic_review_launch_record_required')

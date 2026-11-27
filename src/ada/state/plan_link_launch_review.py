@@ -8,20 +8,24 @@ import re
 import subprocess
 
 from ada.adapters.catalog import digest
-from ada.state import plan_link_window as window
+from ada.state import plan_link_window as historical_window, incremental_window as incremental
 
 EVIDENCE = 'docs/reports/gate_a_plan_link_launch_evidence.json'
 
 
-def initial_prompt(root, base_tree, target_tree):
+def initial_prompt(root, base_tree, target_tree, window=historical_window):
     from ada.cli_gate_a_priority import selection_review_prompt
     prompt, checksum = selection_review_prompt(root, base_tree, target_tree, source_edges=True)
     prefix = ("Review only the qualification window approved in docs/GATE_A_PLAN_LINK_WINDOW_PROPOSAL.md. "
               "Use read-only tools. Do not open private scoring, previous candidates, provider keys or run a paid model.\n")
+    if window is incremental:
+        prefix = ("Review the two scoped product changes and one fresh qualification approved in "
+                  "docs/GATE_A_INCREMENTAL_QUALIFICATION.md. Inspect source and tests. Read-only tools only. "
+                  "Do not open private scoring, candidates, provider keys or send a paid request.\n")
     return prefix + prompt.replace('source-edges-window diff', 'plan-link qualification diff', 1), checksum
 
 
-def closure_prompt(root, original_tree, final_tree):
+def closure_prompt(root, original_tree, final_tree, window=historical_window):
     diff = subprocess.check_output(['git', '--no-replace-objects', 'diff', '--no-ext-diff', '--no-textconv',
         '--full-index', '--binary', original_tree, final_tree, '--'], cwd=root).decode()
     return (f'复核同一资格启动审查从 {original_tree} 到 {final_tree} 的完整差异及受影响路径。'
@@ -35,8 +39,10 @@ def closure_prompt(root, original_tree, final_tree):
 
 def checked_evidence(root, final_tree, code, freeze):
     from ada.cli_gate_a_priority import read_bytes
+    window = incremental.latest(freeze)
+    evidence_path = incremental.EVIDENCE if window is incremental else EVIDENCE
     trusted = json.loads(subprocess.check_output(
-        ['git', '--no-replace-objects', 'cat-file', 'blob', final_tree + ':' + EVIDENCE], cwd=root))
+        ['git', '--no-replace-objects', 'cat-file', 'blob', final_tree + ':' + evidence_path], cwd=root))
     if trusted['freeze_sha256'] != digest(freeze) or trusted['code_sha256'] != digest(code):
         raise ValueError('plan_link_evidence_freeze_changed')
     files = {}
@@ -66,6 +72,7 @@ def require_review(root, code, freeze):
     from ada.cli_gate_a import git
     from ada.cli_gate_a_priority import read_bytes, verify_selection_review_checkout
     root = Path(root)
+    window = incremental.latest(freeze)
     receipt = json.loads(read_bytes(root / window.LAUNCH_RECEIPT))
     original, final = receipt['reviewed_commit'], receipt['final_reviewed_commit']
     if any(not re.fullmatch(r'[0-9a-f]{40}', oid) for oid in (original, final)):
@@ -98,11 +105,11 @@ def require_review(root, code, freeze):
     prompts = [i['text'].strip() for e in events if e['type'] == 'response_item' and e['payload'].get('role') == 'user'
                for i in e['payload'].get('content', []) if i.get('type') == 'input_text']
     models = [e['payload'].get('model') for e in events if e['type'] == 'turn_context']
-    expected_initial, _ = initial_prompt(root, base_tree, original_tree)
+    expected_initial, _ = initial_prompt(root, base_tree, original_tree, window)
     if (len(meta) != 1 or meta[0].get('source') != {'subagent': 'review'} or meta[0].get('id') != session
             or meta[0].get('cwd') != str(scope.resolve()) or meta[0].get('git', {}).get('commit_hash') != original
             or len(turns) < 2 or not models or any(m != 'gpt-6.1-sol' for m in models)
-            or expected_initial not in prompts or prompts[-1] != closure_prompt(root, original_tree, final_tree)):
+            or expected_initial not in prompts or prompts[-1] != closure_prompt(root, original_tree, final_tree, window)):
         raise PermissionError('plan_link_review_scope_changed')
     initial = json.loads(turns[0]['last_agent_message'])
     final_answer = json.loads(turns[-1]['last_agent_message'])

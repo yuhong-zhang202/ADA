@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 from unittest.mock import patch
 
-from ada.adapters.relation_representation import SOURCE_EDGES_VERSION
+from ada.adapters.relation_representation import SOURCE_EDGES_VERSION, SOURCE_ROLE_VERSIONS
 from docs.audits import gate_a_representation_capacity as representation
 
 
@@ -22,6 +22,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--normal-freeze', type=Path)
+    parser.add_argument('--representation', choices=SOURCE_ROLE_VERSIONS, default=SOURCE_EDGES_VERSION)
     args = parser.parse_args()
     reference = representation.source.staged.reference
     old_invalid = reference.mapping.invalid_candidate
@@ -39,7 +40,7 @@ def main():
         return value, path
 
     argv = ['source-role-capacity', '--output', str(args.output),
-            '--representation', SOURCE_EDGES_VERSION]
+            '--representation', args.representation]
     if args.normal_freeze:
         argv += ['--normal-freeze', str(args.normal_freeze)]
     with patch.object(reference.mapping, 'invalid_candidate', invalid), patch.object(sys, 'argv', argv):

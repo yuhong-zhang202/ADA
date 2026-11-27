@@ -5,12 +5,14 @@ from dataclasses import replace
 import json
 
 from ada.adapters.catalog import canonical, digest
+from ada.adapters import incremental_drafts
 
 KEY = 'relation_representation'
 VERSION = 'shared-context-fields-v1'
 SELECTION_VERSION = 'shared-context-selections-v2'
 SOURCE_EDGES_VERSION = 'shared-context-source-edges-v3'
-SELECTION_VERSIONS = (SELECTION_VERSION, SOURCE_EDGES_VERSION)
+SOURCE_ROLE_VERSIONS = (SOURCE_EDGES_VERSION, incremental_drafts.VERSION)
+SELECTION_VERSIONS = (SELECTION_VERSION, *SOURCE_ROLE_VERSIONS)
 VERSIONS = (VERSION, *SELECTION_VERSIONS)
 ALIASES = {
     'trigger_alternatives_unknowns': 'conditions', 'object_unit_scope': 'scope',
@@ -121,7 +123,7 @@ def selection_schema(schema, envelope):
             raise ValueError('relation_selection_slot_count_changed')
         item = rows['items']; field = ALIASES.get(identity, identity)
         item['properties'].pop(field); item['required'].remove(field)
-    if envelope['state'].get(KEY) == SOURCE_EDGES_VERSION:
+    if envelope['state'].get(KEY) in SOURCE_ROLE_VERSIONS:
         edge = SOURCE_EDGE_FIELDS.get(envelope['state']['phase'])
         if edge:
             container, members, rows, selected = edge
@@ -142,7 +144,7 @@ def output_to_wire(value, envelope):
         return rename_fields(value)
     value = copy.deepcopy(value); domains = selection_domains(envelope)
     edge = (SOURCE_EDGE_FIELDS.get(envelope['state']['phase'])
-            if envelope['state'].get(KEY) == SOURCE_EDGES_VERSION else None)
+            if envelope['state'].get(KEY) in SOURCE_ROLE_VERSIONS else None)
     roles = []
     if edge:
         container, members, rows, selected = edge
@@ -188,6 +190,8 @@ def output_to_wire(value, envelope):
             raise ValueError('relation_representation_alias_collision')
         return result
     result = walk(value)
+    if envelope['state'][KEY] == incremental_drafts.VERSION and envelope['state']['phase'] == 'relation_draft':
+        incremental_drafts.encode(result['parameters'], envelope['state'])
     if edge:
         container, members, rows, selected = edge
         for item, sources in zip(result['parameters'][container][members], roles):
@@ -202,7 +206,7 @@ def output_from_wire(value, envelope):
         return rename_fields(value, REVERSE)
     domains = selection_domains(envelope)
     edge = (SOURCE_EDGE_FIELDS.get(envelope['state']['phase'])
-            if envelope['state'].get(KEY) == SOURCE_EDGES_VERSION else None)
+            if envelope['state'].get(KEY) in SOURCE_ROLE_VERSIONS else None)
     roles = []
     if edge:
         value = copy.deepcopy(value)
@@ -233,6 +237,8 @@ def output_from_wire(value, envelope):
             raise ValueError('relation_representation_alias_collision')
         return result
     result = walk(value)
+    if envelope['state'][KEY] == incremental_drafts.VERSION and envelope['state']['phase'] == 'relation_draft':
+        incremental_drafts.decode(result['parameters'], envelope['state'])
     for key, (identity, slots) in row_slots(envelope).items():
         rows = result['parameters'][key]
         if len(rows) != len(slots) or any(identity in row for row in rows):
@@ -320,6 +326,9 @@ def input_content(envelope):
         return len(json.dumps(text).encode()), len(text.encode())
     a, b = sizes(shared), sizes(plain)
     selected = shared if a[0] < b[0] and a[1] < b[1] else plain
+    state = envelope['state']
+    if state.get(KEY) == incremental_drafts.VERSION and state['phase'] == 'relation_draft':
+        selected['draft_submission'] = incremental_drafts.guidance(envelope)
     return dict(selected, contract=envelope['state']['relation_reasoning'],
                 representation=envelope['state'].get(KEY, VERSION))
 
@@ -332,9 +341,9 @@ def metadata(content):
 def project(payload, schema, envelope):
     content = input_content(envelope)
     payload['messages'][1]['content'] = canonical(content).decode()
-    if content['representation'] == SOURCE_EDGES_VERSION:
+    if content['representation'] in SOURCE_ROLE_VERSIONS:
         payload['messages'][0]['content'] += (
-            '\nWire ' + SOURCE_EDGES_VERSION + ': plain context is literal; shared context replaces exact repeats '
+            '\nWire ' + content['representation'] + ': plain context is literal; shared context replaces exact repeats '
             'with {"$shared":index} into this request\'s shared array of literal, nonrecursive values. '
             'Output aliases (canonical:wire): ' + canonical(ALIASES).decode() +
             '\nWhere declared by the schema, sources/clause_refs/anchors select IDs as ID:true objects; '
@@ -355,7 +364,13 @@ def project(payload, schema, envelope):
             payload['messages'][0]['content'] += (
                 ' parameters.dispositions rows follow the frozen findings; omit their issue_id field. '
                 'Keep parameters.plan_updates.relations[*].ops as required.')
-        return selection_schema(wire_schema(schema), envelope), metadata(content)
+        schema = selection_schema(wire_schema(schema), envelope)
+        if content['representation'] == incremental_drafts.VERSION:
+            phase = envelope['state']['phase']
+            payload['messages'][0]['content'] += incremental_drafts.INSTRUCTIONS.get(phase, '')
+            if phase == 'relation_draft':
+                schema = incremental_drafts.schema(schema, envelope['state'])
+        return schema, metadata(content)
     payload['messages'][0]['content'] += (
         '\nWire representation ' + content['representation'] + ': context_encoding=plain carries the complete context; '
         'context_encoding=shared replaces exact repeated JSON values with {"$shared":index}. '
@@ -398,7 +413,7 @@ def wire_diagnostics(result, receipt, binding, wire_value=None, *, envelope=None
     errors = []
     for error in original.errors:
         path = tuple(ALIASES.get(p, p) for p in error.path)
-        if (envelope is not None and selected_policy['version'] == SOURCE_EDGES_VERSION
+        if (envelope is not None and selected_policy['version'] in SOURCE_ROLE_VERSIONS
                 and envelope['state']['phase'] == 'relation_plan' and not original.truncated
                 and error.rule == 'normal_source_obligation_required'
                 and path == ('parameters', 'obligations')):
@@ -420,9 +435,16 @@ def wire_diagnostics(result, receipt, binding, wire_value=None, *, envelope=None
                         f'{source}: no selected operation. Coverage indices={coverage}; basis indices={basis}.',
                         'reference', RepairTarget(row_path, 'select_operation_source', (source,))))
             continue
+        if (selected_policy['version'] == incremental_drafts.VERSION and envelope is not None
+                and envelope['state']['phase'] == 'relation_draft' and path[:2] == ('parameters', 'requirements')):
+            if len(path) > 3 and path[3] in incremental_drafts.OWNED:
+                errors.append(ContractError(path[:1] + (incremental_drafts.NEW_ROWS,) + path[2:3],
+                    'host_assigned_draft_identity', 'Draft identity and scope are fixed by the request.', 'global'))
+                continue
+            path = path[:1] + (incremental_drafts.NEW_ROWS,) + path[2:]
         target = replace(error.target, path=path) if error.target is not None else None
         if selected_policy['version'] in SELECTION_VERSIONS:
-            if (selected_policy['version'] == SOURCE_EDGES_VERSION and len(error.path) >= 4
+            if (selected_policy['version'] in SOURCE_ROLE_VERSIONS and len(error.path) >= 4
                     and error.path[0] == 'parameters' and (error.path[1], error.path[3]) in {
                         ('source_obligations', 'operation_ids'), ('source_reviews', 'finding_ids')}):
                 errors.append(ContractError(path[:3], 'derived_source_link_host_mismatch',

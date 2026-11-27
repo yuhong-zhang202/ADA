@@ -3,7 +3,7 @@ import json
 import os
 from ada.adapters.cloud import OpenAICompatibleProposalModel, ModelCallError
 from ada.adapters.catalog import canonical, digest
-from ada.adapters.relation_representation import SELECTION_VERSIONS, SOURCE_EDGES_VERSION
+from ada.adapters.relation_representation import SELECTION_VERSIONS, SOURCE_ROLE_VERSIONS
 from ada.domain.readiness import (TOOLS, VERSION, tool_contract, condition_review_check_limit,
                                  COUNTEREXAMPLE_REVIEW_MODES, HOST_DISPOSITION_REVIEW_MODES,
                                  HOST_DISPOSITION_REVIEW_MODE_V2)
@@ -705,7 +705,7 @@ class StageAccountedModel:
         plan=prepare_plan(run_id=self.run_id,parent_request_id=request_id,parent_status=row['status'],
             parent_raw=row['response'],snapshot_sha256=digest(envelope),report=report,
             allow_reference_keys=representation in SELECTION_VERSIONS,
-            allow_source_roles=representation==SOURCE_EDGES_VERSION)
+            allow_source_roles=representation in SOURCE_ROLE_VERSIONS)
         child_id=request_id+':contract:1'
         payload,child_binding=self._repair_binding(original_payload,binding,envelope,plan,child_id)
         def send(*,request_id,payload):

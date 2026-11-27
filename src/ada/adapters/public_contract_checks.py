@@ -305,13 +305,13 @@ def diagnose(wire_value, thin_schema, *, host_validate=None, reference_policy='c
     set_fields = ()
     source_roles = False
     if representation is not None:
-        from ada.adapters.relation_representation import VERSIONS, SELECTION_VERSIONS, SOURCE_EDGES_VERSION, SELECTION_FIELDS, ALIASES
+        from ada.adapters.relation_representation import VERSIONS, SELECTION_VERSIONS, SOURCE_ROLE_VERSIONS, SELECTION_FIELDS, ALIASES
         if representation not in VERSIONS:
             raise ValueError('relation_representation_policy_invalid')
         fields = {ALIASES.get(name, name) for name in fields}
         if representation in SELECTION_VERSIONS:
             set_fields = SELECTION_FIELDS.values()
-        source_roles = representation == SOURCE_EDGES_VERSION
+        source_roles = representation in SOURCE_ROLE_VERSIONS
     errors = _walk(wire_value, thin_schema, reference_fields=fields, set_fields=set_fields, source_roles=source_roles)
     if errors:
         return report_errors(errors, skipped_checks=('complete_host_validation:public_contract_errors',) if host_validate else ())

@@ -64,13 +64,15 @@ def old_freeze():
     return value
 
 
-def verify_materials(record):
+def verify_materials(record, *, definition=None):
+    import sys
+    layer = definition or sys.modules[__name__]
     from ada.cli_gate_a_priority import read_bytes, load_knowledge
     knowledge = record['knowledge']
-    authorized = AUTHORIZATION
+    authorized = layer.AUTHORIZATION
     if (set(record) != {'case_path', 'source_version', 'knowledge'}
-            or hashlib.sha256(read_bytes(record['case_path'])).hexdigest() != CASE_SHA
-            or record['source_version'] != SOURCE or knowledge['corpus_sha256'] != CORPUS
+            or hashlib.sha256(read_bytes(record['case_path'])).hexdigest() != layer.CASE_SHA
+            or record['source_version'] != layer.SOURCE or knowledge['corpus_sha256'] != layer.CORPUS
             or Path(knowledge['grants']).resolve() != Path(authorized['qualification_grants_path'])
             or knowledge['grants_sha256'] != authorized['qualification_grants_sha256']
             or knowledge['enterprise'] != 'gate-a-synthetic' or knowledge['as_of'] != '2026-10-20'
@@ -101,12 +103,14 @@ def verify_approval(root):
 INTERFACE = 'f61aed66204ebd4510a3e267280cfe13bd77e367fd930c1575b33eaa7e9d5003'
 
 
-def validate_bridge_shape(value):
+def validate_bridge_shape(value, pins=None):
+    if pins is None:
+        pins = PINS
     from ada.state.priority_delivery_budget import COMPATIBILITY, _hash
     hashes = {'current_workflow_freeze', 'code_sha256', 'prior_bridge_sha256'}
     if (not isinstance(value, dict) or set(value) != hashes | {'preserved_manifests', 'compatibility'}
             or any(not _hash(value[k]) for k in hashes)
-            or value['preserved_manifests'] != {run: row['manifest_sha256'] for run, row in PINS.items()}
+            or value['preserved_manifests'] != {run: row['manifest_sha256'] for run, row in pins.items()}
             or not isinstance(value['compatibility'], list)
             or [row.get('unit') for row in value['compatibility']] != list(COMPATIBILITY)):
         raise ValueError('plan_link_bridge_invalid')

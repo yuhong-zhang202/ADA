@@ -279,9 +279,9 @@ def diagnose_references(action, state, specification):
             sources.bind_rows(tool,rows,parameters,specification,state['requirements'])
         except ValueError as exc:
             error = ContractError(('parameters', key), 'normal_source_review_invalid', str(exc), 'global')
-            from ada.adapters.relation_representation import KEY, SOURCE_EDGES_VERSION
+            from ada.adapters.relation_representation import KEY, SOURCE_ROLE_VERSIONS
             if (tool == 'plan_relations' and version == ANCHORED
-                    and state['manifest'].get(KEY) == SOURCE_EDGES_VERSION
+                    and state['manifest'].get(KEY) in SOURCE_ROLE_VERSIONS
                     and str(exc) == 'normal_source_obligation_required'):
                 # Role selection cannot repair independent defects in the frozen plan.
                 plan_state = dict(state, manifest={k: v for k, v in state['manifest'].items() if k != sources.KEY})

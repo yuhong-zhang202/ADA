@@ -6,7 +6,7 @@ import json
 
 from ada.adapters.catalog import digest
 from ada.cli_gate_a_priority import load_freeze, read_bytes, write_new
-from ada.state import plan_link_window as window
+from ada.state import plan_link_window as window, incremental_window as incremental
 
 
 def routes(matrix):
@@ -39,6 +39,7 @@ def summarize(root, directory):
         raise ValueError('matrix_audit_requires_assertions')
     freeze = load_freeze(root, directory/'freeze.json')
     reference = json.loads(read_bytes(root/'docs/reports/gate_a_plan_link_window_capacity.json'))['matrices']
+    layer = incremental.latest(freeze)
     result = {}
     for name in ('ordinary', 'roles', 'links'):
         base = read_bytes(window.ORIGINAL_ROOT/'.local/gate-a-plan-link-20261124'/('final-'+name+'.json'), 4194304)
@@ -48,11 +49,16 @@ def summarize(root, directory):
         assert matrix['implementation_unchanged'] is True and matrix['model_api_calls'] == 0
         assert matrix['predeclared_manifest_sha256'] == reference[name]['predeclared_manifest_sha256']
         assert matrix['mandatory_route_capacity_status'] == 'GO_OFFLINE_CAPACITY_ONLY'
-        assert matrix['relation_representation'] == 'shared-context-source-edges-v3'
+        assert matrix['relation_representation'] == (incremental.REPRESENTATION if layer is incremental else 'shared-context-source-edges-v3')
         assert {k:v for k,v in matrix['implementation_sha256'].items() if k.startswith('src/')} == {
             k:v for k,v in freeze['code'].items() if k.startswith('src/')}
         rows = routes(matrix)
-        assert identities(rows) == identities(routes(json.loads(base)))
+        historical = routes(json.loads(base))
+        if layer is incremental:
+            for row in historical:
+                if row['case'].startswith('two_clauses_40') and row['measure_kind'] == 'corrections':
+                    row['input_cap'] = incremental.CORRECTION_CAP
+        assert identities(rows) == identities(historical)
         needed = [row for row in rows if not row.get('expected_contract_stop')]
         stops = [row for row in rows if row.get('expected_contract_stop')]
         assert len(needed) == matrix['required_payload_count'] == 861
@@ -80,7 +86,7 @@ def summarize(root, directory):
         result[name] = dict(sha256=sha256(raw).hexdigest(), shapes=len(needed), expected_stops=len(stops),
                             rejected_extremes=6, supplemental=len(supplemental))
     return dict(code_sha256=digest(freeze['code']), freeze_sha256=digest(freeze), matrices=result,
-                model_api_calls=0, normal_qualification_sha256=window.CASE_SHA, counts_overlap=True)
+                model_api_calls=0, normal_qualification_sha256=layer.CASE_SHA, counts_overlap=True)
 
 
 if __name__ == '__main__':

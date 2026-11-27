@@ -21,7 +21,7 @@ from ada.adapters.cloud import ModelCallError
 from ada.adapters.contract_repair import (CLAIM_KEY, ContractRepairError, build_repair_payload,
     claim_once, prepare_plan, validate_replacement)
 from ada.adapters.relation_representation import (wire_diagnostics, rename_fields, ALIASES, REVERSE, KEY,
-    SELECTION_VERSIONS, SOURCE_EDGES_VERSION, SELECTION_FIELDS, output_to_wire, output_from_wire)
+    SELECTION_VERSIONS, SOURCE_ROLE_VERSIONS, SELECTION_FIELDS, output_to_wire, output_from_wire)
 from ada.adapters.public_contract_checks import diagnose
 from ada.adapters.readiness_model import ReadinessModel, StageAccountedModel
 from ada.adapters.thin_contract import interpret
@@ -155,6 +155,18 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
     representation = KEY in json.loads(binding.fields_json)
     selections = envelope['state'].get(KEY) in SELECTION_VERSIONS
     if representation:
+        from ada.adapters import incremental_drafts as drafts
+        if envelope['state'].get(KEY) == drafts.VERSION and envelope['state']['phase'] == 'relation_draft':
+            # The neutral pressure fixture historically named rows itself. Bind its reference choices
+            # to the host-issued IDs, just as a sender reads the new request's ordered slots.
+            rows = valid['parameters']['requirements']
+            names = dict(zip((r['id'] for r in rows), drafts.slots(envelope['state'])))
+            for row in rows:
+                row['id'] = names[row['id']]
+                row['dependencies'] = [names.get(dep, dep) for dep in row['dependencies']]
+            for mapping_row in valid['parameters']['mappings']:
+                for target in mapping_row['targets']:
+                    target['requirement_id'] = names.get(target['requirement_id'], target['requirement_id'])
         valid = output_to_wire(valid, envelope)
     schema, rid = json.loads(binding.schema_json), binding.request_id
 
@@ -221,7 +233,7 @@ def correction_rows(envelope, knowledge, name, cap, action, host_state, *, profi
         try:
             plan = prepare_plan(run_id='offline-reference-capacity', parent_request_id=rid,
                 parent_status='SETTLED', parent_raw=raw, snapshot_sha256=digest(envelope), report=report,
-                allow_reference_keys=selections, allow_source_roles=envelope['state'].get(KEY) == SOURCE_EDGES_VERSION)
+                allow_reference_keys=selections, allow_source_roles=envelope['state'].get(KEY) in SOURCE_ROLE_VERSIONS)
         except ContractRepairError as error:
             expected_stop = (action['tool'] == 'critique_relations'
                 and profile['id'] in {'one_anchor_one_target', 'eight_anchors'}

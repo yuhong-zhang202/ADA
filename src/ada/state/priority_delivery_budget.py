@@ -21,6 +21,7 @@ from ada.state.representation_successor_budget import (
 
 from ada.state.selection_successor_budget import SELECTION_SUCCESSOR, SELECTION_RETIRED_QUALIFICATION
 from ada.state import plan_link_window as plan_link
+from ada.state import incremental_window as incremental
 from ada.state.source_edges_successor_budget import SOURCE_EDGES_SUCCESSOR, SOURCE_EDGES_RETIRED_QUALIFICATION
 
 VERSION = 'gate-a-stage-plan-v30-priority-delivery'
@@ -106,7 +107,7 @@ def check_unknowns(rows):
 
 
 def amount(cap):
-    if type(cap) is not int or cap not in {20000,BOUND_CORRECTION_CAP,100000,120000,160000,CORRECTION_CAP,REFERENCE_CORRECTION_CAP}:
+    if type(cap) is not int or cap not in {20000,BOUND_CORRECTION_CAP,100000,120000,160000,incremental.CORRECTION_CAP,CORRECTION_CAP,REFERENCE_CORRECTION_CAP}:
         raise ValueError('priority_input_cap_invalid')
     return {'input_tokens':cap,'output_tokens':OUTPUT,'cost_micros':cap*2+OUTPUT*8}
 
@@ -186,6 +187,12 @@ def _plan(plan):
         expected[plan_link.WINDOW] = plan_link.POLICY
         for key in ('max_stage_input_tokens', 'max_stage_output_tokens'):
             expected[key] = plan_link.POLICY[key]
+    if incremental.WINDOW in plan:
+        if plan.get(plan_link.WINDOW) != plan_link.POLICY:
+            raise ValueError('incremental_predecessor_required')
+        expected[incremental.WINDOW] = incremental.POLICY
+        for key in ('max_stage_input_tokens', 'max_stage_output_tokens'):
+            expected[key] = incremental.POLICY[key]
     if plan!=expected:
         raise ValueError('priority_proposal_changed_or_unapproved')
 
@@ -228,6 +235,8 @@ def correction_cap(plan):
 
 
 def _schedule(unit, plan):
+    if unit == incremental.RETIRED and plan.get(incremental.WINDOW) == incremental.POLICY:
+        return STAGING_SCHEDULES[QUALIFICATION][:3]
     if unit == plan_link.RETIRED and plan.get(plan_link.WINDOW) == plan_link.POLICY:
         return STAGING_SCHEDULES[QUALIFICATION][:1]
     if unit == SOURCE_EDGES_RETIRED_QUALIFICATION and source_edges_successor(plan):
@@ -266,6 +275,8 @@ def request_caps(unit, ordinary_index, *, kind='ordinary', role='ada', owner_req
         if not special and (unit not in {QUALIFICATION,FULL} or not 1<=ordinary_index<=len(schedule)):
             raise ValueError('priority_correction_not_available')
         cap=BOUND_CORRECTION_CAP if special else correction_cap(plan)
+        if unit == QUALIFICATION and plan and incremental.WINDOW in plan:
+            cap = incremental.CORRECTION_CAP
     elif kind=='ordinary':
         if ordinary_index>=len(schedule):
             raise ValueError('priority_ordinary_slot_exhausted')
@@ -298,7 +309,8 @@ def validate_sequence(plan, runs, *, unknowns=None):
              +((REPRESENTATION_RETIRED_QUALIFICATION,) if representation_successor(plan) else ())
              +((SELECTION_RETIRED_QUALIFICATION,) if selection_successor(plan) else ())
              +((SOURCE_EDGES_RETIRED_QUALIFICATION,) if source_edges_successor(plan) else ())
-             +((plan_link.RETIRED,) if plan_link.WINDOW in plan else ()))
+             +((plan_link.RETIRED,) if plan_link.WINDOW in plan else ())
+             +((incremental.RETIRED,) if incremental.WINDOW in plan else ()))
     if not isinstance(runs,list) or len(runs)>len(allowed):
         raise ValueError('priority_runs_invalid')
     units=set(); run_ids=set(); request_ids=set(); summaries={}; occupied=0
@@ -347,6 +359,13 @@ def validate_sequence(plan, runs, *, unknowns=None):
                 or rows[0].get('error') != 'host_contract_rejected'
                 or rows[0].get('repair_eligible') is not False):
             raise ValueError('priority_source_edges_retired_qualification_changed')
+        if unit == incremental.RETIRED:
+            if (run_id != incremental.FAILED_QUALIFICATION or len(rows) != 3
+                    or any(row.get('status') != 'SETTLED' or row.get('kind') != 'ordinary'
+                           or row.get('role') != 'ada' for row in rows)
+                    or [row.get('error') for row in rows] != [None, None, 'host_contract_rejected']
+                    or rows[-1].get('repair_eligible') is not False):
+                raise ValueError('incremental_retired_qualification_changed')
         if unit == plan_link.RETIRED and (
                 run_id != plan_link.FAILED_QUALIFICATION or len(rows) != 1
                 or not isinstance(rows[0], dict) or rows[0].get('status') != 'SETTLED'
@@ -418,13 +437,16 @@ def future_reservation(plan, runs):
     correction slots remain protected; settlement savings do not create slots.
     """
     state=validate_sequence(plan,runs);cost=0;calls=0;inputs=0
-    for unit in UNITS:
+    units = (QUALIFICATION,) if incremental.WINDOW in plan else UNITS
+    for unit in units:
         used=state['units'].get(unit,{'ordinary':0,'corrections':0})
         caps=_schedule(unit,plan)[used['ordinary']:]
         cost+=sum(amount(c)['cost_micros'] for c in caps);calls+=len(caps);inputs+=sum(caps)
         if used['corrections']==0:
             cap=(BOUND_CORRECTION_CAP if bound_recovery(plan) and unit==COMPATIBILITY[3]
                  else correction_cap(plan) if unit in {QUALIFICATION,FULL} else None)
+            if unit == QUALIFICATION and incremental.WINDOW in plan:
+                cap = incremental.CORRECTION_CAP
             if cap is not None:cost+=amount(cap)['cost_micros'];calls+=1;inputs+=cap
     return {'protected_micros':cost,'protected_requests':calls,
             'protected_input_tokens':inputs,'protected_output_tokens':calls*OUTPUT}
@@ -436,6 +458,8 @@ def check_affordability(accounted_micros, request_reservation_micros, protected_
         _integer(value,name)
     total=accounted_micros+request_reservation_micros+protected_micros
     ceiling=STAGING_SUCCESSOR['max_stage_cost_micros'] if staging_successor(plan) else BUDGET
+    if plan and incremental.WINDOW in plan:
+        ceiling = min(incremental.POLICY['max_stage_cost_micros'], ceiling - incremental.PROTECTED_FULL_MICROS)
     if total>ceiling:raise ValueError('priority_complete_future_route_unfunded')
     return total
 
@@ -457,6 +481,10 @@ def validate_ledger_totals(plan, runs, current_totals):
 
 
 def _prerequisites(unit, state, admissions, plan=None):
+    if plan and incremental.WINDOW in plan:
+        retired = state['units'].get(incremental.RETIRED)
+        if not retired or retired['failed'] != [incremental.FAILED_QUALIFICATION + ':ada:2']:
+            raise ValueError('incremental_predecessor_required')
     if plan and plan_link.WINDOW in plan:
         if unit != QUALIFICATION:
             raise ValueError('plan_link_qualification_only')
@@ -559,7 +587,8 @@ def assess_admission(plan, runs, *, unit, run_id, request_id, role='ada', kind='
     after=validate_sequence(plan,staged,unknowns=unknowns)
     protected=future_reservation(plan,staged)
     total=check_affordability(state['accounted_micros'],caps['cost_micros'],protected['protected_micros'],plan)
-    request_limit=(plan_link.POLICY['max_stage_requests'] if plan_link.WINDOW in plan
+    request_limit=(incremental.POLICY['max_stage_requests'] if incremental.WINDOW in plan
+                   else plan_link.POLICY['max_stage_requests'] if plan_link.WINDOW in plan
                    else SOURCE_EDGES_SUCCESSOR['max_stage_requests'] if source_edges_successor(plan)
                    else SELECTION_SUCCESSOR['max_stage_requests'] if selection_successor(plan)
                    else REPRESENTATION_SUCCESSOR['max_stage_requests'] if representation_successor(plan)
@@ -568,7 +597,8 @@ def assess_admission(plan, runs, *, unit, run_id, request_id, role='ada', kind='
                    else MAPPING_SUCCESSOR['max_stage_requests'] if mapping_successor(plan)
                    else AUDIT_SUCCESSOR['max_stage_requests'] if audit_successor(plan)
                    else BOUND_RECOVERY['max_stage_requests'] if bound_recovery(plan) else 444)
-    run_limit=(plan_link.POLICY['max_stage_runs'] if plan_link.WINDOW in plan
+    run_limit=(incremental.POLICY['max_stage_runs'] if incremental.WINDOW in plan
+                   else plan_link.POLICY['max_stage_runs'] if plan_link.WINDOW in plan
                    else SOURCE_EDGES_SUCCESSOR['max_stage_runs'] if source_edges_successor(plan)
                    else SELECTION_SUCCESSOR['max_stage_runs'] if selection_successor(plan)
                    else REPRESENTATION_SUCCESSOR['max_stage_runs'] if representation_successor(plan)
