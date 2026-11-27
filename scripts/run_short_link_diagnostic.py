@@ -125,7 +125,16 @@ def execute(ledger, auth, transport):
         if not ((child and child['status']=='SETTLED') or (report and isinstance(exc,ContractRepairError)) or parent['error']
                 or (report and isinstance(exc,ModelCallError) and exc.category=='contract_repair_tool_not_supported')):
             raise
-        plan=dict(accepted=False,error=str(exc),diagnostics=[e['payload']['report'] for e in report])
+        # Replaying a rejected child returns a generic no-resend sentinel. The
+        # first terminal event holds the diagnosis for that exact frozen plan.
+        session = auth.store.load().get(SESSION_KEY, {})
+        stops = [e['payload']['code'] for e in auth.store.events()
+                 if e['kind']=='contract_repair_stopped' and e['payload'].get('terminal') is True
+                 and e['payload'].get('plan_sha256')==session.get('plan',{}).get('plan_sha256')
+                 and e['payload'].get('parent_request_id')==prefix+'ada:0'
+                 and e['payload'].get('repair_request_id')==prefix+'ada:0:contract:1']
+        plan=dict(accepted=False,error=stops[0] if stops else str(exc),
+                  diagnostics=[e['payload']['report'] for e in report])
 
     def propose(index,env):
         suffix='ada:'+str(index);rid=prefix+suffix

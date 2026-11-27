@@ -26,7 +26,7 @@ def rejected(operation):
     raise AssertionError('unexpected_permission')
 
 
-def replay():
+def replay(*, rejected_correction=False):
     with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
         directory=Path(tmp); stage=directory/'stage';stage.mkdir()
         origin=runtime.SELECTION_LEDGER_PATH.parent
@@ -37,7 +37,7 @@ def replay():
             ro.db.backup(backup)
         source,knowledge=trial.materials(paid.review.DIRECTORY)
         review={'reviewed_commit':'a'*40,'base':budget.BASE,'review_session':'copy-only','review_rollout_sha256':'b'*64}
-        fake=SoftwareReplies(source)
+        fake=SoftwareReplies(source, omit_link=rejected_correction)
         original_adapter=trial.adapter
         def adapter(k,state,cap,transport):
             m=original_adapter(k,state,cap,transport)
@@ -68,7 +68,9 @@ def replay():
         with ledger.sender_guard():
             mismatched=rejected(lambda:ledger.reserve(store.run_id+':ada:0',store.run_id,'requirements','ada','c'*64,amount))
         result=paid.execute(ledger,auth,fake)
-        assert result['planning']['accepted'] and all(d['accepted'] for d in result['drafts'])
+        assert result['planning']['accepted'] is not rejected_correction and all(d['accepted'] for d in result['drafts'])
+        if rejected_correction:
+            assert result['planning']['error']=='plan_link_patch_rule_set_changed'
         assert len(fake.calls)==4
         usage=ledger.usage()
         again=paid.execute(ledger,auth,fake)
@@ -87,10 +89,10 @@ def replay():
             'diagnostic_historical_run_sealed','stage_run_limit','priority_historical_content_changed')
         assert runtime.snapshot(ro)==before
         return dict(classification='software_copy_only',qwen_calls=0,original_unchanged=True,absolute_run_cap=66,
-                    exact_replay_without_resend=True,source_and_slot_checks=[mismatched,fifth,old,extra,history],
+                    exact_replay_without_resend=True,simulated_correction_accepted=not rejected_correction,source_and_slot_checks=[mismatched,fifth,old,extra,history],
                     max_new_cost_micros=1073536,stage_before={k:before[k] for k in budget.BASELINE},
                     simulated_new_requests=len(fake.calls),original_two_unknowns_retained=True)
 
 
 if __name__=='__main__':
-    print(json.dumps(replay(),ensure_ascii=False,indent=2))
+    print(json.dumps({'accepted':replay(),'rejected':replay(rejected_correction=True)},ensure_ascii=False,indent=2))

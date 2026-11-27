@@ -136,29 +136,64 @@
     "business_assessment": "unmeasured"
   },
   "original_ledger_copy": {
-    "classification": "software_copy_only",
-    "qwen_calls": 0,
-    "original_unchanged": true,
-    "absolute_run_cap": 66,
-    "exact_replay_without_resend": true,
-    "source_and_slot_checks": [
-      "diagnostic_bounded_projection_required",
-      "diagnostic_four_slots_only",
-      "diagnostic_historical_run_sealed",
-      "stage_run_limit",
-      "priority_historical_content_changed"
-    ],
-    "max_new_cost_micros": 1073536,
-    "stage_before": {
-      "runs": 65,
-      "requests": 430,
-      "input_tokens": 2299703,
-      "output_tokens": 1325873,
-      "occupied_micros": 23594414,
-      "plan_sha256": "a23a872d9951c458a3ea13d85064870e0db0aea0f53fcb9460af53654f19dc1f",
-      "ledger_fingerprint": "2da0af30ef96c5434e2ea3ee27111f00e6d83ad659b70ca8da39a1c119116399"
+    "accepted": {
+      "classification": "software_copy_only",
+      "qwen_calls": 0,
+      "original_unchanged": true,
+      "absolute_run_cap": 66,
+      "exact_replay_without_resend": true,
+      "simulated_correction_accepted": true,
+      "source_and_slot_checks": [
+        "diagnostic_bounded_projection_required",
+        "diagnostic_four_slots_only",
+        "diagnostic_historical_run_sealed",
+        "stage_run_limit",
+        "priority_historical_content_changed"
+      ],
+      "max_new_cost_micros": 1073536,
+      "stage_before": {
+        "runs": 65,
+        "requests": 430,
+        "input_tokens": 2299703,
+        "output_tokens": 1325873,
+        "occupied_micros": 23594414,
+        "plan_sha256": "a23a872d9951c458a3ea13d85064870e0db0aea0f53fcb9460af53654f19dc1f",
+        "ledger_fingerprint": "2da0af30ef96c5434e2ea3ee27111f00e6d83ad659b70ca8da39a1c119116399"
+      },
+      "simulated_new_requests": 4,
+      "original_two_unknowns_retained": true
     },
-    "simulated_new_requests": 4,
-    "original_two_unknowns_retained": true
+    "rejected": {
+      "classification": "software_copy_only",
+      "qwen_calls": 0,
+      "original_unchanged": true,
+      "absolute_run_cap": 66,
+      "exact_replay_without_resend": true,
+      "simulated_correction_accepted": false,
+      "source_and_slot_checks": [
+        "diagnostic_bounded_projection_required",
+        "diagnostic_four_slots_only",
+        "diagnostic_historical_run_sealed",
+        "stage_run_limit",
+        "priority_historical_content_changed"
+      ],
+      "max_new_cost_micros": 1073536,
+      "stage_before": {
+        "runs": 65,
+        "requests": 430,
+        "input_tokens": 2299703,
+        "output_tokens": 1325873,
+        "occupied_micros": 23594414,
+        "plan_sha256": "a23a872d9951c458a3ea13d85064870e0db0aea0f53fcb9460af53654f19dc1f",
+        "ledger_fingerprint": "2da0af30ef96c5434e2ea3ee27111f00e6d83ad659b70ca8da39a1c119116399"
+      },
+      "simulated_new_requests": 4,
+      "original_two_unknowns_retained": true
+    }
+  },
+  "review_fix": {
+    "initial_reviewed_commit": "2feb785ed65a7a5694b9973807b128f2558ce87d",
+    "finding": "规划纠错被拒时，重新读取应返回首次拒绝的原因。",
+    "resolution": "从绑定原请求的终止记录恢复原因。在原账本副本上覆盖接受和拒绝两种情况，重读结果完全相同。"
   }
 }
