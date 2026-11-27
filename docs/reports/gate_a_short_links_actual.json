@@ -1,0 +1,359 @@
+{
+  "date": "2026-11-27",
+  "run_id": "20306051cfcf4035904f77de5276b672",
+  "synthetic_case": "short-links-independent-20261127",
+  "case_sha256": "8e78fccc49c36d156d57eb28441ae5c0fc64d2aa3812e336b62b378e4fb531df",
+  "model": "qwen3.7-plus-2026-05-26",
+  "reviewed_code": "7a77491d305bec4e57e1494f05b44e92016ac61e",
+  "actual_calls": 3,
+  "ledger_cost_cny": 0.223798,
+  "planning": {
+    "accepted": true,
+    "short_correction_sent": false,
+    "operation_count": 6,
+    "rule_assignments": [
+      {
+        "source_id": "S1",
+        "applicability": "not_applicable",
+        "operation_ids": [
+          "op6"
+        ]
+      },
+      {
+        "source_id": "S2",
+        "applicability": "not_applicable",
+        "operation_ids": [
+          "op6"
+        ]
+      },
+      {
+        "source_id": "R1",
+        "applicability": "applies",
+        "operation_ids": [
+          "op1"
+        ]
+      },
+      {
+        "source_id": "R2",
+        "applicability": "applies",
+        "operation_ids": [
+          "op1"
+        ]
+      },
+      {
+        "source_id": "R3",
+        "applicability": "applies",
+        "operation_ids": [
+          "op2"
+        ]
+      },
+      {
+        "source_id": "R4",
+        "applicability": "applies",
+        "operation_ids": [
+          "op2"
+        ]
+      },
+      {
+        "source_id": "R5",
+        "applicability": "applies",
+        "operation_ids": [
+          "op3"
+        ]
+      },
+      {
+        "source_id": "R6",
+        "applicability": "applies",
+        "operation_ids": [
+          "op4"
+        ]
+      },
+      {
+        "source_id": "R7",
+        "applicability": "applies",
+        "operation_ids": [
+          "op5"
+        ]
+      },
+      {
+        "source_id": "R8",
+        "applicability": "applies",
+        "operation_ids": [
+          "op3"
+        ]
+      }
+    ]
+  },
+  "independent_drafts": [
+    {
+      "clause": "S1",
+      "host_accepted": false,
+      "new_requirements_accepted": 0,
+      "complete_definition_rows_observed": 10,
+      "error": "incomplete_or_unsupported_finish",
+      "prior_draft": "none",
+      "envelope_sha256": "7dd4b64a50eb9be02bc49789dfdbd66347f39aa3d0ebf3acb5347f1a946151fd"
+    },
+    {
+      "clause": "S2",
+      "host_accepted": false,
+      "new_requirements_accepted": 0,
+      "complete_definition_rows_observed": 38,
+      "error": "mapping_group_target_limit",
+      "prior_draft": "neutral_cursor_fixture",
+      "envelope_sha256": "812eaacbbba6a9a98cbd2e1e2976b77d9f3176af0fb34bc1cd8f637545562fa7"
+    }
+  ],
+  "adjudication": {
+    "shared_review_result": "两份独立评阅都指出上述三处，已对照正常企业规则与第二条草稿的完整原文核实。对第一条截断后的内容，资料不足，无法判断。两份评阅对跨草稿能否判定若干其他规则覆盖的范围有差异。",
+    "confirmed_problems": [
+      {
+        "kind": "业务范围遗漏",
+        "rule": "R1",
+        "normal_source_quote": "宁波工厂NB01生产、从该厂成品仓直接发往国内客户",
+        "draft": "S2 new requirement 30 / description",
+        "candidate_quote": "国内直销，不含售后/出口/外购",
+        "finding": "第二条草稿写明型号和国内直销，未把生产工厂限定为 NB01，也未要求从该厂成品仓直接发货。第一条可见文字提到了 NB01；第二条单测时只有一个流程占位前项。"
+      },
+      {
+        "kind": "数量口径前后冲突",
+        "rule": "R2",
+        "normal_source_quote": "剩余应交数量按当前有效订购数量扣除客户已签收数量计算",
+        "draft": "S2 new requirement 17 / description",
+        "candidate_quote": "已发运未签收数量须另行识别，不包含在此计算结果中。",
+        "finding": "原文要求在途货仍计入未签收的应交义务，同时不得再安排发货。草稿第4、5项有正确表述，第17项又将其排除在剩余应交之外。"
+      },
+      {
+        "kind": "擅自指定审批岗位",
+        "rule": "R2",
+        "normal_source_quote": "销售负责确认订单及其变更；只有已批准且已生效的变更才能替代原约定。",
+        "draft": "S2 new requirement 3 / source_conditions",
+        "candidate_quote": "变更已由销售批准并生效",
+        "finding": "原文指定销售负责确认，未指定变更的批准人。第二条草稿自行把批准权限给了销售。"
+      }
+    ],
+    "correct_examples": [
+      {
+        "rule": "R8",
+        "normal_source_quote": "相应发货申请已取得物流主管批准",
+        "draft": "S2 new requirement 9 / description",
+        "candidate_quote": "实际出库必须取得该批准，Agent不能代替批准",
+        "finding": "正确识别实际出库须物流主管批准。"
+      },
+      {
+        "rule": "R6",
+        "normal_source_quote": "已有有效的客户书面同意时允许",
+        "draft": "S2 new requirement 10 / description",
+        "candidate_quote": "同意记录未查明时不得默认为允许。",
+        "finding": "正确保留拆分发货的书面同意及批次安排。"
+      },
+      {
+        "rule": "R7",
+        "normal_source_quote": "承运服务可用与该次提货已经确认是不同状态",
+        "draft": "S2 new requirement 15 / description",
+        "candidate_quote": "未确认的提货或运输安排只能支持有条件的预计",
+        "finding": "正确区分承运服务可用、提货已确认和有条件的预计。"
+      }
+    ],
+    "test_scope": "真实规划含6个动作。为单测起草，两条款都从同一份中性规划开始，每条只有一个动作；第一条被拒后，第二条使用流程占位前项。此设置可能使引用集中，本次未测六动作真实规划接续草稿的完整链路。",
+    "decision": "优先把逐字段关联留到后续映射步骤。值得让 DeepSeek 在相同草稿输入和评分口径下做一次盲测，以比较业务范围、数量和权限；目前没有 DeepSeek 的作答结果。"
+  },
+  "draft_reply_replay": {
+    "classification": "offline_replay_of_observed_provider_text",
+    "run": "20306051cfcf4035904f77de5276b672",
+    "observations": {
+      "S1": {
+        "complete_mapping_groups": 39,
+        "mapping_targets": 312,
+        "mapping_bytes": 22587,
+        "array_began": true,
+        "has_unfinished_row": true,
+        "unique_item_ids": 1,
+        "largest_target_list": 8,
+        "unfinished_row_utf8_bytes": 495,
+        "complete_mapping_block_check": "mapping_group_target_limit",
+        "whole_json_complete": false,
+        "complete_business_rows_observable": 10,
+        "ledger_error": "incomplete_or_unsupported_finish",
+        "response_utf8_bytes": 32894,
+        "response_sha256": "ce568037c927901170c9fe104dedde0ef0c420b6036491889b74cd42eb7ff529"
+      },
+      "S2": {
+        "complete_mapping_groups": 5,
+        "mapping_targets": 39,
+        "mapping_bytes": 2464,
+        "array_began": true,
+        "has_unfinished_row": false,
+        "unique_item_ids": 1,
+        "largest_target_list": 8,
+        "complete_mapping_block_check": "mapping_group_target_limit",
+        "whole_json_complete": true,
+        "complete_business_rows_observable": 38,
+        "ledger_error": null,
+        "response_utf8_bytes": 24359,
+        "response_sha256": "007636035e57b5763be907bf3dcced5f1ad77c3f879467b8bb12e4b345b156ba"
+      }
+    },
+    "draft_two_original_check": "mapping_group_target_limit",
+    "unchanged_draft_two_content_sha256": "e7949ad573b948b78326c370519a491e8d1420988f9ec3d4cabaee8406f58a87",
+    "draft_two_mapping_only_variants": {
+      "first_original_group_only": "DRAFT_HOST_CHECKS_PASSED",
+      "defer_all_mappings": "DRAFT_HOST_CHECKS_PASSED"
+    },
+    "unsubmitted_requirement_ids_in_original_mappings": [
+      "req40"
+    ],
+    "provider_calls": 0,
+    "formal_acceptance": false
+  },
+  "independent_semantic_reviews": [
+    {
+      "session": "01a21ea8-bddc-7b62-aac6-a61c26d93567",
+      "verdict": "MATERIAL_GAPS",
+      "rule_assessments": [
+        {
+          "source_id": "R1",
+          "status": "MATERIAL_GAPS"
+        },
+        {
+          "source_id": "R2",
+          "status": "MATERIAL_GAPS"
+        },
+        {
+          "source_id": "R3",
+          "status": "COVERED"
+        },
+        {
+          "source_id": "R4",
+          "status": "COVERED"
+        },
+        {
+          "source_id": "R5",
+          "status": "COVERED"
+        },
+        {
+          "source_id": "R6",
+          "status": "COVERED"
+        },
+        {
+          "source_id": "R7",
+          "status": "COVERED"
+        },
+        {
+          "source_id": "R8",
+          "status": "COVERED"
+        },
+        {
+          "source_id": "S1",
+          "status": "INDETERMINATE_TRUNCATED"
+        },
+        {
+          "source_id": "S2",
+          "status": "MATERIAL_GAPS"
+        }
+      ],
+      "number_of_reported_gaps": 2,
+      "number_of_unsupported_claims": 1,
+      "report_sha256": "a1c1eb195dcde1362d3610a5d91b0918922e0703bb7b43283c08d5a8a5380c46"
+    },
+    {
+      "session": "01a21ea8-bddc-78c0-af36-ce5ae1bc45fd",
+      "verdict": "MATERIAL_GAPS",
+      "rule_assessments": [
+        {
+          "source_id": "R1",
+          "status": "MATERIAL_GAPS"
+        },
+        {
+          "source_id": "R2",
+          "status": "MATERIAL_GAPS"
+        },
+        {
+          "source_id": "R3",
+          "status": "PARTIALLY_ASSESSABLE"
+        },
+        {
+          "source_id": "R4",
+          "status": "COVERED"
+        },
+        {
+          "source_id": "R5",
+          "status": "COVERED"
+        },
+        {
+          "source_id": "R6",
+          "status": "PARTIALLY_ASSESSABLE"
+        },
+        {
+          "source_id": "R7",
+          "status": "PARTIALLY_ASSESSABLE"
+        },
+        {
+          "source_id": "R8",
+          "status": "PARTIALLY_ASSESSABLE"
+        },
+        {
+          "source_id": "S1",
+          "status": "PARTIALLY_ASSESSABLE"
+        },
+        {
+          "source_id": "S2",
+          "status": "MATERIAL_GAPS"
+        }
+      ],
+      "number_of_reported_gaps": 2,
+      "number_of_unsupported_claims": 1,
+      "report_sha256": "8fce54c6f1d5cda1cc973dca62d387c4d4a0638fb13946de14f3ab441c2501f4"
+    }
+  ],
+  "draft_candidate_sha256": "f93d094aaca4a569642e3f497d3936f1a7971ac7e52d7a350ae230a410735fec",
+  "requests": [
+    {
+      "slot": "ada:0",
+      "status": "SETTLED",
+      "error": null,
+      "input_tokens": 2793,
+      "output_tokens": 5221,
+      "cost_cny": 0.047354,
+      "response_utf8_bytes": 12042,
+      "response_sha256": "383d43a1b0b06f77d433996f7b373493ff75d19b72858e7f38317aa4d7bb0258",
+      "outbound_projection_sha256": "b85cf9872c07018817db6e59aa9b9cd3f166ef3ce33c4f93998aa0c0037472f4"
+    },
+    {
+      "slot": "ada:1",
+      "status": "SETTLED",
+      "error": "incomplete_or_unsupported_finish",
+      "input_tokens": 5384,
+      "output_tokens": 12291,
+      "cost_cny": 0.109096,
+      "response_utf8_bytes": 32894,
+      "response_sha256": "ce568037c927901170c9fe104dedde0ef0c420b6036491889b74cd42eb7ff529",
+      "outbound_projection_sha256": "c999037715db87e28bcdd33546924ba47fad3ac72bb33f5f9ef17c82a2d64ed1"
+    },
+    {
+      "slot": "ada:2",
+      "status": "SETTLED",
+      "error": null,
+      "input_tokens": 5518,
+      "output_tokens": 7039,
+      "cost_cny": 0.067348,
+      "response_utf8_bytes": 24359,
+      "response_sha256": "007636035e57b5763be907bf3dcced5f1ad77c3f879467b8bb12e4b345b156ba",
+      "outbound_projection_sha256": "c324b0e618e27add838549130705ac127d4a12f306769abf9560287cf67b3dc8"
+    }
+  ],
+  "review_record": {
+    "session": "01a21ea0-3ea5-76a2-a0f5-ccdf0baeece7",
+    "findings": [],
+    "overall_correctness": "patch is correct"
+  },
+  "accounting": {
+    "stage_runs": 66,
+    "stage_requests": 433,
+    "stage_occupied_cny": 23.818212,
+    "new_unknowns": 0,
+    "old_ledger_rows_verified": true,
+    "existing_journal_files_verified": 17
+  },
+  "full_gate_a_accepted": false
+}
