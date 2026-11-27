@@ -53,7 +53,8 @@ with ExitStack() as stack:
         budget=denied(lambda:policy.check_affordability(state['accounted_micros'],w.POLICY['max_stage_cost_micros']+1-state['accounted_micros']-future['protected_micros'],future['protected_micros'],plan),'unfunded')
         unknown=denied(lambda:policy.check_unknowns([*runtime.unknowns(ledger),{'id':'copy-only-new-unknown'}]),'new_or_changed_unknown')
         history=runtime.verify_history(ledger)
-        sealed=denied(lambda:runtime.request_config(ledger,w.FAILED_QUALIFICATION,w.FAILED_QUALIFICATION+':ada:1'),'historical_run_sealed')
+        attempt = w.FAILED_QUALIFICATION + (':ada:3' if w is incremental_window else ':ada:1')
+        sealed=denied(lambda:runtime.request_config(ledger,w.FAILED_QUALIFICATION,attempt),'historical_run_sealed')
         source,knowledge,case=entry.materials(frozen,policy.QUALIFICATION)
         manifest=entry.manifest_for(ledger,frozen,policy.QUALIFICATION,source,knowledge,case)
         s={'manifest':manifest,'source_version':source.version,'phase':'requirement_analysis','requirements':[],
