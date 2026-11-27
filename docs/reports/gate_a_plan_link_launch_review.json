@@ -1,0 +1,16 @@
+{
+  "reviewed_commit": "f31adcff484646247da2353cfaa066c6eeec425f",
+  "final_reviewed_commit": "8be6de390477a6d7cd97c5a531f277ee3d1b345d",
+  "review_session_id": "01a21e4d-8639-7ff3-bb40-d9b4bf48c5ab",
+  "review_rollout_path": "2026/11/27/rollout-2026-11-27T19-38-46-01a21e4d-8639-7ff3-bb40-d9b4bf48c5ab.jsonl",
+  "review_rollout_sha256": "9446f282bb92a9a20aef4a4b813ba790741d536aa835cb882f962d0e1905ef6e",
+  "first_findings": [],
+  "final_dispositions": [],
+  "artifact_readback": {
+    "capacity_sha256": "79da5c1a0135377819094077623b19956846ba7aa781e25f9c622889bbfdb3b3",
+    "copy_sha256": "6922cb55b8a4b2361a189bee013773049038def19308b779c5f1c60611694693"
+  },
+  "decision": "READY",
+  "status": "QUALIFICATION_LAUNCH_REVIEW_ONLY",
+  "gate_a_pass": false
+}
