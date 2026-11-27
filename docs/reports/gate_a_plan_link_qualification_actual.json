@@ -1,0 +1,275 @@
+{
+  "status": "STOPPED_DURING_SECOND_CLAUSE_DRAFT",
+  "local_date": "2026-11-27",
+  "run_id": "7477639597f140c985954be9095d2d5a",
+  "model": "qwen3.7-plus-2026-05-26",
+  "qualification_case": "plan-link-independent-20261124",
+  "case_file": "docs/reports/gate_a_plan_link_window_inputs/case.json",
+  "case_file_sha256": "03fe0616ad92eb06b0a585e4b01712bfa55135172b1d329dbef887f460de9a86",
+  "launch_commit": "56d8fde80dbaefcb5960cb501279975323d765b1",
+  "execution_freeze_sha256": "c711fe029981e8ab888d56cbd4f860ca1f6e2349802c91705e15de47570c4bab",
+  "first_clause": "S1 订单交付协调",
+  "second_clause": "S2 发货申请核对",
+  "first_plan": {
+    "accepted_on_first_response": true,
+    "operations": 8,
+    "source_entries": 10
+  },
+  "first_draft": {
+    "accepted": true,
+    "requirements": 6,
+    "ids": [
+      "req1",
+      "req2",
+      "req3",
+      "req4",
+      "req5",
+      "req6"
+    ]
+  },
+  "second_draft": {
+    "accepted": false,
+    "returned": 12,
+    "ids": [
+      "req1",
+      "req2",
+      "req3",
+      "req4",
+      "req5",
+      "req6",
+      "req7",
+      "req8",
+      "req9",
+      "req10",
+      "req11",
+      "req12"
+    ],
+    "new": 6,
+    "duplicate_ids_across_clauses": [
+      "req1",
+      "req2",
+      "req3",
+      "req4",
+      "req5",
+      "req6"
+    ],
+    "old_source_refs": [
+      "S1"
+    ],
+    "returned_source_refs": [
+      "S2"
+    ],
+    "fields_changed": {
+      "req1": [
+        "specification_refs"
+      ],
+      "req2": [
+        "acceptance",
+        "specification_refs",
+        "relationships"
+      ],
+      "req3": [
+        "acceptance",
+        "specification_refs",
+        "relationships"
+      ],
+      "req4": [
+        "specification_refs"
+      ],
+      "req5": [
+        "specification_refs"
+      ],
+      "req6": [
+        "specification_refs"
+      ]
+    }
+  },
+  "runtime_diagnostic": {
+    "errors": [
+      {
+        "category": "global",
+        "code": "requirement_identity_duplicate",
+        "dependent_checks_skipped": false,
+        "path": [
+          "parameters",
+          "requirements"
+        ],
+        "pointer": "/parameters/requirements",
+        "repair": null,
+        "rule": "Repeated selections cannot be silently removed or rewritten."
+      }
+    ],
+    "skipped_checks": [],
+    "total_errors": 1,
+    "truncated": false,
+    "version": "contract-repair-v1"
+  },
+  "stop_reason": "INCOMPLETE_MODEL_nonrepairable_contract_error",
+  "shared_correction_requests": 0,
+  "remaining_scope": "No frozen final candidate. No formal semantic review or full eight-clause run.",
+  "business_candidate_frozen": false,
+  "independent_semantic_reviews": 0,
+  "formal_semantic_verdict": null,
+  "full_eight_clause_run_started": false,
+  "gate_a_pass": false,
+  "offline_replay": {
+    "run_id": "7477639597f140c985954be9095d2d5a",
+    "source_version": "2de6d53c611b0bc9cbd67ab5dc2d8e5607147e82949ebff93640b0aa380c6f3c",
+    "input_projection_sha256": "c46ec43947364049f8c96b6945f6624b632b2876b04edd27522fcebe727ee1ae",
+    "raw_response_sha256": "82418d45412f80902c13be3b2178d60260b47736a854e5d4024ea223340aefd4",
+    "original_codes": [
+      "requirement_identity_duplicate"
+    ],
+    "first_clause_ids": [
+      "req1",
+      "req2",
+      "req3",
+      "req4",
+      "req5",
+      "req6"
+    ],
+    "second_response_ids": [
+      "req1",
+      "req2",
+      "req3",
+      "req4",
+      "req5",
+      "req6",
+      "req7",
+      "req8",
+      "req9",
+      "req10",
+      "req11",
+      "req12"
+    ],
+    "repeated_ids_changed_fields": {
+      "req1": [
+        "specification_refs"
+      ],
+      "req2": [
+        "acceptance",
+        "specification_refs",
+        "relationships"
+      ],
+      "req3": [
+        "acceptance",
+        "specification_refs",
+        "relationships"
+      ],
+      "req4": [
+        "specification_refs"
+      ],
+      "req5": [
+        "specification_refs"
+      ],
+      "req6": [
+        "specification_refs"
+      ]
+    },
+    "new_only_ids": [
+      "req7",
+      "req8",
+      "req9",
+      "req10",
+      "req11",
+      "req12"
+    ],
+    "new_only_full_host_checks": {
+      "errors": [],
+      "skipped_checks": [],
+      "total_errors": 0,
+      "truncated": false,
+      "version": "contract-repair-v1"
+    },
+    "one_old_definition_restored": [
+      "requirement_identity_duplicate"
+    ],
+    "original_ledger_and_journal_unchanged": true,
+    "simulated_variant_only": true,
+    "model_api_calls": 0,
+    "semantic_verdict": null
+  },
+  "public_source_spot_check": {
+    "scope": "人工逐项对照两次真实回复中的需求文本与正常业务说明。草稿尚未进入批评和修订。",
+    "covered_example": {
+      "case_rule": "R6",
+      "returned_requirement": "S2 req7",
+      "draft_quote": "批次数量合计须等于本次申请量"
+    },
+    "gaps_seen_in_drafts": [
+      {
+        "source": "R1",
+        "source_quote": "数量按订单行的销售单位核对",
+        "planning_source_entry": "R1",
+        "planning_required_data_quote": "销售单位",
+        "drafts_reviewed": "S1 (6) and S2 returned batch (12, including 6 old IDs)",
+        "observation": "两次回复的需求均未指定核对数量时采用订单行的销售单位。"
+      },
+      {
+        "source": "S2",
+        "source_quote": "最终放行由发运主管确认",
+        "returned_requirement": "S2 req12",
+        "draft_quote": "无放行、改配或过账权限",
+        "observation": "草稿写明协调助手无权放行，未写明由发运主管作最终确认。"
+      }
+    ]
+  },
+  "accounting": {
+    "requests": [
+      {
+        "request_id": "7477639597f140c985954be9095d2d5a:ada:0",
+        "status": "SETTLED",
+        "role": "ada",
+        "input_tokens": 2520,
+        "output_tokens": 3936,
+        "cost_micros": 36528,
+        "payload_projection_sha256": "3c5e8cfe6cbc125327b31600da8d4ef995791fcdd22f50f8a000b8abb626b82b",
+        "model_response_sha256": "e92bbf469166334b76bee223d01e8a0ed4b391932c989eecbc8c0318d8e1ec18",
+        "error": null
+      },
+      {
+        "request_id": "7477639597f140c985954be9095d2d5a:ada:1",
+        "status": "SETTLED",
+        "role": "ada",
+        "input_tokens": 5889,
+        "output_tokens": 4669,
+        "cost_micros": 49130,
+        "payload_projection_sha256": "8bef879b32635db3021659d543556ca326a8c83975c324778a578c58e075a543",
+        "model_response_sha256": "4b18fa89b8665159b9466701ee6fbc415b2197e7c75087141cf87b23e52f9ef8",
+        "error": null
+      },
+      {
+        "request_id": "7477639597f140c985954be9095d2d5a:ada:2",
+        "status": "SETTLED",
+        "role": "ada",
+        "input_tokens": 7123,
+        "output_tokens": 5224,
+        "cost_micros": 56038,
+        "payload_projection_sha256": "c46ec43947364049f8c96b6945f6624b632b2876b04edd27522fcebe727ee1ae",
+        "model_response_sha256": "82418d45412f80902c13be3b2178d60260b47736a854e5d4024ea223340aefd4",
+        "error": null
+      }
+    ],
+    "settled_requests": 3,
+    "input_tokens": 15532,
+    "output_tokens": 13829,
+    "accounted_added_micros_cny": 141696,
+    "accounted_added_cny": "0.141696",
+    "stage_requests_before": 425,
+    "stage_runs_before": 63,
+    "stage_runs_after": 64,
+    "stage_after": {
+      "requests": 428,
+      "input_tokens": 2290670,
+      "output_tokens": 1314138,
+      "occupied_micros": 23482468
+    },
+    "preserved_unknown": {
+      "count": 2,
+      "reserved_micros": 303264
+    }
+  },
+  "journal_sha256": "f5837be00ca2312eb29b1e0e18570447f5b99a42926f8a8262c3e060c05a696c",
+  "launch_review": "docs/reports/gate_a_plan_link_launch_review.json",
+  "replay_script": "docs/audits/gate_a_plan_link_draft_replay.py"
+}
