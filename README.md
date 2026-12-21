@@ -1,8 +1,18 @@
 # ADA
 
-Agent Data Readiness Agent.
+Agent Data Readiness Agent（智能体数据就绪助手）检查业务数据能否支撑目标智能体完成任务。例如，要判断一张制造业订单能否按时发货，ADA 会检查订单、库存、质检和发运记录能否提供足够依据。缺少关键凭证时，结果保留为未知。
 
-已建立开发环境及B最小只读链路；其余完整产品流程未实现，不表示ADA整体可用。
+**截至 2026 年 12 月 21 日，最小只读链路已验收并合并，云端模型已在合成数据上完成真实联调。首个完整业务流程仍待验收（Gate A），正式盲测完整通过 0/23。** 第 23 案收到审核意见后，因发送版和核对版不一致，第一批意见未能登记。第 24 案尚未启动。 [阶段说明](docs/CURRENT_SPRINT.md) · [Issue #30 进展记录](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-7921918259)
+
+## 可演示的内容
+
+- **现场运行最小只读链路。** 准备自造小表、明确的检查条件和本地 Ollama 模型。模型提出检查动作，程序按权限读取获准的表，将证据写入 SQLite 和本地文件，再检查条件并输出结果。这个入口只连接本地 Ollama。
+- **复核历史沙盒产物。** A9 开发案例曾用受限 Docker 在合成订单和库存数据上生成 6 条编码映射和 25 行视图。可以用脱敏摘要展示源表校验、修复前 26/34、修复后 34/34，以及错码、重复行、改数量等负例如何被拦截。原运行有工程干预，现场复核使用原机归档。 [演示记录](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-7921918259)
+- **查看云端联调记录。** 已验证真实模型提交动作、程序校验、合成回执核对和跨进程恢复。该次联调未执行业务验收。 [联调收据](docs/reports/c3_issue26_live_20261012.md)
+
+Gate A 还需要一份新案例，在同一个冻结版本上从说明书生成需求，经只读调查、必要澄清、隔离修复到独立验收和最终报告，全程无需工程人员代办或临时改代码。之后还需最终版本的专门审查、云端复核和负责人验收。 [验收条件](https://github.com/yuhong-zhang202/ADA/issues/30)
+
+## 开发与本地只读入口
 
 开发采用 CPython 3.12.13 与 uv 0.11.18。从真实 Git checkout 的根目录执行：
 
@@ -16,14 +26,10 @@ sh scripts/get_enterprise_data.sh
 
 MaDI限定本地配对读取：`.venv/bin/python testbed/madi_bench/inspect_pair.py .local/data/madi-bench/companies-base --download`。仅适用已核对的官方基准下载／评估用途，不授权再分发、训练／微调、公开数据演示或商用；输出仅标识、数量与哈希。脚本不覆盖已有文件，空间不足时停止，不清理用户文件。
 
-详见 [开发入口与实际验证](docs/DEVELOPMENT.md)、[数据来源及权利边界](docs/DATA_SOURCES.md)、[当前阶段](docs/CURRENT_SPRINT.md)。Docker小容器及MaDI限定配对读取已实际通过，不代表沙盒安全或统一开放许可。A已验收合并，B已启动、未验收，C未启动。
+安装后先启动本地 Ollama 并准备指定模型。使用 `ada` 或 `python -m ada.cli`，显式传入需求和获准的数据表：
 
-## B：最小只读运行链路
+```sh
+python -m ada.cli requirement.json source.json --model qwen3.5:4b-q4_K_M
+```
 
-工程最小链路与两模型60轮主测已记录，审查修正后成功18/30与6/30，未宣布模型合格或B验收；见[比较报告](docs/reports/local_model_comparison.md)。
-
-A已经验收并经PR #6合并；当前B尚待自身审查／验收，不是完整ADA。实际起始main为`5a80ed69b3da77da3c5f574eb1b61679fb8ae717`。安装后可使用`ada`或`python -m ada.cli`，输入显式需求JSON及获准表JSON；例如`python -m ada.cli requirement.json source.json --model qwen3.5:4b-q4_K_M`。不会自动下载、调用云端或访问评估答案。
-
-任务上下文→本地模型动作建议→程序门控→schema/profile/relationship只读统计→SQLite与证据文件→独立条件检查→结构化输出。条件不满足保留问题、不直接判最终BLOCKED；模型对结果的assessment不签发验收。没有任意SQL／shell、源写入、沙盒修复或C恢复实现。
-
-范围、输入契约、故障、采样、预算与比较入口见[ B协议](docs/B_PROTOCOL.md)。软件测试与真实模型评估分开；权重、源投影、原始响应和运行数据库只在`.local/`。两候选不能同时加载，调用只限回环；未授权付费／云端fallback、合并B、关闭#4或启动C。
+[开发环境](docs/DEVELOPMENT.md) · [数据来源及使用边界](docs/DATA_SOURCES.md) · [只读链路协议](docs/B_PROTOCOL.md) · [历史模型比较](docs/reports/local_model_comparison.md)
