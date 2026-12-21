@@ -36,9 +36,23 @@ C1 已实现限定的 LangGraph＋SQLite 新进程合成恢复路径，17 个相
 
 下文 Issue #10/#8 章节与 A/B 历史中的“C 未启动”描述记录的是当时状态；本节和 C 行给出本轮当前状态。
 
-## B 后、C 前的模型资格执行：Issue #10
+## 第二轮模型筛选：Issue #12 Qwen 单次重试，待负责人验收
 
-Issue #10 在独立分支按最终统一 S00/parser 协议重新执行：8B、9B 依序于 cold S00 超时，均未进入资格；两者 Smoke FAIL 后按原规则触发 3B。3B 新 cold/warm Smoke PASS，随后在新资格 Freeze 下从零完成 R01–R08 8×1；R03/R04/R05 出现 Critical Hard Failure，按规则不进入稳定性轮。**本机此次无合格候选**，不改变产品默认模型。旧 Freeze、结果及 raw 哈希保持为历史诊断；新旧身份/资源/逐例证据见 [执行记录](reports/llm_qualification_20261008.md)。C / Issue #5 未启动，PR 待最终 head 专门 Review 与负责人验收。
+此前 Phase 0 的工程执行与如实记录已由负责人验收，但没有模型取得 S00 PASS，见[原报告](reports/issue12_phase0_20261011.md)。负责人最新 #6109340931 授权安全盘点后台资源后，允许 Qwen 原 CPU 配置一次新 cold，Granite 后续实验暂缓。本次没有可安全停止的 ADA 残留进程；静置两分钟后执行唯一获批加载，再次因相对真实 baseline 的 swap 增量 2612.94 MiB 触线而卸载，未发 S00 请求、未跑 warm。独立版本、资源及哈希证据见[重试报告](reports/issue12_qwen_retry_20261011.md)。本次待负责人验收；正式 Smoke、R01–R08、C 和默认模型切换均未启动。
+
+## Issue #12：唯一固定 Metal 兼容预检，停止待决定
+
+负责人[#6109596250](https://github.com/yuhong-zhang202/ADA/issues/12#issuecomment-6109596250)另批Qwen固定37层/fit off/FP16/8192/4096条件预检。独立准备提交`0c21bb0`上，120秒门槛满足后唯一加载约7.81秒就绪；日志显示37/37和正确context/KV。但新增核验器把实际设备名MTL0误拒绝，S00请求前停止卸载；这是软件有效性缺陷，不是模型能力失败。只离线修正并增加回归，未追加模型尝试；Thinking/工具/final/token仍未验证。运行5秒观察free1%，资源风险显著，不能声称更省内存或正式Smoke可行。见[独立报告](reports/issue12_qwen_metal_20261011.md)及[脱敏收据](../eval/results/issue12_qwen_metal_20261011.json)。等待负责人决定；Granite、正式Smoke、R01–R08及C保持未启动，默认模型不变。
+
+用户随后明确暂停Qwen，仅处理PR#13 Review。[bb0eb851f4受审P1](https://github.com/yuhong-zhang202/ADA/pull/13#discussion_r4241853112)指出静置后缺少实时GGUF重校验：现已在claim/启动前重新检查size/SHA/架构/metadata，补四项离线回归，相关pytest66PASS。旧真实执行版本与raw均保留，未重载；最终修订head的复审状态见PR。free1%发生在生成前，仅一低值不等于连续阈值触发，但不能据加载成功认定下一次安全；新cold、背景减载条件或协议调整均须负责人决定。
+
+[0e91497复审](https://github.com/yuhong-zhang202/ADA/pull/13#pullrequestreview-5483625289)另指出校验与启动之间文件替换窗口及manifest误标。仅离线新增不可写独立快照/描述符继承绑定、实际mode manifest及回归，73PASS；真实模型复制/调用0。已用授权claim仍保留并拒绝准备快照。未来快照约2.326GiB额外磁盘及新路径真实运行器兼容性待负责人决定，不在本次运行；旧Metal manifest误标公开解释、原raw不修改。新最终head专门Review状态以PR六栏为准，继续暂停Qwen及后续阶段。
+
+d968d9c复审唯一P2为磁盘单测跨平台前提，已仅在测试中模拟Darwin/immutable条件并复测73PASS，生产runner不变；真实macOS封存测试仍保留，未宣称Linux/CI运行。最终测试修订head专门Review见PR，Qwen未重载。
+
+## B 后、C 前的模型资格执行：Issue #10（已合并归档）
+
+Issue #10 在独立分支按最终统一 S00/parser 协议重新执行：8B、9B 依序于 cold S00 超时，均未进入资格；两者 Smoke FAIL 后按原规则触发 3B。3B 新 cold/warm Smoke PASS，随后在新资格 Freeze 下从零完成 R01–R08 8×1；R03/R04/R05 出现 Critical Hard Failure，按规则不进入稳定性轮。**本机该轮无合格候选**，不改变产品默认模型。旧 Freeze、结果及 raw 哈希保持为历史诊断；新旧身份/资源/逐例证据见 [执行记录](reports/llm_qualification_20261008.md)。PR #11 已合并、Issue #10 已 completed；C / Issue #5 未启动。
 
 ## B 后、C 前的设计更新：Issue #8
 

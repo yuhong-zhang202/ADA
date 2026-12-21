@@ -1,0 +1,312 @@
+{
+  "issue": 12,
+  "mode": "phase0_metal_compat",
+  "candidate": "qwen",
+  "model": {
+    "name": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
+    "size": 2497281152,
+    "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212",
+    "revision": "f40adb104d4d44aee52f398b60597c5866a973a3",
+    "gguf_metadata": {
+      "gguf_version": 3,
+      "architecture": "qwen3",
+      "tokenizer_model": "gpt2",
+      "chat_template_sha256": "b988b9412541bc21aae0ee65ec1b8d5999940d6deb295265e7ac6cbff38f63bd",
+      "chat_template_length": 4060,
+      "chat_template_tool_semantics": "embedded GGUF Jinja, llama-server --jinja"
+    }
+  },
+  "runtime_sha256": "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc",
+  "config": {
+    "context": 8192,
+    "output_tokens_total": 4096,
+    "gpu_layers": 37,
+    "parallel": 1,
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0,
+    "presence_penalty": 0.0,
+    "seed": 1729,
+    "attempt_s": 600,
+    "candidate_s": 1200,
+    "cleanup_reserve_s": 60,
+    "cold": 1,
+    "warm_max": 1,
+    "retry_max": 0,
+    "sample_s": 5,
+    "free_stop_percent": 15,
+    "free_stop_consecutive": 2,
+    "swap_delta_stop_mib": 2048,
+    "mode": "phase0_metal_compat",
+    "fit": "off",
+    "device": "MTL0",
+    "cache_type_k": "f16",
+    "cache_type_v": "f16",
+    "idle_s": 120,
+    "preflight_disk_gib": 10,
+    "disk_stop_gib": 8,
+    "preflight_free_percent": 40
+  },
+  "baseline": {
+    "utc": "2026-10-11T13:52:25Z",
+    "free_percent": 51,
+    "swap_used_mib": 3993.0
+  },
+  "status": "FAIL",
+  "preflight": {
+    "elapsed_s": 120.05842595800641,
+    "sample_count": 25,
+    "gate_reason": null
+  },
+  "server_args": [
+    "--alias",
+    "qwen",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "18082",
+    "--ctx-size",
+    "8192",
+    "--parallel",
+    "1",
+    "--gpu-layers",
+    "37",
+    "--jinja",
+    "--no-context-shift",
+    "--no-webui",
+    "--reasoning",
+    "on",
+    "--reasoning-format",
+    "deepseek",
+    "--fit",
+    "off",
+    "--device",
+    "MTL0",
+    "--cache-type-k",
+    "f16",
+    "--cache-type-v",
+    "f16",
+    "--offline",
+    "--verbosity",
+    "5"
+  ],
+  "model_launches": 1,
+  "runtime_model_ids": [
+    "qwen"
+  ],
+  "cold_load_s": 7.812566791020799,
+  "error": "ValueError: PROTOCOL_BLOCKED: actual Metal offload/context/FP16 not verified",
+  "unload": {
+    "pid": 5355,
+    "terminate": true,
+    "kill": false,
+    "reaped": true,
+    "returncode": 0
+  },
+  "resource_stop_reason": null,
+  "after": {
+    "utc": "2026-10-11T13:52:34Z",
+    "free_percent": 57,
+    "swap_used_mib": 5540.19
+  },
+  "sample_count": 2,
+  "sampled_free_percent_min": 1,
+  "sampled_swap_used_mib_max": 5334.0,
+  "sampled_rss_kib_max": 1185312,
+  "total_wall_s": 8.952803708001738,
+  "first_token_latency": null,
+  "classification": "SOFTWARE_VALIDITY_BLOCKED",
+  "original_runtime_gate_status": "NOT VERIFIED",
+  "offline_runtime_evidence": {
+    "status": "VERIFIED",
+    "evidence_lines": [
+      "0.02.534.658 I load_tensors: offloaded 37/37 layers to GPU",
+      "0.02.535.088 I load_tensors:   CPU_Mapped model buffer size =   304.28 MiB",
+      "0.02.535.091 I load_tensors:  MTL0_Mapped model buffer size =  2375.91 MiB",
+      "0.02.544.137 I llama_context: n_ctx                 = 8192",
+      "0.02.557.550 I llama_context:        CPU  output buffer size =     0.58 MiB",
+      "0.03.678.662 I llama_kv_cache:       MTL0 KV buffer size =  1152.00 MiB",
+      "0.03.859.041 I llama_kv_cache: size = 1152.00 MiB (  8192 cells,  36 layers,  1/1 seqs), K (f16):  576.00 MiB, V (f16):  576.00 MiB",
+      "0.03.935.582 I sched_reserve:       MTL0 compute buffer size =    96.33 MiB",
+      "0.03.935.583 I sched_reserve:        CPU compute buffer size =    18.01 MiB",
+      "0.06.966.329 I srv    load_model: initializing, n_slots = 1, n_ctx_slot = 8192, kv_unified = 'false'",
+      "0.06.974.272 I slot   load_model: id  0 | task -1 | new slot, n_ctx = 8192",
+      "0.08.069.495 D ~llama_context:       MTL0 compute buffer size is  96.3301 MiB, matches expectation of  96.3301 MiB",
+      "0.08.069.520 D ~llama_context:        CPU compute buffer size is  18.0117 MiB, matches expectation of  18.0117 MiB",
+      "0.08.069.521 D ~llama_context:        CPU compute buffer size is   0.0000 MiB, matches expectation of   0.0000 MiB"
+    ]
+  },
+  "offline_correction_note": "Execution commit 0c21bb0 falsely required literal Metal rather than pinned MTL0 device buffers. Corrected offline verification is not a retrospective S00 PASS. No model rerun.",
+  "authorization": "https://github.com/yuhong-zhang202/ADA/issues/12#issuecomment-6109596250",
+  "run_id": "qwen-metal-20261011T135025Z-5a824021",
+  "execution_commit": "0c21bb076267c6609d3c29419cd5db2927472ee3",
+  "execution_tree": "06bac6ec3b36fd3071d3c15ebb7a58fffeefa51d",
+  "preflight_free_last_three": [
+    51,
+    51,
+    51
+  ],
+  "preflight_ranges": {
+    "free_percent": [
+      37,
+      51
+    ],
+    "swap_used_mib": [
+      3993.0,
+      3993.0
+    ],
+    "disk_available_gib": [
+      19.048809051513672,
+      19.057872772216797
+    ]
+  },
+  "resource_samples": [
+    {
+      "utc": "2026-10-11T13:52:25Z",
+      "free_percent": 51,
+      "swap_used_mib": 3993.0,
+      "rss_kib": null,
+      "disk_available_gib": 19.048736572265625
+    },
+    {
+      "utc": "2026-10-11T13:52:30Z",
+      "free_percent": 1,
+      "swap_used_mib": 5334.0,
+      "rss_kib": 1185312,
+      "disk_available_gib": 18.04837417602539
+    }
+  ],
+  "sampled_swap_delta_mib": 1341.0,
+  "after_swap_delta_mib": 1547.1899999999996,
+  "preflight_identity": {
+    "mode": "phase0_metal_compat",
+    "authorization": "6109596250",
+    "commit": "0c21bb076267c6609d3c29419cd5db2927472ee3",
+    "tree": "06bac6ec3b36fd3071d3c15ebb7a58fffeefa51d",
+    "branch": "issue-12-phase0-compat",
+    "config": {
+      "context": 8192,
+      "output_tokens_total": 4096,
+      "gpu_layers": 37,
+      "parallel": 1,
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "repeat_penalty": 1.0,
+      "presence_penalty": 0.0,
+      "seed": 1729,
+      "attempt_s": 600,
+      "candidate_s": 1200,
+      "cleanup_reserve_s": 60,
+      "cold": 1,
+      "warm_max": 1,
+      "retry_max": 0,
+      "sample_s": 5,
+      "free_stop_percent": 15,
+      "free_stop_consecutive": 2,
+      "swap_delta_stop_mib": 2048,
+      "mode": "phase0_metal_compat",
+      "fit": "off",
+      "device": "MTL0",
+      "cache_type_k": "f16",
+      "cache_type_v": "f16",
+      "idle_s": 120,
+      "preflight_disk_gib": 10,
+      "disk_stop_gib": 8,
+      "preflight_free_percent": 40
+    },
+    "model": {
+      "name": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
+      "size": 2497281152,
+      "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212",
+      "architecture": "qwen3",
+      "revision": "f40adb104d4d44aee52f398b60597c5866a973a3"
+    },
+    "gguf_metadata": {
+      "gguf_version": 3,
+      "architecture": "qwen3",
+      "tokenizer_model": "gpt2",
+      "chat_template_sha256": "b988b9412541bc21aae0ee65ec1b8d5999940d6deb295265e7ac6cbff38f63bd",
+      "chat_template_length": 4060,
+      "chat_template_tool_semantics": "embedded GGUF Jinja, llama-server --jinja"
+    },
+    "runtime_sha256": "80700a06a9c5d833066e57c6b1d23466c9a25f809f210dce8b2620212ffbb8fc",
+    "components_sha256": {
+      "eval/issue12_phase0.py": "c95da1a43003ad9d1be64fd901db7a53c9548bb4f3a111c963ef7b7f2d05a251",
+      "eval/issue10_run.py": "534bc88c8c71f0732a54a70e0812a565ecbf4a0c622cd20c22d1418bcded2cb5",
+      "tests/unit/test_issue12_phase0.py": "6b3692151332c2e4992d02bc05528da6d1112bd217576c2d594e5e69fa9b9451",
+      "uv.lock": "f15588aa8d14176e8d669b89253986b49a7edc71688604cc435fae01604e019a"
+    },
+    "s00_sha256": {
+      "system": "7783e022e72644c4179c6e53709d03195827a2f314109ddb5cea82978d38992a",
+      "user": "0bf2460e11c51a4e11d82666904bdc346eee4e5ea7370cdc5d7100b35ba9562c",
+      "tool": "b45096c5506b2d6b552da3b16454d6e90dad2ea79e150c0f587680b630124dbe"
+    },
+    "python": "3.12.13",
+    "macos": "15.3",
+    "machine": "arm64",
+    "hardware_memory_bytes": 8589934592,
+    "runtime_environment_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "compatibility_identity_sha256": "c1e7aed9f4ed55e4554e85db2f02907319a9d25638b580cbe43c470727f38283",
+  "manifest_sha256": "d31ac9856b269d1cd6428c482ea6beb782a028e2bb78def4ea97a22a3a0aa691",
+  "raw_files_sha256": {
+    "baseline.json": "9efdfb3de796d4a783a84e3aa2a923866aa3416d6b450306142cbb5565e364cb",
+    "compatibility-identity.json": "c1e7aed9f4ed55e4554e85db2f02907319a9d25638b580cbe43c470727f38283",
+    "idle-samples.json": "5402604d3e2a92f0a85d74c4e7736fb41178f33ac593eb5cd65a653831b88204",
+    "samples.json": "38dd8a1b93a66b8b47a0ef109a433bfd909526b058e89105507dbf8a39a9710e",
+    "server.log": "2a42d70c6fbabdde425fe9c0e15e767cc01660c92e9a598878c6b2b0a07a389c",
+    "summary.json": "553a3ede06387e07f3369923657902c6c63075a1c59a8e46b12f04c35fbaf74d"
+  },
+  "historical_manifests_verified": {
+    "qwen-20261011T121652Z-1314c55c": "a2c43e13e9135e1c2c24265cc5a28c6f9d2cc3ab137d91e1c2c0d1b7b5011994",
+    "qwen-20261011T131538Z-7d4dfc51": "5f8a1013448d43e3880b174c00575f8f4ba58b0709412474ce2ea9ebcf04fcc7",
+    "granite-20261011T122032Z-a0058327": "8a13b19a8bde54c5a6e0da843057092d603e6541b7470b5a41b5ff54cca3255d"
+  },
+  "preparation_files_sha256": {
+    "tests-preload.txt": "b8ad905b423eb37980f262de81711453330b7700f713309103dc101f6b000ade",
+    "devices.txt": "572327989f7b0264bc6c85e2862f286c0f53f07ea2a871ebe64aed42b836b1d4",
+    "comments.json": "8c814a2388a907f7e7769321b53f369f750d0904c733ad3c6f9c32f16c3b5234",
+    "issue.json": "2ff39b3be7c4c370f3498927fe083b203e537d0590f4679133d0fac9cc9b7fa5",
+    "runtime-version.txt": "9f8f5cfc5d638b19d1361a36a9cc612e86d0fd1804da3fca9adf96f4ac279932",
+    "runtime-help.txt": "578e91b0a0589a87bd8af7b8416c90da02cf50820c2cf541e346fc2a65c7feb6",
+    "operation-output.txt": "f77ee71897538597db0abf0287f2b88824b17d5d90605cd0005eb1ccdc363e8c",
+    "build_receipt.py": "9d1d58f3dce945dd2b544380f8a4596daad61fb82f0a5ad5b79382cace5622f5",
+    "tests-postfix.txt": "6656eba2a61abf0556cda20f4cb661a28e40e098217239f0814fc08b4b20a1d3"
+  },
+  "cold_s00_requests": 0,
+  "warm_s00_requests": 0,
+  "token_usage": "NOT OBSERVED",
+  "thinking_generation": "NOT VERIFIED",
+  "tool_roundtrip": "NOT VERIFIED",
+  "final_contract": "NOT VERIFIED",
+  "formal_smoke": "NOT AUTHORIZED / NOT RUN",
+  "qualification": "NOT AUTHORIZED / NOT RUN",
+  "granite_new_experiment": false,
+  "c_started": false,
+  "cloud_fallback": false,
+  "model_rerun_after_fix": false,
+  "measurement_note": "5-second discrete host samples, not peaks. System swap is not model-exclusive. One free=1% sample occurred; no second consecutive sample before software stop. Separate GPU resident peak/first token/reasoning token counts not measured.",
+  "software_tests": {
+    "before_load": "61 passed in 1.04s on execution commit 0c21bb076267c6609d3c29419cd5db2927472ee3",
+    "after_offline_fix": "..............................................................           [100%]\n62 passed in 0.77s",
+    "command": "python -m pytest -q tests/unit/test_issue12_phase0.py tests/unit/test_issue10_run.py",
+    "ci": "NOT RUN"
+  },
+  "port_closed_after": true,
+  "model_files_preserved": {
+    "qwen": {
+      "size": 2497281152,
+      "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212",
+      "architecture": "qwen3"
+    },
+    "granite": {
+      "size": 2099502528,
+      "sha256": "97c417dcc0534b0737c74016fb2af083cb17c3b51eaac621192d23961b7024eb",
+      "architecture": "granite"
+    }
+  }
+}

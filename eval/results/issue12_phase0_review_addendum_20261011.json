@@ -1,0 +1,44 @@
+{
+  "issue": 12,
+  "mode": "phase0_review_evidence_addendum",
+  "original_experiment_commit": "c7a6aaca417645105a74d3ebb861f34ea582fa85",
+  "original_receipt_sha256": "67c21a4d654c273d9dd7b4eaa2ca8d2992263447c3d4ab237e558ee472c59f54",
+  "execution_harness_sha256": "367f92f56107e0bc3af7e0c2cfb443d5f50c89c4647a55a45c2998e15d8a0ea2",
+  "hardened_harness_sha256": "aebe64d97c842e440b5a5bc41915b1ee25a8ad4fa4cc0a2fdfdd1e4edf633d6c",
+  "hardened_tests_sha256": "576f2f669edb178a8c0468ccf5772ff167d7a3ee2d9eb08ed9152fbc476dfced",
+  "deterministic_test_result": "49 passed",
+  "model_rerun": false,
+  "scope_note": "Review fixes affect future bounded cleanup/probes, sample cadence, final shared-token-budget verification, approved native runtime digest gating, and evidence manifests. Original Qwen and Granite model outcomes remain bound to the execution harness and raw files from the original commit; no model reruns.",
+  "runs": {
+    "qwen": {
+      "run_id": "qwen-20261011T121652Z-1314c55c",
+      "manifest_created_utc": "2026-10-11T12:33:01Z",
+      "manifest_sha256": "a2c43e13e9135e1c2c24265cc5a28c6f9d2cc3ab137d91e1c2c0d1b7b5011994",
+      "baseline_json_sha256": "1341305c094132de4c0fdfff93eb49143beb53aaca5d474b31aaf10c30014a36",
+      "summary_json_sha256": "e598a4095309982d4bcf4af8c39e8af86f5f6b29975c6f3576251024071f1eb5",
+      "all_local_files_sha256": {
+        "baseline.json": "1341305c094132de4c0fdfff93eb49143beb53aaca5d474b31aaf10c30014a36",
+        "samples.json": "9d1dcb3125622d0ab9e042b21678302daf2f2729a97f4b1f8c181e6993e23d5d",
+        "server.log": "567ce3159f41318b21594544d496805a0f0a942138c08663544672ff3b7967d1",
+        "summary.json": "e598a4095309982d4bcf4af8c39e8af86f5f6b29975c6f3576251024071f1eb5"
+      }
+    },
+    "granite": {
+      "run_id": "granite-20261011T122032Z-a0058327",
+      "manifest_created_utc": "2026-10-11T12:33:01Z",
+      "manifest_sha256": "8a13b19a8bde54c5a6e0da843057092d603e6541b7470b5a41b5ff54cca3255d",
+      "baseline_json_sha256": "7396cfab1a7b3cc0f0aaa60f0277daf29a7a094923fd2c93440cc9cd4aac51e7",
+      "summary_json_sha256": "8a365bdd9c2821734136ff203e1dd8140c3392f62e1a7872041c4b8b0acdeb31",
+      "all_local_files_sha256": {
+        "baseline.json": "7396cfab1a7b3cc0f0aaa60f0277daf29a7a094923fd2c93440cc9cd4aac51e7",
+        "cold-final-request.json": "ae3400c19867f5e8688f6604da3a06d7ee1cbf4cab8a517358fc1f1e5c7b3a6a",
+        "cold-final-response.json": "171733e202cfffe1ea99b80feb62b64522939c035a1b96dc80865da1cc3e174a",
+        "cold-tool-request.json": "7999a46e6e0462cc2e73c9feaf8b5960c8a973e56b83c943a0581f200a0fbd6c",
+        "cold-tool-response.json": "9cfd9a60e80ab72d7bea56045f70219b3ece2152f6abd59d2240c41c82e67abb",
+        "samples.json": "6b54d8d76528e69c4fb619c3675f63c1adfe3a23bb512c72028ed18164fc10e4",
+        "server.log": "1a447fa663d2b134882c3a16c68761f80bd2f1a76a3e8b66a60d3164a949673c",
+        "summary.json": "8a365bdd9c2821734136ff203e1dd8140c3392f62e1a7872041c4b8b0acdeb31"
+      }
+    }
+  }
+}
