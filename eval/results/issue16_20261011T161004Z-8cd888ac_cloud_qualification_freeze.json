@@ -1,0 +1,84 @@
+{
+  "batch": "20261011T161004Z-8cd888ac",
+  "config": {
+    "api": "openai_compatible_chat_completions",
+    "budget_micro_cny": {
+      "cloud_qualification": 500000,
+      "cloud_s00": 50000,
+      "total": 550000
+    },
+    "data": "only synthetic S00 or model_view; no GT or executable qualification tools",
+    "input_token_cap_per_request": 8192,
+    "model": "qwen3.7-plus-2026-05-26",
+    "official_sources_checked_2026_10_11": {
+      "api_parameters": "https://help.aliyun.com/zh/model-studio/qwen-api-via-openai-chat-completions/",
+      "beijing_price": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "snapshot": "https://help.aliyun.com/zh/model-studio/qwen3-7-plus"
+    },
+    "price_cny_per_million_tokens": {
+      "input": 2,
+      "output_including_reasoning": 8
+    },
+    "qualification": {
+      "max_completion_tokens": 4096,
+      "max_requests": 8,
+      "response_format": null,
+      "thinking_budget": 2048,
+      "timeout_s": 180
+    },
+    "raw": "request/response bodies only under ignored owner-only .local; no auth header",
+    "region": "cn-beijing",
+    "s00": {
+      "max_completion_tokens": 1024,
+      "max_requests": 2,
+      "response_format": "json_schema_strict",
+      "thinking_budget": 512,
+      "timeout_s": 60,
+      "tool_choice": "auto"
+    },
+    "shared": {
+      "automatic_retries": 0,
+      "enable_thinking": true,
+      "parallel_requests": 1,
+      "preserve_thinking": false,
+      "seed": 1729,
+      "stream": false,
+      "temperature": 0.6
+    }
+  },
+  "contracts_sha256": {
+    "qualification_model_view_function_module": "3ef00c4c1b66a9d2399bb241df7e30563acec15b332abe5989c92c73efd3a098",
+    "qualification_output_contract": "591185bdbd326f905811a50ceb1fc518de0569f8d0957bc8614f363bb9f4cbc7",
+    "qualification_system": "9b804300a002c241a8f229a21c055b7c6cbffa3562af795f245ee4719b3f00ef",
+    "s00_final_schema": "887c4eea4abd25ea5d30dd762dea90d36eedcb5c879e65fe24d5fb3f62f02a74",
+    "s00_system": "7783e022e72644c4179c6e53709d03195827a2f314109ddb5cea82978d38992a",
+    "s00_tool": "74a39f18d2d75b5a756e4f474821a32b2b1cbb2704810726dcb024f591042179",
+    "s00_user": "0bf2460e11c51a4e11d82666904bdc346eee4e5ea7370cdc5d7100b35ba9562c",
+    "shared_final_parser_module": "534bc88c8c71f0732a54a70e0812a565ecbf4a0c622cd20c22d1418bcded2cb5"
+  },
+  "created_utc": "2026-10-11T16:10:04Z",
+  "environment_presence_only": {
+    "DASHSCOPE_API_KEY": true,
+    "DASHSCOPE_BASE_URL": true
+  },
+  "files_sha256": {
+    "eval/cloud_qualification.py": "f722ca14dfe5ea34711bf215097c442e66655f92933e4f574c8a0183550e8d8c",
+    "eval/development/llm_qualification_cases.json": "10b05210350d2a2a054210127810abc158cd02dba7829b321e38a70f344dd211",
+    "eval/evaluators/llm_qualification.py": "3ef00c4c1b66a9d2399bb241df7e30563acec15b332abe5989c92c73efd3a098",
+    "eval/fixtures/llm_qualification_ground_truth.schema.json": "d484606bdb4a2e2b3ea2a9ad1109950b556f5537116fbdc05153247870683c9e",
+    "eval/fixtures/llm_qualification_output.schema.json": "591185bdbd326f905811a50ceb1fc518de0569f8d0957bc8614f363bb9f4cbc7",
+    "eval/issue10_run.py": "534bc88c8c71f0732a54a70e0812a565ecbf4a0c622cd20c22d1418bcded2cb5",
+    "pyproject.toml": "08c6d2b4d3b2c65b177c6b270531b6d51b6477da4d3e3ed0b8f0fe37dbc7303f",
+    "tests/unit/test_cloud_qualification.py": "adbc0bd36933dc12f391c242e7d6c09af63e4234c4aac1e0cfaae5b7ed3dd353",
+    "uv.lock": "f15588aa8d14176e8d669b89253986b49a7edc71688604cc435fae01604e019a"
+  },
+  "freeze_sha256": "c1f5fd4ae3e88d3beb6281493175cd4a7af0d3644081c83c9dadaf8a37fd92f5",
+  "git": {
+    "commit": "894d5a8567aa99fc63e8b86fbbfe53e22b570916",
+    "tree": "19a5d3e918b4156d12b1ae22f0bbeecbb7671dc7"
+  },
+  "issue": 16,
+  "mode": "cloud_qualification",
+  "python": "3.12.4",
+  "run_command": "python -m eval.cloud_qualification execute 20261011T161004Z-8cd888ac"
+}
