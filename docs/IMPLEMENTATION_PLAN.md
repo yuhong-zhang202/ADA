@@ -1,5 +1,7 @@
 # ADA MVP 实施计划 V1
 
+> 本页按原样记录早期计划。文中的“当前”、依赖和授权均以对应历史节点为准。请先读[当前进展](CURRENT_SPRINT.md)，再按需查[历史工程记录](SPRINT_HISTORY.md)。
+
 > 当前执行依赖补充（Issue #8）：下文日期和模型起步安排是历史计划，不据此自动推进。B clean rerun、最终审查、负责人／云端验收与 PR #7 合并均已完成；Issue #4 completed。新候选采用前仍依次需要本设计交付、负责人另行批准 Resource Smoke、资源通过后推理资格实跑及模型取舍；均未启动。C 的旧双模型负载范围已过时，必须由负责人先核对／更新，并再次明确启动 C。详见 [CURRENT_SPRINT](CURRENT_SPRINT.md) 与 [LLM_QUALIFICATION](LLM_QUALIFICATION.md)，不重排下文产品 Gate 或承诺日期。
 
 > **文档性质**：ADA MVP 实施计划（Execution Plan）\

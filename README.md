@@ -2,7 +2,7 @@
 
 Agent Data Readiness Agent（智能体数据就绪助手）检查业务数据能否支撑目标智能体完成任务。例如，要判断一张制造业订单能否按时发货，ADA 会检查订单、库存、质检和发运记录能否提供足够依据。缺少关键凭证时，结果保留为未知。
 
-**截至 2026 年 12 月 21 日，最小只读链路已验收并合并，云端模型已在合成数据上完成真实联调。首个完整业务流程仍待验收（Gate A），正式盲测完整通过 0/23。** 第 23 案收到审核意见后，因发送版和核对版不一致，第一批意见未能登记。第 24 案尚未启动。 [阶段说明](docs/CURRENT_SPRINT.md) · [Issue #30 进展记录](https://github.com/yuhong-zhang202/ADA/issues/30#issuecomment-7921918259)
+[当前进度与下一步](docs/CURRENT_SPRINT.md) · [跨案例问题索引](docs/reports/ada_phase4_20261223.md#跨案例问题索引) · [历史工程记录](docs/SPRINT_HISTORY.md) · [Issue #30](https://github.com/yuhong-zhang202/ADA/issues/30)
 
 ## 可演示的内容
 
